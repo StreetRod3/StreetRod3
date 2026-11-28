@@ -10,6 +10,7 @@ extends Control
 
 const _Doc := preload("res://scripts/track_maker_doc.gd")
 const _TrackTerrain := preload("res://scripts/track_terrain.gd")
+const _SceneryModels := preload("res://scripts/scenery_models.gd")
 
 ## Before the first change of an edit, so the maker can keep an undo step.
 signal edit_begun
@@ -44,7 +45,7 @@ var doc: _Doc
 var tool: Tool = Tool.ROAD
 var scenery_kind: String = "tree"
 ## The turn, in degrees counterclockwise seen from above, a piece of scenery that turns
-## (TrackFile.TURNING_SCENERY_KINDS) is placed with; with `random_rot`, a new one each time.
+## (TrackFile.scenery_turns()) is placed with; with `random_rot`, a new one each time.
 var scenery_rot: float = 0.0
 var random_rot: bool = false
 var snap: bool = false
@@ -194,7 +195,7 @@ func _press(at: Vector2) -> void:
 			edit_begun.emit()
 			var spot := _snapped(to_track(at))
 			var sight := {"kind": scenery_kind, "x": _Doc.cm(spot.x), "y": _Doc.cm(spot.y)}
-			if TrackFile.TURNING_SCENERY_KINDS.has(scenery_kind):
+			if TrackFile.scenery_turns(scenery_kind):
 				sight["rot"] = float(randi_range(0, 359)) if random_rot else scenery_rot
 			doc.scenery.append(sight)
 			hit = doc.scenery.size() - 1
@@ -496,6 +497,10 @@ func _draw_roads() -> void:
 
 
 static func scenery_color(kind: String) -> Color:
+	if _SceneryModels.has_kind(kind):
+		# Trees and plants green like the trees, other solid things brown like the rocks.
+		var stone := _SceneryModels.is_solid(kind) and not _SceneryModels.is_tree(kind)
+		return Color(0.6, 0.48, 0.36, 1) if stone else Color(0.35, 0.75, 0.3, 1)
 	if kind == "dumpster":
 		return Color(0.2, 0.55, 0.42, 1)
 	if kind.contains("tree") or kind == "shrub" or kind == "bush" or kind == "grass":
@@ -524,14 +529,14 @@ func _draw_scenery() -> void:
 		if not Rect2(Vector2.ZERO, size).grow(10.0).has_point(at):
 			continue
 		draw_circle(at, 1.5 if _ROAD_MARKS.has(kind) else 3.5, color)
-		if TrackFile.TURNING_SCENERY_KINDS.has(kind):
+		if TrackFile.scenery_turns(kind):
 			# Which way it is turned: its +Y (the model's +Z) turned counterclockwise from above.
 			var turn := deg_to_rad(float(doc.scenery[i].get("rot", 0.0)))
 			var ahead := _scenery_point(i) + Vector2(sin(turn), cos(turn)) * maxf(11.0 / view_scale, 0.6)
 			draw_line(at, to_screen(ahead), color, 1.5)
 		if i == selected_scenery:
 			draw_arc(at, 7.0, 0.0, TAU, 20, _SELECTED, 2.0)
-			draw_string(get_theme_default_font(), at + Vector2(10, 5), kind, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, _SELECTED)
+			draw_string(get_theme_default_font(), at + Vector2(10, 5), _SceneryModels.label(kind), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, _SELECTED)
 
 
 func _draw_nodes() -> void:

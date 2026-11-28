@@ -53,7 +53,22 @@ Cars can drive off the road onto painted ground. Uphill slows them and downhill 
 
 The Scenery tool places the kind picked under Scenery wherever the map is clicked, and drags placed things about. A selected one shows its kind and place, and changing the kind changes it.
 
-Grass turns. With grass picked, Rotation sets the turn the next tuft is placed with, in degrees counterclockwise seen from above, and with a tuft selected it turns that tuft. Tick "Random rotation when placed" and each new tuft gets a turn of its own instead, so a patch of them doesn't look stamped out. The map draws each tuft's turn as a short line from its dot. Other kinds don't turn, and the Rotation field only shows for grass.
+Kinds come in sets, picked under Set. Classic is the scenery the game draws itself (trees, signs, rocks, road marks, dumpsters, grass). The other sets are models from Leartes' Stylescape kit:
+
+| Set | What's in it |
+| --- | --- |
+| Grassland | Oaks, bushes, bulrushes, flowers (pink, red, white), grass clumps, rocks, low cliffs, stumps, water lilies |
+| Forest | Maples, forest bushes and plants, mossy rocks and scattered stones, fallen logs, branches, leaf litter, grass |
+| Alpine | Pines, pine shrubs, dead pines, fallen pines, ferns, clover, mossy grass, needle piles, pine cones |
+| Alpine, snowy | The alpine trees, rocks and logs with snow on them |
+| Desert | Saguaro cacti, canyon rocks, cliffs, buttes, mesas and an arch, a dead tree, desert bushes and grass, animal skulls |
+| Tropical | Palms, tropical trees, banana plants, palm plants, granite rocks, driftwood, dead palm fronds, coconuts, underbrush |
+| Paths and fences | Cobblestone paths and broken pieces of them, loose cobbles, stone fence walls and posts |
+| Backdrop | Hot air balloons and a balloon basket (put one of each on the same spot for a whole balloon), and the kit's islands, hundreds of meters across |
+
+Every model kind works on every style of track, circuits included. Trees (3 m and taller), rocks, stumps, logs, cacti, cliffs, fences and the like are solid: a car stops against them, and a rival steers round any that reach the road. Trees don't snap like the Classic ones. Plants, grass, flowers and things lying flat are driven through.
+
+Grass and every model kind turn. With one picked, Rotation sets the turn the next one is placed with, in degrees counterclockwise seen from above, and with one selected it turns that one. Tick "Random rotation when placed" and each new one gets a turn of its own instead, so a patch of them doesn't look stamped out. The map draws each one's turn as a short line from its dot. The Classic kinds other than grass don't turn, and the Rotation field only shows for kinds that do.
 
 ## Mouse and keys
 

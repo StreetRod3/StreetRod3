@@ -1,0 +1,3712 @@
+{
+	"sets": [
+		{
+			"id": "grassland",
+			"name": "Grassland"
+		},
+		{
+			"id": "forest",
+			"name": "Forest"
+		},
+		{
+			"id": "alpine",
+			"name": "Alpine"
+		},
+		{
+			"id": "alpine_snow",
+			"name": "Alpine, snowy"
+		},
+		{
+			"id": "desert",
+			"name": "Desert"
+		},
+		{
+			"id": "tropical",
+			"name": "Tropical"
+		},
+		{
+			"id": "paths",
+			"name": "Paths and fences"
+		},
+		{
+			"id": "backdrop",
+			"name": "Backdrop"
+		}
+	],
+	"cutout": [
+		"MI_Banana_Plant",
+		"MI_Branch_Scatter_01",
+		"MI_Branch_Scatter_02",
+		"MI_Bush",
+		"MI_Clover",
+		"MI_DeadBranches",
+		"MI_Desert_Bush",
+		"MI_Desert_Plant",
+		"MI_Fern",
+		"MI_Flower",
+		"MI_ForestBush",
+		"MI_ForestPlant",
+		"MI_Grass_Mossy",
+		"MI_InlandTree_Branch",
+		"MI_Leaf_Scatter_01",
+		"MI_Leaf_Scatter_02",
+		"MI_Leaf_Scatter_03",
+		"MI_Maple_Branch",
+		"MI_Needle_Pile",
+		"MI_OakBranches",
+		"MI_Palm_Leaves",
+		"MI_Palm_Plant",
+		"MI_PineBranches",
+		"MI_PineBranches_Dead",
+		"MI_PineBranches_Snow",
+		"MI_PineBranches_Snow_Dead",
+		"MI_ShrubBranches_Snow",
+		"MI_Underbrush_Patch"
+	],
+	"kinds": {
+		"bulrush_01": {
+			"set": "grassland",
+			"name": "Bulrush 1",
+			"model": "res://assets/scenery/stylescape/bulrush_01.gltf",
+			"solid": "",
+			"box": [
+				-0.524,
+				-0.027,
+				-0.694,
+				0.677,
+				1.681,
+				0.554
+			],
+			"shadows": true,
+			"source": "SM_Bulrush_01"
+		},
+		"bulrush_02": {
+			"set": "grassland",
+			"name": "Bulrush 2",
+			"model": "res://assets/scenery/stylescape/bulrush_02.gltf",
+			"solid": "",
+			"box": [
+				-0.649,
+				-0.003,
+				-0.474,
+				0.585,
+				1.618,
+				0.5
+			],
+			"shadows": true,
+			"source": "SM_Bulrush_02"
+		},
+		"bulrush_03": {
+			"set": "grassland",
+			"name": "Bulrush 3",
+			"model": "res://assets/scenery/stylescape/bulrush_03.gltf",
+			"solid": "",
+			"box": [
+				-0.692,
+				-0.021,
+				-0.605,
+				0.822,
+				1.579,
+				0.696
+			],
+			"shadows": true,
+			"source": "SM_Bulrush_03"
+		},
+		"bulrush_04": {
+			"set": "grassland",
+			"name": "Bulrush 4",
+			"model": "res://assets/scenery/stylescape/bulrush_04.gltf",
+			"solid": "",
+			"box": [
+				-0.715,
+				-0.008,
+				-0.593,
+				0.793,
+				1.642,
+				0.708
+			],
+			"shadows": true,
+			"source": "SM_Bulrush_04"
+		},
+		"bulrush_05": {
+			"set": "grassland",
+			"name": "Bulrush 5",
+			"model": "res://assets/scenery/stylescape/bulrush_05.gltf",
+			"solid": "",
+			"box": [
+				-0.772,
+				-0.005,
+				-0.678,
+				0.411,
+				1.681,
+				0.517
+			],
+			"shadows": true,
+			"source": "SM_Bulrush_05"
+		},
+		"bush_01": {
+			"set": "grassland",
+			"name": "Bush 1",
+			"model": "res://assets/scenery/stylescape/bush_01.gltf",
+			"solid": "",
+			"box": [
+				-0.472,
+				-0.009,
+				-0.387,
+				0.374,
+				1.171,
+				0.348
+			],
+			"shadows": true,
+			"source": "SM_Bush_01"
+		},
+		"bush_02": {
+			"set": "grassland",
+			"name": "Bush 2",
+			"model": "res://assets/scenery/stylescape/bush_02.gltf",
+			"solid": "",
+			"box": [
+				-0.605,
+				-0.013,
+				-0.668,
+				0.495,
+				1.194,
+				0.718
+			],
+			"shadows": true,
+			"source": "SM_Bush_02"
+		},
+		"bush_03": {
+			"set": "grassland",
+			"name": "Bush 3",
+			"model": "res://assets/scenery/stylescape/bush_03.gltf",
+			"solid": "",
+			"box": [
+				-0.627,
+				-0.022,
+				-0.631,
+				0.692,
+				1.254,
+				0.692
+			],
+			"shadows": true,
+			"source": "SM_Bush_03"
+		},
+		"bush_04": {
+			"set": "grassland",
+			"name": "Bush 4",
+			"model": "res://assets/scenery/stylescape/bush_04.gltf",
+			"solid": "",
+			"box": [
+				-0.591,
+				-0.005,
+				-0.668,
+				0.6,
+				1.22,
+				0.665
+			],
+			"shadows": true,
+			"source": "SM_Bush_04"
+		},
+		"cliff_01": {
+			"set": "grassland",
+			"name": "Cliff 1",
+			"model": "res://assets/scenery/stylescape/cliff_01.gltf",
+			"solid": "mesh",
+			"box": [
+				-3.76,
+				-0.14,
+				-3.151,
+				4.176,
+				2.795,
+				3.149
+			],
+			"shadows": true,
+			"source": "SM_Cliff_01"
+		},
+		"cliff_02": {
+			"set": "grassland",
+			"name": "Cliff 2",
+			"model": "res://assets/scenery/stylescape/cliff_02.gltf",
+			"solid": "mesh",
+			"box": [
+				-4.175,
+				-1.224,
+				-1.425,
+				4.723,
+				1.542,
+				1.334
+			],
+			"shadows": true,
+			"source": "SM_Cliff_02"
+		},
+		"cliff_03": {
+			"set": "grassland",
+			"name": "Cliff 3",
+			"model": "res://assets/scenery/stylescape/cliff_03.gltf",
+			"solid": "mesh",
+			"box": [
+				-4.81,
+				-0.114,
+				-5.797,
+				5.066,
+				4.824,
+				3.171
+			],
+			"shadows": true,
+			"source": "SM_Cliff_03"
+		},
+		"flower_grass_01": {
+			"set": "grassland",
+			"name": "Flower grass 1",
+			"model": "res://assets/scenery/stylescape/flower_grass_01.gltf",
+			"solid": "",
+			"box": [
+				-0.406,
+				-0.0,
+				-0.353,
+				0.433,
+				0.517,
+				0.338
+			],
+			"shadows": true,
+			"source": "SM_Flower_Grass_01"
+		},
+		"flower_grass_02": {
+			"set": "grassland",
+			"name": "Flower grass 2",
+			"model": "res://assets/scenery/stylescape/flower_grass_02.gltf",
+			"solid": "",
+			"box": [
+				-0.406,
+				-0.0,
+				-0.382,
+				0.433,
+				0.517,
+				0.419
+			],
+			"shadows": true,
+			"source": "SM_Flower_Grass_02"
+		},
+		"flower_pink_01": {
+			"set": "grassland",
+			"name": "Flower pink 1",
+			"model": "res://assets/scenery/stylescape/flower_pink_01.gltf",
+			"solid": "",
+			"box": [
+				-0.133,
+				-0.0,
+				-0.055,
+				0.034,
+				0.821,
+				0.08
+			],
+			"shadows": true,
+			"source": "SM_Flower_Pink_01"
+		},
+		"flower_pink_02": {
+			"set": "grassland",
+			"name": "Flower pink 2",
+			"model": "res://assets/scenery/stylescape/flower_pink_02.gltf",
+			"solid": "",
+			"box": [
+				-0.406,
+				-0.0,
+				-0.331,
+				0.433,
+				0.927,
+				0.339
+			],
+			"shadows": true,
+			"source": "SM_Flower_Pink_02"
+		},
+		"flower_pink_03": {
+			"set": "grassland",
+			"name": "Flower pink 3",
+			"model": "res://assets/scenery/stylescape/flower_pink_03.gltf",
+			"solid": "",
+			"box": [
+				-0.406,
+				-0.0,
+				-0.416,
+				0.433,
+				1.02,
+				0.415
+			],
+			"shadows": true,
+			"source": "SM_Flower_Pink_03"
+		},
+		"flower_pink_04": {
+			"set": "grassland",
+			"name": "Flower pink 4",
+			"model": "res://assets/scenery/stylescape/flower_pink_04.gltf",
+			"solid": "",
+			"box": [
+				-0.353,
+				-0.0,
+				-0.398,
+				0.36,
+				0.849,
+				0.304
+			],
+			"shadows": true,
+			"source": "SM_Flower_Pink_04"
+		},
+		"flower_red_01": {
+			"set": "grassland",
+			"name": "Flower red 1",
+			"model": "res://assets/scenery/stylescape/flower_red_01.gltf",
+			"solid": "",
+			"box": [
+				-0.171,
+				-0.001,
+				-0.098,
+				0.049,
+				0.557,
+				0.102
+			],
+			"shadows": true,
+			"source": "SM_Flower_Red_01"
+		},
+		"flower_red_02": {
+			"set": "grassland",
+			"name": "Flower red 2",
+			"model": "res://assets/scenery/stylescape/flower_red_02.gltf",
+			"solid": "",
+			"box": [
+				-0.355,
+				-0.001,
+				-0.339,
+				0.433,
+				0.619,
+				0.288
+			],
+			"shadows": true,
+			"source": "SM_Flower_Red_02"
+		},
+		"flower_red_03": {
+			"set": "grassland",
+			"name": "Flower red 3",
+			"model": "res://assets/scenery/stylescape/flower_red_03.gltf",
+			"solid": "",
+			"box": [
+				-0.355,
+				-0.001,
+				-0.337,
+				0.441,
+				0.693,
+				0.392
+			],
+			"shadows": true,
+			"source": "SM_Flower_Red_03"
+		},
+		"flower_red_04": {
+			"set": "grassland",
+			"name": "Flower red 4",
+			"model": "res://assets/scenery/stylescape/flower_red_04.gltf",
+			"solid": "",
+			"box": [
+				-0.393,
+				-0.001,
+				-0.324,
+				0.353,
+				0.677,
+				0.321
+			],
+			"shadows": true,
+			"source": "SM_Flower_Red_04"
+		},
+		"flower_white_01": {
+			"set": "grassland",
+			"name": "Flower white 1",
+			"model": "res://assets/scenery/stylescape/flower_white_01.gltf",
+			"solid": "",
+			"box": [
+				-0.12,
+				-0.001,
+				-0.061,
+				0.016,
+				0.498,
+				0.07
+			],
+			"shadows": false,
+			"source": "SM_Flower_White_01"
+		},
+		"flower_white_02": {
+			"set": "grassland",
+			"name": "Flower white 2",
+			"model": "res://assets/scenery/stylescape/flower_white_02.gltf",
+			"solid": "",
+			"box": [
+				-0.133,
+				-0.001,
+				-0.148,
+				0.181,
+				0.537,
+				0.207
+			],
+			"shadows": true,
+			"source": "SM_Flower_White_02"
+		},
+		"flower_white_03": {
+			"set": "grassland",
+			"name": "Flower white 3",
+			"model": "res://assets/scenery/stylescape/flower_white_03.gltf",
+			"solid": "",
+			"box": [
+				-0.133,
+				-0.001,
+				-0.148,
+				0.181,
+				0.537,
+				0.207
+			],
+			"shadows": true,
+			"source": "SM_Flower_White_03"
+		},
+		"flower_white_04": {
+			"set": "grassland",
+			"name": "Flower white 4",
+			"model": "res://assets/scenery/stylescape/flower_white_04.gltf",
+			"solid": "",
+			"box": [
+				-0.2,
+				-0.001,
+				-0.284,
+				0.183,
+				0.57,
+				0.253
+			],
+			"shadows": true,
+			"source": "SM_Flower_White_04"
+		},
+		"grass_01": {
+			"set": "grassland",
+			"name": "Grass 1",
+			"model": "res://assets/scenery/stylescape/grass_01.gltf",
+			"solid": "",
+			"box": [
+				-0.303,
+				-0.011,
+				-0.318,
+				0.321,
+				0.426,
+				0.342
+			],
+			"shadows": false,
+			"source": "SM_Grass_01"
+		},
+		"grass_02": {
+			"set": "grassland",
+			"name": "Grass 2",
+			"model": "res://assets/scenery/stylescape/grass_02.gltf",
+			"solid": "",
+			"box": [
+				-0.408,
+				-0.009,
+				-0.348,
+				0.43,
+				0.312,
+				0.321
+			],
+			"shadows": false,
+			"source": "SM_Grass_02"
+		},
+		"grass_03": {
+			"set": "grassland",
+			"name": "Grass 3",
+			"model": "res://assets/scenery/stylescape/grass_03.gltf",
+			"solid": "",
+			"box": [
+				-0.41,
+				-0.018,
+				-0.508,
+				0.391,
+				0.583,
+				0.461
+			],
+			"shadows": true,
+			"source": "SM_Grass_03"
+		},
+		"grass_04": {
+			"set": "grassland",
+			"name": "Grass 4",
+			"model": "res://assets/scenery/stylescape/grass_04.gltf",
+			"solid": "",
+			"box": [
+				-0.551,
+				-0.035,
+				-0.536,
+				0.672,
+				0.835,
+				0.545
+			],
+			"shadows": true,
+			"source": "SM_Grass_04"
+		},
+		"grass_05": {
+			"set": "grassland",
+			"name": "Grass 5",
+			"model": "res://assets/scenery/stylescape/grass_05.gltf",
+			"solid": "",
+			"box": [
+				-0.531,
+				-0.042,
+				-0.589,
+				0.601,
+				0.919,
+				0.557
+			],
+			"shadows": true,
+			"source": "SM_Grass_05"
+		},
+		"oak_00": {
+			"set": "grassland",
+			"name": "Oak 0",
+			"model": "res://assets/scenery/stylescape/oak_00.gltf",
+			"solid": "",
+			"box": [
+				-0.777,
+				-0.017,
+				-0.64,
+				0.596,
+				2.165,
+				0.641
+			],
+			"shadows": true,
+			"source": "SM_Oak_00"
+		},
+		"oak_01": {
+			"set": "grassland",
+			"name": "Oak 1",
+			"model": "res://assets/scenery/stylescape/oak_01.gltf",
+			"solid": "trunk",
+			"box": [
+				-0.798,
+				-0.015,
+				-0.899,
+				0.683,
+				3.112,
+				0.773
+			],
+			"shadows": true,
+			"source": "SM_Oak_01",
+			"trunk": [
+				0.08,
+				1.56,
+				-0.027,
+				0.001
+			]
+		},
+		"oak_02": {
+			"set": "grassland",
+			"name": "Oak 2",
+			"model": "res://assets/scenery/stylescape/oak_02.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.154,
+				-0.023,
+				-1.018,
+				1.104,
+				4.679,
+				1.077
+			],
+			"shadows": true,
+			"source": "SM_Oak_02",
+			"trunk": [
+				0.08,
+				2.34,
+				-0.007,
+				-0.012
+			]
+		},
+		"oak_03": {
+			"set": "grassland",
+			"name": "Oak 3",
+			"model": "res://assets/scenery/stylescape/oak_03.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.723,
+				-0.037,
+				-2.123,
+				2.057,
+				6.349,
+				1.872
+			],
+			"shadows": true,
+			"source": "SM_Oak_03",
+			"trunk": [
+				0.18,
+				3.17,
+				0.007,
+				-0.022
+			]
+		},
+		"oak_04": {
+			"set": "grassland",
+			"name": "Oak 4",
+			"model": "res://assets/scenery/stylescape/oak_04.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.106,
+				-0.05,
+				-3.121,
+				3.014,
+				8.001,
+				2.828
+			],
+			"shadows": true,
+			"source": "SM_Oak_04",
+			"trunk": [
+				0.252,
+				4.0,
+				0.131,
+				-0.03
+			]
+		},
+		"rock_01": {
+			"set": "grassland",
+			"name": "Rock 1",
+			"model": "res://assets/scenery/stylescape/rock_01.gltf",
+			"solid": "",
+			"box": [
+				-0.205,
+				-0.112,
+				-0.221,
+				0.174,
+				0.146,
+				0.238
+			],
+			"shadows": false,
+			"source": "SM_Rock_01"
+		},
+		"rock_02": {
+			"set": "grassland",
+			"name": "Rock 2",
+			"model": "res://assets/scenery/stylescape/rock_02.gltf",
+			"solid": "",
+			"box": [
+				-0.367,
+				-0.127,
+				-0.288,
+				0.332,
+				0.292,
+				0.301
+			],
+			"shadows": false,
+			"source": "SM_Rock_02"
+		},
+		"rock_03": {
+			"set": "grassland",
+			"name": "Rock 3",
+			"model": "res://assets/scenery/stylescape/rock_03.gltf",
+			"solid": "hull",
+			"box": [
+				-0.482,
+				-0.275,
+				-0.588,
+				0.674,
+				0.467,
+				0.564
+			],
+			"shadows": false,
+			"source": "SM_Rock_03"
+		},
+		"rock_04": {
+			"set": "grassland",
+			"name": "Rock 4",
+			"model": "res://assets/scenery/stylescape/rock_04.gltf",
+			"solid": "hull",
+			"box": [
+				-0.621,
+				-0.214,
+				-0.887,
+				0.72,
+				0.705,
+				0.816
+			],
+			"shadows": true,
+			"source": "SM_Rock_04"
+		},
+		"rock_05": {
+			"set": "grassland",
+			"name": "Rock 5",
+			"model": "res://assets/scenery/stylescape/rock_05.gltf",
+			"solid": "hull",
+			"box": [
+				-0.902,
+				-0.118,
+				-0.873,
+				0.873,
+				1.193,
+				0.849
+			],
+			"shadows": true,
+			"source": "SM_Rock_05"
+		},
+		"stump_cut_01": {
+			"set": "grassland",
+			"name": "Stump cut 1",
+			"model": "res://assets/scenery/stylescape/stump_cut_01.gltf",
+			"solid": "hull",
+			"box": [
+				-0.111,
+				-0.004,
+				-0.114,
+				0.098,
+				1.059,
+				0.14
+			],
+			"shadows": true,
+			"source": "SM_Stump_Cut_01"
+		},
+		"stump_cut_02": {
+			"set": "grassland",
+			"name": "Stump cut 2",
+			"model": "res://assets/scenery/stylescape/stump_cut_02.gltf",
+			"solid": "hull",
+			"box": [
+				-0.201,
+				-0.032,
+				-0.267,
+				0.354,
+				1.097,
+				0.273
+			],
+			"shadows": true,
+			"source": "SM_Stump_Cut_02"
+		},
+		"stump_cut_03": {
+			"set": "grassland",
+			"name": "Stump cut 3",
+			"model": "res://assets/scenery/stylescape/stump_cut_03.gltf",
+			"solid": "hull",
+			"box": [
+				-0.194,
+				-0.085,
+				-0.385,
+				0.418,
+				1.107,
+				0.239
+			],
+			"shadows": true,
+			"source": "SM_Stump_Cut_03"
+		},
+		"stump_old_01": {
+			"set": "grassland",
+			"name": "Stump old 1",
+			"model": "res://assets/scenery/stylescape/stump_old_01.gltf",
+			"solid": "hull",
+			"box": [
+				-0.402,
+				-0.119,
+				-0.48,
+				0.473,
+				0.647,
+				0.477
+			],
+			"shadows": true,
+			"source": "SM_Stump_Old_01"
+		},
+		"stump_old_02": {
+			"set": "grassland",
+			"name": "Stump old 2",
+			"model": "res://assets/scenery/stylescape/stump_old_02.gltf",
+			"solid": "hull",
+			"box": [
+				-0.312,
+				-0.035,
+				-0.512,
+				0.365,
+				0.864,
+				0.443
+			],
+			"shadows": true,
+			"source": "SM_Stump_Old_02"
+		},
+		"stump_old_03": {
+			"set": "grassland",
+			"name": "Stump old 3",
+			"model": "res://assets/scenery/stylescape/stump_old_03.gltf",
+			"solid": "hull",
+			"box": [
+				-0.409,
+				-0.064,
+				-0.397,
+				0.403,
+				1.7,
+				0.423
+			],
+			"shadows": true,
+			"source": "SM_Stump_Old_03"
+		},
+		"water_lily_01": {
+			"set": "grassland",
+			"name": "Water lily 1",
+			"model": "res://assets/scenery/stylescape/water_lily_01.gltf",
+			"solid": "",
+			"box": [
+				-0.164,
+				-0.368,
+				-0.183,
+				0.188,
+				0.029,
+				0.169
+			],
+			"shadows": false,
+			"source": "SM_WaterLily_01"
+		},
+		"water_lily_02": {
+			"set": "grassland",
+			"name": "Water lily 2",
+			"model": "res://assets/scenery/stylescape/water_lily_02.gltf",
+			"solid": "",
+			"box": [
+				-0.174,
+				-0.439,
+				-0.172,
+				0.207,
+				0.035,
+				0.167
+			],
+			"shadows": false,
+			"source": "SM_WaterLily_02"
+		},
+		"water_lily_03": {
+			"set": "grassland",
+			"name": "Water lily 3",
+			"model": "res://assets/scenery/stylescape/water_lily_03.gltf",
+			"solid": "",
+			"box": [
+				-0.189,
+				-0.334,
+				-0.167,
+				0.166,
+				0.032,
+				0.172
+			],
+			"shadows": false,
+			"source": "SM_WaterLily_03"
+		},
+		"water_lily_04": {
+			"set": "grassland",
+			"name": "Water lily 4",
+			"model": "res://assets/scenery/stylescape/water_lily_04.gltf",
+			"solid": "",
+			"box": [
+				-0.183,
+				-0.355,
+				-0.169,
+				0.182,
+				0.031,
+				0.17
+			],
+			"shadows": false,
+			"source": "SM_WaterLily_04"
+		},
+		"water_lily_patch_01": {
+			"set": "grassland",
+			"name": "Water lily patch 1",
+			"model": "res://assets/scenery/stylescape/water_lily_patch_01.gltf",
+			"solid": "",
+			"box": [
+				-1.038,
+				-0.584,
+				-0.706,
+				0.802,
+				0.085,
+				0.648
+			],
+			"shadows": false,
+			"source": "SM_WaterLily_Patch_01"
+		},
+		"water_lily_patch_02": {
+			"set": "grassland",
+			"name": "Water lily patch 2",
+			"model": "res://assets/scenery/stylescape/water_lily_patch_02.gltf",
+			"solid": "",
+			"box": [
+				-1.368,
+				-0.586,
+				-1.777,
+				1.157,
+				0.085,
+				1.224
+			],
+			"shadows": false,
+			"source": "SM_WaterLily_Patch_02"
+		},
+		"branch_scatter_01": {
+			"set": "forest",
+			"name": "Branch scatter 1",
+			"model": "res://assets/scenery/stylescape/branch_scatter_01.gltf",
+			"solid": "",
+			"box": [
+				-1.0,
+				-0.0,
+				-1.0,
+				0.92,
+				0.171,
+				1.0
+			],
+			"shadows": false,
+			"source": "SM_Branch_Scatter_01"
+		},
+		"branch_scatter_02": {
+			"set": "forest",
+			"name": "Branch scatter 2",
+			"model": "res://assets/scenery/stylescape/branch_scatter_02.gltf",
+			"solid": "",
+			"box": [
+				-1.0,
+				-0.059,
+				-1.0,
+				1.0,
+				0.141,
+				1.0
+			],
+			"shadows": false,
+			"source": "SM_Branch_Scatter_02"
+		},
+		"branches_01": {
+			"set": "forest",
+			"name": "Branches 1",
+			"model": "res://assets/scenery/stylescape/branches_01.gltf",
+			"solid": "",
+			"box": [
+				-0.031,
+				-0.047,
+				-0.087,
+				1.166,
+				0.029,
+				0.149
+			],
+			"shadows": false,
+			"source": "SM_Branches_01"
+		},
+		"branches_02": {
+			"set": "forest",
+			"name": "Branches 2",
+			"model": "res://assets/scenery/stylescape/branches_02.gltf",
+			"solid": "",
+			"box": [
+				-0.004,
+				-0.074,
+				-0.113,
+				0.968,
+				0.056,
+				0.077
+			],
+			"shadows": false,
+			"source": "SM_Branches_02"
+		},
+		"branches_03": {
+			"set": "forest",
+			"name": "Branches 3",
+			"model": "res://assets/scenery/stylescape/branches_03.gltf",
+			"solid": "",
+			"box": [
+				-0.027,
+				-0.048,
+				-0.093,
+				0.936,
+				0.033,
+				0.052
+			],
+			"shadows": false,
+			"source": "SM_Branches_03"
+		},
+		"fallen_log_01": {
+			"set": "forest",
+			"name": "Fallen log 1",
+			"model": "res://assets/scenery/stylescape/fallen_log_01.gltf",
+			"solid": "",
+			"box": [
+				-0.163,
+				-0.204,
+				-1.343,
+				0.282,
+				0.256,
+				1.257
+			],
+			"shadows": false,
+			"source": "SM_FallenLog_01"
+		},
+		"fallen_log_02": {
+			"set": "forest",
+			"name": "Fallen log 2",
+			"model": "res://assets/scenery/stylescape/fallen_log_02.gltf",
+			"solid": "",
+			"box": [
+				-0.191,
+				-0.142,
+				-1.265,
+				0.329,
+				0.24,
+				1.204
+			],
+			"shadows": false,
+			"source": "SM_FallenLog_02"
+		},
+		"fallen_log_03": {
+			"set": "forest",
+			"name": "Fallen log 3",
+			"model": "res://assets/scenery/stylescape/fallen_log_03.gltf",
+			"solid": "",
+			"box": [
+				-0.242,
+				-0.199,
+				-1.254,
+				0.242,
+				0.176,
+				1.138
+			],
+			"shadows": false,
+			"source": "SM_FallenLog_03"
+		},
+		"forest_bush_01": {
+			"set": "forest",
+			"name": "Forest bush 1",
+			"model": "res://assets/scenery/stylescape/forest_bush_01.gltf",
+			"solid": "",
+			"box": [
+				-0.654,
+				-0.016,
+				-0.732,
+				0.618,
+				1.218,
+				0.618
+			],
+			"shadows": true,
+			"source": "SM_ForestBush_01"
+		},
+		"forest_bush_02": {
+			"set": "forest",
+			"name": "Forest bush 2",
+			"model": "res://assets/scenery/stylescape/forest_bush_02.gltf",
+			"solid": "",
+			"box": [
+				-0.705,
+				-0.048,
+				-0.705,
+				0.617,
+				1.568,
+				0.519
+			],
+			"shadows": true,
+			"source": "SM_ForestBush_02"
+		},
+		"forest_plant_a_01": {
+			"set": "forest",
+			"name": "Forest plant a 1",
+			"model": "res://assets/scenery/stylescape/forest_plant_a_01.gltf",
+			"solid": "",
+			"box": [
+				-0.007,
+				-0.0,
+				-0.066,
+				0.326,
+				0.478,
+				0.09
+			],
+			"shadows": false,
+			"source": "SM_ForestPlant_A_01"
+		},
+		"forest_plant_a_02": {
+			"set": "forest",
+			"name": "Forest plant a 2",
+			"model": "res://assets/scenery/stylescape/forest_plant_a_02.gltf",
+			"solid": "",
+			"box": [
+				-0.008,
+				-0.0,
+				-0.094,
+				0.318,
+				0.516,
+				0.087
+			],
+			"shadows": true,
+			"source": "SM_ForestPlant_A_02"
+		},
+		"forest_plant_a_03": {
+			"set": "forest",
+			"name": "Forest plant a 3",
+			"model": "res://assets/scenery/stylescape/forest_plant_a_03.gltf",
+			"solid": "",
+			"box": [
+				-0.008,
+				-0.0,
+				-0.095,
+				0.283,
+				0.497,
+				0.078
+			],
+			"shadows": false,
+			"source": "SM_ForestPlant_A_03"
+		},
+		"forest_plant_a_04": {
+			"set": "forest",
+			"name": "Forest plant a 4",
+			"model": "res://assets/scenery/stylescape/forest_plant_a_04.gltf",
+			"solid": "",
+			"box": [
+				-0.109,
+				-0.003,
+				-0.208,
+				0.401,
+				0.394,
+				0.229
+			],
+			"shadows": false,
+			"source": "SM_ForestPlant_A_04"
+		},
+		"forest_plant_a_05": {
+			"set": "forest",
+			"name": "Forest plant a 5",
+			"model": "res://assets/scenery/stylescape/forest_plant_a_05.gltf",
+			"solid": "",
+			"box": [
+				-0.083,
+				-0.001,
+				-0.158,
+				0.307,
+				0.449,
+				0.205
+			],
+			"shadows": false,
+			"source": "SM_ForestPlant_A_05"
+		},
+		"forest_plant_b_01": {
+			"set": "forest",
+			"name": "Forest plant b 1",
+			"model": "res://assets/scenery/stylescape/forest_plant_b_01.gltf",
+			"solid": "",
+			"box": [
+				-0.198,
+				0.001,
+				-0.216,
+				0.264,
+				0.628,
+				0.226
+			],
+			"shadows": true,
+			"source": "SM_ForestPlant_B_01"
+		},
+		"forest_plant_b_02": {
+			"set": "forest",
+			"name": "Forest plant b 2",
+			"model": "res://assets/scenery/stylescape/forest_plant_b_02.gltf",
+			"solid": "",
+			"box": [
+				-0.462,
+				-0.0,
+				-0.446,
+				0.476,
+				0.792,
+				0.433
+			],
+			"shadows": true,
+			"source": "SM_ForestPlant_B_02"
+		},
+		"forest_rock_01": {
+			"set": "forest",
+			"name": "Forest rock 1",
+			"model": "res://assets/scenery/stylescape/forest_rock_01.gltf",
+			"solid": "hull",
+			"box": [
+				-0.412,
+				-0.034,
+				-0.35,
+				0.425,
+				0.542,
+				0.356
+			],
+			"shadows": true,
+			"source": "SM_ForestRock_01"
+		},
+		"forest_rock_02": {
+			"set": "forest",
+			"name": "Forest rock 2",
+			"model": "res://assets/scenery/stylescape/forest_rock_02.gltf",
+			"solid": "hull",
+			"box": [
+				-0.619,
+				-0.045,
+				-0.802,
+				0.855,
+				0.919,
+				0.796
+			],
+			"shadows": true,
+			"source": "SM_ForestRock_02"
+		},
+		"forest_rock_03": {
+			"set": "forest",
+			"name": "Forest rock 3",
+			"model": "res://assets/scenery/stylescape/forest_rock_03.gltf",
+			"solid": "hull",
+			"box": [
+				-0.613,
+				-0.117,
+				-1.016,
+				0.768,
+				1.233,
+				1.119
+			],
+			"shadows": true,
+			"source": "SM_ForestRock_03"
+		},
+		"forest_rock_04": {
+			"set": "forest",
+			"name": "Forest rock 4",
+			"model": "res://assets/scenery/stylescape/forest_rock_04.gltf",
+			"solid": "",
+			"box": [
+				-0.2,
+				-0.035,
+				-0.181,
+				0.245,
+				0.291,
+				0.192
+			],
+			"shadows": false,
+			"source": "SM_ForestRock_04"
+		},
+		"forest_rock_05": {
+			"set": "forest",
+			"name": "Forest rock 5",
+			"model": "res://assets/scenery/stylescape/forest_rock_05.gltf",
+			"solid": "",
+			"box": [
+				-0.138,
+				-0.018,
+				-0.139,
+				0.224,
+				0.248,
+				0.18
+			],
+			"shadows": false,
+			"source": "SM_ForestRock_05"
+		},
+		"forest_rock_scatter_01": {
+			"set": "forest",
+			"name": "Forest rock scatter 1",
+			"model": "res://assets/scenery/stylescape/forest_rock_scatter_01.gltf",
+			"solid": "",
+			"box": [
+				-0.463,
+				-0.058,
+				-0.449,
+				0.317,
+				0.069,
+				0.369
+			],
+			"shadows": false,
+			"source": "SM_ForestRock_Scatter_01"
+		},
+		"forest_rock_scatter_02": {
+			"set": "forest",
+			"name": "Forest rock scatter 2",
+			"model": "res://assets/scenery/stylescape/forest_rock_scatter_02.gltf",
+			"solid": "",
+			"box": [
+				-0.181,
+				-0.064,
+				-0.415,
+				0.452,
+				0.063,
+				0.519
+			],
+			"shadows": false,
+			"source": "SM_ForestRock_Scatter_02"
+		},
+		"forest_rock_scatter_03": {
+			"set": "forest",
+			"name": "Forest rock scatter 3",
+			"model": "res://assets/scenery/stylescape/forest_rock_scatter_03.gltf",
+			"solid": "",
+			"box": [
+				-0.519,
+				-0.063,
+				-0.508,
+				0.366,
+				0.078,
+				0.503
+			],
+			"shadows": false,
+			"source": "SM_ForestRock_Scatter_03"
+		},
+		"forest_rock_scatter_snow_01": {
+			"set": "forest",
+			"name": "Forest rock scatter, snowy 1",
+			"model": "res://assets/scenery/stylescape/forest_rock_scatter_snow_01.gltf",
+			"solid": "",
+			"box": [
+				-0.463,
+				-0.058,
+				-0.449,
+				0.317,
+				0.069,
+				0.369
+			],
+			"shadows": false,
+			"source": "SM_ForestRock_Scatter_Snow_01"
+		},
+		"grass_forest_01": {
+			"set": "forest",
+			"name": "Grass forest 1",
+			"model": "res://assets/scenery/stylescape/grass_forest_01.gltf",
+			"solid": "",
+			"box": [
+				-0.394,
+				-0.017,
+				-0.428,
+				0.349,
+				0.27,
+				0.335
+			],
+			"shadows": false,
+			"source": "SM_GrassForest_01"
+		},
+		"grass_forest_02": {
+			"set": "forest",
+			"name": "Grass forest 2",
+			"model": "res://assets/scenery/stylescape/grass_forest_02.gltf",
+			"solid": "",
+			"box": [
+				-0.672,
+				-0.04,
+				-0.615,
+				0.68,
+				0.535,
+				0.806
+			],
+			"shadows": true,
+			"source": "SM_GrassForest_02"
+		},
+		"grass_forest_03": {
+			"set": "forest",
+			"name": "Grass forest 3",
+			"model": "res://assets/scenery/stylescape/grass_forest_03.gltf",
+			"solid": "",
+			"box": [
+				-0.334,
+				-0.027,
+				-0.415,
+				0.382,
+				0.484,
+				0.34
+			],
+			"shadows": false,
+			"source": "SM_GrassForest_03"
+		},
+		"grass_forest_dry_02": {
+			"set": "forest",
+			"name": "Grass forest dry 2",
+			"model": "res://assets/scenery/stylescape/grass_forest_dry_02.gltf",
+			"solid": "",
+			"box": [
+				-0.672,
+				-0.04,
+				-0.615,
+				0.68,
+				0.535,
+				0.806
+			],
+			"shadows": true,
+			"source": "SM_GrassForest_Dry_02"
+		},
+		"leaf_scatter_01": {
+			"set": "forest",
+			"name": "Leaf scatter 1",
+			"model": "res://assets/scenery/stylescape/leaf_scatter_01.gltf",
+			"solid": "",
+			"box": [
+				-1.0,
+				-0.009,
+				-0.789,
+				1.0,
+				0.122,
+				0.814
+			],
+			"shadows": false,
+			"source": "SM_Leaf_Scatter_01"
+		},
+		"leaf_scatter_02": {
+			"set": "forest",
+			"name": "Leaf scatter 2",
+			"model": "res://assets/scenery/stylescape/leaf_scatter_02.gltf",
+			"solid": "",
+			"box": [
+				-1.0,
+				-0.071,
+				-0.969,
+				1.0,
+				0.08,
+				1.0
+			],
+			"shadows": false,
+			"source": "SM_Leaf_Scatter_02"
+		},
+		"leaf_scatter_03": {
+			"set": "forest",
+			"name": "Leaf scatter 3",
+			"model": "res://assets/scenery/stylescape/leaf_scatter_03.gltf",
+			"solid": "",
+			"box": [
+				-0.94,
+				-0.03,
+				-1.0,
+				0.942,
+				0.101,
+				1.0
+			],
+			"shadows": false,
+			"source": "SM_Leaf_Scatter_03"
+		},
+		"maple_01": {
+			"set": "forest",
+			"name": "Maple 1",
+			"model": "res://assets/scenery/stylescape/maple_01.gltf",
+			"solid": "",
+			"box": [
+				-0.403,
+				-0.03,
+				-0.662,
+				0.4,
+				2.222,
+				0.583
+			],
+			"shadows": true,
+			"source": "SM_Maple_01"
+		},
+		"maple_02": {
+			"set": "forest",
+			"name": "Maple 2",
+			"model": "res://assets/scenery/stylescape/maple_02.gltf",
+			"solid": "trunk",
+			"box": [
+				-0.673,
+				-0.038,
+				-0.856,
+				0.998,
+				3.409,
+				0.893
+			],
+			"shadows": true,
+			"source": "SM_Maple_02",
+			"trunk": [
+				0.08,
+				1.7,
+				-0.033,
+				-0.027
+			]
+		},
+		"maple_03": {
+			"set": "forest",
+			"name": "Maple 3",
+			"model": "res://assets/scenery/stylescape/maple_03.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.542,
+				-0.009,
+				-1.861,
+				2.135,
+				8.678,
+				1.851
+			],
+			"shadows": true,
+			"source": "SM_Maple_03",
+			"trunk": [
+				0.097,
+				4.0,
+				0.004,
+				0.013
+			]
+		},
+		"maple_04": {
+			"set": "forest",
+			"name": "Maple 4",
+			"model": "res://assets/scenery/stylescape/maple_04.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.605,
+				-0.01,
+				-1.785,
+				2.352,
+				9.717,
+				2.237
+			],
+			"shadows": true,
+			"source": "SM_Maple_04",
+			"trunk": [
+				0.16,
+				4.0,
+				0.004,
+				0.05
+			]
+		},
+		"clover_01": {
+			"set": "alpine",
+			"name": "Clover 1",
+			"model": "res://assets/scenery/stylescape/clover_01.gltf",
+			"solid": "",
+			"box": [
+				-0.368,
+				-0.004,
+				-0.359,
+				0.418,
+				0.112,
+				0.403
+			],
+			"shadows": false,
+			"source": "SM_Clover_01"
+		},
+		"clover_02": {
+			"set": "alpine",
+			"name": "Clover 2",
+			"model": "res://assets/scenery/stylescape/clover_02.gltf",
+			"solid": "",
+			"box": [
+				-0.676,
+				-0.001,
+				-0.57,
+				0.72,
+				0.099,
+				0.688
+			],
+			"shadows": false,
+			"source": "SM_Clover_02"
+		},
+		"fallen_pine_01": {
+			"set": "alpine",
+			"name": "Fallen pine 1",
+			"model": "res://assets/scenery/stylescape/fallen_pine_01.gltf",
+			"solid": "",
+			"box": [
+				-1.51,
+				-0.184,
+				-0.17,
+				1.481,
+				0.256,
+				0.246
+			],
+			"shadows": false,
+			"source": "SM_Fallen_Pine_01"
+		},
+		"fallen_pine_02": {
+			"set": "alpine",
+			"name": "Fallen pine 2",
+			"model": "res://assets/scenery/stylescape/fallen_pine_02.gltf",
+			"solid": "mesh",
+			"box": [
+				-4.579,
+				-0.253,
+				-2.078,
+				5.413,
+				1.08,
+				2.079
+			],
+			"shadows": true,
+			"source": "SM_Fallen_Pine_02"
+		},
+		"fern_01": {
+			"set": "alpine",
+			"name": "Fern 1",
+			"model": "res://assets/scenery/stylescape/fern_01.gltf",
+			"solid": "",
+			"box": [
+				-1.103,
+				-0.0,
+				-0.942,
+				1.089,
+				0.754,
+				1.012
+			],
+			"shadows": true,
+			"source": "SM_Fern_01"
+		},
+		"fern_02": {
+			"set": "alpine",
+			"name": "Fern 2",
+			"model": "res://assets/scenery/stylescape/fern_02.gltf",
+			"solid": "",
+			"box": [
+				-1.015,
+				-0.056,
+				-1.082,
+				1.142,
+				0.721,
+				1.162
+			],
+			"shadows": true,
+			"source": "SM_Fern_02"
+		},
+		"mossy_grass_01": {
+			"set": "alpine",
+			"name": "Mossy grass 1",
+			"model": "res://assets/scenery/stylescape/mossy_grass_01.gltf",
+			"solid": "",
+			"box": [
+				-0.317,
+				-0.004,
+				-0.237,
+				0.257,
+				0.191,
+				0.234
+			],
+			"shadows": false,
+			"source": "SM_Mossy_Grass_01"
+		},
+		"mossy_grass_02": {
+			"set": "alpine",
+			"name": "Mossy grass 2",
+			"model": "res://assets/scenery/stylescape/mossy_grass_02.gltf",
+			"solid": "",
+			"box": [
+				-0.437,
+				-0.003,
+				-0.408,
+				0.547,
+				0.143,
+				0.453
+			],
+			"shadows": false,
+			"source": "SM_Mossy_Grass_02"
+		},
+		"needle_pile_01": {
+			"set": "alpine",
+			"name": "Needle pile 1",
+			"model": "res://assets/scenery/stylescape/needle_pile_01.gltf",
+			"solid": "",
+			"box": [
+				-0.414,
+				-0.017,
+				-0.465,
+				0.467,
+				0.015,
+				0.552
+			],
+			"shadows": false,
+			"source": "SM_Needle_Pile_01"
+		},
+		"needle_pile_02": {
+			"set": "alpine",
+			"name": "Needle pile 2",
+			"model": "res://assets/scenery/stylescape/needle_pile_02.gltf",
+			"solid": "",
+			"box": [
+				-0.613,
+				-0.012,
+				-0.499,
+				0.577,
+				0.017,
+				0.654
+			],
+			"shadows": false,
+			"source": "SM_Needle_Pile_02"
+		},
+		"pine_01": {
+			"set": "alpine",
+			"name": "Pine 1",
+			"model": "res://assets/scenery/stylescape/pine_01.gltf",
+			"solid": "",
+			"box": [
+				-0.475,
+				-0.028,
+				-0.486,
+				0.514,
+				2.26,
+				0.527
+			],
+			"shadows": true,
+			"source": "SM_Pine_01"
+		},
+		"pine_02": {
+			"set": "alpine",
+			"name": "Pine 2",
+			"model": "res://assets/scenery/stylescape/pine_02.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.234,
+				-0.04,
+				-1.127,
+				0.985,
+				4.254,
+				1.1
+			],
+			"shadows": true,
+			"source": "SM_Pine_02",
+			"trunk": [
+				0.08,
+				2.13,
+				-0.01,
+				0.002
+			]
+		},
+		"pine_03": {
+			"set": "alpine",
+			"name": "Pine 3",
+			"model": "res://assets/scenery/stylescape/pine_03.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.126,
+				-0.101,
+				-2.156,
+				2.42,
+				8.483,
+				2.087
+			],
+			"shadows": true,
+			"source": "SM_Pine_03",
+			"trunk": [
+				0.102,
+				4.0,
+				-0.006,
+				-0.0
+			]
+		},
+		"pine_04": {
+			"set": "alpine",
+			"name": "Pine 4",
+			"model": "res://assets/scenery/stylescape/pine_04.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.5,
+				-0.095,
+				-1.883,
+				2.398,
+				10.986,
+				2.669
+			],
+			"shadows": true,
+			"source": "SM_Pine_04",
+			"trunk": [
+				0.159,
+				4.0,
+				-0.003,
+				0.018
+			]
+		},
+		"pine_cone_01": {
+			"set": "alpine",
+			"name": "Pine cone 1",
+			"model": "res://assets/scenery/stylescape/pine_cone_01.gltf",
+			"solid": "",
+			"box": [
+				-0.03,
+				-0.033,
+				-0.025,
+				0.024,
+				0.045,
+				0.026
+			],
+			"shadows": false,
+			"source": "SM_Pine_Cone_01"
+		},
+		"pine_cone_02": {
+			"set": "alpine",
+			"name": "Pine cone 2",
+			"model": "res://assets/scenery/stylescape/pine_cone_02.gltf",
+			"solid": "",
+			"box": [
+				-0.032,
+				-0.033,
+				-0.029,
+				0.033,
+				0.048,
+				0.032
+			],
+			"shadows": false,
+			"source": "SM_Pine_Cone_02"
+		},
+		"pine_dead_01": {
+			"set": "alpine",
+			"name": "Pine dead 1",
+			"model": "res://assets/scenery/stylescape/pine_dead_01.gltf",
+			"solid": "",
+			"box": [
+				-0.397,
+				-0.028,
+				-0.333,
+				0.4,
+				2.034,
+				0.392
+			],
+			"shadows": true,
+			"source": "SM_Pine_Dead_01"
+		},
+		"pine_dead_02": {
+			"set": "alpine",
+			"name": "Pine dead 2",
+			"model": "res://assets/scenery/stylescape/pine_dead_02.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.104,
+				-0.04,
+				-0.985,
+				0.678,
+				4.099,
+				0.792
+			],
+			"shadows": true,
+			"source": "SM_Pine_Dead_02",
+			"trunk": [
+				0.08,
+				2.05,
+				-0.01,
+				-0.01
+			]
+		},
+		"pine_dead_03": {
+			"set": "alpine",
+			"name": "Pine dead 3",
+			"model": "res://assets/scenery/stylescape/pine_dead_03.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.615,
+				-0.101,
+				-1.558,
+				2.195,
+				7.683,
+				1.508
+			],
+			"shadows": true,
+			"source": "SM_Pine_Dead_03",
+			"trunk": [
+				0.102,
+				3.84,
+				-0.006,
+				-0.0
+			]
+		},
+		"pine_dead_04": {
+			"set": "alpine",
+			"name": "Pine dead 4",
+			"model": "res://assets/scenery/stylescape/pine_dead_04.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.821,
+				-0.091,
+				-1.482,
+				1.829,
+				10.279,
+				2.398
+			],
+			"shadows": true,
+			"source": "SM_Pine_Dead_04",
+			"trunk": [
+				0.129,
+				4.0,
+				-0.004,
+				0.017
+			]
+		},
+		"pine_shrub_01": {
+			"set": "alpine",
+			"name": "Pine shrub 1",
+			"model": "res://assets/scenery/stylescape/pine_shrub_01.gltf",
+			"solid": "",
+			"box": [
+				-0.587,
+				-0.035,
+				-0.574,
+				0.586,
+				1.425,
+				0.599
+			],
+			"shadows": true,
+			"source": "SM_Pine_Shrub_01"
+		},
+		"pine_shrub_02": {
+			"set": "alpine",
+			"name": "Pine shrub 2",
+			"model": "res://assets/scenery/stylescape/pine_shrub_02.gltf",
+			"solid": "",
+			"box": [
+				-0.801,
+				-0.04,
+				-0.812,
+				0.821,
+				2.483,
+				0.908
+			],
+			"shadows": true,
+			"source": "SM_Pine_Shrub_02"
+		},
+		"branches_snow_01": {
+			"set": "alpine_snow",
+			"name": "Branches, snowy 1",
+			"model": "res://assets/scenery/stylescape/branches_snow_01.gltf",
+			"solid": "",
+			"box": [
+				-0.031,
+				-0.047,
+				-0.087,
+				1.166,
+				0.029,
+				0.149
+			],
+			"shadows": false,
+			"source": "SM_Branches_Snow_01"
+		},
+		"branches_snow_02": {
+			"set": "alpine_snow",
+			"name": "Branches, snowy 2",
+			"model": "res://assets/scenery/stylescape/branches_snow_02.gltf",
+			"solid": "",
+			"box": [
+				-0.004,
+				-0.074,
+				-0.113,
+				0.968,
+				0.056,
+				0.077
+			],
+			"shadows": false,
+			"source": "SM_Branches_Snow_02"
+		},
+		"branches_snow_03": {
+			"set": "alpine_snow",
+			"name": "Branches, snowy 3",
+			"model": "res://assets/scenery/stylescape/branches_snow_03.gltf",
+			"solid": "",
+			"box": [
+				-0.027,
+				-0.048,
+				-0.093,
+				0.936,
+				0.033,
+				0.052
+			],
+			"shadows": false,
+			"source": "SM_Branches_Snow_03"
+		},
+		"fallen_pine_snow_01": {
+			"set": "alpine_snow",
+			"name": "Fallen pine, snowy 1",
+			"model": "res://assets/scenery/stylescape/fallen_pine_snow_01.gltf",
+			"solid": "",
+			"box": [
+				-1.51,
+				-0.184,
+				-0.17,
+				1.481,
+				0.256,
+				0.246
+			],
+			"shadows": false,
+			"source": "SM_Fallen_Pine_Snow_01"
+		},
+		"fallen_pine_snow_02": {
+			"set": "alpine_snow",
+			"name": "Fallen pine, snowy 2",
+			"model": "res://assets/scenery/stylescape/fallen_pine_snow_02.gltf",
+			"solid": "mesh",
+			"box": [
+				-4.579,
+				-0.253,
+				-2.078,
+				5.413,
+				1.08,
+				2.079
+			],
+			"shadows": true,
+			"source": "SM_Fallen_Pine_Snow_02"
+		},
+		"forest_rock_snow_01": {
+			"set": "alpine_snow",
+			"name": "Forest rock, snowy 1",
+			"model": "res://assets/scenery/stylescape/forest_rock_snow_01.gltf",
+			"solid": "hull",
+			"box": [
+				-0.412,
+				-0.034,
+				-0.35,
+				0.425,
+				0.542,
+				0.356
+			],
+			"shadows": true,
+			"source": "SM_ForestRock_Snow_01"
+		},
+		"forest_rock_snow_02": {
+			"set": "alpine_snow",
+			"name": "Forest rock, snowy 2",
+			"model": "res://assets/scenery/stylescape/forest_rock_snow_02.gltf",
+			"solid": "hull",
+			"box": [
+				-0.619,
+				-0.045,
+				-0.802,
+				0.855,
+				0.919,
+				0.796
+			],
+			"shadows": true,
+			"source": "SM_ForestRock_Snow_02"
+		},
+		"forest_rock_snow_03": {
+			"set": "alpine_snow",
+			"name": "Forest rock, snowy 3",
+			"model": "res://assets/scenery/stylescape/forest_rock_snow_03.gltf",
+			"solid": "hull",
+			"box": [
+				-0.613,
+				-0.117,
+				-1.016,
+				0.768,
+				1.233,
+				1.119
+			],
+			"shadows": true,
+			"source": "SM_ForestRock_Snow_03"
+		},
+		"forest_rock_snow_04": {
+			"set": "alpine_snow",
+			"name": "Forest rock, snowy 4",
+			"model": "res://assets/scenery/stylescape/forest_rock_snow_04.gltf",
+			"solid": "",
+			"box": [
+				-0.2,
+				-0.035,
+				-0.181,
+				0.245,
+				0.291,
+				0.192
+			],
+			"shadows": false,
+			"source": "SM_ForestRock_Snow_04"
+		},
+		"forest_rock_snow_05": {
+			"set": "alpine_snow",
+			"name": "Forest rock, snowy 5",
+			"model": "res://assets/scenery/stylescape/forest_rock_snow_05.gltf",
+			"solid": "",
+			"box": [
+				-0.138,
+				-0.018,
+				-0.139,
+				0.224,
+				0.248,
+				0.18
+			],
+			"shadows": false,
+			"source": "SM_ForestRock_Snow_05"
+		},
+		"mossy_grass_snow_01": {
+			"set": "alpine_snow",
+			"name": "Mossy grass, snowy 1",
+			"model": "res://assets/scenery/stylescape/mossy_grass_snow_01.gltf",
+			"solid": "",
+			"box": [
+				-0.319,
+				-0.004,
+				-0.241,
+				0.256,
+				0.191,
+				0.23
+			],
+			"shadows": false,
+			"source": "SM_Mossy_Grass_Snow_01"
+		},
+		"mossy_grass_snow_02": {
+			"set": "alpine_snow",
+			"name": "Mossy grass, snowy 2",
+			"model": "res://assets/scenery/stylescape/mossy_grass_snow_02.gltf",
+			"solid": "",
+			"box": [
+				-0.437,
+				-0.003,
+				-0.408,
+				0.547,
+				0.143,
+				0.453
+			],
+			"shadows": false,
+			"source": "SM_Mossy_Grass_Snow_02"
+		},
+		"pine_dead_snow_01": {
+			"set": "alpine_snow",
+			"name": "Pine dead, snowy 1",
+			"model": "res://assets/scenery/stylescape/pine_dead_snow_01.gltf",
+			"solid": "",
+			"box": [
+				-0.397,
+				-0.028,
+				-0.333,
+				0.4,
+				2.034,
+				0.392
+			],
+			"shadows": true,
+			"source": "SM_Pine_Dead_Snow_01"
+		},
+		"pine_dead_snow_02": {
+			"set": "alpine_snow",
+			"name": "Pine dead, snowy 2",
+			"model": "res://assets/scenery/stylescape/pine_dead_snow_02.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.104,
+				-0.04,
+				-0.985,
+				0.678,
+				4.099,
+				0.792
+			],
+			"shadows": true,
+			"source": "SM_Pine_Dead_Snow_02",
+			"trunk": [
+				0.08,
+				2.05,
+				-0.01,
+				-0.01
+			]
+		},
+		"pine_dead_snow_03": {
+			"set": "alpine_snow",
+			"name": "Pine dead, snowy 3",
+			"model": "res://assets/scenery/stylescape/pine_dead_snow_03.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.615,
+				-0.101,
+				-1.558,
+				2.195,
+				7.683,
+				1.508
+			],
+			"shadows": true,
+			"source": "SM_Pine_Dead_Snow_03",
+			"trunk": [
+				0.102,
+				3.84,
+				-0.006,
+				-0.0
+			]
+		},
+		"pine_dead_snow_04": {
+			"set": "alpine_snow",
+			"name": "Pine dead, snowy 4",
+			"model": "res://assets/scenery/stylescape/pine_dead_snow_04.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.821,
+				-0.091,
+				-1.482,
+				1.829,
+				10.279,
+				2.398
+			],
+			"shadows": true,
+			"source": "SM_Pine_Dead_Snow_04",
+			"trunk": [
+				0.129,
+				4.0,
+				-0.004,
+				0.017
+			]
+		},
+		"pine_shrub_snow_01": {
+			"set": "alpine_snow",
+			"name": "Pine shrub, snowy 1",
+			"model": "res://assets/scenery/stylescape/pine_shrub_snow_01.gltf",
+			"solid": "",
+			"box": [
+				-0.587,
+				-0.035,
+				-0.574,
+				0.586,
+				1.425,
+				0.599
+			],
+			"shadows": true,
+			"source": "SM_Pine_Shrub_Snow_01"
+		},
+		"pine_shrub_snow_02": {
+			"set": "alpine_snow",
+			"name": "Pine shrub, snowy 2",
+			"model": "res://assets/scenery/stylescape/pine_shrub_snow_02.gltf",
+			"solid": "",
+			"box": [
+				-0.801,
+				-0.04,
+				-0.812,
+				0.821,
+				2.483,
+				0.908
+			],
+			"shadows": true,
+			"source": "SM_Pine_Shrub_Snow_02"
+		},
+		"pine_snow_01": {
+			"set": "alpine_snow",
+			"name": "Pine, snowy 1",
+			"model": "res://assets/scenery/stylescape/pine_snow_01.gltf",
+			"solid": "",
+			"box": [
+				-0.475,
+				-0.028,
+				-0.486,
+				0.514,
+				2.26,
+				0.527
+			],
+			"shadows": true,
+			"source": "SM_Pine_Snow_01"
+		},
+		"pine_snow_02": {
+			"set": "alpine_snow",
+			"name": "Pine, snowy 2",
+			"model": "res://assets/scenery/stylescape/pine_snow_02.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.234,
+				-0.04,
+				-1.127,
+				0.985,
+				4.254,
+				1.1
+			],
+			"shadows": true,
+			"source": "SM_Pine_Snow_02",
+			"trunk": [
+				0.08,
+				2.13,
+				-0.01,
+				0.002
+			]
+		},
+		"pine_snow_03": {
+			"set": "alpine_snow",
+			"name": "Pine, snowy 3",
+			"model": "res://assets/scenery/stylescape/pine_snow_03.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.126,
+				-0.101,
+				-2.157,
+				2.42,
+				8.483,
+				2.088
+			],
+			"shadows": true,
+			"source": "SM_Pine_Snow_03",
+			"trunk": [
+				0.102,
+				4.0,
+				-0.006,
+				-0.0
+			]
+		},
+		"pine_snow_04": {
+			"set": "alpine_snow",
+			"name": "Pine, snowy 4",
+			"model": "res://assets/scenery/stylescape/pine_snow_04.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.5,
+				-0.095,
+				-1.883,
+				2.398,
+				10.986,
+				2.669
+			],
+			"shadows": true,
+			"source": "SM_Pine_Snow_04",
+			"trunk": [
+				0.159,
+				4.0,
+				-0.003,
+				0.018
+			]
+		},
+		"animal_skull_01": {
+			"set": "desert",
+			"name": "Animal skull 1",
+			"model": "res://assets/scenery/stylescape/animal_skull_01.gltf",
+			"solid": "",
+			"box": [
+				-0.283,
+				-0.045,
+				-0.189,
+				0.298,
+				0.201,
+				0.216
+			],
+			"shadows": false,
+			"source": "SM_AnimalSkull_01"
+		},
+		"animal_skull_02": {
+			"set": "desert",
+			"name": "Animal skull 2",
+			"model": "res://assets/scenery/stylescape/animal_skull_02.gltf",
+			"solid": "hull",
+			"box": [
+				-0.672,
+				-0.101,
+				-0.57,
+				0.526,
+				0.551,
+				0.572
+			],
+			"shadows": true,
+			"source": "SM_AnimalSkull_02"
+		},
+		"cactus_01": {
+			"set": "desert",
+			"name": "Cactus 1",
+			"model": "res://assets/scenery/stylescape/cactus_01.gltf",
+			"solid": "hull",
+			"box": [
+				-0.127,
+				-0.0,
+				-0.122,
+				0.115,
+				2.238,
+				0.114
+			],
+			"shadows": true,
+			"source": "SM_Cactus_01"
+		},
+		"cactus_02": {
+			"set": "desert",
+			"name": "Cactus 2",
+			"model": "res://assets/scenery/stylescape/cactus_02.gltf",
+			"solid": "hull",
+			"box": [
+				-0.602,
+				-0.0,
+				-0.626,
+				0.619,
+				3.029,
+				0.335
+			],
+			"shadows": true,
+			"source": "SM_Cactus_02"
+		},
+		"cactus_03": {
+			"set": "desert",
+			"name": "Cactus 3",
+			"model": "res://assets/scenery/stylescape/cactus_03.gltf",
+			"solid": "hull",
+			"box": [
+				-0.608,
+				-0.011,
+				-0.531,
+				0.595,
+				4.283,
+				0.28
+			],
+			"shadows": true,
+			"source": "SM_Cactus_03"
+		},
+		"cactus_04": {
+			"set": "desert",
+			"name": "Cactus 4",
+			"model": "res://assets/scenery/stylescape/cactus_04.gltf",
+			"solid": "hull",
+			"box": [
+				-0.714,
+				-0.001,
+				-0.765,
+				0.588,
+				5.114,
+				0.656
+			],
+			"shadows": true,
+			"source": "SM_Cactus_04"
+		},
+		"canyon_arch": {
+			"set": "desert",
+			"name": "Canyon arch",
+			"model": "res://assets/scenery/stylescape/canyon_arch.gltf",
+			"solid": "mesh",
+			"box": [
+				-4.552,
+				0.006,
+				-8.538,
+				3.873,
+				8.077,
+				8.8
+			],
+			"shadows": true,
+			"source": "SM_Canyon_Arch"
+		},
+		"canyon_butte_01": {
+			"set": "desert",
+			"name": "Canyon butte 1",
+			"model": "res://assets/scenery/stylescape/canyon_butte_01.gltf",
+			"solid": "mesh",
+			"box": [
+				-2.337,
+				2.521,
+				-8.299,
+				3.595,
+				13.011,
+				8.797
+			],
+			"shadows": true,
+			"source": "SM_Canyon_Butte_01"
+		},
+		"canyon_butte_02": {
+			"set": "desert",
+			"name": "Canyon butte 2",
+			"model": "res://assets/scenery/stylescape/canyon_butte_02.gltf",
+			"solid": "mesh",
+			"box": [
+				-2.973,
+				2.482,
+				-8.415,
+				4.056,
+				12.422,
+				8.778
+			],
+			"shadows": true,
+			"source": "SM_Canyon_Butte_02"
+		},
+		"canyon_butte_mound": {
+			"set": "desert",
+			"name": "Canyon butte mound",
+			"model": "res://assets/scenery/stylescape/canyon_butte_mound.gltf",
+			"solid": "mesh",
+			"box": [
+				-6.315,
+				0.001,
+				-11.095,
+				8.236,
+				4.316,
+				11.962
+			],
+			"shadows": true,
+			"source": "SM_Canyon_Butte_Mound"
+		},
+		"canyon_cliff_01": {
+			"set": "desert",
+			"name": "Canyon cliff 1",
+			"model": "res://assets/scenery/stylescape/canyon_cliff_01.gltf",
+			"solid": "mesh",
+			"box": [
+				-2.391,
+				0.207,
+				-3.465,
+				3.259,
+				4.967,
+				3.609
+			],
+			"shadows": true,
+			"source": "SM_Canyon_Cliff_01"
+		},
+		"canyon_cliff_02": {
+			"set": "desert",
+			"name": "Canyon cliff 2",
+			"model": "res://assets/scenery/stylescape/canyon_cliff_02.gltf",
+			"solid": "mesh",
+			"box": [
+				-2.928,
+				0.155,
+				-3.98,
+				2.372,
+				5.394,
+				3.87
+			],
+			"shadows": true,
+			"source": "SM_Canyon_Cliff_02"
+		},
+		"canyon_mesa": {
+			"set": "desert",
+			"name": "Canyon mesa",
+			"model": "res://assets/scenery/stylescape/canyon_mesa.gltf",
+			"solid": "mesh",
+			"box": [
+				-10.022,
+				4.062,
+				-8.811,
+				8.551,
+				15.83,
+				8.371
+			],
+			"shadows": true,
+			"source": "SM_Canyon_Mesa"
+		},
+		"canyon_mesa_mound": {
+			"set": "desert",
+			"name": "Canyon mesa mound",
+			"model": "res://assets/scenery/stylescape/canyon_mesa_mound.gltf",
+			"solid": "mesh",
+			"box": [
+				-13.925,
+				-0.091,
+				-12.162,
+				12.649,
+				5.657,
+				12.123
+			],
+			"shadows": true,
+			"source": "SM_Canyon_Mesa_Mound"
+		},
+		"canyon_rock_01": {
+			"set": "desert",
+			"name": "Canyon rock 1",
+			"model": "res://assets/scenery/stylescape/canyon_rock_01.gltf",
+			"solid": "hull",
+			"box": [
+				-0.551,
+				-0.062,
+				-0.57,
+				0.518,
+				0.545,
+				0.467
+			],
+			"shadows": true,
+			"source": "SM_Canyon_Rock_01"
+		},
+		"canyon_rock_02": {
+			"set": "desert",
+			"name": "Canyon rock 2",
+			"model": "res://assets/scenery/stylescape/canyon_rock_02.gltf",
+			"solid": "hull",
+			"box": [
+				-0.781,
+				-0.441,
+				-1.017,
+				0.865,
+				0.624,
+				0.874
+			],
+			"shadows": true,
+			"source": "SM_Canyon_Rock_02"
+		},
+		"dead_tree": {
+			"set": "desert",
+			"name": "Dead tree",
+			"model": "res://assets/scenery/stylescape/dead_tree.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.327,
+				-0.145,
+				-2.135,
+				3.623,
+				7.833,
+				3.643
+			],
+			"shadows": true,
+			"source": "SM_Dead_Tree",
+			"trunk": [
+				0.328,
+				3.92,
+				-0.263,
+				0.037
+			]
+		},
+		"desert_bush_01": {
+			"set": "desert",
+			"name": "Desert bush 1",
+			"model": "res://assets/scenery/stylescape/desert_bush_01.gltf",
+			"solid": "",
+			"box": [
+				-0.274,
+				-0.033,
+				-0.299,
+				0.276,
+				0.403,
+				0.377
+			],
+			"shadows": false,
+			"source": "SM_Desert_Bush_01"
+		},
+		"desert_bush_02": {
+			"set": "desert",
+			"name": "Desert bush 2",
+			"model": "res://assets/scenery/stylescape/desert_bush_02.gltf",
+			"solid": "",
+			"box": [
+				-0.338,
+				-0.007,
+				-0.433,
+				0.251,
+				0.473,
+				0.36
+			],
+			"shadows": false,
+			"source": "SM_Desert_Bush_02"
+		},
+		"desert_bush_03": {
+			"set": "desert",
+			"name": "Desert bush 3",
+			"model": "res://assets/scenery/stylescape/desert_bush_03.gltf",
+			"solid": "",
+			"box": [
+				-0.264,
+				-0.031,
+				-0.291,
+				0.4,
+				0.439,
+				0.438
+			],
+			"shadows": false,
+			"source": "SM_Desert_Bush_03"
+		},
+		"desert_grass": {
+			"set": "desert",
+			"name": "Desert grass",
+			"model": "res://assets/scenery/stylescape/desert_grass.gltf",
+			"solid": "",
+			"box": [
+				-0.288,
+				-0.032,
+				-0.435,
+				0.364,
+				0.553,
+				0.181
+			],
+			"shadows": true,
+			"source": "SM_Desert_Grass"
+		},
+		"desert_grass_group": {
+			"set": "desert",
+			"name": "Desert grass group",
+			"model": "res://assets/scenery/stylescape/desert_grass_group.gltf",
+			"solid": "",
+			"box": [
+				-0.819,
+				-0.018,
+				-0.554,
+				1.113,
+				0.968,
+				1.034
+			],
+			"shadows": true,
+			"source": "SM_Desert_Grass_Group"
+		},
+		"desert_plant_01": {
+			"set": "desert",
+			"name": "Desert plant 1",
+			"model": "res://assets/scenery/stylescape/desert_plant_01.gltf",
+			"solid": "",
+			"box": [
+				-0.258,
+				-0.008,
+				-0.259,
+				0.238,
+				0.571,
+				0.227
+			],
+			"shadows": true,
+			"source": "SM_Desert_Plant_01"
+		},
+		"desert_plant_02": {
+			"set": "desert",
+			"name": "Desert plant 2",
+			"model": "res://assets/scenery/stylescape/desert_plant_02.gltf",
+			"solid": "",
+			"box": [
+				-0.45,
+				-0.007,
+				-0.435,
+				0.424,
+				0.628,
+				0.426
+			],
+			"shadows": true,
+			"source": "SM_Desert_Plant_02"
+		},
+		"desert_rock_scatter_01": {
+			"set": "desert",
+			"name": "Desert rock scatter 1",
+			"model": "res://assets/scenery/stylescape/desert_rock_scatter_01.gltf",
+			"solid": "",
+			"box": [
+				-0.615,
+				-0.053,
+				-0.633,
+				0.486,
+				0.041,
+				0.32
+			],
+			"shadows": false,
+			"source": "SM_Desert_Rock_Scatter_01"
+		},
+		"desert_rock_scatter_02": {
+			"set": "desert",
+			"name": "Desert rock scatter 2",
+			"model": "res://assets/scenery/stylescape/desert_rock_scatter_02.gltf",
+			"solid": "",
+			"box": [
+				-0.422,
+				-0.048,
+				-0.366,
+				0.451,
+				0.047,
+				0.507
+			],
+			"shadows": false,
+			"source": "SM_Desert_Rock_Scatter_02"
+		},
+		"banana_plant_01": {
+			"set": "tropical",
+			"name": "Banana plant 1",
+			"model": "res://assets/scenery/stylescape/banana_plant_01.gltf",
+			"solid": "",
+			"box": [
+				-0.655,
+				-0.02,
+				-0.665,
+				0.846,
+				1.41,
+				0.814
+			],
+			"shadows": true,
+			"source": "SM_Banana_Plant_01"
+		},
+		"banana_plant_02": {
+			"set": "tropical",
+			"name": "Banana plant 2",
+			"model": "res://assets/scenery/stylescape/banana_plant_02.gltf",
+			"solid": "",
+			"box": [
+				-0.956,
+				-0.003,
+				-0.887,
+				0.915,
+				1.878,
+				0.944
+			],
+			"shadows": true,
+			"source": "SM_Banana_Plant_02"
+		},
+		"coconut": {
+			"set": "tropical",
+			"name": "Coconut",
+			"model": "res://assets/scenery/stylescape/coconut.gltf",
+			"solid": "",
+			"box": [
+				-0.063,
+				-0.021,
+				-0.051,
+				0.065,
+				0.081,
+				0.05
+			],
+			"shadows": false,
+			"source": "SM_Coconut"
+		},
+		"dead_palm_fronds_01": {
+			"set": "tropical",
+			"name": "Dead palm fronds 1",
+			"model": "res://assets/scenery/stylescape/dead_palm_fronds_01.gltf",
+			"solid": "",
+			"box": [
+				-0.886,
+				0.001,
+				-0.392,
+				1.032,
+				0.153,
+				0.357
+			],
+			"shadows": false,
+			"source": "SM_Dead_Palm_Fronds_01"
+		},
+		"dead_palm_fronds_02": {
+			"set": "tropical",
+			"name": "Dead palm fronds 2",
+			"model": "res://assets/scenery/stylescape/dead_palm_fronds_02.gltf",
+			"solid": "",
+			"box": [
+				-0.618,
+				0.004,
+				-0.387,
+				0.853,
+				0.197,
+				0.318
+			],
+			"shadows": false,
+			"source": "SM_Dead_Palm_Fronds_02"
+		},
+		"dead_palm_fronds_03": {
+			"set": "tropical",
+			"name": "Dead palm fronds 3",
+			"model": "res://assets/scenery/stylescape/dead_palm_fronds_03.gltf",
+			"solid": "",
+			"box": [
+				-0.325,
+				0.002,
+				-0.356,
+				0.371,
+				0.116,
+				0.339
+			],
+			"shadows": false,
+			"source": "SM_Dead_Palm_Fronds_03"
+		},
+		"dead_palm_fronds_04": {
+			"set": "tropical",
+			"name": "Dead palm fronds 4",
+			"model": "res://assets/scenery/stylescape/dead_palm_fronds_04.gltf",
+			"solid": "",
+			"box": [
+				-0.242,
+				0.003,
+				-0.238,
+				0.257,
+				0.055,
+				0.151
+			],
+			"shadows": false,
+			"source": "SM_Dead_Palm_Fronds_04"
+		},
+		"dead_palm_fronds_05": {
+			"set": "tropical",
+			"name": "Dead palm fronds 5",
+			"model": "res://assets/scenery/stylescape/dead_palm_fronds_05.gltf",
+			"solid": "",
+			"box": [
+				-0.169,
+				0.003,
+				-0.013,
+				0.196,
+				0.1,
+				0.274
+			],
+			"shadows": false,
+			"source": "SM_Dead_Palm_Fronds_05"
+		},
+		"dead_palm_fronds_06": {
+			"set": "tropical",
+			"name": "Dead palm fronds 6",
+			"model": "res://assets/scenery/stylescape/dead_palm_fronds_06.gltf",
+			"solid": "",
+			"box": [
+				-0.056,
+				0.001,
+				-0.068,
+				0.132,
+				0.107,
+				0.134
+			],
+			"shadows": false,
+			"source": "SM_Dead_Palm_Fronds_06"
+		},
+		"dead_palm_fronds_07": {
+			"set": "tropical",
+			"name": "Dead palm fronds 7",
+			"model": "res://assets/scenery/stylescape/dead_palm_fronds_07.gltf",
+			"solid": "",
+			"box": [
+				-0.14,
+				0.003,
+				-0.117,
+				0.214,
+				0.035,
+				0.202
+			],
+			"shadows": false,
+			"source": "SM_Dead_Palm_Fronds_07"
+		},
+		"dead_palm_fronds_08": {
+			"set": "tropical",
+			"name": "Dead palm fronds 8",
+			"model": "res://assets/scenery/stylescape/dead_palm_fronds_08.gltf",
+			"solid": "",
+			"box": [
+				-0.246,
+				0.002,
+				-0.044,
+				0.245,
+				0.021,
+				0.026
+			],
+			"shadows": false,
+			"source": "SM_Dead_Palm_Fronds_08"
+		},
+		"driftwood_branch_01": {
+			"set": "tropical",
+			"name": "Driftwood branch 1",
+			"model": "res://assets/scenery/stylescape/driftwood_branch_01.gltf",
+			"solid": "",
+			"box": [
+				-0.408,
+				-0.077,
+				-0.072,
+				0.332,
+				0.026,
+				0.074
+			],
+			"shadows": false,
+			"source": "SM_Driftwood_Branch_01"
+		},
+		"driftwood_branch_02": {
+			"set": "tropical",
+			"name": "Driftwood branch 2",
+			"model": "res://assets/scenery/stylescape/driftwood_branch_02.gltf",
+			"solid": "",
+			"box": [
+				-0.512,
+				-0.061,
+				-0.102,
+				0.378,
+				0.085,
+				0.104
+			],
+			"shadows": false,
+			"source": "SM_Driftwood_Branch_02"
+		},
+		"driftwood_log": {
+			"set": "tropical",
+			"name": "Driftwood log",
+			"model": "res://assets/scenery/stylescape/driftwood_log.gltf",
+			"solid": "hull",
+			"box": [
+				-1.525,
+				-0.173,
+				-0.616,
+				1.423,
+				0.816,
+				0.491
+			],
+			"shadows": true,
+			"source": "SM_Driftwood_Log"
+		},
+		"granite_rock_small_01": {
+			"set": "tropical",
+			"name": "Granite rock small 1",
+			"model": "res://assets/scenery/stylescape/granite_rock_small_01.gltf",
+			"solid": "",
+			"box": [
+				-0.205,
+				-0.112,
+				-0.221,
+				0.174,
+				0.146,
+				0.238
+			],
+			"shadows": false,
+			"source": "SM_Granite_Rock_Small_01"
+		},
+		"granite_rocks_01": {
+			"set": "tropical",
+			"name": "Granite rocks 1",
+			"model": "res://assets/scenery/stylescape/granite_rocks_01.gltf",
+			"solid": "",
+			"box": [
+				-0.336,
+				-0.087,
+				-0.187,
+				0.413,
+				0.377,
+				0.357
+			],
+			"shadows": false,
+			"source": "SM_Granite_Rocks_01"
+		},
+		"granite_rocks_02": {
+			"set": "tropical",
+			"name": "Granite rocks 2",
+			"model": "res://assets/scenery/stylescape/granite_rocks_02.gltf",
+			"solid": "hull",
+			"box": [
+				-0.458,
+				-0.091,
+				-0.558,
+				0.466,
+				0.635,
+				0.345
+			],
+			"shadows": true,
+			"source": "SM_Granite_Rocks_02"
+		},
+		"granite_rocks_03": {
+			"set": "tropical",
+			"name": "Granite rocks 3",
+			"model": "res://assets/scenery/stylescape/granite_rocks_03.gltf",
+			"solid": "hull",
+			"box": [
+				-0.924,
+				-0.067,
+				-1.105,
+				1.058,
+				1.089,
+				1.398
+			],
+			"shadows": true,
+			"source": "SM_Granite_Rocks_03"
+		},
+		"granite_rocks_04": {
+			"set": "tropical",
+			"name": "Granite rocks 4",
+			"model": "res://assets/scenery/stylescape/granite_rocks_04.gltf",
+			"solid": "hull",
+			"box": [
+				-1.514,
+				-0.125,
+				-1.088,
+				1.547,
+				1.526,
+				1.311
+			],
+			"shadows": true,
+			"source": "SM_Granite_Rocks_04"
+		},
+		"palm_01": {
+			"set": "tropical",
+			"name": "Palm 1",
+			"model": "res://assets/scenery/stylescape/palm_01.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.569,
+				-0.049,
+				-1.435,
+				1.162,
+				4.38,
+				1.416
+			],
+			"shadows": true,
+			"source": "SM_Palm_01",
+			"trunk": [
+				0.09,
+				2.19,
+				-0.046,
+				-0.034
+			]
+		},
+		"palm_02": {
+			"set": "tropical",
+			"name": "Palm 2",
+			"model": "res://assets/scenery/stylescape/palm_02.gltf",
+			"solid": "trunk",
+			"box": [
+				-1.501,
+				-0.086,
+				-1.43,
+				1.802,
+				6.361,
+				1.544
+			],
+			"shadows": true,
+			"source": "SM_Palm_02",
+			"trunk": [
+				0.111,
+				3.18,
+				-0.005,
+				-0.076
+			]
+		},
+		"palm_03": {
+			"set": "tropical",
+			"name": "Palm 3",
+			"model": "res://assets/scenery/stylescape/palm_03.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.034,
+				-0.092,
+				-2.094,
+				1.486,
+				7.008,
+				1.539
+			],
+			"shadows": true,
+			"source": "SM_Palm_03",
+			"trunk": [
+				0.14,
+				3.5,
+				-0.058,
+				-0.069
+			]
+		},
+		"palm_04": {
+			"set": "tropical",
+			"name": "Palm 4",
+			"model": "res://assets/scenery/stylescape/palm_04.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.122,
+				-0.102,
+				-2.286,
+				1.642,
+				8.978,
+				1.533
+			],
+			"shadows": true,
+			"source": "SM_Palm_04",
+			"trunk": [
+				0.152,
+				4.0,
+				-0.031,
+				-0.019
+			]
+		},
+		"palm_plant_01": {
+			"set": "tropical",
+			"name": "Palm plant 1",
+			"model": "res://assets/scenery/stylescape/palm_plant_01.gltf",
+			"solid": "",
+			"box": [
+				-0.816,
+				-0.087,
+				-0.644,
+				0.507,
+				0.496,
+				0.656
+			],
+			"shadows": false,
+			"source": "SM_Palm_Plant_01"
+		},
+		"palm_plant_02": {
+			"set": "tropical",
+			"name": "Palm plant 2",
+			"model": "res://assets/scenery/stylescape/palm_plant_02.gltf",
+			"solid": "",
+			"box": [
+				-0.638,
+				-0.033,
+				-0.777,
+				0.697,
+				0.589,
+				0.879
+			],
+			"shadows": true,
+			"source": "SM_Palm_Plant_02"
+		},
+		"tropical_tree_01": {
+			"set": "tropical",
+			"name": "Tropical tree 1",
+			"model": "res://assets/scenery/stylescape/tropical_tree_01.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.145,
+				-0.035,
+				-2.161,
+				1.89,
+				5.901,
+				2.171
+			],
+			"shadows": true,
+			"source": "SM_TropicalTree_01",
+			"trunk": [
+				0.104,
+				2.95,
+				0.028,
+				0.024
+			]
+		},
+		"tropical_tree_02": {
+			"set": "tropical",
+			"name": "Tropical tree 2",
+			"model": "res://assets/scenery/stylescape/tropical_tree_02.gltf",
+			"solid": "trunk",
+			"box": [
+				-2.168,
+				-0.055,
+				-2.112,
+				1.683,
+				6.139,
+				2.212
+			],
+			"shadows": true,
+			"source": "SM_TropicalTree_02",
+			"trunk": [
+				0.142,
+				3.07,
+				-0.152,
+				0.0
+			]
+		},
+		"underbrush_patch_01": {
+			"set": "tropical",
+			"name": "Underbrush patch 1",
+			"model": "res://assets/scenery/stylescape/underbrush_patch_01.gltf",
+			"solid": "",
+			"box": [
+				-0.336,
+				-0.005,
+				-0.153,
+				0.219,
+				0.294,
+				0.249
+			],
+			"shadows": false,
+			"source": "SM_Underbrush_Patch_01"
+		},
+		"underbrush_patch_02": {
+			"set": "tropical",
+			"name": "Underbrush patch 2",
+			"model": "res://assets/scenery/stylescape/underbrush_patch_02.gltf",
+			"solid": "",
+			"box": [
+				-0.261,
+				-0.013,
+				-0.24,
+				0.345,
+				0.336,
+				0.274
+			],
+			"shadows": false,
+			"source": "SM_Underbrush_Patch_02"
+		},
+		"underbrush_patch_03": {
+			"set": "tropical",
+			"name": "Underbrush patch 3",
+			"model": "res://assets/scenery/stylescape/underbrush_patch_03.gltf",
+			"solid": "",
+			"box": [
+				-0.307,
+				-0.005,
+				-0.304,
+				0.413,
+				0.55,
+				0.33
+			],
+			"shadows": true,
+			"source": "SM_Underbrush_Patch_03"
+		},
+		"underbrush_patch_04": {
+			"set": "tropical",
+			"name": "Underbrush patch 4",
+			"model": "res://assets/scenery/stylescape/underbrush_patch_04.gltf",
+			"solid": "",
+			"box": [
+				-0.404,
+				-0.006,
+				-0.444,
+				0.405,
+				0.811,
+				0.424
+			],
+			"shadows": true,
+			"source": "SM_Underbrush_Patch_04"
+		},
+		"cobblestone_base_brick_01": {
+			"set": "paths",
+			"name": "Cobblestone base brick 1",
+			"model": "res://assets/scenery/stylescape/cobblestone_base_brick_01.gltf",
+			"solid": "",
+			"box": [
+				-0.111,
+				-0.038,
+				-0.082,
+				0.094,
+				0.043,
+				0.098
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Base_Brick_01"
+		},
+		"cobblestone_base_brick_02": {
+			"set": "paths",
+			"name": "Cobblestone base brick 2",
+			"model": "res://assets/scenery/stylescape/cobblestone_base_brick_02.gltf",
+			"solid": "",
+			"box": [
+				-0.061,
+				-0.043,
+				-0.095,
+				0.07,
+				0.043,
+				0.118
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Base_Brick_02"
+		},
+		"cobblestone_base_brick_03": {
+			"set": "paths",
+			"name": "Cobblestone base brick 3",
+			"model": "res://assets/scenery/stylescape/cobblestone_base_brick_03.gltf",
+			"solid": "",
+			"box": [
+				-0.058,
+				-0.065,
+				-0.062,
+				0.066,
+				0.062,
+				0.063
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Base_Brick_03"
+		},
+		"cobblestone_base_brick_04": {
+			"set": "paths",
+			"name": "Cobblestone base brick 4",
+			"model": "res://assets/scenery/stylescape/cobblestone_base_brick_04.gltf",
+			"solid": "",
+			"box": [
+				-0.041,
+				-0.034,
+				-0.058,
+				0.05,
+				0.05,
+				0.057
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Base_Brick_04"
+		},
+		"cobblestone_base_floor": {
+			"set": "paths",
+			"name": "Cobblestone base floor",
+			"model": "res://assets/scenery/stylescape/cobblestone_base_floor.gltf",
+			"solid": "",
+			"box": [
+				-0.998,
+				-0.081,
+				-1.127,
+				1.001,
+				0.147,
+				1.117
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Base_Floor"
+		},
+		"cobblestone_base_floor_broken_01": {
+			"set": "paths",
+			"name": "Cobblestone base floor broken 1",
+			"model": "res://assets/scenery/stylescape/cobblestone_base_floor_broken_01.gltf",
+			"solid": "",
+			"box": [
+				-0.643,
+				-0.109,
+				-0.635,
+				0.731,
+				0.173,
+				0.689
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Base_Floor_Broken_01"
+		},
+		"cobblestone_base_floor_broken_02": {
+			"set": "paths",
+			"name": "Cobblestone base floor broken 2",
+			"model": "res://assets/scenery/stylescape/cobblestone_base_floor_broken_02.gltf",
+			"solid": "",
+			"box": [
+				-0.322,
+				-0.103,
+				-0.529,
+				0.303,
+				0.15,
+				0.502
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Base_Floor_Broken_02"
+		},
+		"cobblestone_base_floor_broken_03": {
+			"set": "paths",
+			"name": "Cobblestone base floor broken 3",
+			"model": "res://assets/scenery/stylescape/cobblestone_base_floor_broken_03.gltf",
+			"solid": "",
+			"box": [
+				-0.864,
+				-0.109,
+				-0.543,
+				0.756,
+				0.172,
+				0.536
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Base_Floor_Broken_03"
+		},
+		"cobblestone_base_floor_broken_04": {
+			"set": "paths",
+			"name": "Cobblestone base floor broken 4",
+			"model": "res://assets/scenery/stylescape/cobblestone_base_floor_broken_04.gltf",
+			"solid": "",
+			"box": [
+				-0.692,
+				-0.119,
+				-0.67,
+				0.485,
+				0.17,
+				0.494
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Base_Floor_Broken_04"
+		},
+		"cobblestone_floor_01": {
+			"set": "paths",
+			"name": "Cobblestone floor 1",
+			"model": "res://assets/scenery/stylescape/cobblestone_floor_01.gltf",
+			"solid": "",
+			"box": [
+				-3.616,
+				-0.198,
+				-1.365,
+				1.221,
+				0.123,
+				1.495
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Floor_01"
+		},
+		"cobblestone_floor_02": {
+			"set": "paths",
+			"name": "Cobblestone floor 2",
+			"model": "res://assets/scenery/stylescape/cobblestone_floor_02.gltf",
+			"solid": "",
+			"box": [
+				-3.532,
+				-0.161,
+				-1.375,
+				1.226,
+				0.179,
+				1.472
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Floor_02"
+		},
+		"cobblestone_floor_03": {
+			"set": "paths",
+			"name": "Cobblestone floor 3",
+			"model": "res://assets/scenery/stylescape/cobblestone_floor_03.gltf",
+			"solid": "",
+			"box": [
+				-3.505,
+				-0.047,
+				-1.485,
+				1.175,
+				0.299,
+				1.295
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Floor_03"
+		},
+		"cobblestone_floor_broken_not_tileable": {
+			"set": "paths",
+			"name": "Cobblestone floor broken",
+			"model": "res://assets/scenery/stylescape/cobblestone_floor_broken_not_tileable.gltf",
+			"solid": "",
+			"box": [
+				-1.628,
+				-0.124,
+				-2.047,
+				1.051,
+				0.187,
+				1.32
+			],
+			"shadows": false,
+			"source": "SM_Cobblestone_Floor_Broken_NotTileable"
+		},
+		"stone_fence_01": {
+			"set": "paths",
+			"name": "Stone fence 1",
+			"model": "res://assets/scenery/stylescape/stone_fence_01.gltf",
+			"solid": "hull",
+			"box": [
+				-0.239,
+				-0.056,
+				-0.975,
+				0.25,
+				0.963,
+				0.955
+			],
+			"shadows": true,
+			"source": "SM_Stone_Fence_01"
+		},
+		"stone_fence_02": {
+			"set": "paths",
+			"name": "Stone fence 2",
+			"model": "res://assets/scenery/stylescape/stone_fence_02.gltf",
+			"solid": "hull",
+			"box": [
+				-0.232,
+				-0.057,
+				-0.979,
+				0.246,
+				0.95,
+				0.943
+			],
+			"shadows": true,
+			"source": "SM_Stone_Fence_02"
+		},
+		"stone_fence_03": {
+			"set": "paths",
+			"name": "Stone fence 3",
+			"model": "res://assets/scenery/stylescape/stone_fence_03.gltf",
+			"solid": "hull",
+			"box": [
+				-0.284,
+				-0.044,
+				-0.277,
+				0.35,
+				1.248,
+				0.294
+			],
+			"shadows": true,
+			"source": "SM_Stone_Fence_03"
+		},
+		"stone_fence_04": {
+			"set": "paths",
+			"name": "Stone fence 4",
+			"model": "res://assets/scenery/stylescape/stone_fence_04.gltf",
+			"solid": "hull",
+			"box": [
+				-0.427,
+				-0.051,
+				-0.417,
+				0.43,
+				1.703,
+				0.441
+			],
+			"shadows": true,
+			"source": "SM_Stone_Fence_04"
+		},
+		"air_balloon_01": {
+			"set": "backdrop",
+			"name": "Air balloon 1",
+			"model": "res://assets/scenery/stylescape/air_balloon_01.gltf",
+			"solid": "hull",
+			"box": [
+				-7.323,
+				4.005,
+				-7.323,
+				7.322,
+				18.548,
+				7.323
+			],
+			"shadows": true,
+			"source": "SM_AirBalloon_01"
+		},
+		"air_balloon_02": {
+			"set": "backdrop",
+			"name": "Air balloon 2",
+			"model": "res://assets/scenery/stylescape/air_balloon_02.gltf",
+			"solid": "hull",
+			"box": [
+				-7.323,
+				4.005,
+				-7.323,
+				7.322,
+				18.548,
+				7.323
+			],
+			"shadows": true,
+			"source": "SM_AirBalloon_02"
+		},
+		"air_balloon_03": {
+			"set": "backdrop",
+			"name": "Air balloon 3",
+			"model": "res://assets/scenery/stylescape/air_balloon_03.gltf",
+			"solid": "hull",
+			"box": [
+				-7.323,
+				4.005,
+				-7.323,
+				7.322,
+				18.548,
+				7.323
+			],
+			"shadows": true,
+			"source": "SM_AirBalloon_03"
+		},
+		"air_balloon_04": {
+			"set": "backdrop",
+			"name": "Air balloon 4",
+			"model": "res://assets/scenery/stylescape/air_balloon_04.gltf",
+			"solid": "hull",
+			"box": [
+				-7.323,
+				4.005,
+				-7.323,
+				7.322,
+				18.548,
+				7.323
+			],
+			"shadows": true,
+			"source": "SM_AirBalloon_04"
+		},
+		"air_balloon_05": {
+			"set": "backdrop",
+			"name": "Air balloon 5",
+			"model": "res://assets/scenery/stylescape/air_balloon_05.gltf",
+			"solid": "hull",
+			"box": [
+				-7.323,
+				4.005,
+				-7.323,
+				7.322,
+				18.548,
+				7.323
+			],
+			"shadows": true,
+			"source": "SM_AirBalloon_05"
+		},
+		"air_balloon_basket": {
+			"set": "backdrop",
+			"name": "Air balloon basket",
+			"model": "res://assets/scenery/stylescape/air_balloon_basket.gltf",
+			"solid": "hull",
+			"box": [
+				-1.442,
+				0.058,
+				-1.427,
+				1.451,
+				4.063,
+				1.436
+			],
+			"shadows": true,
+			"source": "SM_AirBalloon_Basket"
+		},
+		"island_bg_02": {
+			"set": "backdrop",
+			"name": "Island island 2",
+			"model": "res://assets/scenery/stylescape/island_bg_02.gltf",
+			"solid": "mesh",
+			"box": [
+				-209.608,
+				-48.911,
+				-438.843,
+				238.776,
+				6.266,
+				444.713
+			],
+			"shadows": true,
+			"source": "SM_Island_BG_02"
+		},
+		"island_bg_03": {
+			"set": "backdrop",
+			"name": "Island island 3",
+			"model": "res://assets/scenery/stylescape/island_bg_03.gltf",
+			"solid": "mesh",
+			"box": [
+				-289.575,
+				-48.911,
+				-379.301,
+				286.447,
+				2.625,
+				380.934
+			],
+			"shadows": true,
+			"source": "SM_Island_BG_03"
+		},
+		"island_bg_04": {
+			"set": "backdrop",
+			"name": "Island island 4",
+			"model": "res://assets/scenery/stylescape/island_bg_04.gltf",
+			"solid": "mesh",
+			"box": [
+				-428.706,
+				-48.911,
+				-346.561,
+				406.611,
+				11.883,
+				338.813
+			],
+			"shadows": true,
+			"source": "SM_Island_BG_04"
+		},
+		"island_bg_05": {
+			"set": "backdrop",
+			"name": "Island island 5",
+			"model": "res://assets/scenery/stylescape/island_bg_05.gltf",
+			"solid": "mesh",
+			"box": [
+				-315.506,
+				-48.911,
+				-356.302,
+				386.329,
+				63.676,
+				339.935
+			],
+			"shadows": true,
+			"source": "SM_Island_BG_05"
+		}
+	}
+}

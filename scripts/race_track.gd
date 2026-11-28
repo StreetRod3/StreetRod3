@@ -6,6 +6,7 @@ const _StreetScenery := preload("res://scripts/street_scenery.gd")
 const _CourseScenery := preload("res://scripts/course_scenery.gd")
 const _Dumpster := preload("res://scripts/dumpster.gd")
 const _GrassTufts := preload("res://scripts/grass_tufts.gd")
+const _SceneryModels := preload("res://scripts/scenery_models.gd")
 const _TrackSides := preload("res://scripts/track_sides.gd")
 const _GroundMaterial := preload("res://scripts/ground_material.gd")
 const _TrackTerrain := preload("res://scripts/track_terrain.gd")
@@ -865,6 +866,7 @@ func build_road_course() -> void:
 		_build_finish_line()
 	_build_dumpsters()
 	_GrassTufts.build(self, _scenery)
+	_SceneryModels.build(self, _scenery)
 	_built = true
 
 

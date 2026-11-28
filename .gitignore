@@ -39,3 +39,8 @@ build/
 
 # Full-size sky downloads kept out of Git; the game copy is in assets/skies/
 reference/skies/deep-space-stars/deep-space-starry-sky-18k.exr
+# Leartes' Stylescape kit as Unreal files, 6.8 GB: tools/stylescape_extract.py reads it from here.
+# reference/tracks/landscape/notes.md says where it comes from.
+reference/tracks/landscape/Content/
+reference/tracks/landscape/Config/
+reference/tracks/landscape/*.uproject

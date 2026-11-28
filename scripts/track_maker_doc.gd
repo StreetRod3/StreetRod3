@@ -12,9 +12,10 @@ extends RefCounted
 const _Self := preload("res://scripts/track_maker_doc.gd")
 const _TrackSides := preload("res://scripts/track_sides.gd")
 const _TrackTerrain := preload("res://scripts/track_terrain.gd")
+const _SceneryModels := preload("res://scripts/scenery_models.gd")
 
 const DEFAULT_NAME := "New track"
-## Scenery a circuit track builds too.
+## Scenery a circuit track builds too, as well as every model kind (scenery_models.gd).
 const _EVERY_STYLE_KINDS := ["dumpster", "grass"]
 ## Root fields the maker edits itself. Anything else in a file rides along untouched.
 const _OWN_ROOT_KEYS := ["name", "style", "jumps", "auto_bank", "loop", "laps", "sky", "nodes", "roads", "scenery", "terrain"]
@@ -592,7 +593,8 @@ func check() -> Dictionary:
 			errors.append("The first road must run straight ahead (+Y) from the start. Drag node 2 to fix it.")
 	if style == TrackFile.STYLE_CIRCUIT:
 		for sight: Dictionary in scenery:
-			if not _EVERY_STYLE_KINDS.has(str(sight.get("kind", ""))):
-				warnings.append("A circuit track shows only its dumpsters and grass. Pick another style to see the rest of the scenery.")
+			var kind := str(sight.get("kind", ""))
+			if not _EVERY_STYLE_KINDS.has(kind) and not _SceneryModels.has_kind(kind):
+				warnings.append("A circuit track shows only its dumpsters, grass and the model scenery. Pick another style to see the rest.")
 				break
 	return {"errors": errors, "warnings": warnings}
