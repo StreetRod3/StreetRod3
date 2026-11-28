@@ -103,6 +103,9 @@ var _surface_option: OptionButton
 var _scenery_box: VBoxContainer
 var _kind_option: OptionButton
 var _scenery_selected_label: Label
+var _turn_box: VBoxContainer
+var _rot_spin: SpinBox
+var _random_rot_check: CheckBox
 var _scenery_delete: Button
 var _errors_label: Label
 var _warnings_label: Label
@@ -369,6 +372,15 @@ func _build_scenery_section(box: VBoxContainer) -> void:
 	_kind_option = _option(TrackFile.SCENERY_KINDS)
 	_kind_option.item_selected.connect(_on_kind_selected)
 	_scenery_box.add_child(_row("Kind", _kind_option))
+	_turn_box = VBoxContainer.new()
+	_scenery_box.add_child(_turn_box)
+	_rot_spin = _spin(0.0, 359.0, 1.0, "°", _edit_rotation)
+	_rot_spin.custom_arrow_step = 15.0
+	_turn_box.add_child(_row("Rotation", _rot_spin))
+	_random_rot_check = CheckBox.new()
+	_random_rot_check.text = "Random rotation when placed"
+	_random_rot_check.toggled.connect(_on_random_rot_toggled)
+	_turn_box.add_child(_random_rot_check)
 	_scenery_selected_label = _label("Click the map to place one.", 13, _DIM)
 	_scenery_box.add_child(_scenery_selected_label)
 	_scenery_delete = _button("Delete scenery", _delete_selected)
@@ -595,9 +607,14 @@ func _refresh_selection_fields() -> void:
 		_kind_option.select(maxi(TrackFile.SCENERY_KINDS.find(kind), 0))
 		_scenery_selected_label.text = "Selected: %s at %.1f, %.1f" % [kind, float(doc.scenery[sight].get("x", 0.0)), float(doc.scenery[sight].get("y", 0.0))]
 		_scenery_delete.visible = true
+		_turn_box.visible = TrackFile.TURNING_SCENERY_KINDS.has(kind)
+		_rot_spin.set_value_no_signal(float(doc.scenery[sight].get("rot", 0.0)))
 	else:
 		_scenery_selected_label.text = "Click the map to place a %s." % _map.scenery_kind
 		_scenery_delete.visible = false
+		_turn_box.visible = TrackFile.TURNING_SCENERY_KINDS.has(_map.scenery_kind)
+		_rot_spin.set_value_no_signal(_map.scenery_rot)
+	_random_rot_check.set_pressed_no_signal(_map.random_rot)
 
 
 func _on_selection_changed() -> void:
@@ -790,9 +807,26 @@ func _on_kind_selected(index: int) -> void:
 	if sight >= 0 and sight < doc.scenery.size():
 		_begin_edit()
 		doc.scenery[sight]["kind"] = kind
+		if not TrackFile.TURNING_SCENERY_KINDS.has(kind):
+			doc.scenery[sight].erase("rot")
 		_after_edit()
 	else:
 		_refresh_selection_fields()
+
+
+## Turns the selected piece of scenery, or sets the turn the next one is placed with.
+func _edit_rotation(value: float) -> void:
+	var sight := _map.selected_scenery
+	if sight >= 0 and sight < doc.scenery.size():
+		_begin_edit("scenery:%d:rot" % sight)
+		doc.scenery[sight]["rot"] = roundf(value)
+		_after_edit()
+	else:
+		_map.scenery_rot = roundf(value)
+
+
+func _on_random_rot_toggled(on: bool) -> void:
+	_map.random_rot = on
 
 
 func _delete_selected() -> void:
@@ -978,6 +1012,8 @@ func _test_drive() -> void:
 		"tool": _map.tool,
 		"snap": _map.snap,
 		"kind": _map.scenery_kind,
+		"rot": _map.scenery_rot,
+		"random_rot": _map.random_rot,
 		"node": _map.selected_node,
 	}
 	GameState.begin_test_drive(GameState.TEST_DRIVE_TRACK)
@@ -1007,6 +1043,8 @@ func _restore_session() -> bool:
 	_snap_check.set_pressed_no_signal(_map.snap)
 	_map.scenery_kind = str(session.get("kind", _map.scenery_kind))
 	_kind_option.select(maxi(TrackFile.SCENERY_KINDS.find(_map.scenery_kind), 0))
+	_map.scenery_rot = float(session.get("rot", 0.0))
+	_map.random_rot = bool(session.get("random_rot", false))
 	_map.selected_node = int(session.get("node", -1))
 	if int(session.get("tool", 0)) == _MapView.Tool.SCENERY:
 		_map.tool = _MapView.Tool.SCENERY

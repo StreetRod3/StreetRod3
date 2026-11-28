@@ -7,6 +7,14 @@ const _Doc := preload("res://scripts/track_maker_doc.gd")
 const _TrackSides := preload("res://scripts/track_sides.gd")
 const _RoadBank := preload("res://scripts/road_bank.gd")
 const _TrackTerrain := preload("res://scripts/track_terrain.gd")
+const _MapView := preload("res://scripts/track_maker_map.gd")
+const _GrassTufts := preload("res://scripts/grass_tufts.gd")
+
+
+## Stands in for the race track under scenery: flat ground 2 m up.
+class _FlatGround extends Node3D:
+	func surface_height(_world: Vector3) -> float:
+		return 2.0
 
 
 func _initialize() -> void:
@@ -19,6 +27,7 @@ func _run() -> void:
 	_loops()
 	_banking()
 	_painted_ground()
+	_grass()
 	_test_drive_race_type()
 	print("track_maker_test: ok")
 	quit()
@@ -304,6 +313,62 @@ func _painted_ground() -> void:
 	# A bad chunk is an error, not a crash.
 	var bad := TrackFile.parse_text('{"name": "x", "nodes": [{"id": 1, "x": 0, "y": 0}, {"id": 2, "x": 0, "y": 100}], "roads": [{"from": 1, "to": 2}], "terrain": [{"x": 0, "y": 0, "h": "nonsense"}]}')
 	assert(not bad.errors.is_empty())
+
+
+## Grass is placed turned, at a set angle or a random one, keeps its turn through the file, shows
+## on a circuit, and stands turned on the ground in the race.
+func _grass() -> void:
+	var doc := _Doc.blank()
+	var map := _MapView.new()
+	map.doc = doc
+	map.size = Vector2(800, 600)
+	map.view_scale = 4.0
+	map.tool = _MapView.Tool.SCENERY
+	map.scenery_kind = "grass"
+	map.scenery_rot = 135.0
+	map.call("_press", map.to_screen(Vector2(20, 40)))
+	map.call("_release")
+	assert(doc.scenery.size() == 1 and float(doc.scenery[0]["rot"]) == 135.0, str(doc.scenery))
+	map.random_rot = true
+	var turns := {}
+	for k in 12:
+		map.call("_press", map.to_screen(Vector2(-20 - 5 * k, 60)))
+		map.call("_release")
+		var rot := float(doc.scenery[doc.scenery.size() - 1]["rot"])
+		assert(rot >= 0.0 and rot < 360.0 and rot == roundf(rot))
+		turns[rot] = true
+	assert(turns.size() > 1, "random turns all came out the same")
+	# Kinds that don't turn get no `rot`.
+	map.random_rot = false
+	map.scenery_kind = "tree"
+	map.call("_press", map.to_screen(Vector2(60, 80)))
+	map.call("_release")
+	assert(not doc.scenery[doc.scenery.size() - 1].has("rot"))
+	map.free()
+	# The turn goes through the file, written whole.
+	assert(doc.to_text().contains("\"kind\": \"grass\", \"x\": 20.0, \"y\": 40.0, \"rot\": 135}"), doc.to_text())
+	var parsed := TrackFile.parse_text(doc.to_text())
+	assert(parsed.errors.is_empty() and float(parsed.scenery[0]["rot"]) == 135.0)
+	# A circuit builds grass, so only the tree is worth a warning.
+	doc.style = TrackFile.STYLE_CIRCUIT
+	assert(doc.check().warnings.size() == 1, str(doc.check().warnings))
+	doc.scenery.pop_back()
+	assert(doc.check().warnings.is_empty(), str(doc.check().warnings))
+	# In the race it stands on the ground, turned, and cut out by its alpha.
+	var ground := _FlatGround.new()
+	root.add_child(ground)
+	var items: Array[Dictionary] = []
+	items.assign(parsed.scenery)
+	_GrassTufts.build(ground, items)
+	var tufts := ground.get_node("Grass") as MultiMeshInstance3D
+	assert(tufts.multimesh.instance_count == 13)
+	# Headless, the MultiMesh doesn't hand its transforms back.
+	var first: Transform3D = _GrassTufts.placements(ground, items)[0]
+	assert(first.origin.is_equal_approx(Vector3(20, 2, 40)), str(first))
+	assert((first.basis * Vector3.BACK).is_equal_approx(Vector3(sin(deg_to_rad(135.0)), 0, cos(deg_to_rad(135.0)))))
+	var mat := tufts.multimesh.mesh.surface_get_material(0) as BaseMaterial3D
+	assert(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_BACK)
+	ground.free()
 
 
 func _test_drive_race_type() -> void:

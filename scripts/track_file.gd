@@ -50,8 +50,10 @@ const SCENERY_KINDS := [
 	"tree", "big_tree", "bare_tree", "pole", "gantry", "dash", "finish", "dark_streak",
 	"shrub", "bush", "post", "rock", "boulder_side", "rockfall_left", "rockfall_right", "road_boulder", "road_rock",
 	"road_work_sign", "barricade", "speed_sign", "narrows_sign", "curves_sign", "curves_back_sign", "chevron_left", "chevron_right",
-	"joint", "gutter", "drain", "stain", "slab", "fin", "dumpster",
+	"joint", "gutter", "drain", "stain", "slab", "fin", "dumpster", "grass",
 ]
+## Scenery kinds turned by their `rot`, in degrees counterclockwise seen from above.
+const TURNING_SCENERY_KINDS := ["grass"]
 
 const _NODE_TYPES := [NODE_START, NODE_FINISH, NODE_REGULAR]
 const _ROAD_TYPES := [
@@ -615,6 +617,8 @@ static func _parse_scenery(root: Dictionary, result: Dictionary) -> void:
 		var parsed := { "kind": kind, "x": float(item["x"]), "y": float(item["y"]) }
 		if item.has("to"):
 			parsed["to"] = float(item["to"])
+		if item.has("rot"):
+			parsed["rot"] = float(item["rot"])
 		result.scenery.append(parsed)
 
 

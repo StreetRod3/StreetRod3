@@ -49,6 +49,12 @@ Size is the brush's radius and Strength how fast it works. Ground that has never
 
 Cars can drive off the road onto painted ground. Uphill slows them and downhill speeds them up, and ground steeper than about 37° can't be climbed: a car runs up it as far as its speed carries it, wheels spinning, and slides back. Ground steeper than about 50° is a cliff and stops a car like a wall. Where it is painted, Mulholland's hillside walls and the Aqueduct's walls are left out. Barriers to keep cars on the course where that matters aren't built yet. What the file holds and how the game builds and drives it is in [track-format.md](track-format.md#painted-ground).
 
+## Scenery
+
+The Scenery tool places the kind picked under Scenery wherever the map is clicked, and drags placed things about. A selected one shows its kind and place, and changing the kind changes it.
+
+Grass turns. With grass picked, Rotation sets the turn the next tuft is placed with, in degrees counterclockwise seen from above, and with a tuft selected it turns that tuft. Tick "Random rotation when placed" and each new tuft gets a turn of its own instead, so a patch of them doesn't look stamped out. The map draws each tuft's turn as a short line from its dot. Other kinds don't turn, and the Rotation field only shows for grass.
+
 ## Mouse and keys
 
 | Input | Road tool | Scenery tool | Ground tool |
@@ -77,7 +83,7 @@ Cars can drive off the road onto painted ground. Uphill slows them and downhill 
 - The start stays at 0, 0 and the second node stays on the +Y axis, because the race scene puts the cars at the origin facing +Y. The start can't be dragged or deleted, and node 2 only slides ahead.
 - A new node at the finish end copies the last road's width, type and surface, and the last node's height and mountain sides. A node that splits a road copies that road and takes a height between its neighbors.
 - Fields left at their defaults are left out of the file: height 0, not sharp, width 8, regular road, regular surface.
-- Scenery only shows on `street`, `mountain` and `aqueduct` tracks, as in the game. The maker warns when a circuit has some.
+- Scenery only shows on `street`, `mountain` and `aqueduct` tracks, as in the game, apart from dumpsters and grass, which show on every style. The maker warns when a circuit has any other kind.
 
 ## Files
 

@@ -14,6 +14,8 @@ const _TrackSides := preload("res://scripts/track_sides.gd")
 const _TrackTerrain := preload("res://scripts/track_terrain.gd")
 
 const DEFAULT_NAME := "New track"
+## Scenery a circuit track builds too.
+const _EVERY_STYLE_KINDS := ["dumpster", "grass"]
 ## Root fields the maker edits itself. Anything else in a file rides along untouched.
 const _OWN_ROOT_KEYS := ["name", "style", "jumps", "auto_bank", "loop", "laps", "sky", "nodes", "roads", "scenery", "terrain"]
 const MAX_LAPS := 99
@@ -588,6 +590,9 @@ func check() -> Dictionary:
 		var second := node_point(1)
 		if not is_zero_approx(second.x) or second.y <= 0.0:
 			errors.append("The first road must run straight ahead (+Y) from the start. Drag node 2 to fix it.")
-	if not scenery.is_empty() and style == TrackFile.STYLE_CIRCUIT:
-		warnings.append("A circuit track doesn't show scenery. Pick another style to see it.")
+	if style == TrackFile.STYLE_CIRCUIT:
+		for sight: Dictionary in scenery:
+			if not _EVERY_STYLE_KINDS.has(str(sight.get("kind", ""))):
+				warnings.append("A circuit track shows only its dumpsters and grass. Pick another style to see the rest of the scenery.")
+				break
 	return {"errors": errors, "warnings": warnings}
