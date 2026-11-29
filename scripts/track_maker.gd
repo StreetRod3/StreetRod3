@@ -40,6 +40,8 @@ const _ROAD_TYPES := [
 	TrackFile.ROAD_GRAVEL,
 ]
 const _SURFACES := [TrackFile.SURFACE_REGULAR, TrackFile.SURFACE_DRY, TrackFile.SURFACE_WET, TrackFile.SURFACE_ICY]
+## Highest a balloon can be put, in meters over the ground.
+const _MAX_ELEVATION_M := 1000.0
 const HELP := "Left click: add a node, split a road, or drag; with Ground, hold to paint (Ctrl+click picks a height) · Right drag: move the map · Wheel: zoom · Del: delete · Ctrl+Z / Ctrl+Y: undo / redo · Ctrl+S: save · F: whole track · F5: test drive · Esc: menu"
 
 var doc: _Doc = _Doc.blank()
@@ -113,6 +115,9 @@ var _scenery_selected_label: Label
 var _turn_box: VBoxContainer
 var _rot_spin: SpinBox
 var _random_rot_check: CheckBox
+## Elevation, shown for the kinds that hang in the air (the hot air balloons).
+var _lift_box: VBoxContainer
+var _elevation_spin: SpinBox
 var _scenery_delete: Button
 var _errors_label: Label
 var _warnings_label: Label
@@ -397,6 +402,10 @@ func _build_scenery_section(box: VBoxContainer) -> void:
 	_random_rot_check.text = "Random rotation when placed"
 	_random_rot_check.toggled.connect(_on_random_rot_toggled)
 	_turn_box.add_child(_random_rot_check)
+	_lift_box = VBoxContainer.new()
+	_scenery_box.add_child(_lift_box)
+	_elevation_spin = _spin(0.0, _MAX_ELEVATION_M, 0.5, " m", _edit_elevation)
+	_lift_box.add_child(_row("Elevation", _elevation_spin))
 	_scenery_selected_label = _label("Click the map to place one.", 13, _DIM)
 	_scenery_box.add_child(_scenery_selected_label)
 	_scenery_delete = _button("Delete scenery", _delete_selected)
@@ -622,15 +631,21 @@ func _refresh_selection_fields() -> void:
 		var kind := str(doc.scenery[sight].get("kind", ""))
 		_show_kind(kind)
 		_scenery_selected_label.text = "Selected: %s at %.1f, %.1f" % [_SceneryModels.label(kind), float(doc.scenery[sight].get("x", 0.0)), float(doc.scenery[sight].get("y", 0.0))]
+		if TrackFile.scenery_floats(kind):
+			_scenery_selected_label.text += ", %.1f m up" % float(doc.scenery[sight].get("elevation", 0.0))
 		_scenery_delete.visible = true
 		_turn_box.visible = TrackFile.scenery_turns(kind)
 		_rot_spin.set_value_no_signal(float(doc.scenery[sight].get("rot", 0.0)))
+		_lift_box.visible = TrackFile.scenery_floats(kind)
+		_elevation_spin.set_value_no_signal(float(doc.scenery[sight].get("elevation", 0.0)))
 	else:
 		_show_kind(_map.scenery_kind)
 		_scenery_selected_label.text = "Click the map to place a %s." % _SceneryModels.label(_map.scenery_kind)
 		_scenery_delete.visible = false
 		_turn_box.visible = TrackFile.scenery_turns(_map.scenery_kind)
 		_rot_spin.set_value_no_signal(_map.scenery_rot)
+		_lift_box.visible = TrackFile.scenery_floats(_map.scenery_kind)
+		_elevation_spin.set_value_no_signal(_map.scenery_elevation)
 	_random_rot_check.set_pressed_no_signal(_map.random_rot)
 
 
@@ -860,6 +875,10 @@ func _on_kind_selected(index: int) -> void:
 		doc.scenery[sight]["kind"] = kind
 		if not TrackFile.scenery_turns(kind):
 			doc.scenery[sight].erase("rot")
+		if not TrackFile.scenery_floats(kind):
+			doc.scenery[sight].erase("elevation")
+		elif not doc.scenery[sight].has("elevation"):
+			doc.scenery[sight]["elevation"] = _map.scenery_elevation
 		_after_edit()
 	else:
 		_refresh_selection_fields()
@@ -874,6 +893,17 @@ func _edit_rotation(value: float) -> void:
 		_after_edit()
 	else:
 		_map.scenery_rot = roundf(value)
+
+
+## Lifts the selected balloon, or sets how high the next one is placed.
+func _edit_elevation(value: float) -> void:
+	var sight := _map.selected_scenery
+	if sight >= 0 and sight < doc.scenery.size():
+		_begin_edit("scenery:%d:elevation" % sight)
+		doc.scenery[sight]["elevation"] = value
+		_after_edit()
+	else:
+		_map.scenery_elevation = value
 
 
 func _on_random_rot_toggled(on: bool) -> void:
@@ -1065,6 +1095,7 @@ func _test_drive() -> void:
 		"kind": _map.scenery_kind,
 		"rot": _map.scenery_rot,
 		"random_rot": _map.random_rot,
+		"elevation": _map.scenery_elevation,
 		"node": _map.selected_node,
 	}
 	GameState.begin_test_drive(GameState.TEST_DRIVE_TRACK)
@@ -1096,6 +1127,7 @@ func _restore_session() -> bool:
 	_show_kind(_map.scenery_kind)
 	_map.scenery_rot = float(session.get("rot", 0.0))
 	_map.random_rot = bool(session.get("random_rot", false))
+	_map.scenery_elevation = float(session.get("elevation", 0.0))
 	_map.selected_node = int(session.get("node", -1))
 	if int(session.get("tool", 0)) == _MapView.Tool.SCENERY:
 		_map.tool = _MapView.Tool.SCENERY

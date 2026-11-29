@@ -21,7 +21,7 @@ const _EVERY_STYLE_KINDS := ["dumpster", "grass"]
 const _OWN_ROOT_KEYS := ["name", "style", "jumps", "auto_bank", "loop", "laps", "sky", "nodes", "roads", "scenery", "terrain"]
 const MAX_LAPS := 99
 ## Fields in meters, written with a decimal point even when whole.
-const _METRIC_KEYS := ["x", "y", "z", "width", "left", "right", "to", "w", "d", "h"]
+const _METRIC_KEYS := ["x", "y", "z", "width", "left", "right", "to", "w", "d", "h", "elevation"]
 ## What a new node takes from the one before it.
 const _CARRIED_NODE_KEYS := ["left", "right", "rail"]
 

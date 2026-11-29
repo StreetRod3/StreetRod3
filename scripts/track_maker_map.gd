@@ -48,6 +48,8 @@ var scenery_kind: String = "tree"
 ## (TrackFile.scenery_turns()) is placed with; with `random_rot`, a new one each time.
 var scenery_rot: float = 0.0
 var random_rot: bool = false
+## Meters over the ground a floating kind (TrackFile.scenery_floats()) is placed at.
+var scenery_elevation: float = 0.0
 var snap: bool = false
 var selected_node: int = -1
 var selected_scenery: int = -1
@@ -197,6 +199,8 @@ func _press(at: Vector2) -> void:
 			var sight := {"kind": scenery_kind, "x": _Doc.cm(spot.x), "y": _Doc.cm(spot.y)}
 			if TrackFile.scenery_turns(scenery_kind):
 				sight["rot"] = float(randi_range(0, 359)) if random_rot else scenery_rot
+			if TrackFile.scenery_floats(scenery_kind):
+				sight["elevation"] = scenery_elevation
 			doc.scenery.append(sight)
 			hit = doc.scenery.size() - 1
 			_drag_begun = true

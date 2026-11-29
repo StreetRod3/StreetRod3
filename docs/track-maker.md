@@ -64,9 +64,11 @@ Kinds come in sets, picked under Set. Classic is the scenery the game draws itse
 | Desert | Saguaro cacti, canyon rocks, cliffs, buttes, mesas and an arch, a dead tree, desert bushes and grass, animal skulls |
 | Tropical | Palms, tropical trees, banana plants, palm plants, granite rocks, driftwood, dead palm fronds, coconuts, underbrush |
 | Paths and fences | Cobblestone paths and broken pieces of them, loose cobbles, stone fence walls and posts |
-| Backdrop | Hot air balloons and a balloon basket (put one of each on the same spot for a whole balloon), and the kit's islands, hundreds of meters across |
+| Backdrop | Hot air balloons, each with its basket hanging under it, a basket on its own, and the kit's islands, hundreds of meters across |
 
-Every model kind works on every style of track, circuits included. Trees (3 m and taller), rocks, stumps, logs, cacti, cliffs, fences and the like are solid: a car stops against them, and a rival steers round any that reach the road. Trees don't snap like the Classic ones. Plants, grass, flowers and things lying flat are driven through.
+Every model kind works on every style of track, circuits included. Trees (3 m and taller), rocks, stumps, logs, cacti, cliffs, fences and the like are solid: a car stops against them, and a rival steers round any that reach the road. A tree snaps like the Classic ones when it's hit hard enough, leaving a stump and falling as a log that stops cars; the thicker its trunk, the harder the hit it takes, from the Classic bare tree's 5 m/s to the big tree's 16. Plants, grass, flowers and things lying flat are driven through.
+
+A hot air balloon hangs at its Elevation, in meters over the ground where it's put, from 0 (its basket on the ground) to 1000. With a balloon picked, Elevation sets how high the next one goes, and with one selected it lifts that one. Only the balloons have it. A balloon whose basket is more than 2.5 m up is no matter to rivals.
 
 Grass and every model kind turn. With one picked, Rotation sets the turn the next one is placed with, in degrees counterclockwise seen from above, and with one selected it turns that one. Tick "Random rotation when placed" and each new one gets a turn of its own instead, so a patch of them doesn't look stamped out. The map draws each one's turn as a short line from its dot. The Classic kinds other than grass don't turn, and the Rotation field only shows for kinds that do.
 

@@ -621,12 +621,19 @@ static func _parse_scenery(root: Dictionary, result: Dictionary) -> void:
 			parsed["to"] = float(item["to"])
 		if item.has("rot"):
 			parsed["rot"] = float(item["rot"])
+		if item.has("elevation"):
+			parsed["elevation"] = float(item["elevation"])
 		result.scenery.append(parsed)
 
 
 ## A kind the scenery list may hold: one of `SCENERY_KINDS` or a model kind (scenery_models.gd).
 static func is_scenery_kind(kind: String) -> bool:
 	return SCENERY_KINDS.has(kind) or _SceneryModels.has_kind(kind)
+
+
+## Whether a kind of scenery hangs in the air, lifted by its `elevation` (scenery_models.gd).
+static func scenery_floats(kind: String) -> bool:
+	return _SceneryModels.floats(kind)
 
 
 ## Whether a kind of scenery is turned by its `rot`.

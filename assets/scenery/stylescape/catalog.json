@@ -3550,7 +3550,7 @@
 		},
 		"air_balloon_01": {
 			"set": "backdrop",
-			"name": "Air balloon 1",
+			"name": "Hot air balloon 1",
 			"model": "res://assets/scenery/stylescape/air_balloon_01.gltf",
 			"solid": "hull",
 			"box": [
@@ -3562,11 +3562,15 @@
 				7.323
 			],
 			"shadows": true,
-			"source": "SM_AirBalloon_01"
+			"source": "SM_AirBalloon_01",
+			"floats": true,
+			"carries": [
+				"air_balloon_basket"
+			]
 		},
 		"air_balloon_02": {
 			"set": "backdrop",
-			"name": "Air balloon 2",
+			"name": "Hot air balloon 2",
 			"model": "res://assets/scenery/stylescape/air_balloon_02.gltf",
 			"solid": "hull",
 			"box": [
@@ -3578,11 +3582,15 @@
 				7.323
 			],
 			"shadows": true,
-			"source": "SM_AirBalloon_02"
+			"source": "SM_AirBalloon_02",
+			"floats": true,
+			"carries": [
+				"air_balloon_basket"
+			]
 		},
 		"air_balloon_03": {
 			"set": "backdrop",
-			"name": "Air balloon 3",
+			"name": "Hot air balloon 3",
 			"model": "res://assets/scenery/stylescape/air_balloon_03.gltf",
 			"solid": "hull",
 			"box": [
@@ -3594,11 +3602,15 @@
 				7.323
 			],
 			"shadows": true,
-			"source": "SM_AirBalloon_03"
+			"source": "SM_AirBalloon_03",
+			"floats": true,
+			"carries": [
+				"air_balloon_basket"
+			]
 		},
 		"air_balloon_04": {
 			"set": "backdrop",
-			"name": "Air balloon 4",
+			"name": "Hot air balloon 4",
 			"model": "res://assets/scenery/stylescape/air_balloon_04.gltf",
 			"solid": "hull",
 			"box": [
@@ -3610,11 +3622,15 @@
 				7.323
 			],
 			"shadows": true,
-			"source": "SM_AirBalloon_04"
+			"source": "SM_AirBalloon_04",
+			"floats": true,
+			"carries": [
+				"air_balloon_basket"
+			]
 		},
 		"air_balloon_05": {
 			"set": "backdrop",
-			"name": "Air balloon 5",
+			"name": "Hot air balloon 5",
 			"model": "res://assets/scenery/stylescape/air_balloon_05.gltf",
 			"solid": "hull",
 			"box": [
@@ -3626,11 +3642,15 @@
 				7.323
 			],
 			"shadows": true,
-			"source": "SM_AirBalloon_05"
+			"source": "SM_AirBalloon_05",
+			"floats": true,
+			"carries": [
+				"air_balloon_basket"
+			]
 		},
 		"air_balloon_basket": {
 			"set": "backdrop",
-			"name": "Air balloon basket",
+			"name": "Hot air balloon basket",
 			"model": "res://assets/scenery/stylescape/air_balloon_basket.gltf",
 			"solid": "hull",
 			"box": [

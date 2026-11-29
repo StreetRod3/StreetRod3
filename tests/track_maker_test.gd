@@ -419,11 +419,21 @@ func _model_scenery() -> void:
 	map.scenery_kind = "flower_red_02"
 	map.call("_press", map.to_screen(Vector2(-3, 120)))
 	map.call("_release")
+	# A balloon goes up by the Elevation set for it; nothing else takes one.
+	map.scenery_kind = "air_balloon_04"
+	map.scenery_elevation = 25.0
+	map.call("_press", map.to_screen(Vector2(3, 160)))
+	map.call("_release")
 	map.free()
-	assert(doc.scenery.size() == 3 and float(doc.scenery[0]["rot"]) == 90.0, str(doc.scenery))
+	assert(doc.scenery.size() == 4 and float(doc.scenery[0]["rot"]) == 90.0, str(doc.scenery))
+	assert(float(doc.scenery[3]["elevation"]) == 25.0 and not doc.scenery[0].has("elevation"), str(doc.scenery))
+	assert(doc.to_text().contains("\"kind\": \"air_balloon_04\", \"x\": 3.0, \"y\": 160.0, \"rot\": 0, \"elevation\": 25.0}"), doc.to_text())
+	assert(TrackFile.scenery_floats("air_balloon_04") and not TrackFile.scenery_floats("oak_04"))
+	assert(_SceneryModels.label("air_balloon_04") == "Hot air balloon 4")
 	var parsed := TrackFile.parse_text(doc.to_text())
 	assert(parsed.errors.is_empty() and parsed.warnings.is_empty(), str(parsed.warnings))
 	assert(str(parsed.scenery[0]["kind"]) == "oak_04" and float(parsed.scenery[0]["rot"]) == 90.0)
+	assert(float(parsed.scenery[3]["elevation"]) == 25.0)
 	# A circuit builds the models.
 	doc.style = TrackFile.STYLE_CIRCUIT
 	assert(doc.check().warnings.is_empty(), str(doc.check().warnings))
@@ -432,7 +442,8 @@ func _model_scenery() -> void:
 	var items: Array[Dictionary] = []
 	items.assign(parsed.scenery)
 	_SceneryModels.build(road, items)
-	var oak := road.get_node("ModelScenery/oak_04") as MultiMeshInstance3D
+	var grove := road.get_node("ModelScenery/oak_04")
+	var oak := grove.get_node("oak_04") as MultiMeshInstance3D
 	assert(oak.multimesh.instance_count == 1)
 	assert(road.has_node("ModelScenery/flower_red_02"))
 	var placed := _SceneryModels.placement(road, items[0])
@@ -449,16 +460,36 @@ func _model_scenery() -> void:
 		elif mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 			whole += 1
 	assert(cut >= 1 and whole >= 1, "oak: %d cut out, %d whole" % [cut, whole])
-	# The oak's trunk and the rock are solid, the flower isn't: two shapes.
+	# The rock and the balloon and its basket are solid, the flower isn't. The oak's trunk is
+	# its own body, which a hard enough hit snaps.
 	var body := road.get_node("ModelScenery/ModelSceneryBody") as StaticBody3D
-	assert(body.has_meta(&"track_obstacle") and body.get_child_count() == 2, str(body.get_children()))
-	assert((body.get_child(0) as CollisionShape3D).shape is CylinderShape3D)
-	assert((body.get_child(1) as CollisionShape3D).shape is ConvexPolygonShape3D)
-	# Rivals steer round the oak by the road; the rock is 40 m off it.
+	assert(body.has_meta(&"track_obstacle") and body.get_child_count() == 3, str(body.get_children()))
+	assert((body.get_child(0) as CollisionShape3D).shape is ConvexPolygonShape3D)
+	var trunk := grove.get_node("Trunk0") as StaticBody3D
+	assert(trunk.has_meta(&"track_obstacle") and int(trunk.get_meta(&"tree_index")) == 0)
+	assert((trunk.get_child(0) as CollisionShape3D).shape is CylinderShape3D)
+	# The balloon hangs 25 m up with its basket under it, too high for rivals to mind; they steer
+	# round the oak by the road, and the rock is 40 m off it.
+	var balloon := road.get_node("ModelScenery/air_balloon_04") as MultiMeshInstance3D
+	var basket := road.get_node("ModelScenery/air_balloon_basket") as MultiMeshInstance3D
+	assert(balloon.multimesh.instance_count == 1 and basket.multimesh.instance_count == 1)
+	assert(_SceneryModels.placement(road, items[3]).origin.is_equal_approx(Vector3(3, 27, 160)))
 	assert(road.blocks.size() == 1, str(road.blocks))
 	var block: Dictionary = road.blocks[0]
 	assert(float(block["s"]) < 30.0 and float(block["to"]) > 30.0, str(block))
 	assert(float(block["low"]) < -4.0 and float(block["high"]) > -6.0, str(block))
+	# A gentle knock leaves the oak standing; a hard one snaps it, leaves a stump, and it falls
+	# along the way the car went and lies as a log rivals steer round.
+	assert(float(grove.call("try_break", 0, 3.0, Vector3.BACK, null)) < 0.0)
+	var cost := float(grove.call("try_break", 0, 20.0, Vector3.BACK, null))
+	assert(cost > 0.0 and grove.has_node("Stump0"))
+	for i in 200:
+		grove.call("_physics_process", 1.0 / 30.0)
+	var log := grove.get_node_or_null("Log") as StaticBody3D
+	assert(log != null and log.has_meta(&"track_obstacle"))
+	assert(log.position.z > 32.0, str(log.position))
+	assert(road.blocks.size() == 2, str(road.blocks))
+	assert(float(grove.call("try_break", 0, 20.0, Vector3.BACK, null)) < 0.0)
 	road.free()
 
 

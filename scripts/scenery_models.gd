@@ -6,11 +6,15 @@ extends RefCounted
 ## the ground where it was put, turned by its `rot`, in degrees counterclockwise seen from above.
 ##
 ## What a car would really stop against (trunks, rocks, stumps, logs, cliffs, fences, cacti) is
-## solid, and rivals steer round whatever of it reaches the road. Plants, grass and things lying
-## flat are driven through.
+## solid, and rivals steer round whatever of it reaches the road. A tree's trunk snaps when hit
+## hard enough, as the drawn trees' do (model_grove.gd). Plants, grass and things lying flat are
+## driven through.
 
 const _StreetScenery := preload("res://scripts/street_scenery.gd")
+const _ModelGrove := preload("res://scripts/model_grove.gd")
 const CATALOG := "res://assets/scenery/stylescape/catalog.json"
+## A floating kind whose lowest point is this high over the road is no matter to rivals.
+const _OVERHEAD_M := 2.5
 ## Below this the cut-out materials' outline is cut away.
 const _ALPHA_CUT := 0.5
 ## How far past the road's edge a solid thing still has rivals steer round it, in meters.
@@ -20,8 +24,9 @@ const _BLOCK_SAMPLES := 12
 
 ## Kind -> its entry in the catalog: "set", "name", "model" (a res:// path), "solid" ("trunk",
 ## "hull", "mesh" or ""), "trunk" [radius, height, x, z] for a trunk (x and z its middle), "box"
-## [min x, min y, min z, max x, max y, max z], all in meters in the model's own frame (+Y up), and
-## "shadows".
+## [min x, min y, min z, max x, max y, max z], all in meters in the model's own frame (+Y up),
+## "shadows", "floats" for a kind that hangs in the air (lifted by its item's `elevation`), and
+## "carries", kinds built with it at the same spot and turn (a balloon's basket).
 static var _kinds: Dictionary = {}
 ## The sets in the track maker's order: [{"id", "name"}].
 static var _sets: Array[Dictionary] = []
@@ -106,6 +111,12 @@ static func is_solid(kind: String) -> bool:
 	return _kinds.has(kind) and str((_kinds[kind] as Dictionary).get("solid", "")) != ""
 
 
+## Whether the kind hangs in the air, lifted by its `elevation`: the hot air balloons.
+static func floats(kind: String) -> bool:
+	_load()
+	return _kinds.has(kind) and bool((_kinds[kind] as Dictionary).get("floats", false))
+
+
 ## Whether the kind is a tree, solid only at its trunk.
 static func is_tree(kind: String) -> bool:
 	_load()
@@ -119,10 +130,16 @@ static func build(track: Node3D, items: Array[Dictionary]) -> void:
 		var kind := str(item["kind"])
 		if not _kinds.has(kind):
 			continue
-		var list: Array[Transform3D] = []
-		list.assign(by_kind.get(kind, list))
-		list.append(placement(track, item))
-		by_kind[kind] = list
+		var at := placement(track, item)
+		var carried: Array = (_kinds[kind] as Dictionary).get("carries", [])
+		for each: Variant in [kind] + carried:
+			var name := str(each)
+			if not _kinds.has(name):
+				continue
+			var list: Array[Transform3D] = []
+			list.assign(by_kind.get(name, list))
+			list.append(at)
+			by_kind[name] = list
 	if by_kind.is_empty():
 		return
 	var root := Node3D.new()
@@ -136,6 +153,15 @@ static func build(track: Node3D, items: Array[Dictionary]) -> void:
 		xforms.assign(by_kind[name])
 		var mesh := model_mesh(name)
 		if mesh == null:
+			continue
+		if str(entry.get("solid", "")) == "trunk":
+			var grove := _ModelGrove.new()
+			grove.name = name
+			grove.track = track
+			root.add_child(grove)
+			grove.setup_model(name, mesh, xforms, entry.get("trunk", [0.3, 3.0, 0.0, 0.0]), entry.get("box", [0, 0, 0, 0, 0, 0]), _bark(mesh), bool(entry.get("shadows", true)))
+			for xform: Transform3D in xforms:
+				_block_rivals(track, entry, xform)
 			continue
 		_StreetScenery._add_multimesh(root, name, mesh, xforms, bool(entry.get("shadows", true)))
 		if str(entry.get("solid", "")) == "":
@@ -151,14 +177,17 @@ static func build(track: Node3D, items: Array[Dictionary]) -> void:
 		for xform: Transform3D in xforms:
 			var hit := CollisionShape3D.new()
 			hit.shape = shape
-			hit.transform = xform * _shape_offset(entry)
+			hit.transform = xform
 			body.add_child(hit)
 			_block_rivals(track, entry, xform)
 
 
-## Where the piece of scenery stands and how it is turned.
+## Where the piece of scenery stands and how it is turned: on the ground, or a floating kind its
+## `elevation` over it.
 static func placement(track: Node3D, item: Dictionary) -> Transform3D:
 	var ground: Vector3 = _StreetScenery._ground(track, float(item["x"]), float(item["y"]))
+	if floats(str(item["kind"])):
+		ground.y += maxf(float(item.get("elevation", 0.0)), 0.0)
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(float(item.get("rot", 0.0)))), ground)
 
 
@@ -202,8 +231,8 @@ static func model_mesh(kind: String) -> Mesh:
 	return mesh
 
 
-## What a car hits: a trunk's cylinder, the model's convex hull, or for a cliff, an arch or a
-## fence, the model's own triangles.
+## What a car hits, but a tree (model_grove.gd): the convex hull of the model's solid parts, or
+## for a cliff, an arch or an island, their own triangles.
 static func hit_shape(kind: String) -> Shape3D:
 	_load()
 	if _shapes.has(kind):
@@ -211,18 +240,27 @@ static func hit_shape(kind: String) -> Shape3D:
 	var entry: Dictionary = _kinds[kind]
 	var shape: Shape3D = null
 	match str(entry.get("solid", "")):
-		"trunk":
-			var trunk: Array = entry.get("trunk", [0.3, 3.0, 0.0, 0.0])
-			var cylinder := CylinderShape3D.new()
-			cylinder.radius = float(trunk[0])
-			cylinder.height = float(trunk[1])
-			shape = cylinder
 		"hull":
 			shape = _solid_part(kind).create_convex_shape(true, true)
 		"mesh":
 			shape = _solid_part(kind).create_trimesh_shape()
 	_shapes[kind] = shape
 	return shape
+
+
+## The material a snapped tree's stump takes: its bark, the solid surface with the most triangles.
+static func _bark(mesh: Mesh) -> Material:
+	var best: Material = null
+	var most := -1
+	for i in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(i) as BaseMaterial3D
+		if mat == null or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			continue
+		var count: int = mesh.surface_get_array_index_len(i)
+		if count > most:
+			most = count
+			best = mat
+	return best
 
 
 ## The model's surfaces that aren't cut out: a fallen pine's trunk without its needles.
@@ -237,19 +275,15 @@ static func _solid_part(kind: String) -> Mesh:
 	return out if out.get_surface_count() > 0 else mesh
 
 
-## A trunk's cylinder stands on the ground at the trunk's middle; the other shapes are the
-## model's own.
-static func _shape_offset(entry: Dictionary) -> Transform3D:
-	if str(entry.get("solid", "")) == "trunk":
-		var trunk: Array = entry.get("trunk", [0.3, 3.0, 0.0, 0.0])
-		return Transform3D(Basis.IDENTITY, Vector3(float(trunk[2]), float(trunk[1]) * 0.5, float(trunk[3])))
-	return Transform3D.IDENTITY
-
-
 ## Tells rivals to steer round the part of a solid thing's footprint that reaches the road, as
 ## course_scenery.gd's blocks.
 static func _block_rivals(track: Node3D, entry: Dictionary, xform: Transform3D) -> void:
 	if not track.has_method(&"add_block") or not track.has_method(&"closest_sample"):
+		return
+	# Something hanging over the road, as a balloon's basket high up, is driven under.
+	var bottom := xform.origin.y + float((entry.get("box", [0, 0, 0, 0, 0, 0]) as Array)[1])
+	var below := float(track.call(&"surface_height", xform.origin))
+	if bottom - below > _OVERHEAD_M:
 		return
 	var lo := Vector2.ZERO
 	var hi := Vector2.ZERO

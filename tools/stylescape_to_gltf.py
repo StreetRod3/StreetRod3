@@ -61,6 +61,11 @@ SOLID = [
     (r'^SM_(Driftwood_Log|AnimalSkull_02|Stone_Fence_\d+|AirBalloon_\d+|AirBalloon_Basket)$', 'hull'),
 ]
 TRUNK_MIN_M = 3.0
+# Kinds that hang in the air, and what is built with each at the same spot and turn: a hot air
+# balloon's envelope floats over its root, and its basket hangs under it. A track lifts them by
+# their `elevation`.
+FLOATING = r'^SM_AirBalloon_\d+$'
+CARRIES = {r'^SM_AirBalloon_\d+$': ['air_balloon_basket']}
 # Trees and bushes whose leaves are lit as one rounded crown: each leaf's normal is bent this far
 # (0 none, 1 all the way) toward pointing out from the middle of the crown, and lifted a little.
 CROWNS = r'^SM_(Oak|Maple|Pine|Pine_Dead|Pine_Snow|Pine_Dead_Snow|Palm|TropicalTree|Bush|ForestBush|Pine_Shrub|Pine_Shrub_Snow|Banana_Plant|Desert_Bush)_\d+$'
@@ -91,7 +96,7 @@ def kind_name(kind):
         number = ' %d' % int(words.pop())
     snow = 'snow' in words
     words = [w for w in words if w != 'snow']
-    fixes = {'bg': 'island', 'tropicaltree': 'tropical tree', 'not': None, 'tileable': None}
+    fixes = {'bg': 'island', 'tropicaltree': 'tropical tree', 'not': None, 'tileable': None, 'air': 'hot air'}
     words = [fixes.get(w, w) for w in words if fixes.get(w, w) is not None]
     text = ' '.join(words).capitalize()
     if snow:
@@ -287,6 +292,11 @@ def main():
                 'shadows': info['height'] >= SHADOW_MIN_M,
                 'source': mesh_name,
             }
+            if re.match(FLOATING, mesh_name):
+                entry['floats'] = True
+            for pattern, carried in CARRIES.items():
+                if re.match(pattern, mesh_name):
+                    entry['carries'] = carried
             if entry['solid'] == 'trunk':
                 c = info.get('trunk_center', np.zeros(2))
                 entry['trunk'] = [round(info.get('trunk_radius', 0.3), 3),
