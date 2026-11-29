@@ -13,6 +13,7 @@ const _ProfileView := preload("res://scripts/track_maker_profile.gd")
 const _Skies := preload("res://scripts/skies.gd")
 const _TrackSides := preload("res://scripts/track_sides.gd")
 const _TrackTerrain := preload("res://scripts/track_terrain.gd")
+const _SceneryModels := preload("res://scripts/scenery_models.gd")
 
 const USER_TRACKS_DIR := "user://tracks"
 const GAME_TRACKS_DIR := "res://assets/tracks"
@@ -39,6 +40,8 @@ const _ROAD_TYPES := [
 	TrackFile.ROAD_GRAVEL,
 ]
 const _SURFACES := [TrackFile.SURFACE_REGULAR, TrackFile.SURFACE_DRY, TrackFile.SURFACE_WET, TrackFile.SURFACE_ICY]
+## Highest a balloon can be put, in meters over the ground.
+const _MAX_ELEVATION_M := 1000.0
 const HELP := "Left click: add a node, split a road, or drag; with Ground, hold to paint (Ctrl+click picks a height) · Right drag: move the map · Wheel: zoom · Del: delete · Ctrl+Z / Ctrl+Y: undo / redo · Ctrl+S: save · F: whole track · F5: test drive · Esc: menu"
 
 var doc: _Doc = _Doc.blank()
@@ -101,8 +104,20 @@ var _width_spin: SpinBox
 var _type_option: OptionButton
 var _surface_option: OptionButton
 var _scenery_box: VBoxContainer
+## Classic is the scenery the game draws itself; the rest are the model sets (scenery_models.gd).
+var _set_option: OptionButton
+## The set behind each item of `_set_option`, "" for Classic, and the kind behind each of
+## `_kind_option`'s.
+var _set_ids: Array[String] = []
+var _kind_ids: Array[String] = []
 var _kind_option: OptionButton
 var _scenery_selected_label: Label
+var _turn_box: VBoxContainer
+var _rot_spin: SpinBox
+var _random_rot_check: CheckBox
+## Elevation, shown for the kinds that hang in the air (the hot air balloons).
+var _lift_box: VBoxContainer
+var _elevation_spin: SpinBox
 var _scenery_delete: Button
 var _errors_label: Label
 var _warnings_label: Label
@@ -366,9 +381,31 @@ func _build_scenery_section(box: VBoxContainer) -> void:
 	_scenery_box = VBoxContainer.new()
 	box.add_child(_scenery_box)
 	_scenery_box.add_child(_label("Scenery", 18))
-	_kind_option = _option(TrackFile.SCENERY_KINDS)
+	_set_option = OptionButton.new()
+	_set_ids = [""]
+	_set_option.add_item("Classic")
+	for model_set: Dictionary in _SceneryModels.sets():
+		_set_ids.append(str(model_set["id"]))
+		_set_option.add_item(str(model_set["name"]))
+	_set_option.item_selected.connect(_on_set_selected)
+	_scenery_box.add_child(_row("Set", _set_option))
+	_kind_option = OptionButton.new()
 	_kind_option.item_selected.connect(_on_kind_selected)
 	_scenery_box.add_child(_row("Kind", _kind_option))
+	_fill_kinds("")
+	_turn_box = VBoxContainer.new()
+	_scenery_box.add_child(_turn_box)
+	_rot_spin = _spin(0.0, 359.0, 1.0, "°", _edit_rotation)
+	_rot_spin.custom_arrow_step = 15.0
+	_turn_box.add_child(_row("Rotation", _rot_spin))
+	_random_rot_check = CheckBox.new()
+	_random_rot_check.text = "Random rotation when placed"
+	_random_rot_check.toggled.connect(_on_random_rot_toggled)
+	_turn_box.add_child(_random_rot_check)
+	_lift_box = VBoxContainer.new()
+	_scenery_box.add_child(_lift_box)
+	_elevation_spin = _spin(0.0, _MAX_ELEVATION_M, 0.5, " m", _edit_elevation)
+	_lift_box.add_child(_row("Elevation", _elevation_spin))
 	_scenery_selected_label = _label("Click the map to place one.", 13, _DIM)
 	_scenery_box.add_child(_scenery_selected_label)
 	_scenery_delete = _button("Delete scenery", _delete_selected)
@@ -592,12 +629,24 @@ func _refresh_selection_fields() -> void:
 	var sight := _map.selected_scenery
 	if sight >= 0 and sight < doc.scenery.size():
 		var kind := str(doc.scenery[sight].get("kind", ""))
-		_kind_option.select(maxi(TrackFile.SCENERY_KINDS.find(kind), 0))
-		_scenery_selected_label.text = "Selected: %s at %.1f, %.1f" % [kind, float(doc.scenery[sight].get("x", 0.0)), float(doc.scenery[sight].get("y", 0.0))]
+		_show_kind(kind)
+		_scenery_selected_label.text = "Selected: %s at %.1f, %.1f" % [_SceneryModels.label(kind), float(doc.scenery[sight].get("x", 0.0)), float(doc.scenery[sight].get("y", 0.0))]
+		if TrackFile.scenery_floats(kind):
+			_scenery_selected_label.text += ", %.1f m up" % float(doc.scenery[sight].get("elevation", 0.0))
 		_scenery_delete.visible = true
+		_turn_box.visible = TrackFile.scenery_turns(kind)
+		_rot_spin.set_value_no_signal(float(doc.scenery[sight].get("rot", 0.0)))
+		_lift_box.visible = TrackFile.scenery_floats(kind)
+		_elevation_spin.set_value_no_signal(float(doc.scenery[sight].get("elevation", 0.0)))
 	else:
-		_scenery_selected_label.text = "Click the map to place a %s." % _map.scenery_kind
+		_show_kind(_map.scenery_kind)
+		_scenery_selected_label.text = "Click the map to place a %s." % _SceneryModels.label(_map.scenery_kind)
 		_scenery_delete.visible = false
+		_turn_box.visible = TrackFile.scenery_turns(_map.scenery_kind)
+		_rot_spin.set_value_no_signal(_map.scenery_rot)
+		_lift_box.visible = TrackFile.scenery_floats(_map.scenery_kind)
+		_elevation_spin.set_value_no_signal(_map.scenery_elevation)
+	_random_rot_check.set_pressed_no_signal(_map.random_rot)
 
 
 func _on_selection_changed() -> void:
@@ -783,16 +832,82 @@ func _edit_road_choice(index: int, key: String, choices: Array) -> void:
 	_after_edit()
 
 
+## Lists set `set_id`'s kinds under Kind ("" for Classic).
+func _fill_kinds(set_id: String) -> void:
+	if set_id == "":
+		_kind_ids.assign(TrackFile.SCENERY_KINDS)
+	else:
+		_kind_ids = _SceneryModels.kinds_in(set_id)
+	_kind_option.clear()
+	for kind: String in _kind_ids:
+		_kind_option.add_item(_SceneryModels.label(kind))
+
+
+## Shows `kind` under Set and Kind.
+func _show_kind(kind: String) -> void:
+	var set_id := _SceneryModels.set_of(kind)
+	var at := maxi(_set_ids.find(set_id), 0)
+	if _set_option.selected != at or _kind_ids.find(kind) < 0:
+		_set_option.select(at)
+		_fill_kinds(_set_ids[at])
+	_kind_option.select(_kind_ids.find(kind))
+
+
+## Another set: with nothing selected, the next piece placed is the set's first kind. A selected
+## piece keeps its kind until one is picked under Kind.
+func _on_set_selected(index: int) -> void:
+	_fill_kinds(_set_ids[index])
+	var sight := _map.selected_scenery
+	if sight >= 0 and sight < doc.scenery.size():
+		_kind_option.select(-1)
+	elif not _kind_ids.is_empty():
+		_on_kind_selected(0)
+
+
 func _on_kind_selected(index: int) -> void:
-	var kind := str(TrackFile.SCENERY_KINDS[index])
+	if index < 0 or index >= _kind_ids.size():
+		return
+	var kind := _kind_ids[index]
 	_map.scenery_kind = kind
 	var sight := _map.selected_scenery
 	if sight >= 0 and sight < doc.scenery.size():
 		_begin_edit()
 		doc.scenery[sight]["kind"] = kind
+		if not TrackFile.scenery_turns(kind):
+			doc.scenery[sight].erase("rot")
+		if not TrackFile.scenery_floats(kind):
+			doc.scenery[sight].erase("elevation")
+		elif not doc.scenery[sight].has("elevation"):
+			doc.scenery[sight]["elevation"] = _map.scenery_elevation
 		_after_edit()
 	else:
 		_refresh_selection_fields()
+
+
+## Turns the selected piece of scenery, or sets the turn the next one is placed with.
+func _edit_rotation(value: float) -> void:
+	var sight := _map.selected_scenery
+	if sight >= 0 and sight < doc.scenery.size():
+		_begin_edit("scenery:%d:rot" % sight)
+		doc.scenery[sight]["rot"] = roundf(value)
+		_after_edit()
+	else:
+		_map.scenery_rot = roundf(value)
+
+
+## Lifts the selected balloon, or sets how high the next one is placed.
+func _edit_elevation(value: float) -> void:
+	var sight := _map.selected_scenery
+	if sight >= 0 and sight < doc.scenery.size():
+		_begin_edit("scenery:%d:elevation" % sight)
+		doc.scenery[sight]["elevation"] = value
+		_after_edit()
+	else:
+		_map.scenery_elevation = value
+
+
+func _on_random_rot_toggled(on: bool) -> void:
+	_map.random_rot = on
 
 
 func _delete_selected() -> void:
@@ -978,6 +1093,9 @@ func _test_drive() -> void:
 		"tool": _map.tool,
 		"snap": _map.snap,
 		"kind": _map.scenery_kind,
+		"rot": _map.scenery_rot,
+		"random_rot": _map.random_rot,
+		"elevation": _map.scenery_elevation,
 		"node": _map.selected_node,
 	}
 	GameState.begin_test_drive(GameState.TEST_DRIVE_TRACK)
@@ -1006,7 +1124,10 @@ func _restore_session() -> bool:
 	_map.snap = bool(session.get("snap", false))
 	_snap_check.set_pressed_no_signal(_map.snap)
 	_map.scenery_kind = str(session.get("kind", _map.scenery_kind))
-	_kind_option.select(maxi(TrackFile.SCENERY_KINDS.find(_map.scenery_kind), 0))
+	_show_kind(_map.scenery_kind)
+	_map.scenery_rot = float(session.get("rot", 0.0))
+	_map.random_rot = bool(session.get("random_rot", false))
+	_map.scenery_elevation = float(session.get("elevation", 0.0))
 	_map.selected_node = int(session.get("node", -1))
 	if int(session.get("tool", 0)) == _MapView.Tool.SCENERY:
 		_map.tool = _MapView.Tool.SCENERY

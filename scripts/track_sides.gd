@@ -167,13 +167,16 @@ static func build_mountain(
 	back_reach: Vector2,
 	lifts: Array = [],
 	open_sides: Array[PackedByteArray] = [],
-	floor_y: float = INF
+	floor_y: float = INF,
+	lead: Array[Dictionary] = [],
+	tail: Array[Dictionary] = []
 ) -> void:
 	var sections := _section_indices(pts.size())
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var back := _behind_start(pts, yaws, run_in_m)
 	var up := _side_lifts(lifts, pts.size())
+	var last := pts.size() - 1
 	# A track with painted ground draws all of its ground beyond the road itself, verge and all
 	# (race_track.gd's `_build_painted_ground()`).
 	var own_ground := open_sides.is_empty()
@@ -191,7 +194,26 @@ static func build_mountain(
 				_mountain_section(pts[a], yaws[a], side, half_ws[a], heights[a], far_y[a], reach[a], raise[a]),
 				_mountain_section(pts[b], yaws[b], side, half_ws[b], heights[b], far_y[b], reach[b], raise[b])
 			)
+		# The ground goes on past both ends as the end's own section (`lead`, `tail`), a hill there
+		# sloping away to flat ground by the last of them.
+		for which in 2:
+			var ends := lead if which == 0 else tail
+			var i := 0 if which == 0 else last
+			var sections_past: Array = []
+			for k in ends.size():
+				var at: Vector3 = ends[k]["at"]
+				var keep := 1.0 - float(k) / float(maxi(ends.size() - 1, 1))
+				sections_past.append(_off_road(_mountain_section(
+					at, yaws[i], side, half_ws[i], heights[i] * keep, lerpf(at.y, far_y[i], keep), _end_reach(ends[k], side), raise[i])))
+			for k in range(sections_past.size() - 1):
+				_add_side_span(st, sections_past[k], sections_past[k + 1])
 	if own_ground:
+		# And grass down the middle there, where there is no road.
+		for which in 2:
+			var ends := lead if which == 0 else tail
+			var i := 0 if which == 0 else last
+			for k in range(ends.size() - 1):
+				_add_side_span(st, _middle_section(ends[k]["at"], yaws[i], half_ws[i]), _middle_section(ends[k + 1]["at"], yaws[i], half_ws[i]))
 		var ground := _GroundMaterial.vertex_ground()
 		ground.set_shader_parameter(&"verge_m", MOUNTAIN_VERGE)
 		_add_mesh(track, "Sides", st, ground)
@@ -220,9 +242,12 @@ static func build_aqueduct(
 	lifts: Array = [],
 	highs: Array = [],
 	open_sides: Array[PackedByteArray] = [],
-	floor_y: float = INF
+	floor_y: float = INF,
+	lead: Array[Dictionary] = [],
+	tail: Array[Dictionary] = []
 ) -> void:
 	var sections := _section_indices(pts.size())
+	var last := pts.size() - 1
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var steps := SurfaceTool.new()
@@ -252,6 +277,17 @@ static func build_aqueduct(
 				_aqueduct_section(pts[b], yaws[b], side, minf(reach[b], meet), Vector2(up[0][b], up[1][b]), banked, high[b], raised),
 				steps
 			)
+		# The channel goes on past both ends as the end's own section (`lead`, `tail`).
+		for which in 2:
+			var ends := lead if which == 0 else tail
+			var i := 0 if which == 0 else last
+			var tilt := Vector2(up[0][i], up[1][i])
+			for k in range(ends.size() - 1):
+				_add_side_span(
+					st,
+					_aqueduct_section(ends[k]["at"], yaws[i], side, _end_reach(ends[k], side), tilt, banked, high[i], raised),
+					_aqueduct_section(ends[k + 1]["at"], yaws[i], side, _end_reach(ends[k + 1], side), tilt, banked, high[i], raised)
+				)
 	_add_mesh(track, "Channel", st, _GroundMaterial.vertex_colored_concrete())
 	var step_mesh := steps.commit()
 	if step_mesh != null and step_mesh.get_surface_count() > 0:
@@ -356,6 +392,29 @@ static func _section_indices(count: int) -> PackedInt32Array:
 		i += _SECTION_STEP
 	out.append(count - 1)
 	return out
+
+
+## How far the ground reaches on `side` at one of the points past the course's ends (race_track.gd's
+## `_end_ground()`): {"at", "reach"}, its reach on the left in x and the right in y.
+static func _end_reach(end: Dictionary, side: float) -> float:
+	var reach: Vector2 = end["reach"]
+	return reach.x if side > 0.0 else reach.y
+
+
+## A mountain section with no road beside it: its verge is grass, not gravel.
+static func _off_road(section: Array[Dictionary]) -> Array[Dictionary]:
+	for col: Dictionary in section:
+		col["out"] = float(col["out"]) + MOUNTAIN_VERGE * 2.0
+	return section
+
+
+## Grass straight across, where the road would be, past the course's ends.
+static func _middle_section(center: Vector3, yaw: float, half: float) -> Array[Dictionary]:
+	var across := Vector3(cos(yaw), 0.0, -sin(yaw))
+	return [
+		_column(center - across * half, 0.0, _GREEN, MOUNTAIN_VERGE * 2.0),
+		_column(center + across * half, 0.0, _GREEN, MOUNTAIN_VERGE * 2.0),
+	]
 
 
 static func _behind_start(pts: PackedVector3Array, yaws: PackedFloat32Array, run_in_m: float) -> Vector3:

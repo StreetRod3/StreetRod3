@@ -215,7 +215,7 @@ Optional boxes for the city view. They do not affect the road graph or the cruis
 
 ## Scenery
 
-A `street`, `mountain`, or `aqueduct` track lists what stands on and beside it. Height comes from the ground at that spot. On a `street` track nothing has collision except dumpsters. The kinds marked solid below stop a car, and a rival steers around them. A plain track builds only its dumpsters from the list.
+A `street`, `mountain`, or `aqueduct` track lists what stands on and beside it. Height comes from the ground at that spot. On a `street` track nothing has collision except dumpsters. The kinds marked solid below stop a car, and a rival steers around them. A plain track builds only its dumpsters, grass and model kinds from the list.
 
 ```json
 { "kind": "tree", "x": 5.78, "y": 120 }
@@ -225,6 +225,8 @@ A `street`, `mountain`, or `aqueduct` track lists what stands on and beside it. 
 | --- | --- | --- |
 | `kind` | yes | One of the kinds below. An unknown kind gives a warning and is left out. |
 | `x`, `y` | yes | Planar position in meters. The driver heading along `+Y` has their right at `-X`. |
+| `rot` | no | For `grass` and the model kinds: its turn in whole degrees, counterclockwise seen from above (from `+Y` toward `+X`), 0 to 359. Left out, 0. Other kinds don't turn and leave it out. |
+| `elevation` | no | For the kinds that hang in the air, the hot air balloons (`air_balloon_01` to `05`): meters over the ground at `x`, `y`. Left out, 0. Other kinds leave it out. |
 
 | Kind | What it is |
 | --- | --- |
@@ -248,6 +250,9 @@ A `street`, `mountain`, or `aqueduct` track lists what stands on and beside it. 
 | `stain` | A black patch on the floor. |
 | `slab` | Solid. A low block 5.4 m wide and 5 m long across the middle of the floor. |
 | `fin` | Solid. A wall 1.5 m high and 5 m long, standing along the floor. |
+| `grass` | A tuft of grass about 1 m across and 0.25 m high, on any style of track, turned by its `rot`. Cars drive through it. Leartes' "PAD SV Grass Set" clump, built into `assets/scenery/grass.glb` by `tools/grass_to_glb.py` and placed by `scripts/grass_tufts.gd`. |
+
+The model kinds are listed in `assets/scenery/stylescape/catalog.json`, 218 of them, such as `oak_04`, `rock_05`, `flower_red_02`, `cactus_03`, `canyon_arch` and `stone_fence_01`: the Stylescape kit's mesh names in lower case with words split by `_`. They stand on the ground on any style of track and turn by their `rot`; a balloon hangs at its `elevation` and brings its basket (`air_balloon_basket`) with it, as the catalog's `carries` says. The catalog says which are solid and how (a tree's trunk, the model's convex hull, or for cliffs, arches and islands its own triangles); a rival steers round a solid one where it reaches within 1.5 m of the road's edge. A tree's trunk snaps when a car hits it hard enough, as the `tree` kinds' do, at the catalog's `snap` speed, set by the tree's height (`scripts/model_grove.gd`). The track maker lists them by set with plainer names ("Oak 4"); [the track maker's Scenery section](track-maker.md#scenery) lists the sets. `scripts/scenery_models.gd` builds them; `reference/tracks/landscape/notes.md` says how the models are made.
 | `dumpster` | A steel dumpster, on any style of track, with its long side along the road and its front to it, standing on its casters tilted to the ground's slope and bank. A car shoves it, sending it sliding and spinning by how hard it hits, and a knock throws its lids open. A rival steers around the spot it was put. |
 
 ## Street drag

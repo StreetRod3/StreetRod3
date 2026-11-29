@@ -5,6 +5,8 @@ extends Node3D
 const _StreetScenery := preload("res://scripts/street_scenery.gd")
 const _CourseScenery := preload("res://scripts/course_scenery.gd")
 const _Dumpster := preload("res://scripts/dumpster.gd")
+const _GrassTufts := preload("res://scripts/grass_tufts.gd")
+const _SceneryModels := preload("res://scripts/scenery_models.gd")
 const _TrackSides := preload("res://scripts/track_sides.gd")
 const _GroundMaterial := preload("res://scripts/ground_material.gd")
 const _TrackTerrain := preload("res://scripts/track_terrain.gd")
@@ -30,6 +32,10 @@ const _STREET_UNDER_ROAD_SINK := 1.0
 const _STREET_SHOULDER_W := 0.75
 ## How far a street track's pavement runs back behind the start, so it doesn't begin under the cars.
 const _STREET_RUN_IN_M := 60.0
+## How far Mulholland's ground and the Aqueduct's channel go on past the course's ends at most, and
+## how far apart their sections are there (`_end_ground()`).
+const _END_GROUND_M := 300.0
+const _END_GROUND_STEP_M := 20.0
 ## Cell size for the nearest-sample lookup used while shaping the grass.
 const _BIN_CELL := 64.0
 const FILLET_MIN_ANGLE := 0.06 ## ~3.5 degrees; smaller turns stay as a sharp join
@@ -47,6 +53,10 @@ const _SIDE_OFF_ROAD_M := 0.5
 const CURB_W := 0.45
 const CURB_H := 0.16
 const CURB_L := 2.0
+## On the inside of a corner tighter than the road is wide, the road reaches this share of the way
+## to where the turn pivots, and never less than this far from its middle (`_sample_extents()`).
+const _FOLD_KEEP := 0.9
+const _FOLD_MIN_M := 0.3
 const CURB_RED := Color(0.82, 0.12, 0.12, 1)
 const CURB_WHITE := Color(0.92, 0.92, 0.9, 1)
 const CHECK_BLACK := Color(0.06, 0.06, 0.07, 1)
@@ -823,6 +833,16 @@ func build_road_course() -> void:
 		if painted:
 			open_sides = _painted_sides()
 		var floor_y := _terrain.height_range().x if painted else INF
+		# Past both ends of the course the ground and the channel go on, or the drops' ground far
+		# below showed there, with the road's shadow on it.
+		var lead: Array[Dictionary] = []
+		var tail: Array[Dictionary] = []
+		if not _loop and not painted:
+			lead = _end_ground(_pts[0] + back_dir * _run_in_m, back_dir, -_run_in_m, -1.0, 0)
+			var last := _pts.size() - 1
+			tail = _end_ground(_pts[last], Vector3(sin(_yaws[last]), 0.0, cos(_yaws[last])), _dists[last], 1.0, last)
+			if not tail.is_empty():
+				tail[0]["reach"] = Vector2(reaches[0][last], reaches[1][last])
 		if _style == TrackFile.STYLE_AQUEDUCT:
 			var highs: Array = [_left_sides, _right_sides] if _raised else []
 			if painted:
@@ -830,9 +850,9 @@ func build_road_course() -> void:
 					for i in reaches[k].size():
 						reaches[k][i] = _terrain_edge(i, k == 0)
 				back_reach = Vector2(_terrain_edge(0, true), _terrain_edge(0, false))
-			_TrackSides.build_aqueduct(self, _pts, _yaws, _run_in_m, reaches, back_reach, lifts if _banked else [], highs, open_sides, floor_y)
+			_TrackSides.build_aqueduct(self, _pts, _yaws, _run_in_m, reaches, back_reach, lifts if _banked else [], highs, open_sides, floor_y, lead, tail)
 		else:
-			_TrackSides.build_mountain(self, _pts, _yaws, _half_ws, _road_types, _left_sides, _right_sides, _rails, _far_ys, _run_in_m, reaches, back_reach, lifts if _banked else [], open_sides, floor_y)
+			_TrackSides.build_mountain(self, _pts, _yaws, _half_ws, _road_types, _left_sides, _right_sides, _rails, _far_ys, _run_in_m, reaches, back_reach, lifts if _banked else [], open_sides, floor_y, lead, tail)
 			_build_road_mesh()
 	else:
 		if not _street:
@@ -863,6 +883,8 @@ func build_road_course() -> void:
 		_build_narrow_signs()
 		_build_finish_line()
 	_build_dumpsters()
+	_GrassTufts.build(self, _scenery)
+	_SceneryModels.build(self, _scenery)
 	_built = true
 
 
@@ -1317,6 +1339,25 @@ func _clear_run(from: Vector3, dir: Vector3, length: float, origin_s: float, dir
 				return maxf(t - 5.0, 0.0)
 		t += BAKE_STEP
 	return length
+
+
+## Points every `_END_GROUND_STEP_M` straight on from `from` along `dir`, past one end of the
+## course, as far as `_END_GROUND_M` or until another part of the course is in the way
+## (`_clear_run()`), each {"at", "reach"} with the ground's reach there as `_reach_at()`. `s` is
+## where `from` is along the course, `direction` which way the points go along it, and `i` the
+## sample at that end. Empty where there is no room.
+func _end_ground(from: Vector3, dir: Vector3, s: float, direction: float, i: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var length := _clear_run(from, dir, _END_GROUND_M, s, direction, _half_ws[i])
+	if length < 1.0:
+		return out
+	var count := maxi(ceili(length / _END_GROUND_STEP_M), 1)
+	for k in count + 1:
+		var t := length * float(k) / float(count)
+		var at := from + dir * t
+		at.y = from.y
+		out.append({"at": at, "reach": _reach_at(at, _yaws[i], s + direction * t)})
+	return out
 
 
 ## How far apart two places are along the course; on a loop, the shorter way round.
@@ -2466,12 +2507,8 @@ func _build_road_mesh() -> void:
 	for i in range(_pts.size() - 1):
 		var yaw0: float = _yaws[i]
 		var yaw1: float = _yaws[i + 1]
-		var t0: String = _road_types[i] if i < _road_types.size() else TrackFile.ROAD_REGULAR
-		var t1: String = _road_types[i + 1] if i + 1 < _road_types.size() else t0
-		var hw0 := _half_ws[i] if i < _half_ws.size() else ROAD_HALF_W
-		var hw1 := _half_ws[i + 1] if i + 1 < _half_ws.size() else hw0
-		var e0 := TrackFile.driveable_extents(hw0 * 2.0, t0)
-		var e1 := TrackFile.driveable_extents(hw1 * 2.0, t1)
+		var e0 := _sample_extents(i)
+		var e1 := _sample_extents(i + 1)
 		var r0 := Vector3(cos(yaw0), 0.0, -sin(yaw0))
 		var r1 := Vector3(cos(yaw1), 0.0, -sin(yaw1))
 		var l0 := _pts[i] - r0 * e0.x + Vector3.UP * _bank_lift(i, -e0.x)
@@ -2601,14 +2638,18 @@ func _build_gravel() -> void:
 	for i in range(_pts.size() - 1):
 		if _road_types[i] != TrackFile.ROAD_GRAVEL and _road_types[i + 1] != TrackFile.ROAD_GRAVEL:
 			continue
-		var r0 := Vector3(cos(_yaws[i]), 0.0, -sin(_yaws[i])) * _half_ws[i]
-		var r1 := Vector3(cos(_yaws[i + 1]), 0.0, -sin(_yaws[i + 1])) * _half_ws[i + 1]
+		var r0 := Vector3(cos(_yaws[i]), 0.0, -sin(_yaws[i]))
+		var r1 := Vector3(cos(_yaws[i + 1]), 0.0, -sin(_yaws[i + 1]))
+		var c0 := _fold_caps(i)
+		var c1 := _fold_caps(i + 1)
+		var w0 := Vector2(minf(_half_ws[i], c0.x), minf(_half_ws[i], c0.y))
+		var w1 := Vector2(minf(_half_ws[i + 1], c1.x), minf(_half_ws[i + 1], c1.y))
 		var a := _pts[i] + lift
 		var b := _pts[i + 1] + lift
-		var a_l := a - r0 + Vector3.UP * _bank_lift(i, -_half_ws[i])
-		var a_r := a + r0 + Vector3.UP * _bank_lift(i, _half_ws[i])
-		var b_l := b - r1 + Vector3.UP * _bank_lift(i + 1, -_half_ws[i + 1])
-		var b_r := b + r1 + Vector3.UP * _bank_lift(i + 1, _half_ws[i + 1])
+		var a_l := a - r0 * w0.x + Vector3.UP * _bank_lift(i, -w0.x)
+		var a_r := a + r0 * w0.y + Vector3.UP * _bank_lift(i, w0.y)
+		var b_l := b - r1 * w1.x + Vector3.UP * _bank_lift(i + 1, -w1.x)
+		var b_r := b + r1 * w1.y + Vector3.UP * _bank_lift(i + 1, w1.y)
 		_add_tri(st, a_l, a_r, b_r, Vector2.ZERO, Vector2.RIGHT, Vector2.ONE)
 		_add_tri(st, a_l, b_r, b_l, Vector2.ZERO, Vector2.ONE, Vector2.UP)
 	st.generate_normals()
@@ -2634,7 +2675,8 @@ func _build_street_shoulders() -> void:
 	for i in range(_pts.size() - 1):
 		_add_shoulder_span(
 			st, _pts[i], _yaws[i], _half_ws[i], _pts[i + 1], _yaws[i + 1], _half_ws[i + 1],
-			Vector2(lifts[0][i], lifts[1][i]), Vector2(lifts[0][i + 1], lifts[1][i + 1])
+			Vector2(lifts[0][i], lifts[1][i]), Vector2(lifts[0][i + 1], lifts[1][i + 1]),
+			_fold_caps(i), _fold_caps(i + 1)
 		)
 	st.generate_normals()
 	var mesh := st.commit()
@@ -2648,20 +2690,25 @@ func _build_street_shoulders() -> void:
 
 
 ## `lift0` and `lift1` are how high each end's left (x) and right (y) edge stands over the road's
-## height on a banked road. The shoulder lies on the ground there, falling with it.
+## height on a banked road. The shoulder lies on the ground there, falling with it. `cap0` and
+## `cap1` are each end's `_fold_caps()`: on the inside of a tight corner the shoulder narrows to
+## nothing rather than fold over the road.
 func _add_shoulder_span(
 	st: SurfaceTool, p0: Vector3, yaw0: float, hw0: float, p1: Vector3, yaw1: float, hw1: float,
-	lift0: Vector2 = Vector2.ZERO, lift1: Vector2 = Vector2.ZERO
+	lift0: Vector2 = Vector2.ZERO, lift1: Vector2 = Vector2.ZERO,
+	cap0: Vector2 = Vector2(INF, INF), cap1: Vector2 = Vector2(INF, INF)
 ) -> void:
 	var r0 := Vector3(cos(yaw0), 0.0, -sin(yaw0))
 	var r1 := Vector3(cos(yaw1), 0.0, -sin(yaw1))
 	for side: float in [-1.0, 1.0]:
 		var up0 := lift0.x if side > 0.0 else lift0.y
 		var up1 := lift1.x if side > 0.0 else lift1.y
-		var inner0 := p0 + r0 * (side * hw0) + Vector3.UP * up0
-		var outer0 := p0 + r0 * (side * (hw0 + _STREET_SHOULDER_W)) + Vector3.UP * up0 * _embank_keep(up0, _STREET_SHOULDER_W)
-		var inner1 := p1 + r1 * (side * hw1) + Vector3.UP * up1
-		var outer1 := p1 + r1 * (side * (hw1 + _STREET_SHOULDER_W)) + Vector3.UP * up1 * _embank_keep(up1, _STREET_SHOULDER_W)
+		var limit0 := cap0.y if side > 0.0 else cap0.x
+		var limit1 := cap1.y if side > 0.0 else cap1.x
+		var inner0 := p0 + r0 * (side * minf(hw0, limit0)) + Vector3.UP * up0
+		var outer0 := p0 + r0 * (side * minf(hw0 + _STREET_SHOULDER_W, limit0)) + Vector3.UP * up0 * _embank_keep(up0, _STREET_SHOULDER_W)
+		var inner1 := p1 + r1 * (side * minf(hw1, limit1)) + Vector3.UP * up1
+		var outer1 := p1 + r1 * (side * minf(hw1 + _STREET_SHOULDER_W, limit1)) + Vector3.UP * up1 * _embank_keep(up1, _STREET_SHOULDER_W)
 		var a0 := inner0 if side > 0.0 else outer0
 		var b0 := outer0 if side > 0.0 else inner0
 		var a1 := inner1 if side > 0.0 else outer1
@@ -2746,9 +2793,32 @@ func _sample_type(i: int) -> String:
 	return _road_types[i]
 
 
+## How far the road reaches each side of sample `i`, as `TrackFile.driveable_extents()`. On the
+## inside of a corner tighter than the road is wide (a hard turn just after the start, where the
+## corner can only be rounded off over a few meters) the edge would double back on itself, and the
+## road, the grass and the curbs there folded over what was already drawn and flickered. There the
+## inside is cut back to just short of where the turn pivots.
 func _sample_extents(i: int) -> Vector2:
 	var hw := _half_ws[i] if i >= 0 and i < _half_ws.size() else ROAD_HALF_W
-	return TrackFile.driveable_extents(hw * 2.0, _sample_type(i))
+	var ext := TrackFile.driveable_extents(hw * 2.0, _sample_type(i))
+	var cap := _fold_caps(i)
+	return Vector2(minf(ext.x, cap.x), minf(ext.y, cap.y))
+
+
+## How far out from the middle of the road anything along it may reach at sample `i` before it
+## doubles back on itself, on the side below 0 (`x`) and above (`y`): on the inside of a curve,
+## just short of where it pivots; INF elsewhere.
+func _fold_caps(i: int) -> Vector2:
+	if i < 0 or i >= _pts.size() or _pts.size() < 3:
+		return Vector2(INF, INF)
+	var a := maxi(i - 1, 0)
+	var b := mini(i + 1, _pts.size() - 1)
+	var turn := angle_difference(_yaws[a], _yaws[b])
+	if absf(turn) < 0.0001:
+		return Vector2(INF, INF)
+	var pivot := maxf((_dists[b] - _dists[a]) / absf(turn) * _FOLD_KEEP, _FOLD_MIN_M)
+	# A rising yaw swings the heading toward +lateral (`y`), so that side is the inside.
+	return Vector2(INF, pivot) if turn > 0.0 else Vector2(pivot, INF)
 
 
 ## Red and white curb stones along both road edges. Each edge is one strip of stones that meet end

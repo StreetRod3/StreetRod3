@@ -49,6 +49,29 @@ Size is the brush's radius and Strength how fast it works. Ground that has never
 
 Cars can drive off the road onto painted ground. Uphill slows them and downhill speeds them up, and ground steeper than about 37° can't be climbed: a car runs up it as far as its speed carries it, wheels spinning, and slides back. Ground steeper than about 50° is a cliff and stops a car like a wall. Where it is painted, Mulholland's hillside walls and the Aqueduct's walls are left out. Barriers to keep cars on the course where that matters aren't built yet. What the file holds and how the game builds and drives it is in [track-format.md](track-format.md#painted-ground).
 
+## Scenery
+
+The Scenery tool places the kind picked under Scenery wherever the map is clicked, and drags placed things about. A selected one shows its kind and place, and changing the kind changes it.
+
+Kinds come in sets, picked under Set. Classic is the scenery the game draws itself (trees, signs, rocks, road marks, dumpsters, grass). The other sets are models from Leartes' Stylescape kit:
+
+| Set | What's in it |
+| --- | --- |
+| Grassland | Oaks, bushes, bulrushes, flowers (pink, red, white), grass clumps, rocks, low cliffs, stumps, water lilies |
+| Forest | Maples, forest bushes and plants, mossy rocks and scattered stones, fallen logs, branches, leaf litter, grass |
+| Alpine | Pines, pine shrubs, dead pines, fallen pines, ferns, clover, mossy grass, needle piles, pine cones |
+| Alpine, snowy | The alpine trees, rocks and logs with snow on them |
+| Desert | Saguaro cacti, canyon rocks, cliffs, buttes, mesas and an arch, a dead tree, desert bushes and grass, animal skulls |
+| Tropical | Palms, tropical trees, banana plants, palm plants, granite rocks, driftwood, dead palm fronds, coconuts, underbrush |
+| Paths and fences | Cobblestone paths and broken pieces of them, loose cobbles, stone fence walls and posts |
+| Backdrop | Hot air balloons, each with its basket hanging under it, a basket on its own, and the kit's islands, hundreds of meters across |
+
+Every model kind works on every style of track, circuits included. Trees (2 m and taller), rocks, stumps, logs, cacti, cliffs, fences and the like are solid: a car stops against them, and a rival steers round any that reach the road. A tree snaps like the Classic ones when it's hit hard enough, leaving a stump and falling as a log that stops cars. The taller it is, the harder the hit it takes, on the Classic trees' scale: up to 3.5 m it snaps at 5 m/s (11 mph) like the bare tree, at 5.5 m at 9 m/s like the tree, and from 7.5 m at 16 m/s (36 mph) like the big tree. Dead trees snap at 5 m/s whatever their size. Plants, grass, flowers and things lying flat are driven through.
+
+A hot air balloon hangs at its Elevation, in meters over the ground where it's put, from 0 (its basket on the ground) to 1000. With a balloon picked, Elevation sets how high the next one goes, and with one selected it lifts that one. Only the balloons have it. A balloon whose basket is more than 2.5 m up is no matter to rivals.
+
+Grass and every model kind turn. With one picked, Rotation sets the turn the next one is placed with, in degrees counterclockwise seen from above, and with one selected it turns that one. Tick "Random rotation when placed" and each new one gets a turn of its own instead, so a patch of them doesn't look stamped out. The map draws each one's turn as a short line from its dot. The Classic kinds other than grass don't turn, and the Rotation field only shows for kinds that do.
+
 ## Mouse and keys
 
 | Input | Road tool | Scenery tool | Ground tool |
@@ -77,7 +100,7 @@ Cars can drive off the road onto painted ground. Uphill slows them and downhill 
 - The start stays at 0, 0 and the second node stays on the +Y axis, because the race scene puts the cars at the origin facing +Y. The start can't be dragged or deleted, and node 2 only slides ahead.
 - A new node at the finish end copies the last road's width, type and surface, and the last node's height and mountain sides. A node that splits a road copies that road and takes a height between its neighbors.
 - Fields left at their defaults are left out of the file: height 0, not sharp, width 8, regular road, regular surface.
-- Scenery only shows on `street`, `mountain` and `aqueduct` tracks, as in the game. The maker warns when a circuit has some.
+- Scenery only shows on `street`, `mountain` and `aqueduct` tracks, as in the game, apart from dumpsters and grass, which show on every style. The maker warns when a circuit has any other kind.
 
 ## Files
 

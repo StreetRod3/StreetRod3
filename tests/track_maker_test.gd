@@ -7,6 +7,27 @@ const _Doc := preload("res://scripts/track_maker_doc.gd")
 const _TrackSides := preload("res://scripts/track_sides.gd")
 const _RoadBank := preload("res://scripts/road_bank.gd")
 const _TrackTerrain := preload("res://scripts/track_terrain.gd")
+const _MapView := preload("res://scripts/track_maker_map.gd")
+const _GrassTufts := preload("res://scripts/grass_tufts.gd")
+const _SceneryModels := preload("res://scripts/scenery_models.gd")
+
+
+## Stands in for the race track under scenery: flat ground 2 m up.
+class _FlatGround extends Node3D:
+	func surface_height(_world: Vector3) -> float:
+		return 2.0
+
+
+## Flat ground with a straight road along +Z, 6 m either side of x = 0, that keeps the blocks
+## rivals are given.
+class _StraightRoad extends _FlatGround:
+	var blocks: Array[Dictionary] = []
+
+	func closest_sample(world: Vector3) -> Dictionary:
+		return {"position": Vector3(0.0, 2.0, world.z), "yaw": 0.0, "s": world.z, "lateral": -world.x, "half_width": 6.0}
+
+	func add_block(block: Dictionary) -> void:
+		blocks.append(block)
 
 
 func _initialize() -> void:
@@ -19,6 +40,8 @@ func _run() -> void:
 	_loops()
 	_banking()
 	_painted_ground()
+	_grass()
+	_model_scenery()
 	_test_drive_race_type()
 	print("track_maker_test: ok")
 	quit()
@@ -304,6 +327,170 @@ func _painted_ground() -> void:
 	# A bad chunk is an error, not a crash.
 	var bad := TrackFile.parse_text('{"name": "x", "nodes": [{"id": 1, "x": 0, "y": 0}, {"id": 2, "x": 0, "y": 100}], "roads": [{"from": 1, "to": 2}], "terrain": [{"x": 0, "y": 0, "h": "nonsense"}]}')
 	assert(not bad.errors.is_empty())
+
+
+## Grass is placed turned, at a set angle or a random one, keeps its turn through the file, shows
+## on a circuit, and stands turned on the ground in the race.
+func _grass() -> void:
+	var doc := _Doc.blank()
+	var map := _MapView.new()
+	map.doc = doc
+	map.size = Vector2(800, 600)
+	map.view_scale = 4.0
+	map.tool = _MapView.Tool.SCENERY
+	map.scenery_kind = "grass"
+	map.scenery_rot = 135.0
+	map.call("_press", map.to_screen(Vector2(20, 40)))
+	map.call("_release")
+	assert(doc.scenery.size() == 1 and float(doc.scenery[0]["rot"]) == 135.0, str(doc.scenery))
+	map.random_rot = true
+	var turns := {}
+	for k in 12:
+		map.call("_press", map.to_screen(Vector2(-20 - 5 * k, 60)))
+		map.call("_release")
+		var rot := float(doc.scenery[doc.scenery.size() - 1]["rot"])
+		assert(rot >= 0.0 and rot < 360.0 and rot == roundf(rot))
+		turns[rot] = true
+	assert(turns.size() > 1, "random turns all came out the same")
+	# Kinds that don't turn get no `rot`.
+	map.random_rot = false
+	map.scenery_kind = "tree"
+	map.call("_press", map.to_screen(Vector2(60, 80)))
+	map.call("_release")
+	assert(not doc.scenery[doc.scenery.size() - 1].has("rot"))
+	map.free()
+	# The turn goes through the file, written whole.
+	assert(doc.to_text().contains("\"kind\": \"grass\", \"x\": 20.0, \"y\": 40.0, \"rot\": 135}"), doc.to_text())
+	var parsed := TrackFile.parse_text(doc.to_text())
+	assert(parsed.errors.is_empty() and float(parsed.scenery[0]["rot"]) == 135.0)
+	# A circuit builds grass, so only the tree is worth a warning.
+	doc.style = TrackFile.STYLE_CIRCUIT
+	assert(doc.check().warnings.size() == 1, str(doc.check().warnings))
+	doc.scenery.pop_back()
+	assert(doc.check().warnings.is_empty(), str(doc.check().warnings))
+	# In the race it stands on the ground, turned, and cut out by its alpha.
+	var ground := _FlatGround.new()
+	root.add_child(ground)
+	var items: Array[Dictionary] = []
+	items.assign(parsed.scenery)
+	_GrassTufts.build(ground, items)
+	var tufts := ground.get_node("Grass") as MultiMeshInstance3D
+	assert(tufts.multimesh.instance_count == 13)
+	# Headless, the MultiMesh doesn't hand its transforms back.
+	var first: Transform3D = _GrassTufts.placements(ground, items)[0]
+	assert(first.origin.is_equal_approx(Vector3(20, 2, 40)), str(first))
+	assert((first.basis * Vector3.BACK).is_equal_approx(Vector3(sin(deg_to_rad(135.0)), 0, cos(deg_to_rad(135.0)))))
+	var mat := tufts.multimesh.mesh.surface_get_material(0) as BaseMaterial3D
+	assert(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_BACK)
+	ground.free()
+
+
+## The Stylescape kit's models: each a kind of its own, in sets, turned like the grass, on every
+## style, solid or driven through as the catalog says.
+func _model_scenery() -> void:
+	var sets := _SceneryModels.sets()
+	assert(sets.size() == 8, str(sets))
+	assert(_SceneryModels.kinds().size() > 200)
+	for model_set: Dictionary in sets:
+		assert(not _SceneryModels.kinds_in(str(model_set["id"])).is_empty(), str(model_set))
+	for kind: String in _SceneryModels.kinds():
+		assert(not TrackFile.SCENERY_KINDS.has(kind), "%s is a classic kind too" % kind)
+		assert(ResourceLoader.exists("res://assets/scenery/stylescape/%s.gltf" % kind), kind)
+	assert(_SceneryModels.set_of("oak_04") == "grassland" and _SceneryModels.label("oak_04") == "Oak 4")
+	assert(_SceneryModels.label("forest_rock_snow_02") == "Forest rock, snowy 2")
+	assert(_SceneryModels.is_solid("oak_04") and _SceneryModels.is_solid("rock_05"))
+	assert(not _SceneryModels.is_solid("flower_red_02") and not _SceneryModels.is_solid("grass_01"))
+	assert(TrackFile.is_scenery_kind("oak_04") and TrackFile.scenery_turns("oak_04"))
+	assert(not TrackFile.scenery_turns("tree"))
+	var doc := _Doc.blank()
+	var map := _MapView.new()
+	map.doc = doc
+	map.size = Vector2(800, 600)
+	map.view_scale = 4.0
+	map.tool = _MapView.Tool.SCENERY
+	map.scenery_kind = "oak_04"
+	map.scenery_rot = 90.0
+	map.call("_press", map.to_screen(Vector2(5, 30)))
+	map.call("_release")
+	map.scenery_kind = "rock_05"
+	map.scenery_rot = 0.0
+	map.call("_press", map.to_screen(Vector2(40, 80)))
+	map.call("_release")
+	map.scenery_kind = "flower_red_02"
+	map.call("_press", map.to_screen(Vector2(-3, 120)))
+	map.call("_release")
+	# A balloon goes up by the Elevation set for it; nothing else takes one.
+	map.scenery_kind = "air_balloon_04"
+	map.scenery_elevation = 25.0
+	map.call("_press", map.to_screen(Vector2(3, 160)))
+	map.call("_release")
+	map.free()
+	assert(doc.scenery.size() == 4 and float(doc.scenery[0]["rot"]) == 90.0, str(doc.scenery))
+	assert(float(doc.scenery[3]["elevation"]) == 25.0 and not doc.scenery[0].has("elevation"), str(doc.scenery))
+	assert(doc.to_text().contains("\"kind\": \"air_balloon_04\", \"x\": 3.0, \"y\": 160.0, \"rot\": 0, \"elevation\": 25.0}"), doc.to_text())
+	assert(TrackFile.scenery_floats("air_balloon_04") and not TrackFile.scenery_floats("oak_04"))
+	assert(_SceneryModels.label("air_balloon_04") == "Hot air balloon 4")
+	var parsed := TrackFile.parse_text(doc.to_text())
+	assert(parsed.errors.is_empty() and parsed.warnings.is_empty(), str(parsed.warnings))
+	assert(str(parsed.scenery[0]["kind"]) == "oak_04" and float(parsed.scenery[0]["rot"]) == 90.0)
+	assert(float(parsed.scenery[3]["elevation"]) == 25.0)
+	# A circuit builds the models.
+	doc.style = TrackFile.STYLE_CIRCUIT
+	assert(doc.check().warnings.is_empty(), str(doc.check().warnings))
+	var road := _StraightRoad.new()
+	root.add_child(road)
+	var items: Array[Dictionary] = []
+	items.assign(parsed.scenery)
+	_SceneryModels.build(road, items)
+	var grove := road.get_node("ModelScenery/oak_04")
+	var oak := grove.get_node("oak_04") as MultiMeshInstance3D
+	assert(oak.multimesh.instance_count == 1)
+	assert(road.has_node("ModelScenery/flower_red_02"))
+	var placed := _SceneryModels.placement(road, items[0])
+	assert(placed.origin.is_equal_approx(Vector3(5, 2, 30)), str(placed))
+	assert((placed.basis * Vector3.BACK).is_equal_approx(Vector3(1, 0, 0)), str(placed.basis))
+	# The leaves are cut out, the bark isn't.
+	var cut := 0
+	var whole := 0
+	for i in oak.multimesh.mesh.get_surface_count():
+		var mat := oak.multimesh.mesh.surface_get_material(i) as BaseMaterial3D
+		assert(mat.cull_mode == BaseMaterial3D.CULL_BACK)
+		if mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+			cut += 1
+		elif mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+			whole += 1
+	assert(cut >= 1 and whole >= 1, "oak: %d cut out, %d whole" % [cut, whole])
+	# The rock and the balloon and its basket are solid, the flower isn't. The oak's trunk is
+	# its own body, which a hard enough hit snaps.
+	var body := road.get_node("ModelScenery/ModelSceneryBody") as StaticBody3D
+	assert(body.has_meta(&"track_obstacle") and body.get_child_count() == 3, str(body.get_children()))
+	assert((body.get_child(0) as CollisionShape3D).shape is ConvexPolygonShape3D)
+	var trunk := grove.get_node("Trunk0") as StaticBody3D
+	assert(trunk.has_meta(&"track_obstacle") and int(trunk.get_meta(&"tree_index")) == 0)
+	assert((trunk.get_child(0) as CollisionShape3D).shape is CylinderShape3D)
+	# The balloon hangs 25 m up with its basket under it, too high for rivals to mind; they steer
+	# round the oak by the road, and the rock is 40 m off it.
+	var balloon := road.get_node("ModelScenery/air_balloon_04") as MultiMeshInstance3D
+	var basket := road.get_node("ModelScenery/air_balloon_basket") as MultiMeshInstance3D
+	assert(balloon.multimesh.instance_count == 1 and basket.multimesh.instance_count == 1)
+	assert(_SceneryModels.placement(road, items[3]).origin.is_equal_approx(Vector3(3, 27, 160)))
+	assert(road.blocks.size() == 1, str(road.blocks))
+	var block: Dictionary = road.blocks[0]
+	assert(float(block["s"]) < 30.0 and float(block["to"]) > 30.0, str(block))
+	assert(float(block["low"]) < -4.0 and float(block["high"]) > -6.0, str(block))
+	# A gentle knock leaves the oak standing; a hard one snaps it, leaves a stump, and it falls
+	# along the way the car went and lies as a log rivals steer round.
+	assert(float(grove.call("try_break", 0, 3.0, Vector3.BACK, null)) < 0.0)
+	var cost := float(grove.call("try_break", 0, 20.0, Vector3.BACK, null))
+	assert(cost > 0.0 and grove.has_node("Stump0"))
+	for i in 200:
+		grove.call("_physics_process", 1.0 / 30.0)
+	var log := grove.get_node_or_null("Log") as StaticBody3D
+	assert(log != null and log.has_meta(&"track_obstacle"))
+	assert(log.position.z > 32.0, str(log.position))
+	assert(road.blocks.size() == 2, str(road.blocks))
+	assert(float(grove.call("try_break", 0, 20.0, Vector3.BACK, null)) < 0.0)
+	road.free()
 
 
 func _test_drive_race_type() -> void:

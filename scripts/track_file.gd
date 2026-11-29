@@ -5,6 +5,7 @@ extends RefCounted
 ## See `docs/track-format.md`.
 
 const _TrackTerrain := preload("res://scripts/track_terrain.gd")
+const _SceneryModels := preload("res://scripts/scenery_models.gd")
 
 const NODE_START := "start"
 const NODE_FINISH := "finish"
@@ -50,8 +51,11 @@ const SCENERY_KINDS := [
 	"tree", "big_tree", "bare_tree", "pole", "gantry", "dash", "finish", "dark_streak",
 	"shrub", "bush", "post", "rock", "boulder_side", "rockfall_left", "rockfall_right", "road_boulder", "road_rock",
 	"road_work_sign", "barricade", "speed_sign", "narrows_sign", "curves_sign", "curves_back_sign", "chevron_left", "chevron_right",
-	"joint", "gutter", "drain", "stain", "slab", "fin", "dumpster",
+	"joint", "gutter", "drain", "stain", "slab", "fin", "dumpster", "grass",
 ]
+## Scenery kinds turned by their `rot`, in degrees counterclockwise seen from above. Every model
+## kind (scenery_models.gd) turns too: see `scenery_turns()`.
+const TURNING_SCENERY_KINDS := ["grass"]
 
 const _NODE_TYPES := [NODE_START, NODE_FINISH, NODE_REGULAR]
 const _ROAD_TYPES := [
@@ -609,13 +613,32 @@ static func _parse_scenery(root: Dictionary, result: Dictionary) -> void:
 			result.errors.append("Scenery %d must have numeric `x` and `y`." % index)
 			continue
 		var kind := str(item.get("kind", ""))
-		if not SCENERY_KINDS.has(kind):
+		if not is_scenery_kind(kind):
 			result.warnings.append("Scenery %d has unknown kind `%s`; leaving it out." % [index, kind])
 			continue
 		var parsed := { "kind": kind, "x": float(item["x"]), "y": float(item["y"]) }
 		if item.has("to"):
 			parsed["to"] = float(item["to"])
+		if item.has("rot"):
+			parsed["rot"] = float(item["rot"])
+		if item.has("elevation"):
+			parsed["elevation"] = float(item["elevation"])
 		result.scenery.append(parsed)
+
+
+## A kind the scenery list may hold: one of `SCENERY_KINDS` or a model kind (scenery_models.gd).
+static func is_scenery_kind(kind: String) -> bool:
+	return SCENERY_KINDS.has(kind) or _SceneryModels.has_kind(kind)
+
+
+## Whether a kind of scenery hangs in the air, lifted by its `elevation` (scenery_models.gd).
+static func scenery_floats(kind: String) -> bool:
+	return _SceneryModels.floats(kind)
+
+
+## Whether a kind of scenery is turned by its `rot`.
+static func scenery_turns(kind: String) -> bool:
+	return TURNING_SCENERY_KINDS.has(kind) or _SceneryModels.has_kind(kind)
 
 
 static func _building_size(building: Dictionary, key: String, fallback: float, index: int, result: Dictionary) -> float:
