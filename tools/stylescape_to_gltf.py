@@ -60,7 +60,13 @@ SOLID = [
     (r'^SM_(Stump_Cut|Stump_Old|FallenLog|Fallen_Pine|Fallen_Pine_Snow|Cactus)_\d+$', 'hull'),
     (r'^SM_(Driftwood_Log|AnimalSkull_02|Stone_Fence_\d+|AirBalloon_\d+|AirBalloon_Basket)$', 'hull'),
 ]
-TRUNK_MIN_M = 3.0
+TRUNK_MIN_M = 2.0
+# How hard a hit snaps a tree's trunk, in m/s, and what going through costs the car, by the tree's
+# height, on the drawn trees' scale (scripts/tree_grove.gd): the 5.5 m tree snaps at 9 and the
+# 7.5 m big tree at 16; smaller ones go down to the bare tree's 5. A dead tree snaps as the bare
+# tree does, whatever its size. The kit's trunks are drawn slender, so their thickness says little.
+SNAP_BY_HEIGHT = [(3.5, 5.0, 3.0), (5.5, 9.0, 5.5), (7.5, 16.0, 9.5)]
+DEAD_SNAP = (5.0, 3.0)
 # Kinds that hang in the air, and what is built with each at the same spot and turn: a hot air
 # balloon's envelope floats over its root, and its basket hangs under it. A track lifts them by
 # their `elevation`.
@@ -102,6 +108,19 @@ def kind_name(kind):
     if snow:
         text += ', snowy'
     return text + number
+
+
+def snap_of(mesh_name, height):
+    if 'Dead' in mesh_name:
+        return list(DEAD_SNAP)
+    points = SNAP_BY_HEIGHT
+    if height <= points[0][0]:
+        return [points[0][1], points[0][2]]
+    for (h0, s0, c0), (h1, s1, c1) in zip(points, points[1:]):
+        if height <= h1:
+            t = (height - h0) / (h1 - h0)
+            return [round(s0 + (s1 - s0) * t, 2), round(c0 + (c1 - c0) * t, 2)]
+    return [points[-1][1], points[-1][2]]
 
 
 def solid_of(mesh_name, height):
@@ -302,6 +321,7 @@ def main():
                 entry['trunk'] = [round(info.get('trunk_radius', 0.3), 3),
                                   round(min(info['height'] * 0.5, 4.0), 2),
                                   round(float(c[0]), 3), round(float(-c[1]), 3)]
+                entry['snap'] = snap_of(mesh_name, info['height'])
             catalog['kinds'][kind] = entry
             print('%s: %d triangles, %.1f m tall, solid %s' % (kind, info['tris'], info['height'], entry['solid'] or '-'))
             bpy.data.objects.remove(obj)

@@ -25,7 +25,7 @@ const _BLOCK_SAMPLES := 12
 ## Kind -> its entry in the catalog: "set", "name", "model" (a res:// path), "solid" ("trunk",
 ## "hull", "mesh" or ""), "trunk" [radius, height, x, z] for a trunk (x and z its middle), "box"
 ## [min x, min y, min z, max x, max y, max z], all in meters in the model's own frame (+Y up),
-## "shadows", "floats" for a kind that hangs in the air (lifted by its item's `elevation`), and
+## "snap" [m/s, cost] for a tree (model_grove.gd), "shadows", "floats" for a kind that hangs in the air (lifted by its item's `elevation`), and
 ## "carries", kinds built with it at the same spot and turn (a balloon's basket).
 static var _kinds: Dictionary = {}
 ## The sets in the track maker's order: [{"id", "name"}].
@@ -159,7 +159,7 @@ static func build(track: Node3D, items: Array[Dictionary]) -> void:
 			grove.name = name
 			grove.track = track
 			root.add_child(grove)
-			grove.setup_model(name, mesh, xforms, entry.get("trunk", [0.3, 3.0, 0.0, 0.0]), entry.get("box", [0, 0, 0, 0, 0, 0]), _bark(mesh), bool(entry.get("shadows", true)))
+			grove.setup_model(name, mesh, xforms, entry.get("trunk", [0.3, 3.0, 0.0, 0.0]), entry.get("snap", [9.0, 5.5]), entry.get("box", [0, 0, 0, 0, 0, 0]), _bark(mesh), bool(entry.get("shadows", true)))
 			for xform: Transform3D in xforms:
 				_block_rivals(track, entry, xform)
 			continue

@@ -3,13 +3,9 @@ extends "res://scripts/tree_grove.gd"
 ## Every model tree of one kind in a scene (scenery_models.gd), snapped like the drawn trees
 ## (tree_grove.gd, whose falling, landing and log it shares): a car that hits a trunk slower than
 ## its snap speed is stopped by it, and at that speed or more the trunk breaks, a stump stays and
-## the tree falls the way the car was going and lies as a log. How fast a trunk snaps goes by how
-## thick it is, between the drawn bare tree's and big tree's.
-
-## Trunk radius, in meters, at which a tree snaps like the drawn bare tree, and like the drawn big
-## tree. Between them the speed and cost go in a straight line.
-const _THIN_M := 0.1
-const _THICK_M := 0.4
+## the tree falls the way the car was going and lies as a log. How hard a hit snaps it, and what
+## that costs the car, is the catalog's `snap`, by the tree's size on the drawn trees' scale
+## (tools/stylescape_to_gltf.py).
 
 var _model: Mesh
 var _stump_mesh: CylinderMesh
@@ -24,13 +20,14 @@ var _crown_r := 2.0
 var _crown_y := 4.0
 
 
-## `trunk` is the catalog's [radius, height, x, z], `box` its bounds, `bark` the material the
-## stump takes.
+## `trunk` is the catalog's [radius, height, x, z], `snap` its [m/s, cost], `box` its bounds,
+## `bark` the material the stump takes.
 func setup_model(
 	tree_kind: String,
 	model: Mesh,
 	plants: Array[Transform3D],
 	trunk: Array,
+	snap: Array,
 	box: Array,
 	bark: Material,
 	shadows: bool
@@ -44,9 +41,8 @@ func setup_model(
 	_height = float(box[4])
 	_crown_r = maxf(float(box[3]) - float(box[0]), float(box[5]) - float(box[2])) * 0.5
 	_crown_y = maxf(_height - _crown_r, _height * 0.5)
-	var t := clampf((_trunk_radius - _THIN_M) / (_THICK_M - _THIN_M), 0.0, 1.0)
-	_snap_mps = lerpf(float(SNAP_MPS["bare_tree"]), float(SNAP_MPS["big_tree"]), t)
-	_cost_mps = lerpf(float(SNAP_COST_MPS["bare_tree"]), float(SNAP_COST_MPS["big_tree"]), t)
+	_snap_mps = float(snap[0])
+	_cost_mps = float(snap[1])
 	_stump_mesh = CylinderMesh.new()
 	_stump_mesh.top_radius = _trunk_radius * 0.9
 	_stump_mesh.bottom_radius = _trunk_radius
