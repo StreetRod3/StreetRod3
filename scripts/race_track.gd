@@ -32,6 +32,10 @@ const _STREET_UNDER_ROAD_SINK := 1.0
 const _STREET_SHOULDER_W := 0.75
 ## How far a street track's pavement runs back behind the start, so it doesn't begin under the cars.
 const _STREET_RUN_IN_M := 60.0
+## How far Mulholland's ground and the Aqueduct's channel go on past the course's ends at most, and
+## how far apart their sections are there (`_end_ground()`).
+const _END_GROUND_M := 300.0
+const _END_GROUND_STEP_M := 20.0
 ## Cell size for the nearest-sample lookup used while shaping the grass.
 const _BIN_CELL := 64.0
 const FILLET_MIN_ANGLE := 0.06 ## ~3.5 degrees; smaller turns stay as a sharp join
@@ -829,6 +833,16 @@ func build_road_course() -> void:
 		if painted:
 			open_sides = _painted_sides()
 		var floor_y := _terrain.height_range().x if painted else INF
+		# Past both ends of the course the ground and the channel go on, or the drops' ground far
+		# below showed there, with the road's shadow on it.
+		var lead: Array[Dictionary] = []
+		var tail: Array[Dictionary] = []
+		if not _loop and not painted:
+			lead = _end_ground(_pts[0] + back_dir * _run_in_m, back_dir, -_run_in_m, -1.0, 0)
+			var last := _pts.size() - 1
+			tail = _end_ground(_pts[last], Vector3(sin(_yaws[last]), 0.0, cos(_yaws[last])), _dists[last], 1.0, last)
+			if not tail.is_empty():
+				tail[0]["reach"] = Vector2(reaches[0][last], reaches[1][last])
 		if _style == TrackFile.STYLE_AQUEDUCT:
 			var highs: Array = [_left_sides, _right_sides] if _raised else []
 			if painted:
@@ -836,9 +850,9 @@ func build_road_course() -> void:
 					for i in reaches[k].size():
 						reaches[k][i] = _terrain_edge(i, k == 0)
 				back_reach = Vector2(_terrain_edge(0, true), _terrain_edge(0, false))
-			_TrackSides.build_aqueduct(self, _pts, _yaws, _run_in_m, reaches, back_reach, lifts if _banked else [], highs, open_sides, floor_y)
+			_TrackSides.build_aqueduct(self, _pts, _yaws, _run_in_m, reaches, back_reach, lifts if _banked else [], highs, open_sides, floor_y, lead, tail)
 		else:
-			_TrackSides.build_mountain(self, _pts, _yaws, _half_ws, _road_types, _left_sides, _right_sides, _rails, _far_ys, _run_in_m, reaches, back_reach, lifts if _banked else [], open_sides, floor_y)
+			_TrackSides.build_mountain(self, _pts, _yaws, _half_ws, _road_types, _left_sides, _right_sides, _rails, _far_ys, _run_in_m, reaches, back_reach, lifts if _banked else [], open_sides, floor_y, lead, tail)
 			_build_road_mesh()
 	else:
 		if not _street:
@@ -1325,6 +1339,25 @@ func _clear_run(from: Vector3, dir: Vector3, length: float, origin_s: float, dir
 				return maxf(t - 5.0, 0.0)
 		t += BAKE_STEP
 	return length
+
+
+## Points every `_END_GROUND_STEP_M` straight on from `from` along `dir`, past one end of the
+## course, as far as `_END_GROUND_M` or until another part of the course is in the way
+## (`_clear_run()`), each {"at", "reach"} with the ground's reach there as `_reach_at()`. `s` is
+## where `from` is along the course, `direction` which way the points go along it, and `i` the
+## sample at that end. Empty where there is no room.
+func _end_ground(from: Vector3, dir: Vector3, s: float, direction: float, i: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var length := _clear_run(from, dir, _END_GROUND_M, s, direction, _half_ws[i])
+	if length < 1.0:
+		return out
+	var count := maxi(ceili(length / _END_GROUND_STEP_M), 1)
+	for k in count + 1:
+		var t := length * float(k) / float(count)
+		var at := from + dir * t
+		at.y = from.y
+		out.append({"at": at, "reach": _reach_at(at, _yaws[i], s + direction * t)})
+	return out
 
 
 ## How far apart two places are along the course; on a loop, the shorter way round.
