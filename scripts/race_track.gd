@@ -49,6 +49,10 @@ const _SIDE_OFF_ROAD_M := 0.5
 const CURB_W := 0.45
 const CURB_H := 0.16
 const CURB_L := 2.0
+## On the inside of a corner tighter than the road is wide, the road reaches this share of the way
+## to where the turn pivots, and never less than this far from its middle (`_sample_extents()`).
+const _FOLD_KEEP := 0.9
+const _FOLD_MIN_M := 0.3
 const CURB_RED := Color(0.82, 0.12, 0.12, 1)
 const CURB_WHITE := Color(0.92, 0.92, 0.9, 1)
 const CHECK_BLACK := Color(0.06, 0.06, 0.07, 1)
@@ -2470,12 +2474,8 @@ func _build_road_mesh() -> void:
 	for i in range(_pts.size() - 1):
 		var yaw0: float = _yaws[i]
 		var yaw1: float = _yaws[i + 1]
-		var t0: String = _road_types[i] if i < _road_types.size() else TrackFile.ROAD_REGULAR
-		var t1: String = _road_types[i + 1] if i + 1 < _road_types.size() else t0
-		var hw0 := _half_ws[i] if i < _half_ws.size() else ROAD_HALF_W
-		var hw1 := _half_ws[i + 1] if i + 1 < _half_ws.size() else hw0
-		var e0 := TrackFile.driveable_extents(hw0 * 2.0, t0)
-		var e1 := TrackFile.driveable_extents(hw1 * 2.0, t1)
+		var e0 := _sample_extents(i)
+		var e1 := _sample_extents(i + 1)
 		var r0 := Vector3(cos(yaw0), 0.0, -sin(yaw0))
 		var r1 := Vector3(cos(yaw1), 0.0, -sin(yaw1))
 		var l0 := _pts[i] - r0 * e0.x + Vector3.UP * _bank_lift(i, -e0.x)
@@ -2605,14 +2605,18 @@ func _build_gravel() -> void:
 	for i in range(_pts.size() - 1):
 		if _road_types[i] != TrackFile.ROAD_GRAVEL and _road_types[i + 1] != TrackFile.ROAD_GRAVEL:
 			continue
-		var r0 := Vector3(cos(_yaws[i]), 0.0, -sin(_yaws[i])) * _half_ws[i]
-		var r1 := Vector3(cos(_yaws[i + 1]), 0.0, -sin(_yaws[i + 1])) * _half_ws[i + 1]
+		var r0 := Vector3(cos(_yaws[i]), 0.0, -sin(_yaws[i]))
+		var r1 := Vector3(cos(_yaws[i + 1]), 0.0, -sin(_yaws[i + 1]))
+		var c0 := _fold_caps(i)
+		var c1 := _fold_caps(i + 1)
+		var w0 := Vector2(minf(_half_ws[i], c0.x), minf(_half_ws[i], c0.y))
+		var w1 := Vector2(minf(_half_ws[i + 1], c1.x), minf(_half_ws[i + 1], c1.y))
 		var a := _pts[i] + lift
 		var b := _pts[i + 1] + lift
-		var a_l := a - r0 + Vector3.UP * _bank_lift(i, -_half_ws[i])
-		var a_r := a + r0 + Vector3.UP * _bank_lift(i, _half_ws[i])
-		var b_l := b - r1 + Vector3.UP * _bank_lift(i + 1, -_half_ws[i + 1])
-		var b_r := b + r1 + Vector3.UP * _bank_lift(i + 1, _half_ws[i + 1])
+		var a_l := a - r0 * w0.x + Vector3.UP * _bank_lift(i, -w0.x)
+		var a_r := a + r0 * w0.y + Vector3.UP * _bank_lift(i, w0.y)
+		var b_l := b - r1 * w1.x + Vector3.UP * _bank_lift(i + 1, -w1.x)
+		var b_r := b + r1 * w1.y + Vector3.UP * _bank_lift(i + 1, w1.y)
 		_add_tri(st, a_l, a_r, b_r, Vector2.ZERO, Vector2.RIGHT, Vector2.ONE)
 		_add_tri(st, a_l, b_r, b_l, Vector2.ZERO, Vector2.ONE, Vector2.UP)
 	st.generate_normals()
@@ -2638,7 +2642,8 @@ func _build_street_shoulders() -> void:
 	for i in range(_pts.size() - 1):
 		_add_shoulder_span(
 			st, _pts[i], _yaws[i], _half_ws[i], _pts[i + 1], _yaws[i + 1], _half_ws[i + 1],
-			Vector2(lifts[0][i], lifts[1][i]), Vector2(lifts[0][i + 1], lifts[1][i + 1])
+			Vector2(lifts[0][i], lifts[1][i]), Vector2(lifts[0][i + 1], lifts[1][i + 1]),
+			_fold_caps(i), _fold_caps(i + 1)
 		)
 	st.generate_normals()
 	var mesh := st.commit()
@@ -2652,20 +2657,25 @@ func _build_street_shoulders() -> void:
 
 
 ## `lift0` and `lift1` are how high each end's left (x) and right (y) edge stands over the road's
-## height on a banked road. The shoulder lies on the ground there, falling with it.
+## height on a banked road. The shoulder lies on the ground there, falling with it. `cap0` and
+## `cap1` are each end's `_fold_caps()`: on the inside of a tight corner the shoulder narrows to
+## nothing rather than fold over the road.
 func _add_shoulder_span(
 	st: SurfaceTool, p0: Vector3, yaw0: float, hw0: float, p1: Vector3, yaw1: float, hw1: float,
-	lift0: Vector2 = Vector2.ZERO, lift1: Vector2 = Vector2.ZERO
+	lift0: Vector2 = Vector2.ZERO, lift1: Vector2 = Vector2.ZERO,
+	cap0: Vector2 = Vector2(INF, INF), cap1: Vector2 = Vector2(INF, INF)
 ) -> void:
 	var r0 := Vector3(cos(yaw0), 0.0, -sin(yaw0))
 	var r1 := Vector3(cos(yaw1), 0.0, -sin(yaw1))
 	for side: float in [-1.0, 1.0]:
 		var up0 := lift0.x if side > 0.0 else lift0.y
 		var up1 := lift1.x if side > 0.0 else lift1.y
-		var inner0 := p0 + r0 * (side * hw0) + Vector3.UP * up0
-		var outer0 := p0 + r0 * (side * (hw0 + _STREET_SHOULDER_W)) + Vector3.UP * up0 * _embank_keep(up0, _STREET_SHOULDER_W)
-		var inner1 := p1 + r1 * (side * hw1) + Vector3.UP * up1
-		var outer1 := p1 + r1 * (side * (hw1 + _STREET_SHOULDER_W)) + Vector3.UP * up1 * _embank_keep(up1, _STREET_SHOULDER_W)
+		var limit0 := cap0.y if side > 0.0 else cap0.x
+		var limit1 := cap1.y if side > 0.0 else cap1.x
+		var inner0 := p0 + r0 * (side * minf(hw0, limit0)) + Vector3.UP * up0
+		var outer0 := p0 + r0 * (side * minf(hw0 + _STREET_SHOULDER_W, limit0)) + Vector3.UP * up0 * _embank_keep(up0, _STREET_SHOULDER_W)
+		var inner1 := p1 + r1 * (side * minf(hw1, limit1)) + Vector3.UP * up1
+		var outer1 := p1 + r1 * (side * minf(hw1 + _STREET_SHOULDER_W, limit1)) + Vector3.UP * up1 * _embank_keep(up1, _STREET_SHOULDER_W)
 		var a0 := inner0 if side > 0.0 else outer0
 		var b0 := outer0 if side > 0.0 else inner0
 		var a1 := inner1 if side > 0.0 else outer1
@@ -2750,9 +2760,32 @@ func _sample_type(i: int) -> String:
 	return _road_types[i]
 
 
+## How far the road reaches each side of sample `i`, as `TrackFile.driveable_extents()`. On the
+## inside of a corner tighter than the road is wide (a hard turn just after the start, where the
+## corner can only be rounded off over a few meters) the edge would double back on itself, and the
+## road, the grass and the curbs there folded over what was already drawn and flickered. There the
+## inside is cut back to just short of where the turn pivots.
 func _sample_extents(i: int) -> Vector2:
 	var hw := _half_ws[i] if i >= 0 and i < _half_ws.size() else ROAD_HALF_W
-	return TrackFile.driveable_extents(hw * 2.0, _sample_type(i))
+	var ext := TrackFile.driveable_extents(hw * 2.0, _sample_type(i))
+	var cap := _fold_caps(i)
+	return Vector2(minf(ext.x, cap.x), minf(ext.y, cap.y))
+
+
+## How far out from the middle of the road anything along it may reach at sample `i` before it
+## doubles back on itself, on the side below 0 (`x`) and above (`y`): on the inside of a curve,
+## just short of where it pivots; INF elsewhere.
+func _fold_caps(i: int) -> Vector2:
+	if i < 0 or i >= _pts.size() or _pts.size() < 3:
+		return Vector2(INF, INF)
+	var a := maxi(i - 1, 0)
+	var b := mini(i + 1, _pts.size() - 1)
+	var turn := angle_difference(_yaws[a], _yaws[b])
+	if absf(turn) < 0.0001:
+		return Vector2(INF, INF)
+	var pivot := maxf((_dists[b] - _dists[a]) / absf(turn) * _FOLD_KEEP, _FOLD_MIN_M)
+	# A rising yaw swings the heading toward +lateral (`y`), so that side is the inside.
+	return Vector2(INF, pivot) if turn > 0.0 else Vector2(pivot, INF)
 
 
 ## Red and white curb stones along both road edges. Each edge is one strip of stones that meet end
