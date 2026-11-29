@@ -21,6 +21,7 @@ func _menu_buttons() -> Array:
 	return [
 		$Margin/Row/Menu/NewGameButton,
 		$Margin/Row/Menu/LoadGameButton,
+		$Margin/Row/Menu/TrackMakerButton,
 		$Margin/Row/Menu/SettingsButton,
 		$Margin/Row/Menu/ExitButton,
 	]
@@ -110,6 +111,10 @@ func _on_save_slots_closed(slots: Control) -> void:
 		slots.queue_free()
 	_nav.setup(_menu_buttons())
 	_nav.select(1)
+
+
+func _on_track_maker_pressed() -> void:
+	get_tree().change_scene_to_file(GameState.SCENE_TRACK_MAKER)
 
 
 func _on_settings_pressed() -> void:
