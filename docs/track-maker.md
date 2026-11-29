@@ -1,6 +1,6 @@
 # Track maker
 
-The track maker draws race courses and takes them for a test drive. It is a developer tool for now: open it by typing `trackmaker` at the main menu's ~ prompt. Players will get it later.
+The track maker draws race courses and takes them for a test drive. Open it with the main menu's Track Maker button, or by typing `trackmaker` at the main menu's ~ prompt.
 
 It reads and writes `.trk` files, described in [track-format.md](track-format.md). The 3D road, hills, rails, bridges, jumps and scenery are all built by the game from the file, so what you see on a test drive is what a race on that file would look like.
 
