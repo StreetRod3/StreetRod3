@@ -17,6 +17,7 @@ Every control in the game: keyboard, mouse, gamepad, and steering wheel. They ca
 | Look left / right | Q / E, held, about 80° |
 | Look far left / right | Z / C, held, about 165° |
 | Hand brake | Space |
+| Clutch | Shift, with Automatic clutch off (see [Clutch](#clutch)) |
 | Far behind | F1 |
 | Close behind | F2 |
 | Inside | F3 |
@@ -116,9 +117,12 @@ Xbox, PlayStation, Nintendo, and most other common gamepads work with no setup. 
 | Look left / right | Right stick left / right | The same | The same |
 | Look further | Right stick click, with the stick sideways | R3, the same | RS, the same |
 | Hand brake | X | Square | Y |
+| Clutch, with Automatic clutch off | B | Circle | A |
 | Next camera | Y | Triangle | X |
 | Pause | Start | Options | Plus |
 | Burnout | Gas and brake with the car stopped in gear | The same | The same |
+
+The clutch on B is only in or out, and lets the clutch up over about a third of a second. To ease it out by hand, set a trigger or a stick direction for it under Controls.
 
 The triggers and sticks are gradual. On a Nintendo pad ZL and ZR are only on or off, so use the right stick to ease onto the gas. A burnout works with a trigger on one pedal and the stick on the other, such as ZL held and the right stick pushed up. Looking uses the right stick sideways: a push that is more up or down than sideways stays gas and brake and does not turn the head. Clicking the right stick while it is sideways looks about 165° instead of 80°. The view eases back to straight ahead when the stick or the look keys are let go. Y steps to the next camera; F1 to F4 pick one directly.
 
@@ -159,7 +163,7 @@ The Wheel and shifter tab under Controls in the settings binds them, since every
 
 - Click a row, then move that control.
 - Steering: turn the wheel to the right and back to center.
-- Pedals and an axis hand brake: press all the way down and let go. This also learns where the pedal rests and which way it goes.
+- Pedals (throttle, brake, clutch) and an axis hand brake: press all the way down and let go. This also learns where the pedal rests and which way it goes.
 - Gears and buttons: put the shifter in that gear, or press the button.
 - Each row shows a live reading to check a binding by.
 
@@ -171,6 +175,7 @@ How the game uses them:
 - A gear past a car's top gear is its top gear, so a 7-speed shifter works with a 4-speed car.
 - Reverse at speed waits in neutral until the car has slowed.
 - Paddles or a sequential shifter go on Shift up and Shift down.
+- With Automatic clutch off, a clutch pedal (or a button) works the clutch, and an H-pattern lever moved without it leaves the car in neutral until the clutch goes down. See [Clutch](#clutch).
 - Camera and Pause can go on wheel buttons.
 
 There is no force feedback, so the wheel only centers itself if its own settings do that.
@@ -183,6 +188,19 @@ Graphics in the settings sets what the driving HUD shows and how big it is, with
 
 - Checkboxes turn each part on or off: opponent, speed, gear, damage, distance to finish, race time, control hints, and the rev counter. With every line off, the panel goes away.
 - The size goes down to 60%. It shrinks the whole panel in the top right corner, text and spacing alike, and the rev counter with it, and both stay where they are.
+
+## Clutch
+
+Automatic clutch, in the settings in all three menus, is on by default: a shift is one press and the game works the clutch. Turned off, a car with a manual gearbox needs the clutch:
+
+- Each race and drive starts in neutral.
+- A gear only goes in with the clutch down. Without it the gears grind and stay where they were; an H-pattern lever moved without it leaves the car in neutral until the clutch goes down. Going into neutral needs no clutch.
+- With the clutch down the engine is free of the road: the gas revs it, and it falls to idle when coasting. Letting the clutch up part way passes part of the engine's pull to the wheels, so a launch is revs up and the clutch eased out. The revs dip as it bites.
+- With the clutch all the way up in gear, an engine turned too slowly to run stalls: stopping without the clutch, or letting it up from a stop without gas. The HUD's gear line says so. Push the clutch down, or shift into neutral, and it starts again after a moment.
+- The hand brake no longer works the clutch for you, so for a hand brake turn hold the clutch as well.
+- Gas and brake together still make a burnout, but only with the clutch up.
+
+The clutch is Shift on the keyboard, B (Circle, or A on a Nintendo pad) on a gamepad, and can be set on a wheel's pedal or a button. An automatic gearbox has no clutch, and the on-screen touch controls keep the automatic clutch, since they have no pedal for it.
 
 ## Reverse
 

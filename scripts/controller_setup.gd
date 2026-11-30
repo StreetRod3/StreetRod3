@@ -7,7 +7,7 @@ const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _Controller := preload("res://scripts/controller.gd")
 const _ControlsTabs := preload("res://scripts/controls_tabs.gd")
 
-const HELP := "Click a row, then move that control. A car with fewer gears uses its top gear for the rest. Paddles or a sequential shifter go on Shift up and Shift down. Keyboard and gamepad are on the other tab."
+const HELP := "Click a row, then move that control. A car with fewer gears uses its top gear for the rest. Paddles or a sequential shifter go on Shift up and Shift down. The clutch is only used with Automatic clutch off in the settings. Keyboard and gamepad are on the other tab."
 ## An axis has to move this far, and come back to within this share of that, to be taken.
 const AXIS_MIN_TRAVEL := 0.15
 const AXIS_BACK_SHARE := 0.25
@@ -275,6 +275,8 @@ func _listen_prompt() -> String:
 			return "Press the %s pedal all the way down, then let it go." % _Controller.action_label(_listening).to_lower()
 		_Controller.HANDBRAKE:
 			return "Pull the hand brake all the way, then let it go, or press its button."
+		_Controller.CLUTCH:
+			return "Press the clutch pedal all the way down, then let it go, or press its button."
 		_Controller.CAMERA, _Controller.PAUSE:
 			return "Press the button for %s." % _Controller.action_label(_listening).to_lower()
 	return "Move the shifter into %s, or press the button for it." % _Controller.action_label(_listening)

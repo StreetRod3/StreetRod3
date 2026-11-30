@@ -1168,6 +1168,10 @@ value = 1.0
 layout_mode = 2
 text = "Arcade driving"
 
+[node name="AutoClutchCheck" type="CheckBox" parent="GarageUI/ClockMenu/SettingsPanel/Margin/VBox" unique_id=210070036]
+layout_mode = 2
+text = "Automatic clutch (shift without the clutch pedal)"
+
 [node name="ImperialCheck" type="CheckBox" parent="GarageUI/ClockMenu/SettingsPanel/Margin/VBox" unique_id=210070030]
 layout_mode = 2
 text = "Imperial units (mph, gallons, pounds)"
@@ -1419,6 +1423,7 @@ script = ExtResource("5")
 [connection signal="toggled" from="GarageUI/ClockMenu/SettingsPanel/Margin/VBox/MusicCheck" to="." method="_on_clock_music_toggled"]
 [connection signal="value_changed" from="GarageUI/ClockMenu/SettingsPanel/Margin/VBox/MusicSlider" to="." method="_on_clock_music_volume_changed"]
 [connection signal="toggled" from="GarageUI/ClockMenu/SettingsPanel/Margin/VBox/ArcadeCheck" to="." method="_on_clock_arcade_toggled"]
+[connection signal="toggled" from="GarageUI/ClockMenu/SettingsPanel/Margin/VBox/AutoClutchCheck" to="." method="_on_clock_auto_clutch_toggled"]
 [connection signal="toggled" from="GarageUI/ClockMenu/SettingsPanel/Margin/VBox/ImperialCheck" to="." method="_on_clock_imperial_toggled"]
 [connection signal="toggled" from="GarageUI/ClockMenu/SettingsPanel/Margin/VBox/SkipCruiseCheck" to="." method="_on_clock_skip_cruise_toggled"]
 [connection signal="pressed" from="GarageUI/ClockMenu/SettingsPanel/Margin/VBox/ControlsBtn" to="." method="_on_clock_controls_pressed"]

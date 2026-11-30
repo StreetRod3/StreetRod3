@@ -9,7 +9,7 @@ static var _made: Dictionary = {}
 
 
 ## The sound called `sound_name`: "wrench", "jack_pump", "jack_release", "thud", "motor",
-## "bead_pop", "air", or "blowout". The motor loops.
+## "bead_pop", "air", "blowout", or "grind". The motor loops.
 static func stream(sound_name: String) -> AudioStreamWAV:
 	if not _made.has(sound_name):
 		_made[sound_name] = _build(sound_name)
@@ -34,6 +34,8 @@ static func _build(sound_name: String) -> AudioStreamWAV:
 			return _wav(_air())
 		"blowout":
 			return _wav(_blowout())
+		"grind":
+			return _wav(_grind())
 	push_warning("No shop sound called %s" % sound_name)
 	return _wav(PackedFloat32Array([0.0]))
 
@@ -188,4 +190,25 @@ static func _blowout() -> PackedFloat32Array:
 				break
 			var t := float(k) / RATE
 			out[i] += (rng.randf_range(-1.0, 1.0) * 0.5 + sin(TAU * 150.0 * t)) * exp(-t * 90.0) * level
+	return out
+
+
+## Gears that won't mesh, shifted without the clutch: the teeth of one ratcheting off the other,
+## a hard metal click for each, slowing as the driver gives up.
+static func _grind() -> PackedFloat32Array:
+	var out := _blank(0.45)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var t := 0.0
+	while t < 0.4:
+		var start := int(t * RATE)
+		var level := lerpf(0.7, 0.25, t / 0.4) * rng.randf_range(0.8, 1.0)
+		for k in int(0.012 * RATE):
+			var i := start + k
+			if i >= out.size():
+				break
+			var s := float(k) / RATE
+			var ring := sin(TAU * 1850.0 * s) * 0.5 + sin(TAU * 2730.0 * s) * 0.35 + sin(TAU * 410.0 * s) * 0.4
+			out[i] += (rng.randf_range(-1.0, 1.0) * 0.6 + ring) * exp(-s * 320.0) * level
+		t += lerpf(1.0 / 75.0, 1.0 / 45.0, t / 0.4)
 	return out

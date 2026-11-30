@@ -17,6 +17,7 @@ const _CarBodyMotion := preload("res://scripts/car_body_motion.gd")
 const _WallScrape := preload("res://scripts/wall_scrape.gd")
 const _CarDamage := preload("res://scripts/car_damage.gd")
 const _ChaseCamera := preload("res://scripts/chase_camera.gd")
+const _ShopSounds := preload("res://scripts/shop_sounds.gd")
 const _HeadLook := preload("res://scripts/head_look.gd")
 const _AirTime := preload("res://scripts/air_time.gd")
 const _MouseDrive := preload("res://scripts/mouse_drive.gd")
@@ -59,6 +60,23 @@ const CLUTCH_KICK := 1.0
 ## the road. The simulation needs no such rule, since its tires carry no load there.
 const WHEELSTAND_NO_STEER_RAD := 0.03
 const CLUTCH_KICK_SPEED := 5.0
+## The clutch pedal, with the automatic clutch off (`_manual_clutch()`), from 0 up to 1 down. Let
+## up past the first it carries all the engine's pull, and pushed past the second none of it.
+const CLUTCH_PEDAL_ENGAGED := 0.3
+const CLUTCH_PEDAL_FREE := 0.8
+## A gear only goes in with the clutch carrying no more than this share of the pull.
+const CLUTCH_SHIFT_ENGAGED := 0.2
+## A key or button lets the clutch out over this long, in seconds, rather than dropping it.
+const CLUTCH_BUTTON_RELEASE_S := 0.35
+## With the clutch all the way out in gear, an engine the road turns slower than this, in rpm, and
+## held there this long, in seconds, stalls, unless there is at least this much gas.
+const STALL_RPM := 400.0
+const STALL_HOLD_S := 0.25
+const STALL_GAS := 0.3
+## A stalled engine starts again after this long, in seconds, with the clutch down or in neutral.
+const RESTART_S := 0.8
+## Gears that will not go in grind no more often than this, in seconds.
+const GRIND_REPEAT_S := 0.45
 
 const CAM_FAR := 0
 const CAM_CLOSE := 1
@@ -170,6 +188,19 @@ var _burnout_wander := FastNoiseLite.new()
 ## The engine's own revs while the clutch is in or still biting, or 0 when they follow the road.
 var _clutch_rpm: float = 0.0
 var _clutch_kicks: bool = false
+## How far down the clutch pedal is, 0 to 1, and the share of that from a key or button, which
+## comes up over CLUTCH_BUTTON_RELEASE_S.
+var _clutch_pedal: float = 0.0
+var _clutch_button: float = 0.0
+## Stalled with the clutch out: the engine is off until it is started again (`_update_stall()`).
+var _stalled: bool = false
+var _stall_time: float = 0.0
+var _restart_time: float = 0.0
+var _grind_wait: float = 0.0
+var _grind_player: AudioStreamPlayer
+## Set once the first step has picked the starting gear, after the touch controls have decided
+## whether they show, which they do after this car's _ready().
+var _start_gear_set: bool = false
 var _overrev_time: float = 0.0
 var _engine_blown: bool = false
 ## Which way a blown tire pulls, as steering input: 1 or -1, or 0 with all four up.
@@ -236,10 +267,14 @@ func _ready() -> void:
 	_cam_mode = posmod(GameState.driving_camera, 4)
 	_apply_camera_mode()
 	_gearbox = GameState.get_equipped_gearbox()
-	_gear = 0
 	var race := get_parent()
 	if race != null:
 		_touch = race.get_node_or_null("RaceUI/MobileControls")
+	_gear = 0
+	_grind_player = AudioStreamPlayer.new()
+	_grind_player.stream = _ShopSounds.stream("grind")
+	_grind_player.volume_db = -4.0
+	add_child(_grind_player)
 	_resume_mouse_drive()
 
 
@@ -434,6 +469,12 @@ func repair() -> void:
 
 
 func get_gear_label() -> String:
+	if _stalled:
+		return "%s, stalled: clutch in" % _gear_text()
+	return _gear_text()
+
+
+func _gear_text() -> String:
 	if _gear == GEAR_REVERSE:
 		return "R"
 	if _gear == GEAR_NEUTRAL:
@@ -472,6 +513,15 @@ func get_gear_count() -> int:
 
 func is_engine_blown() -> bool:
 	return _engine_blown
+
+
+func is_stalled() -> bool:
+	return _stalled
+
+
+## Whether the driver works the clutch: a manual gearbox with the automatic clutch off.
+func uses_clutch() -> bool:
+	return _manual_clutch()
 
 
 ## A tire blows at `corner`, an index into the wheels (front left, front right, rear left,
@@ -528,9 +578,12 @@ func is_wrecked() -> bool:
 
 
 func get_rpm() -> float:
-	if _engine_blown:
+	if _engine_blown or _stalled:
 		return 0.0
 	var rpm := _road_rpm()
+	# Slipping, the engine turns at its own speed, which can be under the road's too.
+	if _gear != GEAR_NEUTRAL and _clutch_rpm > 0.0 and _clutch_engagement() < 1.0:
+		rpm = _clutch_rpm
 	if _is_automatic() and _gear != GEAR_NEUTRAL and _throttle_down():
 		rpm = maxf(rpm, lerpf(RPM_IDLE, AUTO_STALL_RPM, _throttle_amount()))
 	rpm = lerpf(rpm, maxf(rpm, BURNOUT_RPM), _burnout)
@@ -636,7 +689,8 @@ func _brake_amount() -> float:
 ## Gas and brake together with the car all but stopped, which is how a burnout starts. In neutral
 ## nothing drives the wheels, so the gas only revs the engine.
 func _burnout_held() -> bool:
-	return _throttle_amount() >= BURNOUT_PEDAL and _brake_amount() >= BURNOUT_PEDAL and not _engine_blown and absf(forward_speed) < BURNOUT_MAX_SPEED and _gear != GEAR_NEUTRAL
+	return _throttle_amount() >= BURNOUT_PEDAL and _brake_amount() >= BURNOUT_PEDAL and not _engine_blown and not _stalled \
+		and absf(forward_speed) < BURNOUT_MAX_SPEED and _gear != GEAR_NEUTRAL and _clutch_engagement() >= 0.5
 
 
 ## The wheels spin, the engine revs, the tires smoke and mark the road, and the back of the car
@@ -712,12 +766,22 @@ func _front_axle() -> Vector3:
 ## The hand brake works with the clutch in, so on the gas the engine keeps revving instead of
 ## falling with the road speed. When the clutch comes out the revs come down to the road's, and
 ## if the car is moving, what they had over it gives a short kick of extra pull.
+## Working the clutch yourself, the hand brake leaves it alone, and the pedal does this instead.
 func _update_clutch(delta: float) -> void:
+	_update_stall(delta)
+	if _stalled:
+		_clutch_rpm = 0.0
+		_clutch_kicks = false
+		return
 	var road := _road_rpm()
 	if _gear == GEAR_NEUTRAL and not _engine_blown:
 		_rev_in_neutral(delta)
 		return
-	var handbrake := _handbrake_down()
+	var engaged := _clutch_engagement()
+	if engaged < 1.0 and not _engine_blown:
+		_slip_clutch(delta, engaged, road)
+		return
+	var handbrake := _handbrake_down() and not _manual_clutch()
 	if handbrake and _throttle_down() and not _burnout_held() and not _engine_blown:
 		var held := maxf(_clutch_rpm, road)
 		var free := lerpf(RPM_IDLE, CLUTCH_FREE_RPM, _throttle_amount())
@@ -730,6 +794,97 @@ func _update_clutch(delta: float) -> void:
 	if _clutch_rpm <= road:
 		_clutch_rpm = 0.0
 		_clutch_kicks = false
+
+
+## With the clutch partway in, the engine turns between where the gas would take it free and
+## where the road turns it, by the share of the pull the clutch carries. Once it is all the way
+## out the revs settle to the road's as they do after the hand brake, with the same kick.
+func _slip_clutch(delta: float, engaged: float, road: float) -> void:
+	var free := lerpf(RPM_IDLE, CLUTCH_FREE_RPM, _throttle_amount())
+	var revs := _clutch_rpm if _clutch_rpm > 0.0 else road
+	var wanted := lerpf(free, road, engaged)
+	var rate := CLUTCH_REV_RATE if wanted > revs else CLUTCH_CATCH_RATE
+	_clutch_rpm = maxf(move_toward(revs, wanted, rate * delta), RPM_IDLE_MIN)
+	_clutch_kicks = forward_speed >= CLUTCH_KICK_SPEED
+
+
+## The on-screen controls have no clutch, so they keep the automatic one.
+func _manual_clutch() -> bool:
+	if GameState.auto_clutch or _is_automatic():
+		return false
+	return not (_touch is CanvasItem and (_touch as CanvasItem).visible)
+
+
+func _read_clutch_pedal(delta: float) -> void:
+	if _Controller.clutch_held():
+		_clutch_button = 1.0
+	else:
+		_clutch_button = move_toward(_clutch_button, 0.0, delta / CLUTCH_BUTTON_RELEASE_S)
+	_clutch_pedal = maxf(_clutch_button, _Controller.clutch_pedal())
+
+
+## The share of the engine's pull the clutch carries to the wheels, 0 to 1. Always all of it with
+## the automatic clutch.
+func _clutch_engagement() -> float:
+	if not _manual_clutch():
+		return 1.0
+	return clampf(inverse_lerp(CLUTCH_PEDAL_FREE, CLUTCH_PEDAL_ENGAGED, _clutch_pedal), 0.0, 1.0)
+
+
+## Whether `next` can go in now. Into neutral nothing has to mesh, and the automatic clutch works
+## itself. Otherwise the gears only grind until the clutch is down.
+func _gear_goes_in(next: int) -> bool:
+	if next == GEAR_NEUTRAL or not _manual_clutch() or _clutch_engagement() <= CLUTCH_SHIFT_ENGAGED:
+		return true
+	if _grind_wait <= 0.0:
+		_grind_wait = GRIND_REPEAT_S
+		_rumble.pulse(0.6, 0.3)
+		_grind_player.play()
+	return false
+
+
+## In gear with the clutch all the way out, an engine the road turns too slowly for it to run dies,
+## unless there is enough gas to pull through. It starts again after RESTART_S with the clutch
+## down or the box in neutral, as a driver turning the key would.
+func _update_stall(delta: float) -> void:
+	_grind_wait = maxf(_grind_wait - delta, 0.0)
+	if not _manual_clutch() or _engine_blown:
+		_stalled = false
+		_stall_time = 0.0
+		return
+	if _stalled:
+		if _gear == GEAR_NEUTRAL or _clutch_engagement() <= CLUTCH_SHIFT_ENGAGED:
+			_restart_time += delta
+		else:
+			_restart_time = 0.0
+		if _restart_time >= RESTART_S:
+			_stalled = false
+			_restart_time = 0.0
+			_clutch_rpm = RPM_IDLE
+		return
+	var lugging := _gear != GEAR_NEUTRAL and _clutch_engagement() >= 1.0 and _clutch_rpm <= 0.0 \
+		and _locked_rpm() < STALL_RPM and _throttle_amount() < STALL_GAS and _burnout <= 0.0 \
+		and _steep_spin <= 0.0 and not _air.airborne and _race_running()
+	_stall_time = _stall_time + delta if lugging else 0.0
+	if _stall_time >= STALL_HOLD_S:
+		_stalled = true
+		_stall_time = 0.0
+		_restart_time = 0.0
+		_rumble.pulse(0.2, 0.5)
+
+
+## The revs the road would turn the engine at with nothing slipping, down to none at a stop.
+func _locked_rpm() -> float:
+	var top := _reverse_top() if _gear == GEAR_REVERSE else _gear_top_mps(_gear)
+	if top <= 0.05:
+		return 0.0
+	return RPM_REDLINE * absf(forward_speed) / top
+
+
+## Past the countdown, or anywhere there is none.
+func _race_running() -> bool:
+	var race := get_parent()
+	return race == null or not race.has_method(&"is_race_started") or bool(race.is_race_started())
 
 
 ## In neutral the engine turns free of the road: the revs follow the gas pedal, up to
@@ -745,7 +900,7 @@ func _rev_in_neutral(delta: float) -> void:
 
 ## On the gas with the engine free of the road, in neutral or with the hand brake's clutch in.
 func _revving_free() -> bool:
-	return _throttle_down() and _clutch_rpm > 0.0 and not _engine_blown
+	return _throttle_down() and _clutch_rpm > 0.0 and not _engine_blown and not _stalled
 
 
 ## How much the clutch kick adds to the gear's pull, as a factor.
@@ -778,6 +933,7 @@ func begin_park(slot: float) -> void:
 	_park_speed = maxf(forward_speed, 0.0)
 	_clutch_rpm = 0.0
 	_clutch_kicks = false
+	_stalled = false
 	_skids.end_strips()
 
 
@@ -856,6 +1012,13 @@ func _physics_process(delta: float) -> void:
 		_body_motion.ride_from_motion(delta, _dynamics.cg_velocity, rotation.y)
 		_pose_body(delta)
 		return
+	if not _start_gear_set:
+		_start_gear_set = true
+		# Working the clutch, the car waits in neutral, as a parked car with a manual box would.
+		if _manual_clutch():
+			_gear = GEAR_NEUTRAL
+	# Before the shifts, so a gear asked for in the step the clutch goes down goes in.
+	_read_clutch_pedal(delta)
 	_poll_touch_shifts()
 	_poll_shifter()
 	var on_wheel := _Controller.is_wheel_steering()
@@ -916,7 +1079,7 @@ func _physics_simulation(delta: float) -> void:
 	var throttle := _throttle_down() and not _burnout_held()
 	var brake := _brake_down()
 	var steer := _steer_input()
-	if _engine_blown:
+	if _engine_blown or _stalled:
 		throttle = false
 	elif _is_automatic():
 		_auto_shift(throttle, brake)
@@ -935,8 +1098,9 @@ func _physics_simulation(delta: float) -> void:
 	_dynamics.handbrake_input = 1.0 if handbrake else 0.0
 	var drive := 0.0
 	var brake_input := 0.0
-	if throttle and _shift_timer <= 0.0 and not handbrake:
-		drive = _requested_drive_force() * _throttle_amount() * _clutch_kick()
+	var engaged := _clutch_engagement()
+	if throttle and _shift_timer <= 0.0 and not handbrake and engaged > 0.0:
+		drive = _requested_drive_force() * _throttle_amount() * _clutch_kick() * engaged
 	elif brake:
 		brake_input = _brake_amount()
 	_dynamics.sample_surfaces(track, global_transform)
@@ -973,7 +1137,7 @@ func _physics_arcade(delta: float) -> void:
 	var throttle := _throttle_down() and not _burnout_held()
 	var brake := _brake_down()
 	var steer := _steer_input()
-	if _engine_blown:
+	if _engine_blown or _stalled:
 		throttle = false
 	elif _is_automatic():
 		_auto_shift(throttle, brake)
@@ -992,16 +1156,17 @@ func _physics_arcade(delta: float) -> void:
 	_arcade.ride_grip = _dynamics.ride_grip()
 	# Up on the rear wheels the front ones steer nothing.
 	steer *= 1.0 - clampf(_dynamics.wheelstand() / WHEELSTAND_NO_STEER_RAD, 0.0, 1.0)
+	var engaged := _clutch_engagement()
 	_arcade.step(
 		self,
 		delta,
 		steer,
-		throttle and _gear != GEAR_NEUTRAL,
+		throttle and _gear != GEAR_NEUTRAL and engaged > 0.0,
 		brake,
 		_handbrake_down(),
 		_shift_timer > 0.0,
 		_engine_blown,
-		_signed_gear_accel() * _clutch_kick(),
+		_signed_gear_accel() * _clutch_kick() * engaged,
 		limits.y,
 		_car_center,
 		limits.x,
@@ -1134,7 +1299,9 @@ func _reverse_top() -> float:
 func _select_shift(direction: int) -> void:
 	if _engine_blown or _shift_timer > 0.0 or direction == 0:
 		return
-	_set_gear(_gear_below() if direction < 0 else _gear_above())
+	var next := _gear_below() if direction < 0 else _gear_above()
+	if next != _gear and _gear_goes_in(next):
+		_set_gear(next)
 
 
 func _gear_below() -> int:
@@ -1232,7 +1399,7 @@ func _exit_tree() -> void:
 
 
 func _update_overrev(delta: float) -> void:
-	if _engine_blown or _is_automatic() or invincible:
+	if _engine_blown or _stalled or _is_automatic() or invincible:
 		_overrev_time = 0.0
 		return
 	if get_rpm() >= RPM_CRITICAL:
@@ -1246,7 +1413,7 @@ func _update_overrev(delta: float) -> void:
 func _update_engine_sound(throttle: bool) -> void:
 	if _engine_sound == null or not _engine_sound.has_method(&"set_state"):
 		return
-	_engine_sound.set_state(get_rpm(), 1.0 if throttle else 0.0, _engine_blown, _shift_timer > 0.0)
+	_engine_sound.set_state(get_rpm(), 1.0 if throttle else 0.0, _engine_blown or _stalled, _shift_timer > 0.0)
 
 
 func _poll_camera() -> void:
@@ -1283,6 +1450,10 @@ func _poll_shifter() -> void:
 
 	var wanted := _shifter_wanted_gear()
 	if wanted == _shifter_gear or _engine_blown or _shift_timer > 0.0:
+		return
+	if wanted != _Controller.POSITION_NONE and wanted != _gear and not _gear_goes_in(wanted):
+		# The lever is out of the old gear, but the new one waits for the clutch, and is tried again.
+		_set_gear(GEAR_NEUTRAL)
 		return
 	_shifter_gear = wanted
 	if wanted != _Controller.POSITION_NONE:
@@ -1408,11 +1579,11 @@ func _hold_off_steep(from: Vector3, delta: float) -> void:
 		# A hill the tires can't pull the car up spins them too: one it is stuck on, or still
 		# losing speed on in first.
 		var losing := absf(forward_speed) < STUCK_SPEED or (_gear == 0 and _speed_trend < -AUTO_KICKDOWN_LOSS)
-		if losing and _throttle_down() and _gear >= 0 and track != null and track.has_method(&"ground_grade"):
+		if losing and _throttle_down() and _gear >= 0 and _clutch_engagement() > 0.0 and not _stalled and track != null and track.has_method(&"ground_grade"):
 			spinning = float(track.ground_grade(global_position, heading_yaw)) > STUCK_GRADE
 	else:
 		_climb_steep(from, delta, rise)
-		spinning = _throttle_down()
+		spinning = _throttle_down() and _clutch_engagement() > 0.0 and not _stalled
 	_steep_spin = move_toward(_steep_spin, 1.0 if spinning else 0.0, (BURNOUT_RISE if spinning else STEEP_SPIN_FALL) * delta)
 
 

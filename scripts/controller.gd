@@ -11,6 +11,8 @@ const STEER := "steer"
 const THROTTLE := "throttle"
 const BRAKE := "brake"
 const HANDBRAKE := "handbrake"
+## Only used with the automatic clutch off (GameState.auto_clutch), on a manual gearbox.
+const CLUTCH := "clutch"
 const CAMERA := "camera"
 const PAUSE := "pause"
 const STEER_LEFT := "steer_left"
@@ -94,7 +96,7 @@ static var capturing: bool = false
 
 
 static func wheel_actions() -> Array[String]:
-	return [STEER, THROTTLE, BRAKE, HANDBRAKE, CAMERA, PAUSE]
+	return [STEER, THROTTLE, BRAKE, CLUTCH, HANDBRAKE, CAMERA, PAUSE]
 
 
 static func shifter_actions() -> Array[String]:
@@ -115,7 +117,7 @@ static func takes_button(action: String) -> bool:
 
 
 static func takes_axis(action: String) -> bool:
-	return action == STEER or action == THROTTLE or action == BRAKE or action == HANDBRAKE
+	return action == STEER or action == THROTTLE or action == BRAKE or action == CLUTCH or action == HANDBRAKE
 
 
 static func action_label(action: String) -> String:
@@ -128,6 +130,8 @@ static func action_label(action: String) -> String:
 			return "Brake"
 		HANDBRAKE:
 			return "Hand brake"
+		CLUTCH:
+			return "Clutch"
 		CAMERA:
 			return "Next camera"
 		CAMERA_FAR:
@@ -308,7 +312,7 @@ static func pad_stick(x_axis: JoyAxis, y_axis: JoyAxis) -> Vector2:
 
 ## The jobs on the controls page, in its order.
 static func control_actions() -> Array[String]:
-	return [THROTTLE, BRAKE, STEER_LEFT, STEER_RIGHT, HANDBRAKE, UP, DOWN, LOOK_LEFT, LOOK_RIGHT, LOOK_LEFT_WIDE, LOOK_RIGHT_WIDE, LOOK_FAR, CAMERA_FAR, CAMERA_CLOSE, CAMERA_COCKPIT, CAMERA_BUMPER, CAMERA, PAUSE]
+	return [THROTTLE, BRAKE, STEER_LEFT, STEER_RIGHT, HANDBRAKE, CLUTCH, UP, DOWN, LOOK_LEFT, LOOK_RIGHT, LOOK_LEFT_WIDE, LOOK_RIGHT_WIDE, LOOK_FAR, CAMERA_FAR, CAMERA_CLOSE, CAMERA_COCKPIT, CAMERA_BUMPER, CAMERA, PAUSE]
 
 
 static func control_label(action: String) -> String:
@@ -328,6 +332,8 @@ static func default_keys(action: String) -> Array:
 			return [KEY_D, KEY_RIGHT]
 		HANDBRAKE:
 			return [KEY_SPACE, NO_KEY]
+		CLUTCH:
+			return [KEY_SHIFT, NO_KEY]
 		UP:
 			return [KEY_PERIOD, NO_KEY]
 		DOWN:
@@ -371,6 +377,9 @@ static func default_pad(action: String) -> Array:
 			return [{"axis": int(JOY_AXIS_LEFT_X), "dir": 1}, {"button": int(JOY_BUTTON_DPAD_RIGHT)}]
 		HANDBRAKE:
 			return [{"button": int(JOY_BUTTON_X)}, {}]
+		# Not the yes button, which stays Enter on the road for the result screen (gamepad.gd).
+		CLUTCH:
+			return [{"button": int(JOY_BUTTON_B)}, {}]
 		UP:
 			return [{"button": int(JOY_BUTTON_RIGHT_SHOULDER)}, {}]
 		DOWN:
@@ -411,6 +420,34 @@ static func amount(action: String) -> float:
 ## A job that is on or off, from the keys, the gamepad, or a bound wheel or shifter.
 static func action_down(action: String) -> bool:
 	return amount(action) >= ACTION_ON or is_down(action)
+
+
+## How far the clutch is down, from 0 to 1, from what can ease it: a bound pedal, or a gamepad
+## trigger or stick.
+static func clutch_pedal() -> float:
+	var most := 0.0
+	var binding: Variant = GameState.controller_bindings.get(CLUTCH)
+	if binding is Dictionary and binding.has("axis"):
+		most = pedal(CLUTCH)
+	for device: int in pads():
+		for entry: Variant in pad_for(CLUTCH):
+			if entry is Dictionary and entry.has("axis"):
+				most = maxf(most, _pad_amount(device, entry))
+	return most
+
+
+## Whether a key or a button holds the clutch down. Those are only in or out, so the car lets the
+## clutch out over a moment rather than all at once.
+static func clutch_held() -> bool:
+	for code: Variant in keys_for(CLUTCH):
+		if int(code) != NO_KEY and Input.is_key_pressed(int(code) as Key):
+			return true
+	for device: int in pads():
+		for entry: Variant in pad_for(CLUTCH):
+			if entry is Dictionary and entry.has("button") and _pad_amount(device, entry) >= ACTION_ON:
+				return true
+	var binding: Variant = GameState.controller_bindings.get(CLUTCH)
+	return binding is Dictionary and not binding.has("axis") and is_down(CLUTCH)
 
 
 ## Pause, for gamepad.gd. Out on the road the gamepad can do it, and in the pause menu its fixed
@@ -607,13 +644,16 @@ static func pad_entry_name(entry: Variant) -> String:
 	return "Axis %d" % int(axis)
 
 
-## The driving controls for the HUD, as they are set now.
-static func driving_hint(automatic: bool) -> String:
-	return _pad_hint() if not pads().is_empty() else _key_hint(automatic)
+## The driving controls for the HUD, as they are set now. `clutch` adds the clutch, for a manual
+## gearbox with the automatic clutch off.
+static func driving_hint(automatic: bool, clutch: bool = false) -> String:
+	return _pad_hint(clutch) if not pads().is_empty() else _key_hint(automatic, clutch)
 
 
-static func _key_hint(automatic: bool) -> String:
+static func _key_hint(automatic: bool, clutch: bool) -> String:
 	var shifting := "drive, reverse" if automatic else "shift, reverse"
+	if clutch:
+		shifting += " · %s: clutch" % _keys_text(CLUTCH)
 	return "%s: throttle · %s: brake · %s: hand brake · %s, %s: steer · %s, %s: %s · %s, %s: look · %s, %s: look far · %s %s %s %s: camera · %s+%s: burnout" % [
 		_keys_text(THROTTLE), _keys_text(BRAKE), _keys_text(HANDBRAKE), _keys_text(STEER_LEFT), _keys_text(STEER_RIGHT),
 		_keys_text(DOWN), _keys_text(UP), shifting, _keys_text(LOOK_LEFT), _keys_text(LOOK_RIGHT),
@@ -635,19 +675,23 @@ static func _first_key_text(action: String) -> String:
 	return _keys_text(action).split(" / ")[0]
 
 
-static func _pad_hint() -> String:
+static func _pad_hint(clutch: bool) -> String:
 	var left := _first_pad_entry(STEER_LEFT)
 	var right := _first_pad_entry(STEER_RIGHT)
 	var steering := "%s, %s" % [pad_entry_name(left), pad_entry_name(right)]
 	if left.get("axis", -1) == right.get("axis", -2) and left.get("dir", 0) == -int(right.get("dir", 0)):
 		steering = "Stick" if int(left.get("axis", -1)) == JOY_AXIS_LEFT_X else pad_entry_name(left).trim_suffix(" left")
-	return "%s: steer · %s: gas · %s: brake · %s: hand brake · %s/%s: shift, reverse · %s: look · %s: look far · %s: camera · %s: pause · %s+%s: burnout" % [
+	var shifting := "shift, reverse"
+	if clutch:
+		shifting += " · %s: clutch" % pad_entry_name(_first_pad_entry(CLUTCH))
+	return "%s: steer · %s: gas · %s: brake · %s: hand brake · %s/%s: %s · %s: look · %s: look far · %s: camera · %s: pause · %s+%s: burnout" % [
 		steering,
 		pad_entry_name(_first_pad_entry(THROTTLE)),
 		pad_entry_name(_first_pad_entry(BRAKE)),
 		pad_entry_name(_first_pad_entry(HANDBRAKE)),
 		pad_entry_name(_first_pad_entry(DOWN)),
 		pad_entry_name(_first_pad_entry(UP)),
+		shifting,
 		_look_pad_text(),
 		pad_entry_name(_first_pad_entry(LOOK_FAR)),
 		pad_entry_name(_first_pad_entry(CAMERA)),

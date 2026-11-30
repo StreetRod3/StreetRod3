@@ -12,6 +12,7 @@ func _ready() -> void:
 	%MusicCheck.set_pressed_no_signal(GameState.music_enabled)
 	%MusicSlider.value = GameState.music_volume
 	%ArcadeCheck.set_pressed_no_signal(GameState.arcade_drive)
+	%AutoClutchCheck.set_pressed_no_signal(GameState.auto_clutch)
 	_show_retro_switch()
 	%ImperialCheck.set_pressed_no_signal(GameState.imperial_units)
 	%SkipCruiseCheck.set_pressed_no_signal(GameState.skip_cruise)
@@ -24,6 +25,7 @@ func _ready() -> void:
 		%MusicCheck,
 		%MusicSlider,
 		%ArcadeCheck,
+		%AutoClutchCheck,
 		%ImperialCheck,
 		%SkipCruiseCheck,
 		%ControlsBtn,
@@ -70,6 +72,10 @@ func _on_music_volume_changed(value: float) -> void:
 
 func _on_arcade_toggled(pressed: bool) -> void:
 	GameState.set_arcade_drive(pressed)
+
+
+func _on_auto_clutch_toggled(pressed: bool) -> void:
+	GameState.set_auto_clutch(pressed)
 
 
 func _on_imperial_toggled(pressed: bool) -> void:
