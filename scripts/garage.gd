@@ -15,9 +15,9 @@ const _BOOKS_LIST_SIZE := Vector2(580, 520)
 const _BOOKS_PAGE_SIZE := Vector2(1200, 680)
 const _BOOKS_LIST_SCROLL_H := 380.0
 const _BOOKS_PAGE_SCROLL_H := 520.0
-const _SR3_LOGO := preload("res://assets/sr3logo.png")
-const _SR3_LOGO_SIZE := Vector2(320, 155)
-const _SR3_LOGO_MARGIN := 18.0
+## Top-right graphic on an open book that sets cover-graphics.
+const _BOOK_COVER_SIZE := Vector2(320, 155)
+const _BOOK_COVER_MARGIN := 18.0
 ## Wide enough for the name on the left and horsepower, top speed, and the paint on the right.
 const _CAR_LIST_HALF_W := 350.0
 const _CAR_LIST_INNER_W := 640.0
@@ -2055,16 +2055,15 @@ func _build_books_board() -> void:
 	logo_host.z_index = 1
 	panel.add_child(logo_host)
 	var logo := TextureRect.new()
-	logo.name = "CreditsLogo"
-	logo.texture = _SR3_LOGO
+	logo.name = "BookCover"
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	logo.offset_left = -_SR3_LOGO_MARGIN - _SR3_LOGO_SIZE.x
-	logo.offset_top = _SR3_LOGO_MARGIN
-	logo.offset_right = -_SR3_LOGO_MARGIN
-	logo.offset_bottom = _SR3_LOGO_MARGIN + _SR3_LOGO_SIZE.y
+	logo.offset_left = -_BOOK_COVER_MARGIN - _BOOK_COVER_SIZE.x
+	logo.offset_top = _BOOK_COVER_MARGIN
+	logo.offset_right = -_BOOK_COVER_MARGIN
+	logo.offset_bottom = _BOOK_COVER_MARGIN + _BOOK_COVER_SIZE.y
 	logo.visible = false
 	logo_host.add_child(logo)
 	_books_logo = logo
@@ -2207,16 +2206,31 @@ func _rebuild_books_board() -> void:
 		_books_list.add_child(_action_row("\n".join(details), "Read", _on_book_read.bind(book_id)))
 	_books_back.visible = false
 	_books_scroll.scroll_vertical = 0
-	_set_credits_logo(false)
+	_set_book_cover("")
 
 
-func _set_credits_logo(show_logo: bool) -> void:
-	if _books_logo != null:
-		_books_logo.visible = show_logo
+func _set_book_cover(path: String) -> void:
+	if _books_logo == null:
+		return
+	var texture := _book_cover_texture(path)
+	_books_logo.texture = texture
+	_books_logo.visible = texture != null
+
+
+func _book_cover_texture(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if not ResourceLoader.exists(path):
+		push_warning("Book cover graphic not found: %s" % path)
+		return null
+	var texture := load(path) as Texture2D
+	if texture == null:
+		push_warning("Book cover graphic is not a texture: %s" % path)
+	return texture
 
 
 func _rebuild_book_pages(book: Dictionary) -> void:
-	_set_credits_logo(str(book.get("id", "")) == GameState.BOOK_CREDITS)
+	_set_book_cover(GameState.book_cover_graphics(book))
 	_books_title.text = str(book.get("title", "Book"))
 	var effect := GameState.book_effect_text(book)
 	var description := str(book.get("description", ""))

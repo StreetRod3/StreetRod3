@@ -71,7 +71,7 @@ func _run() -> void:
 	var bookshelf := garage.get_node_or_null("InteractBookshelf") as StaticBody3D
 	assert(bookshelf != null)
 	assert(bookshelf.get_meta(&"garage_interact") == &"bookshelf")
-	assert(_visible_book_meshes(bookshelf) == 2)
+	assert(_visible_book_meshes(bookshelf) == 3)
 
 	# Verify bookshelf sits above the desk and does not overlap neighboring props.
 	var shelf_box := _world_aabb(bookshelf)
@@ -113,20 +113,27 @@ func _run() -> void:
 	assert(books_title.text == "Bookshelf")
 	assert(books_status.text == "")
 	var credits_logo := garage.get("_books_logo") as TextureRect
-	assert(credits_logo != null and credits_logo.texture != null)
+	assert(credits_logo != null)
+	assert(credits_logo.texture == null)
 	assert(not credits_logo.visible)
-	assert(books_list.get_child_count() == 2)
+	assert(books_list.get_child_count() == 3)
 	assert(not books_back.visible)
 	var credits_label := (books_list.get_child(0) as HBoxContainer).get_child(0) as Label
 	assert(credits_label.text == "1.  Credits")
-	var shortcuts_label := (books_list.get_child(1) as HBoxContainer).get_child(0) as Label
-	assert(shortcuts_label.text == "2.  Shortcuts")
+	var remembrance_label := (books_list.get_child(1) as HBoxContainer).get_child(0) as Label
+	assert(remembrance_label.text == "2.  Remembrance Book")
+	var shortcuts_label := (books_list.get_child(2) as HBoxContainer).get_child(0) as Label
+	assert(shortcuts_label.text == "3.  Shortcuts")
 	((books_list.get_child(0) as HBoxContainer).get_child(1) as Button).emit_signal("pressed")
 	assert(books_title.text == "Credits")
 	assert(books_back.visible)
 	var credits_page := books_list.get_child(0) as Label
-	assert(credits_page.text == "Street Rod 3\nTeam:\nDevelopment:\nHellmark\nkshyshieck (kgorecki)\nTesting:\nFabioPedretti\nHeart:\nVaelor")
+	assert(credits_page.text == "Street Rod 3\nTeam:\nDevelopment:\nHelena 'Hellmark' Brown\nKrzysztof 'kshyshieck' Gorecki\nTesting:\nFabioPedretti\nHeart:\nKarl 'Vaelor' Lofhelm\nSR1 and SR2 music:\nDorota Błaszczak and Marcin Grzegorzewski\nMusic:\nPrompted by Vaelor and kshyshieck")
 	assert(credits_logo.visible)
+	assert(credits_logo.texture != null)
+	assert(credits_logo.texture.resource_path == "res://assets/sr3logo.png")
+	assert(str(state.call("book_cover_graphics", state.call("book_by_id", "credits"))) == "res://assets/sr3logo.png")
+	assert(str(state.call("book_cover_graphics", state.call("book_by_id", "shortcuts"))).is_empty())
 	assert(credits_logo.get_parent().get_parent() == books_panel)
 	assert(books_panel.custom_minimum_size.x > parts_panel.custom_minimum_size.x)
 	assert(books_panel.custom_minimum_size.y > parts_panel.custom_minimum_size.y)
@@ -136,6 +143,14 @@ func _run() -> void:
 	assert(not credits_logo.visible)
 	assert(books_panel.custom_minimum_size == parts_panel.custom_minimum_size)
 	((books_list.get_child(1) as HBoxContainer).get_child(1) as Button).emit_signal("pressed")
+	assert(books_title.text == "Remembrance Book")
+	assert(not credits_logo.visible)
+	var remembrance_page := books_list.get_child(0) as Label
+	assert(remembrance_page.text.begins_with("In memory of: Auxiliary Software"))
+	assert(remembrance_page.text.contains("Jason Boettcher"))
+	books_back.emit_signal("pressed")
+	assert(not books_back.visible)
+	((books_list.get_child(2) as HBoxContainer).get_child(1) as Button).emit_signal("pressed")
 	assert(books_title.text == "Shortcuts")
 	assert(not credits_logo.visible)
 	var shortcuts_page := books_list.get_child(0) as Label
@@ -202,15 +217,15 @@ func _run() -> void:
 	# Add hellmark-racing-slicks via console command.
 	console.call("_on_submitted", "givebook hellmark-racing-slicks")
 	assert(state.call("owns_book", "hellmark-racing-slicks"))
-	assert(_visible_book_meshes(bookshelf) == 3)
-	assert(books_list.get_child_count() == 3)
+	assert(_visible_book_meshes(bookshelf) == 4)
+	assert(books_list.get_child_count() == 4)
 
 	# Duplicate copy on the bookshelf shows up as a second physical copy, without multiplying bonuses.
 	console.call("_on_submitted", "givebook hellmark-racing-slicks")
 	assert((state.call("owned_books") as Array).size() == 1)
 	assert(int(state.call("book_count", "hellmark-racing-slicks")) == 2)
-	assert(_visible_book_meshes(bookshelf) == 4)
-	var row_label := (books_list.get_child(2) as HBoxContainer).get_child(0) as Label
+	assert(_visible_book_meshes(bookshelf) == 5)
+	var row_label := (books_list.get_child(3) as HBoxContainer).get_child(0) as Label
 	assert(row_label.text.contains("×2"))
 
 	# Close console with ` so garage shortcuts work again.
@@ -239,10 +254,10 @@ func _run() -> void:
 	dyn.free()
 	assert(is_equal_approx(float(state.call("opponent_tire_grip", {"tires": "tires"})), 5.0))
 
-	# Press 3 in BooksBoard to read the slicks book. 1 is Credits and 2 is Shortcuts.
+	# Press 4 in BooksBoard to read the slicks book. 1 is Credits, 2 is Remembrance Book, and 3 is Shortcuts.
 	var key_1 := InputEventKey.new()
 	key_1.pressed = true
-	key_1.keycode = KEY_3
+	key_1.keycode = KEY_4
 	garage.call("_unhandled_input", key_1)
 	assert(books_board.visible and books_back.visible)
 	assert(books_title.text == "Hellmark's guide to racing slicks")
@@ -280,7 +295,7 @@ func _run() -> void:
 	console.call("_on_submitted", "givebook hellmark-flathead")
 	assert(state.call("owns_book", "hellmark-flathead"))
 	assert(int(state.call("book_count", "hellmark-flathead")) == 2)
-	assert(_visible_book_meshes(bookshelf) == 6)
+	assert(_visible_book_meshes(bookshelf) == 7)
 	root.push_input(backtick)
 	await process_frame
 
@@ -313,7 +328,7 @@ func _run() -> void:
 	console.call("_on_submitted", "givebook hellmark-sbc")
 	console.call("_on_submitted", "givebook hellmark-yblock")
 	console.call("_on_submitted", "givebook hellmark-windsor")
-	assert(_visible_book_meshes(bookshelf) == 9)
+	assert(_visible_book_meshes(bookshelf) == 10)
 	root.push_input(backtick)
 	await process_frame
 

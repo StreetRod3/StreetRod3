@@ -70,6 +70,7 @@ static func _rows(value: Variant, result: Dictionary) -> Array[Dictionary]:
 		copy["id"] = book_id
 		var param := str(copy.get("parameter-name", copy.get("parameter_name", ""))).strip_edges()
 		copy["parameter-name"] = param
+		copy["cover-graphics"] = str(copy.get("cover-graphics", "")).strip_edges()
 		copy["bonus_value"] = str(copy.get("value", "0")).strip_edges().to_float()
 		rows.append(copy)
 	return rows

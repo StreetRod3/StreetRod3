@@ -52,8 +52,9 @@ const BOOKS_REGISTRY := "res://assets/books/books.registry"
 const RADIO_REGISTRY := "res://assets/music/radio.registry"
 ## On the garage shelf from the start, in this order. Not won from a rival and not given by the console.
 const BOOK_CREDITS := "credits"
+const BOOK_REMEMBRANCE := "remembrance-book"
 const BOOK_SHORTCUTS := "shortcuts"
-const SHELF_FIXTURES: Array[String] = [BOOK_CREDITS, BOOK_SHORTCUTS]
+const SHELF_FIXTURES: Array[String] = [BOOK_CREDITS, BOOK_REMEMBRANCE, BOOK_SHORTCUTS]
 const _CarFile := preload("res://scripts/car_file.gd")
 const _Controller := preload("res://scripts/controller.gd")
 const _Gamepad := preload("res://scripts/gamepad.gd")
@@ -2181,6 +2182,11 @@ func give_book(raw_id: String) -> String:
 
 static func book_param(book: Dictionary) -> String:
 	return str(book.get("parameter-name", book.get("parameter_name", ""))).strip_edges()
+
+
+## Resource path of the graphic drawn in the top-right of an open book, or "" when the book has none.
+static func book_cover_graphics(book: Dictionary) -> String:
+	return str(book.get("cover-graphics", "")).strip_edges()
 
 
 static func book_value(book: Dictionary) -> float:
