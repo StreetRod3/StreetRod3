@@ -99,7 +99,7 @@ func _prize_index(state: Node, book_id: String) -> int:
 	var index := 0
 	for book: Dictionary in state.get("BOOKS"):
 		var id := str(book.get("id", ""))
-		if id == "credits" or id == "shortcuts":
+		if id == "credits" or id == "remembrance-book" or id == "shortcuts":
 			continue
 		if id == book_id:
 			return index

@@ -120,7 +120,14 @@
     {
       "id": "credits",
       "title": "Credits",
-      "content": "Street Rod 3\nTeam:\nDevelopment:\nHellmark\nkshyshieck (Krzysztof Gorecki)\nTesting:\nFabioPedretti\nHeart:\nVaelor\nSR1 and SR2 music:\nDorota Błaszczak and Marcin Grzegorzewski\nMusic:\nPrompted by Vaelor and kshyshieck"
+      "cover-graphics": "res://assets/sr3logo.png",
+      "content": "Street Rod 3 Team:\nDevelopment:\nHelena 'Hellmark' Brown\nKrzysztof 'kshyshieck' Gorecki\nTesting:\nFabioPedretti\nHeart:\nKarl 'Vaelor' Lofhelm\nSR1 and SR2 music:\nDorota Błaszczak and Marcin Grzegorzewski\nMusic:\nPrompted by Vaelor and kshyshieck"
+    },
+    {
+      "id": "remembrance-book",
+      "title": "Remembrance Book",
+      "cover-graphics": "res://assets/sr3logo-bw.png",
+      "content": "In memory of:\n\nAuxiliary Software\n\nJason Boettcher\nProject leader\nProgrammer\n\nBen 'Shplorb' Caudle\nTool programmer\n\nMatt 'Ikcerawag' Gawarecki\nProgrammer\n\nJoe 'Slick' Haskins\nWebmaster\n\nJason 'Hero of the Day' Haskins\nAdministration\n\nChris 'MrChris' Durham\nModeller\n\nJeremy 'BigFerg' Fergeson\nArtist\n\nMax Moretti\nArtist\n\nKevin 'AussieMuscle' Wolfe\nModeller\n\nBen 'BP' Powell\nModeller"
     },
     {
       "id": "shortcuts",
