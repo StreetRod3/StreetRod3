@@ -22,7 +22,7 @@ func _run() -> void:
 	assert(not fitted.is_empty())
 	state.set("equipped_wheel_id", str(fitted["id"]))
 
-	assert(change_scene_to_file(state.SCENE_GAS_STATION) == OK)
+	assert(change_scene_to_file(state.scene_gas_station()) == OK)
 	await process_frame
 	await process_frame
 	var car := current_scene.find_child("PlayerCar", true, false) as Node3D

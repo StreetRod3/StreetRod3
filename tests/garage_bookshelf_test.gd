@@ -59,7 +59,7 @@ func _run() -> void:
 	assert((state.get("owned_book_ids") as Array).is_empty())
 	assert((state.call("owned_books") as Array).is_empty())
 
-	var garage := (load("res://scenes/garage.tscn") as PackedScene).instantiate()
+	var garage := (load("res://scenes/california/garage.tscn") as PackedScene).instantiate()
 	root.add_child(garage)
 	current_scene = garage
 	await process_frame
@@ -434,7 +434,7 @@ func _run() -> void:
 	accept_btn.emit_signal("pressed")
 	assert(not offer_root.visible)
 	assert(result_panel.visible)
-	assert(str(race.get("_result_scene")) == "res://scenes/drive-in.tscn")
+	assert(str(race.get("_result_scene")) == "res://scenes/california/drive-in.tscn")
 	assert(state.call("owns_book", first_id))
 	assert(int(state.call("book_count", first_id)) == 1)
 	assert(int(state.get("money")) == cash_start)

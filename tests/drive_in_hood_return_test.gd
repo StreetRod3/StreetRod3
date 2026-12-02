@@ -17,7 +17,7 @@ func _run() -> void:
 	state.set("drive_in_rival_index", index)
 	state.set("drive_in_hood_seen", true)
 
-	var packed := load(str(state.get("SCENE_DRIVE_IN"))) as PackedScene
+	var packed := load(str(state.scene_drive_in())) as PackedScene
 	assert(change_scene_to_packed(packed) == OK)
 	await process_frame
 	await process_frame

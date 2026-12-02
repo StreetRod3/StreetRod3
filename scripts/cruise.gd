@@ -9,9 +9,8 @@ extends Node3D
 ## crash calls them in from anywhere, and hitting a cop jumps the heat to 150%.
 ## Heat past a full meter is the hard chase, a couple of seconds after that hit.
 
-const CITY_MAP := "res://assets/maps/city.trk"
-const _KING_CAR_TEXTURE := preload("res://assets/locations/city/king.png")
-const _KING2_CAR_TEXTURE := preload("res://assets/locations/city/king2.png")
+const _KING_CAR_TEXTURE := preload("res://assets/locations/california/city/king.png")
+const _KING2_CAR_TEXTURE := preload("res://assets/locations/california/city/king2.png")
 const _RoyalRodsSign := preload("res://scripts/royal_rods_sign.gd")
 const _StreetScenery := preload("res://scripts/street_scenery.gd")
 const _CAR_SCENE := preload("res://scenes/car_vehicle_visual.tscn")
@@ -118,6 +117,24 @@ const _SIGN_COLORS: Array[Color] = [
 	Color(0.45, 0.2, 0.08),
 	Color(0.24, 0.14, 0.36),
 ]
+## Asphalt shingles on a pitched roof, by building.
+const _SHINGLE_COLORS: Array[Color] = [
+	Color(0.2, 0.2, 0.21),
+	Color(0.3, 0.24, 0.19),
+	Color(0.23, 0.26, 0.23),
+	Color(0.34, 0.32, 0.3),
+]
+const _SHUTTER_COLORS: Array[Color] = [
+	Color(0.11, 0.2, 0.14),
+	Color(0.1, 0.1, 0.11),
+	Color(0.92, 0.9, 0.84),
+	Color(0.3, 0.18, 0.12),
+]
+## Window frames, fascia and soffit of a house with a pitched roof.
+const _HOUSE_TRIM := Color(0.9, 0.89, 0.84)
+## A pitched roof reaches this far past the side walls, and a gable this far past its end walls.
+const _EAVE := 0.45
+const _RAKE := 0.15
 ## Each place is built with its front on local z = 0. Local -Z faces the street.
 const _SHOP_WALL := Color(0.62, 0.58, 0.52)
 const _SHOP_DOOR := Color(0.4, 0.43, 0.48)
@@ -228,10 +245,10 @@ func _ready() -> void:
 	GameState.cruise_from_poi = ""
 	GameState.cruise_to_poi = ""
 	GameState.cruise_scene = ""
-	_destination = destination if not destination.is_empty() else GameState.SCENE_GARAGE
+	_destination = destination if not destination.is_empty() else GameState.scene_garage()
 	_build_world()
 	_build_fade()
-	var track := TrackFile.load_path(CITY_MAP)
+	var track := TrackFile.load_path(Locations.map_path(GameState.location))
 	var errors: Array = track.get("errors", [])
 	var route: Array[Vector3] = []
 	if errors.is_empty():
@@ -431,6 +448,9 @@ func _finish() -> void:
 	GameState.set_music_dimmed(false)
 	if _engine != null and is_instance_valid(_engine):
 		_engine.stop()
+	if not GameState.travel_to.is_empty():
+		GameState.arrive_travel()
+		return
 	GameState.current_scene_path = _destination
 	get_tree().change_scene_to_file(_destination)
 
@@ -536,7 +556,7 @@ func _start_roam(from_poi: String) -> void:
 	_leaving_garage = from_poi == GameState.POI_GARAGE
 	_build_world()
 	_build_fade()
-	var track := TrackFile.load_path(CITY_MAP)
+	var track := TrackFile.load_path(Locations.map_path(GameState.location))
 	var errors: Array = track.get("errors", [])
 	if not errors.is_empty():
 		for err: String in errors:
@@ -766,13 +786,13 @@ func _enter_roam_place(place_id: String) -> void:
 
 func _scene_for_roam(place_id: String) -> String:
 	if place_id == GameState.POI_GARAGE:
-		return GameState.SCENE_GARAGE
+		return GameState.scene_garage()
 	if place_id == GameState.POI_DRIVE_IN:
-		return GameState.SCENE_DRIVE_IN
+		return GameState.scene_drive_in()
 	if place_id == GameState.POI_GAS_STATION:
-		return GameState.SCENE_GAS_STATION
+		return GameState.scene_gas_station()
 	if place_id == GameState.POI_ROYAL_RODS:
-		return GameState.SCENE_ROYAL_RODS
+		return GameState.scene_royal_rods()
 	return ""
 
 
@@ -1083,7 +1103,7 @@ func _open_jail() -> void:
 	GameState.cruise_from_poi = ""
 	GameState.cruise_to_poi = ""
 	GameState.cruise_scene = ""
-	get_tree().change_scene_to_file(GameState.SCENE_DRIVE_IN)
+	get_tree().change_scene_to_file(GameState.scene_drive_in())
 
 
 func _screen_message(text: String, node_name: String) -> void:
@@ -1105,8 +1125,8 @@ func _screen_message(text: String, node_name: String) -> void:
 
 func _leave_after_wreck() -> void:
 	GameState.drive_into_garage = false
-	GameState.current_scene_path = GameState.SCENE_GARAGE
-	get_tree().change_scene_to_file(GameState.SCENE_GARAGE)
+	GameState.current_scene_path = GameState.scene_garage()
+	get_tree().change_scene_to_file(GameState.scene_garage())
 
 
 func _add_lot(root: Node3D, center: Vector3, size: Vector2, faces: Array[int]) -> void:
@@ -1254,6 +1274,7 @@ func _build_city(track: Dictionary) -> void:
 	_build_streetscape(track)
 	_build_dumpsters()
 	_build_speed_signs(track)
+	_build_highway_sign(track)
 	_floor = ground
 
 
@@ -1433,6 +1454,86 @@ func _crossing_half(streets: Array[Dictionary], node_id: int, travel: Vector3) -
 			continue
 		widest = maxf(widest, float(other["half"]))
 	return widest
+
+
+## A green guide sign over the highway, naming the town that road leads to.
+func _build_highway_sign(track: Dictionary) -> void:
+	var dest := Locations.other(GameState.location)
+	if dest.is_empty():
+		return
+	var pois: Dictionary = track["pois"]
+	if not pois.has(GameState.POI_HIGHWAY):
+		return
+	var poi: Dictionary = pois[GameState.POI_HIGHWAY]
+	var nodes: Dictionary = track["nodes"]
+	var end_id := int(poi["at"])
+	if not nodes.has(end_id):
+		return
+	var end := TrackFile.world_position(nodes[end_id])
+	var from := Vector3.ZERO
+	var width := 28.0
+	var found := false
+	for road: Dictionary in track["roads"]:
+		var a_id := int(road["from"])
+		var b_id := int(road["to"])
+		if a_id != end_id and b_id != end_id:
+			continue
+		var other := b_id if a_id == end_id else a_id
+		if not nodes.has(other):
+			continue
+		from = TrackFile.world_position(nodes[other])
+		width = float(road.get("width", width))
+		found = true
+		break
+	if not found:
+		return
+	var span := from.direction_to(end)
+	span.y = 0.0
+	if span.length_squared() < 0.01:
+		return
+	var dir := span.normalized()
+	var length := from.distance_to(end)
+	var at := from + dir * minf(48.0, length * 0.35)
+	at.y = 0.0
+	var gantry := Node3D.new()
+	gantry.name = "HighwaySign"
+	# The label faces the gantry's -Z. St. Louis faces out of town, then a
+	# half turn about the vertical.
+	var toward_reader := -dir
+	if dest == Locations.ST_LOUIS:
+		toward_reader = dir
+	var basis_z := -toward_reader
+	var side := Vector3.UP.cross(basis_z).normalized()
+	gantry.basis = Basis(side, Vector3.UP, basis_z)
+	if dest == Locations.ST_LOUIS:
+		gantry.rotate_y(PI)
+	gantry.position = at
+	add_child(gantry)
+	var half := width * 0.5
+	var post_h := 7.4
+	var post := 0.38
+	var steel := Color(0.62, 0.64, 0.66)
+	var green := Color(0.04, 0.34, 0.16)
+	_add_box(gantry, Vector3(post, post_h, post), Vector3(half + 0.7, post_h * 0.5, 0.0), steel, 0.55, 0.35)
+	_add_box(gantry, Vector3(post, post_h, post), Vector3(-half - 0.7, post_h * 0.5, 0.0), steel, 0.55, 0.35)
+	_add_box(gantry, Vector3(width + 1.8, post, post), Vector3(0.0, post_h, 0.0), steel, 0.55, 0.35)
+	var panel_y := post_h - 0.85
+	_add_box(gantry, Vector3(12.4, 2.5, 0.14), Vector3(0.0, panel_y, -0.28), green, 0.7)
+	var lab := Label3D.new()
+	lab.text = Locations.display_name(dest).to_upper()
+	lab.font_size = 80
+	lab.pixel_size = 0.016
+	lab.modulate = Color(0.96, 0.96, 0.92)
+	lab.outline_size = 10
+	lab.outline_modulate = Color(0.02, 0.1, 0.05)
+	lab.shaded = false
+	lab.double_sided = false
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	lab.position = Vector3(0.0, panel_y, -0.4)
+	lab.rotation.y = PI
+	gantry.add_child(lab)
 
 
 func _add_speed_sign(at: Vector3, yaw: float, mph: int) -> void:
@@ -1952,6 +2053,8 @@ func _gap_to_poly(point: Vector2, poly: PackedVector2Array) -> float:
 func _build_places(track: Dictionary) -> void:
 	var nodes: Dictionary = track["nodes"]
 	for pid: String in track["poi_order"]:
+		if pid == GameState.POI_HIGHWAY:
+			continue
 		var poi: Dictionary = track["pois"][pid]
 		var stop := TrackFile.world_position(poi)
 		var join := TrackFile.world_position(nodes[int(poi["at"])])
@@ -2386,6 +2489,7 @@ func _build_blocks(track: Dictionary) -> void:
 	var glass := _glass_material(false)
 	var lit := _glass_material(true)
 	var frame := _facade_material(_FRAME_COLOR, 0.55, 0.2)
+	var trim := _facade_material(_HOUSE_TRIM, 0.6, 0.0)
 	var doors: Array[Material] = []
 	for color in _DOOR_COLORS:
 		doors.append(_facade_material(color, 0.5, 0.04))
@@ -2399,7 +2503,7 @@ func _build_blocks(track: Dictionary) -> void:
 		if str(block.get("sign", "")) == "POLICE":
 			_build_police_station(block)
 		else:
-			_build_city_building(block, index, glass, lit, frame, doors, signs)
+			_build_city_building(block, index, glass, lit, frame, trim, doors, signs)
 		index += 1
 	_batching = false
 	_flush_batches()
@@ -2455,7 +2559,8 @@ func _police_window(root: Node3D, wide: float, deep: float, face: int, along: fl
 
 
 ## A scenery box dressed as a building. One entrance on the nearest street, two on some lots.
-func _build_city_building(block: Dictionary, index: int, glass: Material, lit: Material, frame: Material, doors: Array[Material], signs: Array[Material]) -> void:
+## Under a hip or gable roof it is a house: white trim, and shutters if it has no sign.
+func _build_city_building(block: Dictionary, index: int, glass: Material, lit: Material, frame: Material, trim: Material, doors: Array[Material], signs: Array[Material]) -> void:
 	var wide := float(block["w"])
 	var deep := float(block["d"])
 	var tall := float(block["h"])
@@ -2465,6 +2570,8 @@ func _build_city_building(block: Dictionary, index: int, glass: Material, lit: M
 	var sign := ""
 	if block.has("sign"):
 		sign = str(block["sign"])
+	var roof := str(block.get("roof", TrackFile.ROOF_FLAT))
+	var pitched := roof != TrackFile.ROOF_FLAT
 	var root := Node3D.new()
 	root.position = Vector3(float(block["x"]), 0.0, float(block["y"]))
 	add_child(root)
@@ -2479,15 +2586,66 @@ func _build_city_building(block: Dictionary, index: int, glass: Material, lit: M
 	_add_solid(root, Vector3(wide, tall, deep), Vector3(0.0, tall * 0.5, 0.0), true)
 	_add_box(root, Vector3(wide, tall, deep), Vector3(0.0, tall * 0.5, 0.0), wall, 0.9)
 	_add_box(root, Vector3(wide + 0.08, 0.72, deep + 0.08), Vector3(0.0, 0.36, 0.0), wall.darkened(0.24), 0.92)
-	var board := wall.darkened(0.16)
-	for side_x in 2:
-		for side_z in 2:
-			var sx := -1.0 if side_x == 0 else 1.0
-			var sz := -1.0 if side_z == 0 else 1.0
-			_add_facade_box(root, Vector3(0.22, tall, 0.22), Vector3(sx * wide * 0.5, tall * 0.5, sz * deep * 0.5), board, 0.88)
-	_add_city_roof(root, wide, deep, tall, wall, index, glass, frame)
+	if pitched:
+		_add_pitched_roof(root, wide, deep, tall, roof == TrackFile.ROOF_GABLE, wall, index)
+		frame = trim
+	else:
+		var board := wall.darkened(0.16)
+		for side_x in 2:
+			for side_z in 2:
+				var sx := -1.0 if side_x == 0 else 1.0
+				var sz := -1.0 if side_z == 0 else 1.0
+				_add_facade_box(root, Vector3(0.22, tall, 0.22), Vector3(sx * wide * 0.5, tall * 0.5, sz * deep * 0.5), board, 0.88)
+		_add_city_roof(root, wide, deep, tall, wall, index, glass, frame)
+	var shutters := pitched and sign.is_empty()
 	for face in 4:
-		_dress_facade(root, wide, deep, tall, face, entrances.has(face), index, sign, wall, glass, lit, frame, doors, signs)
+		_dress_facade(root, wide, deep, tall, face, entrances.has(face), index, sign, wall, glass, lit, frame, doors, signs, shutters)
+
+
+## Shingles over eaves boxed in white, with a brick chimney on some houses and a TV aerial on others.
+## The ridge runs along the longer side. A gable's end walls go up to it in the wall's color.
+func _add_pitched_roof(root: Node3D, wide: float, deep: float, tall: float, gable: bool, wall: Color, index: int) -> void:
+	var long_x := wide >= deep
+	var length := (wide if long_x else deep) + (_RAKE if gable else _EAVE) * 2.0
+	var span := (deep if long_x else wide) + _EAVE * 2.0
+	var rise := span * (0.36 if gable else 0.2)
+	var ridge := length * 0.5 if gable else maxf(length - span, 0.0) * 0.5
+	var turn := Basis.IDENTITY if long_x else Basis(Vector3.UP, PI * 0.5)
+	var shingle: Color = _SHINGLE_COLORS[index % _SHINGLE_COLORS.size()]
+	var eaves := Vector3(length, 0.2, span) if long_x else Vector3(span, 0.2, length)
+	_add_facade_box(root, eaves, Vector3(0.0, tall - 0.1, 0.0), _HOUSE_TRIM, 0.6)
+	var at := Transform3D(turn, Vector3(0.0, tall, 0.0))
+	if gable:
+		_add_roof(root, length, span, rise, ridge, at, shingle, true, false)
+		_add_roof(root, length, span, rise, ridge, at, wall.darkened(0.06), false, true)
+	else:
+		_add_roof(root, length, span, rise, ridge, at, shingle, true, true)
+	if index % 2 == 0:
+		var stack := turn * Vector3(maxf(ridge, length * 0.2) * 0.55, 0.0, span * 0.12)
+		var high := rise + 0.75
+		_add_box(root, Vector3(0.62, high, 0.62), Vector3(stack.x, tall + high * 0.5, stack.z), wall.darkened(0.12), 0.9)
+		_add_facade_box(root, Vector3(0.74, 0.1, 0.74), Vector3(stack.x, tall + high + 0.05, stack.z), wall.darkened(0.35), 0.9)
+	if index % 3 == 1:
+		var metal := Color(0.32, 0.32, 0.34)
+		var mast := turn * Vector3(-maxf(ridge, length * 0.2) * 0.5, 0.0, 0.0)
+		var top := tall + rise + 1.8
+		var foot := tall + rise * 0.5
+		_add_facade_box(root, Vector3(0.05, top - foot, 0.05), Vector3(mast.x, (top + foot) * 0.5, mast.z), metal, 0.35, 0.7)
+		for bar: int in 3:
+			var reach := 1.4 - 0.25 * float(bar)
+			var arm := Vector3(0.035, 0.035, reach) if long_x else Vector3(reach, 0.035, 0.035)
+			_add_facade_box(root, arm, Vector3(mast.x, top - 0.05 - 0.28 * float(bar), mast.z), metal, 0.35, 0.7)
+
+
+func _add_roof(parent: Node3D, length: float, span: float, rise: float, ridge: float, at: Transform3D, albedo: Color, sides: bool, ends: bool) -> void:
+	var batch: _BoxBatch = _batch_for(parent, true) if _batching else _BoxBatch.new()
+	batch.set_look(albedo, 0.9, 0.0)
+	batch.add_roof(length, span, rise, ridge, parent.transform * at if _batching else at, sides, ends)
+	if _batching:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = batch.commit()
+	parent.add_child(mi)
 
 
 func _add_city_roof(root: Node3D, wide: float, deep: float, tall: float, wall: Color, index: int, glass: Material, frame: Material) -> void:
@@ -2522,7 +2680,8 @@ func _add_city_roof(root: Node3D, wide: float, deep: float, tall: float, wall: C
 
 
 ## `face` is 0 +X, 1 -X, 2 +Z, 3 -Z. `entrance` is a side with the door, and the shop front when this building has a sign.
-func _dress_facade(root: Node3D, wide: float, deep: float, tall: float, face: int, entrance: bool, index: int, sign: String, wall: Color, glass: Material, lit: Material, frame: Material, doors: Array[Material], signs: Array[Material]) -> void:
+## `shutters` hangs a pair by each window where they clear the door and the corners.
+func _dress_facade(root: Node3D, wide: float, deep: float, tall: float, face: int, entrance: bool, index: int, sign: String, wall: Color, glass: Material, lit: Material, frame: Material, doors: Array[Material], signs: Array[Material], shutters: bool = false) -> void:
 	var span := deep if face < 2 else wide
 	var cols := 3 if span < 9.2 else 5
 	var rows := _floor_count(tall)
@@ -2549,6 +2708,8 @@ func _dress_facade(root: Node3D, wide: float, deep: float, tall: float, face: in
 				continue
 			var warm := _facade_hash(index, face, row, col) % 4 == 0
 			_add_window(root, wide, deep, face, along, y, win_w, win_h, frame, lit if warm else glass)
+			if shutters:
+				_add_shutters(root, wide, deep, face, span, along, y, win_w, win_h, entrance, index)
 			var shade_roll := 7 if shop else 3
 			if _facade_hash(index, face, row, col) % shade_roll == 0:
 				var shade := Color(0.72, 0.62, 0.46)
@@ -2563,6 +2724,18 @@ func _dress_facade(root: Node3D, wide: float, deep: float, tall: float, face: in
 				_add_window(root, wide, deep, face, along, high_y, win_w * 0.85, high_h, frame, lit if warm else glass)
 	if entrance:
 		_add_street_door(root, wide, deep, face, tall, index, sign, awning, glass, frame, doors, signs)
+
+
+func _add_shutters(root: Node3D, wide: float, deep: float, face: int, span: float, along: float, y: float, win_w: float, win_h: float, entrance: bool, index: int) -> void:
+	var leaf_w := 0.3
+	var inner := absf(along) - win_w * 0.5 - 0.1 - leaf_w
+	var outer := absf(along) + win_w * 0.5 + 0.1 + leaf_w
+	if outer > span * 0.5 - 0.12 or (entrance and inner < 0.66):
+		return
+	var color: Color = _SHUTTER_COLORS[index % _SHUTTER_COLORS.size()]
+	for side: float in [-1.0, 1.0]:
+		var at := along + side * (win_w * 0.5 + 0.1 + leaf_w * 0.5)
+		_add_facade_box(root, _face_size(face, leaf_w, win_h + 0.1, 0.04), _face_pos(wide, deep, face, at, y, 0.04), color, 0.7)
 
 
 func _add_window(root: Node3D, wide: float, deep: float, face: int, along: float, y: float, win_w: float, win_h: float, frame: Material, glass: Material) -> void:

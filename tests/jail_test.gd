@@ -25,14 +25,14 @@ func _run() -> void:
 	state.set("jailed", true)
 	state.set("money", 40)
 
-	var packed := load(str(state.get("SCENE_DRIVE_IN"))) as PackedScene
+	var packed := load(str(state.scene_drive_in())) as PackedScene
 	assert(change_scene_to_packed(packed) == OK)
 	await process_frame
 	await process_frame
 	var drive_in := current_scene
 	assert(bool(drive_in.get("_jailed")), "The cell is up")
 	assert(not bool(state.get("jailed")), "The sentence is read once")
-	assert(str(state.get("current_scene_path")) == str(state.get("SCENE_GARAGE")), "A save from here resumes at the garage")
+	assert(str(state.get("current_scene_path")) == str(state.scene_garage()), "A save from here resumes at the garage")
 	assert(int(state.get("money")) == 40, "Jail takes nothing")
 
 	var bars := drive_in.get_node("Camera3D/Bars") as Node3D

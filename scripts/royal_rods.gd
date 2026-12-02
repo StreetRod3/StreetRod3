@@ -4,14 +4,14 @@ const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _PlaceDeparture := preload("res://scripts/place_departure.gd")
 const _RoyalRodsSign := preload("res://scripts/royal_rods_sign.gd")
 const _PartPreview := preload("res://scripts/part_preview.gd")
-const _KING_POSTER := preload("res://assets/locations/city/theking-poster.jpg")
-const _KING_SCENE_POSTER := preload("res://assets/locations/city/king-scene-poster.jpg")
+const _KING_POSTER := preload("res://assets/locations/california/city/theking-poster.jpg")
+const _KING_SCENE_POSTER := preload("res://assets/locations/california/city/king-scene-poster.jpg")
 const _WALL_POSTERS: Array[Texture2D] = [
-	preload("res://assets/locations/city/poster1.png"),
-	preload("res://assets/locations/city/poster2.jpg"),
-	preload("res://assets/locations/city/poster3.webp"),
-	preload("res://assets/locations/city/poster4.jpg"),
-	preload("res://assets/locations/city/poster5.jpg"),
+	preload("res://assets/locations/california/city/poster1.png"),
+	preload("res://assets/locations/california/city/poster2.jpg"),
+	preload("res://assets/locations/california/city/poster3.webp"),
+	preload("res://assets/locations/california/city/poster4.jpg"),
+	preload("res://assets/locations/california/city/poster5.jpg"),
 ]
 
 const _SORT_PRICE := "price"
@@ -67,7 +67,7 @@ var _selected_id := ""
 
 
 func _ready() -> void:
-	GameState.current_scene_path = GameState.SCENE_ROYAL_RODS
+	GameState.current_scene_path = GameState.scene_royal_rods()
 	GameState.update_music()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_camera.position = Vector3(0.0, 3.0, 9.0)
@@ -151,7 +151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _leave(home: bool) -> void:
 	if home:
 		GameState.drive_into_garage = true
-		GameState.begin_cruise(GameState.POI_ROYAL_RODS, GameState.POI_GARAGE, GameState.SCENE_GARAGE)
+		GameState.begin_cruise(GameState.POI_ROYAL_RODS, GameState.POI_GARAGE, GameState.scene_garage())
 	else:
 		GameState.begin_roam(GameState.POI_ROYAL_RODS)
 

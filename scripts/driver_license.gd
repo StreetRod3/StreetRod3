@@ -376,8 +376,8 @@ func _on_continue_pressed() -> void:
 	GameState.driver_traits = traits
 	if driver_name.to_upper() == CHEAT_NAME:
 		GameState.money = CHEAT_MONEY
-	GameState.current_scene_path = GameState.SCENE_GARAGE
-	get_tree().change_scene_to_file(GameState.SCENE_GARAGE)
+	GameState.current_scene_path = GameState.scene_garage()
+	get_tree().change_scene_to_file(GameState.scene_garage())
 
 
 func _on_back_pressed() -> void:

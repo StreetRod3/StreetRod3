@@ -129,7 +129,7 @@ func _run() -> void:
 	assert(not player.get("_mouse_captured"))
 	race.free()
 	state.roam_from_poi = state.POI_GARAGE
-	var cruise := (load("res://scenes/cruise.tscn") as PackedScene).instantiate()
+	var cruise := (load("res://scenes/california/cruise.tscn") as PackedScene).instantiate()
 	root.add_child(cruise)
 	var cruise_car := cruise.get("_roam_car") as CharacterBody3D
 	assert(cruise_car != null and cruise_car.get("_mouse_captured"))

@@ -16,11 +16,6 @@ const _WALL_H := 3.62
 const _WALL_T := 0.3
 const _WALL := Color(0.84, 0.78, 0.68)
 const _RED := Color(0.62, 0.08, 0.09)
-## The race organizer, a MakeHuman figure baked by tools/make_drive_in_organizer.py: feet at the origin,
-## facing +Z, leaning back.
-const _ORGANIZER := preload("res://assets/locations/drive-in/organizer.glb")
-## MakeHuman crowd baked by tools/make_drive_in_people.py: Diner00 onward, Cook and Waitress, each facing +Z.
-const _PEOPLE := preload("res://assets/locations/drive-in/people.glb")
 ## Middle of the pier between the last dining window and the order window.
 const _MAN_X := 5.375
 const _NO_ROOM_LINES: Array[String] = [
@@ -138,7 +133,7 @@ var _sphere_meshes: Dictionary = {}
 func _ready() -> void:
 	_jailed = GameState.jailed
 	GameState.jailed = false
-	GameState.current_scene_path = GameState.SCENE_GARAGE if _jailed else GameState.SCENE_DRIVE_IN
+	GameState.current_scene_path = GameState.scene_garage() if _jailed else GameState.scene_drive_in()
 	GameState.update_music()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_camera.fov = 54.0
@@ -525,9 +520,20 @@ func _build_sign(parent: Node3D) -> void:
 	_bulbs(parent, Vector3(-7.35, 3.42, 0.5), Vector3(7.35, 3.42, 0.5), 0.46)
 
 
+## MakeHuman crowd baked by tools/make_drive_in_people.py: Diner00 onward, Cook and Waitress, each facing +Z.
+func _people_scene() -> PackedScene:
+	var packed := load(Locations.asset(GameState.location, "drive-in", "people.glb")) as PackedScene
+	if packed == null:
+		push_error("Drive-in crowd failed to load")
+	return packed
+
+
 ## A different crowd from the pool of diners each visit; the cook and the waitress always work the order window.
 func _build_interior_people(parent: Node3D) -> void:
-	var crowd := _PEOPLE.instantiate()
+	var people := _people_scene()
+	if people == null:
+		return
+	var crowd := people.instantiate()
 	var diners: Array[Node3D] = []
 	for child in crowd.get_children():
 		if str(child.name).begins_with("Diner"):
@@ -581,6 +587,15 @@ func _build_cars(parent: Node3D) -> void:
 		_plant_wheels(car)
 
 
+## The race organizer, a MakeHuman figure baked by tools/make_drive_in_organizer.py: feet at the origin,
+## facing +Z, leaning back.
+func _organizer_scene() -> PackedScene:
+	var packed := load(Locations.asset(GameState.location, "drive-in", "organizer.glb")) as PackedScene
+	if packed == null:
+		push_error("Drive-in organizer failed to load")
+	return packed
+
+
 ## The race organizer leans back on the pier between the last dining window and the order window, his back on the wall.
 func _build_man(parent: Node3D) -> void:
 	var man := StaticBody3D.new()
@@ -589,7 +604,10 @@ func _build_man(parent: Node3D) -> void:
 	man.collision_mask = 0
 	man.input_ray_pickable = true
 	parent.add_child(man)
-	man.add_child(_ORGANIZER.instantiate())
+	var organizer := _organizer_scene()
+	if organizer == null:
+		return
+	man.add_child(organizer.instantiate())
 	var bounds := _node_aabb(man)
 	var wall_face := parent.to_global(Vector3(0.0, 0.0, _WALL_T * 0.5)).z
 	var shape := CollisionShape3D.new()
@@ -1890,7 +1908,7 @@ func _sync_nav() -> void:
 func _on_back_pressed() -> void:
 	_forget_drive_in_visit()
 	GameState.drive_into_garage = true
-	GameState.begin_cruise(GameState.POI_DRIVE_IN, GameState.POI_GARAGE, GameState.SCENE_GARAGE)
+	GameState.begin_cruise(GameState.POI_DRIVE_IN, GameState.POI_GARAGE, GameState.scene_garage())
 
 
 func _on_town_pressed() -> void:

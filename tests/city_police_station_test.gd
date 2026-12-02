@@ -9,7 +9,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var track: Dictionary = TrackFile.load_path("res://assets/maps/city.trk")
+	var track: Dictionary = TrackFile.load_path("res://assets/maps/california.trk")
 	assert(track["errors"].is_empty(), "The city map loads")
 	var block := _police_block(track)
 	assert(not block.is_empty(), "The city has one police station")

@@ -72,6 +72,10 @@ const _ROAD_TYPES := [
 	ROAD_GRAVEL,
 ]
 const _SURFACES := [SURFACE_REGULAR, SURFACE_DRY, SURFACE_WET, SURFACE_ICY]
+const ROOF_FLAT := "flat"
+const ROOF_HIP := "hip"
+const ROOF_GABLE := "gable"
+const _ROOFS := [ROOF_FLAT, ROOF_HIP, ROOF_GABLE]
 
 
 static func load_path(path: String) -> Dictionary:
@@ -144,7 +148,7 @@ static func _empty_result() -> Dictionary:
 		"path_ids": [],
 		"pois": {}, # poi id -> poi dict
 		"poi_order": [],
-		"buildings": [], # scenery boxes: x, y, w, d, h, sign
+		"buildings": [], # scenery boxes: x, y, w, d, h, color, sign, roof
 		"style": STYLE_CIRCUIT,
 		"jumps": false, # cars can leave the road where it drops away
 		"auto_bank": false, # every corner banks by how tight it is, over the nodes' own banks
@@ -583,7 +587,18 @@ static func _parse_buildings(root: Dictionary, result: Dictionary) -> void:
 		var sign := _building_sign(building, index, result)
 		if not sign.is_empty():
 			parsed["sign"] = sign
+		parsed["roof"] = _building_roof(building, index, result)
 		result.buildings.append(parsed)
+
+
+static func _building_roof(building: Dictionary, index: int, result: Dictionary) -> String:
+	if not building.has("roof"):
+		return ROOF_FLAT
+	var raw: Variant = building["roof"]
+	if typeof(raw) != TYPE_STRING or not _ROOFS.has(str(raw)):
+		result.warnings.append("Building %d `roof` must be flat, hip or gable; using flat." % index)
+		return ROOF_FLAT
+	return str(raw)
 
 
 static func _building_sign(building: Dictionary, index: int, result: Dictionary) -> String:

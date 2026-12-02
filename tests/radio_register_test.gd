@@ -138,7 +138,7 @@ func _run() -> void:
 	assert(is_equal_approx(float(opened["offset"]), float(before["offset"])))
 	assert(str(opened["path"]).ends_with("garage.mp3"))
 	state.set("radio_frequency", 1000.0)
-	var garage := (load("res://scenes/garage.tscn") as PackedScene).instantiate()
+	var garage := (load("res://scenes/california/garage.tscn") as PackedScene).instantiate()
 	root.add_child(garage)
 	current_scene = garage
 	await process_frame

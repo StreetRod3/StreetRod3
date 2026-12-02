@@ -107,10 +107,10 @@ var _sfx_tink: AudioStreamPlayer
 
 
 func _ready() -> void:
-	GameState.current_scene_path = GameState.SCENE_GARAGE
+	GameState.current_scene_path = GameState.scene_garage()
 	GameState.update_music()
 	if not GameState.has_active_car():
-		get_tree().change_scene_to_file.call_deferred(GameState.SCENE_GARAGE)
+		get_tree().change_scene_to_file.call_deferred(GameState.scene_garage())
 		return
 	_build_world()
 	_build_bay()
@@ -478,7 +478,7 @@ func _on_done_pressed() -> void:
 	if _busy:
 		return
 	_nav.clear()
-	get_tree().change_scene_to_file(GameState.SCENE_GARAGE)
+	get_tree().change_scene_to_file(GameState.scene_garage())
 
 
 func _open_picker() -> void:

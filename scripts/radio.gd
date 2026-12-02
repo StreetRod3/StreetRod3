@@ -27,8 +27,8 @@ const _SCALE_DARK := Color(0.78, 0.74, 0.66)
 const _UNIT_LIT := Color(0.9, 0.82, 0.62)
 const _UNIT_DARK := Color(0.68, 0.6, 0.44)
 const _KNOB_TURN := 4.8
-const _WOOD_TEXTURE := preload("res://assets/locations/garage/radio-wood-texture.png")
-const _ALU_TEXTURE := preload("res://assets/locations/garage/radio-alu-texture.png")
+const _WOOD_TEXTURE := preload("res://assets/locations/common/radio-wood-texture.png")
+const _ALU_TEXTURE := preload("res://assets/locations/common/radio-alu-texture.png")
 
 var _dial: Node2D
 var _dial_mat: StandardMaterial3D
@@ -443,7 +443,7 @@ func _button_material() -> StandardMaterial3D:
 func _even_aluminium_texture() -> Texture2D:
 	if _even_alu != null:
 		return _even_alu
-	var src := Image.load_from_file(ProjectSettings.globalize_path("res://assets/locations/garage/radio-alu-texture.png"))
+	var src := Image.load_from_file(ProjectSettings.globalize_path("res://assets/locations/common/radio-alu-texture.png"))
 	src.resize(16, 16, Image.INTERPOLATE_LANCZOS)
 	_even_alu = ImageTexture.create_from_image(src)
 	return _even_alu

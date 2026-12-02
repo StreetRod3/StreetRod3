@@ -27,7 +27,6 @@ const _NOZZLE_LIFTED_SCALE := _NOZZLE_HELD_SCALE * 0.7
 const _POUR_L_PER_S := 4.0
 ## Full service starts when the player has not begun fueling by this time.
 const _SERVICE_WAIT := 60.0
-const _RAG_MODEL := "res://assets/locations/gas-station/rag.glb"
 ## Width of the rag on the ground, in meters.
 const _RAG_WIDTH := 0.32
 ## Car files point the nose along local +Z. The glass is the forward edge of the roof.
@@ -138,7 +137,7 @@ var _cylinder_meshes: Dictionary = {}
 
 
 func _ready() -> void:
-	GameState.current_scene_path = GameState.SCENE_GAS_STATION
+	GameState.current_scene_path = GameState.scene_gas_station()
 	GameState.update_music()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_camera.fov = 50.0
@@ -388,7 +387,7 @@ func _pull_out(home: bool) -> void:
 		return
 	if home:
 		GameState.drive_into_garage = true
-		GameState.begin_cruise(GameState.POI_GAS_STATION, GameState.POI_GARAGE, GameState.SCENE_GARAGE)
+		GameState.begin_cruise(GameState.POI_GAS_STATION, GameState.POI_GARAGE, GameState.scene_garage())
 		return
 	GameState.begin_roam(GameState.POI_GAS_STATION)
 
@@ -1558,7 +1557,7 @@ func _pump(pos: Vector3, id: String) -> void:
 	var nozzle := model.get_node_or_null("nozzle") as Node3D
 	var outlet := model.get_node_or_null("hose_outlet") as Node3D
 	if nozzle == null or outlet == null:
-		push_error("Pump model is missing its nozzle or hose outlet: %s" % _GasPump.MODEL)
+		push_error("Pump model is missing its nozzle or hose outlet: %s" % _GasPump._model_path())
 		return
 	_nozzles[id] = nozzle
 	_homes[id] = nozzle.global_position
@@ -1577,6 +1576,10 @@ func _pump(pos: Vector3, id: String) -> void:
 	_hoses[id] = hose
 
 
+func _rag_model() -> String:
+	return Locations.asset(GameState.location, "gas-station", "rag.glb")
+
+
 func _build_rag() -> void:
 	var spot := _rag_home
 	_box(_world, Vector3(0.38, 0.012, 0.26), spot + Vector3(0.0, -0.02, 0.0), Color(0.28, 0.34, 0.36), 0.92)
@@ -1586,9 +1589,10 @@ func _build_rag() -> void:
 	rag.position = spot
 	rag.rotation = Vector3(0.0, 0.45, 0.0)
 	_world.add_child(rag)
-	var packed := load(_RAG_MODEL) as PackedScene
+	var rag_path := _rag_model()
+	var packed := load(rag_path) as PackedScene
 	if packed == null:
-		push_error("Rag model failed to load: %s" % _RAG_MODEL)
+		push_error("Rag model failed to load: %s" % rag_path)
 		_rag = rag
 		return
 	var model := packed.instantiate() as Node3D

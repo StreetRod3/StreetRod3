@@ -8,10 +8,6 @@ const LEGACY_SAVE_PATH := "user://savegame.json"
 const SETTINGS_PATH := "user://settings.cfg"
 
 const SCENE_MAIN_MENU := "res://scenes/main_menu.tscn"
-const SCENE_GARAGE := "res://scenes/garage.tscn"
-const SCENE_GAS_STATION := "res://scenes/gas_station.tscn"
-const SCENE_DRIVE_IN := "res://scenes/drive-in.tscn"
-const SCENE_ROYAL_RODS := "res://scenes/royal_rods.tscn"
 const SCENE_RACE := "res://scenes/race.tscn"
 const SCENE_NEWSPAPER := "res://scenes/newspaper.tscn"
 const SCENE_DRIVER_LICENSE := "res://scenes/driver_license.tscn"
@@ -20,13 +16,35 @@ const SCENE_TRANSMISSION := "res://scenes/transmission.tscn"
 const SCENE_UNDER_CAR := "res://scenes/under_car.tscn"
 const SCENE_HOOD := "res://scenes/hood.tscn"
 const SCENE_TUNE := "res://scenes/tune.tscn"
-const SCENE_CRUISE := "res://scenes/cruise.tscn"
 const SCENE_TRACK_MAKER := "res://scenes/track_maker.tscn"
 
 const POI_GARAGE := "garage"
 const POI_DRIVE_IN := "drive-in"
 const POI_GAS_STATION := "gas-station"
 const POI_ROYAL_RODS := "royal-rods"
+const POI_HIGHWAY := "highway"
+
+
+## The place scenes follow `location`. Royal Rods is only in California.
+func scene_garage() -> String:
+	return Locations.scene(location, "garage")
+
+
+func scene_gas_station() -> String:
+	return Locations.scene(location, "gas_station")
+
+
+func scene_drive_in() -> String:
+	return Locations.scene(location, "drive-in")
+
+
+func scene_cruise() -> String:
+	return Locations.scene(location, "cruise")
+
+
+func scene_royal_rods() -> String:
+	return Locations.scene(Locations.CALIFORNIA, "royal_rods")
+
 
 const MUSIC_GARAGE := "res://assets/music/garage.mp3"
 const MUSIC_RACE := "res://assets/music/race.mp3"
@@ -287,8 +305,13 @@ var engine_power_hp: float = 280.0
 ## Ignition timing for the active car. Power and top speed peak at `engine_sweet_tune()`.
 var engine_tune: int = ENGINE_TUNE_DEFAULT
 
+## Which town the player is in. Saved. An old save with none of this is California.
+var location: String = Locations.CALIFORNIA
+## Set for the drive out of town. The cruise plays on `location`, then this becomes the town.
+## Not saved.
+var travel_to: String = ""
 ## Last scene to restore (garage, drive-in, race).
-var current_scene_path: String = SCENE_GARAGE
+var current_scene_path: String = ""
 ## Index into `opponents` for the next race.
 var selected_opponent_id: int = 0
 ## `RACE_DRAG` (straight quarter mile), `RACE_ROAD` (turning course), or Street Rod 2's three:
@@ -484,6 +507,8 @@ var _static_n: int = 0
 
 
 func _ready() -> void:
+	if current_scene_path.is_empty():
+		current_scene_path = scene_garage()
 	_music_player = AudioStreamPlayer.new()
 	_music_player.name = "MusicPlayer"
 	_music_player.finished.connect(_on_music_finished)
@@ -1298,7 +1323,9 @@ func new_game() -> void:
 	vmax_kmh = 220.0
 	engine_power_hp = 280.0
 	engine_tune = ENGINE_TUNE_DEFAULT
-	current_scene_path = SCENE_GARAGE
+	location = Locations.CALIFORNIA
+	travel_to = ""
+	current_scene_path = scene_garage()
 	selected_opponent_id = 0
 	opponents.clear()
 	selected_race_type = RACE_DRAG
@@ -1360,8 +1387,9 @@ func has_save_file(slot: int = 0) -> bool:
 	return false
 
 
-## What a slot's save list line shows: `car_name`, `money`, `cars` (how many owned) and
-## `saved_at` (a Unix time). Empty when the slot has no save.
+## What a slot's save list line shows: `location`, `car_name`, `money`, `cars` (how many
+## owned) and `saved_at` (a Unix time). Empty when the slot has no save. A save from
+## before the towns names no location, and that line shows California.
 func save_slot_info(slot: int) -> Dictionary:
 	_bring_in_legacy_save()
 	var path := save_slot_path(slot)
@@ -1372,7 +1400,11 @@ func save_slot_info(slot: int) -> Dictionary:
 		return {"car_name": "Unreadable save", "money": 0, "cars": 0, "saved_at": FileAccess.get_modified_time(path)}
 	var d: Dictionary = parsed
 	var owned: Variant = d.get("owned_car_ids", [])
+	var city := str(d.get("location", Locations.CALIFORNIA))
+	if not Locations.is_known(city):
+		city = Locations.CALIFORNIA
 	return {
+		"location": city,
 		"car_name": str(d.get("car_name", "")),
 		"money": int(d.get("money", 0)),
 		"cars": owned.size() if typeof(owned) == TYPE_ARRAY else 0,
@@ -1407,6 +1439,7 @@ func save_game(slot: int) -> bool:
 		"cars": _cars_for_save(),
 		"vmax_kmh": vmax_kmh,
 		"engine_power_hp": engine_power_hp,
+		"location": location,
 		"current_scene_path": current_scene_path,
 		"selected_opponent_id": selected_opponent_id,
 		"opponents": _opponents_for_save(),
@@ -1471,9 +1504,11 @@ func load_game(slot: int) -> bool:
 	fuel = float(d.get("fuel", DEFAULT_TANK_L))
 	vmax_kmh = float(d.get("vmax_kmh", vmax_kmh))
 	engine_power_hp = float(d.get("engine_power_hp", engine_power_hp))
-	current_scene_path = str(d.get("current_scene_path", SCENE_GARAGE))
-	if current_scene_path == "res://scenes/opponent_select.tscn":
-		current_scene_path = SCENE_DRIVE_IN
+	location = str(d.get("location", Locations.CALIFORNIA))
+	if not Locations.is_known(location):
+		location = Locations.CALIFORNIA
+	travel_to = ""
+	current_scene_path = _migrate_scene_path(str(d.get("current_scene_path", scene_garage())))
 	selected_opponent_id = int(d.get("selected_opponent_id", 0))
 	_load_saved_opponents(d)
 	var race_type := str(d.get("selected_race_type", RACE_DRAG))
@@ -3981,10 +4016,10 @@ func is_ruined() -> bool:
 
 
 func finish_run() -> void:
-	current_scene_path = SCENE_GARAGE
+	current_scene_path = scene_garage()
 	var tree := get_tree()
 	if tree != null:
-		tree.change_scene_to_file(SCENE_GARAGE)
+		tree.change_scene_to_file(scene_garage())
 
 
 ## Moves the raced car when `race_pink_slips` is set, then clears the flag.
@@ -4873,9 +4908,25 @@ func _string_array(value: Variant) -> Array[String]:
 	return out
 
 
+## A town scene opens in the saved town. Old paths from before the towns had their own
+## folders, and a path that names the other town, both follow `location`.
+func _migrate_scene_path(path: String) -> String:
+	var scene_name := path.get_file().get_basename()
+	if scene_name == "opponent_select":
+		scene_name = "drive-in"
+	match scene_name:
+		"garage", "gas_station", "drive-in", "cruise":
+			return Locations.scene(location, scene_name)
+		"royal_rods":
+			return Locations.scene(Locations.CALIFORNIA, "royal_rods")
+		_:
+			return path
+
+
 ## Play the short city drive from one place to another, then open `destination_scene`.
 ## With skip_cruise set it opens `destination_scene` at once, as Space does during the drive.
 func begin_cruise(from_poi: String, to_poi: String, destination_scene: String) -> void:
+	travel_to = ""
 	roam_from_poi = ""
 	current_scene_path = destination_scene
 	var tree := get_tree()
@@ -4890,18 +4941,55 @@ func begin_cruise(from_poi: String, to_poi: String, destination_scene: String) -
 	cruise_to_poi = to_poi
 	cruise_scene = destination_scene
 	if tree != null:
-		tree.change_scene_to_file(SCENE_CRUISE)
+		tree.change_scene_to_file(scene_cruise())
+
+
+## Drive out to the highway at the edge of town, then open the other town's garage.
+## With skip_cruise set it opens that garage at once.
+func begin_travel() -> void:
+	var dest := Locations.other(location)
+	if dest.is_empty():
+		return
+	travel_to = dest
+	roam_from_poi = ""
+	var tree := get_tree()
+	if skip_cruise:
+		arrive_travel()
+		return
+	cruise_from_poi = POI_GARAGE
+	cruise_to_poi = POI_HIGHWAY
+	cruise_scene = ""
+	if tree != null:
+		tree.change_scene_to_file(scene_cruise())
+
+
+## The out-of-town drive is over. `travel_to` becomes the current town and the car rolls into its garage.
+func arrive_travel() -> void:
+	var dest := travel_to
+	travel_to = ""
+	cruise_from_poi = ""
+	cruise_to_poi = ""
+	cruise_scene = ""
+	if not Locations.is_known(dest):
+		return
+	location = dest
+	drive_into_garage = true
+	current_scene_path = scene_garage()
+	var tree := get_tree()
+	if tree != null:
+		tree.change_scene_to_file(current_scene_path)
 
 
 ## Drive the city yourself, starting in front of `from_poi`. A place opens when the car pulls up to it.
 func begin_roam(from_poi: String) -> void:
+	travel_to = ""
 	cruise_from_poi = ""
 	cruise_to_poi = ""
 	cruise_scene = ""
 	roam_from_poi = from_poi
 	var tree := get_tree()
 	if tree != null:
-		tree.change_scene_to_file(SCENE_CRUISE)
+		tree.change_scene_to_file(scene_cruise())
 
 
 func go_to_saved_scene(tree: SceneTree) -> void:
@@ -4910,7 +4998,7 @@ func go_to_saved_scene(tree: SceneTree) -> void:
 		return
 	var path := current_scene_path
 	if path.is_empty() or not ResourceLoader.exists(path):
-		path = SCENE_GARAGE
+		path = scene_garage()
 	tree.change_scene_to_file(path)
 
 

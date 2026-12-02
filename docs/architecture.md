@@ -46,15 +46,16 @@ flowchart TD
 | `scenes/main_menu.tscn` | `scripts/main_menu.gd` | New game, load (from the save slot list), settings, quit |
 | `scenes/driver_license.tscn` | `scripts/driver_license.gd` | Driver's Name screen between New Game and the garage: type a name and click through the traits on the license, with a live photo from `scripts/driver_figure.gd`, which sets the baked MakeHuman models in `assets/driver` from the traits, shown through `shaders/faded_photo.gdshader`; clicking the photo steps the skin tone and the lenses box adds glasses; `shaders/aged_paper.gdshader` with the wear map `assets/ui/card_wear.jpg` ages the whole card |
 | `scenes/settings.tscn` | `scripts/settings.gd` | Fullscreen, master volume, music toggle, arcade driving, automatic clutch, imperial units. Values stay metric in the code and saves; `GameState.speed_text()` and the helpers beside it do the display. The garage clock menu and the race pause menu have their own copies of these controls, so a new setting goes in all three. |
-| `scenes/garage.tscn` | `scripts/garage.gd` | Orbit camera, clickable props, paint, stats |
+| `scenes/<town>/garage.tscn` | `scripts/garage.gd` | Orbit camera, clickable props, paint, stats. California and St. Louis each have a copy |
 | `scenes/newspaper.tscn` | `scripts/newspaper.gd` | Buy parts, gearboxes, and used cars |
 | `scenes/transmission.tscn` | `scripts/transmission.gd` | Under the car: bellhousing bolts, gearbox out and in on a jack |
 | `scenes/under_car.tscn` | `scripts/under_car.gd` | On the creeper: exhaust manifolds, muffler, and rear end |
 | `scenes/hood.tscn` | `scripts/hood.gd` | Under the hood: engine, intake, carburetors, distributor, air cleaner, plug wires |
 | `scenes/tune.tscn` | `scripts/tune.gd` | Timing light on the balancer: advance or retard the distributor |
-| `scenes/drive-in.tscn` | `scripts/drive-in.gd` | Which race, then pick a rival |
-| `scenes/gas_station.tscn` | `scripts/gas_station.gd` | Fill the tank |
-| `scenes/cruise.tscn` | `scripts/cruise.gd` | Short automatic drive between the garage, drive-in, and gas station: follows the route at speeds planned for its corners, riding on the car's own springs and shocks |
+| `scenes/<town>/drive-in.tscn` | `scripts/drive-in.gd` | Which race, then pick a rival |
+| `scenes/<town>/gas_station.tscn` | `scripts/gas_station.gd` | Fill the tank |
+| `scenes/<town>/cruise.tscn` | `scripts/cruise.gd` | Short automatic drive between the garage, drive-in, and gas station: follows the route at speeds planned for its corners, riding on the car's own springs and shocks |
+| `scenes/california/royal_rods.tscn` | `scripts/royal_rods.gd` | Royal Rods. California only |
 | `scenes/race.tscn` | `scripts/race.gd` | Countdown, HUD, finish, results |
 | `scenes/car_vehicle_visual.tscn` | `scripts/car_vehicle_visual.gd` | Shared body and wheel visuals, instanced by garage and both race cars |
 
@@ -289,7 +290,7 @@ flowchart LR
   query --> ai[Opponent placement]
 ```
 
-`TrackFile` (`class_name`, `RefCounted`) validates the graph and walks directed roads from the start node to the first finish node. Optional `pois` are separate places, each attached to a street node with `at`. `assets/maps/city.trk` places the garage, the drive-in, and the gas station. Leaving any of those for one of the others plays `scenes/cruise.tscn`, a few seconds of automatic driving along that route, then opens the destination. `race_track.gd` fillets corners, bakes samples (position, yaw, width, surface, road type), and builds meshes plus narrow-road signs from `assets/signs/`. Surfaces (`wet`, `icy`, and so on) are stored on samples and do not change grip yet. In the city, `cruise.gd` merges the scenery buildings with `box_batch.gd` into one mesh per 40 m square, each box's color, roughness, metal and glow on its vertices for `shaders/scenery_box.gdshader`, and draws the street lamps as one MultiMesh until a lamp is hit and takes its own mesh.
+`TrackFile` (`class_name`, `RefCounted`) validates the graph and walks directed roads from the start node to the first finish node. Optional `pois` are separate places, each attached to a street node with `at`. `assets/maps/california.trk` and `assets/maps/st-louis.trk` each place a garage, a drive-in, and a gas station. California also has Royal Rods. Leaving any of those for one of the others plays that town's `cruise.tscn`, a few seconds of automatic driving along that route, then opens the destination. The garage map is signed with the town's name, and a wide arrow at the far side of the sheet drives out that side of town and into the other town's garage. California leaves to the east and St. Louis to the west. `Locations` (`scripts/locations.gd`) is the only place that builds those scene, map, and asset paths. The radio and the dumpster stay in `assets/locations/common`. `race_track.gd` fillets corners, bakes samples (position, yaw, width, surface, road type), and builds meshes plus narrow-road signs from `assets/signs/`. Surfaces (`wet`, `icy`, and so on) are stored on samples and do not change grip yet. In the city, `cruise.gd` merges the scenery buildings with `box_batch.gd` into one mesh per 40 m square, each box's color, roughness, metal and glow on its vertices for `shaders/scenery_box.gdshader`, with the hip and gable roofs of St. Louis's houses as `add_roof()` pieces in the same meshes, and draws the street lamps as one MultiMesh until a lamp is hit and takes its own mesh.
 
 ## File structure
 
@@ -305,7 +306,7 @@ Street Rod 3/
     music/               # garage.mp3, race.mp3
     signs/               # narrow-road mesh and textures
     tracks/              # track1.trk
-    maps/                # city.trk
+    maps/                # california.trk, st-louis.trk
   docs/                  # this documentation and track-format.md
   .github/workflows/     # headless Web export and GitHub Pages deploy
 ```

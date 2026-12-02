@@ -1,6 +1,6 @@
 # Drive-in race organizer
 
-The man in white who runs the races at the drive-in (`assets/locations/drive-in/organizer.glb`, `tools/make_drive_in_organizer.py`).
+The man in white who runs the races at the drive-in (`assets/locations/california/drive-in/organizer.glb`, copied for St. Louis, `tools/make_drive_in_organizer.py`).
 
 | File | What it is |
 | --- | --- |

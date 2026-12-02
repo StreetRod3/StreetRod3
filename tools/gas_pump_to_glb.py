@@ -2,7 +2,7 @@
 
     python3 -I tools/gas_pump_plates.py reference/buildings/PAD_GasPumps MAPS_DIR
     blender -b --factory-startup --python tools/gas_pump_to_glb.py -- \
-        reference/buildings/PAD_GasPumps MAPS_DIR assets/locations/gas-station/pump.glb [VARIANT]
+        reference/buildings/PAD_GasPumps MAPS_DIR assets/locations/california/gas-station/pump.glb [VARIANT]
 
 Source: https://cosmos.leartesstudios.com/assets/pad-gas-pumps (notes in the reference
 folder's notes.md).

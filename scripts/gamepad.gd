@@ -71,7 +71,7 @@ func _is_driving() -> bool:
 	if get_tree().paused or get_tree().current_scene == null:
 		return false
 	var path := get_tree().current_scene.scene_file_path
-	return path == GameState.SCENE_RACE or path == GameState.SCENE_CRUISE
+	return path == GameState.SCENE_RACE or Locations.is_cruise(path)
 
 
 ## On the road the car reads its controls itself, as set on the controls page. Off it the

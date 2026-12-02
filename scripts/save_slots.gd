@@ -108,7 +108,11 @@ func _refresh() -> void:
 
 func _describe(info: Dictionary) -> String:
 	var cars := int(info.get("cars", 0))
-	return "%s  ·  $%d  ·  %d car%s  ·  %s" % [
+	var city := ""
+	if Locations.is_known(str(info.get("location", ""))):
+		city = "%s  ·  " % Locations.display_name(str(info["location"]))
+	return "%s%s  ·  $%d  ·  %d car%s  ·  %s" % [
+		city,
 		str(info.get("car_name", "")),
 		int(info.get("money", 0)),
 		cars,

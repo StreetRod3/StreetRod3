@@ -88,7 +88,7 @@ Since the drive between places got real ride physics, it takes longer. It has no
 | Gas station to garage | 232 m | 13 s | 20.8 s |
 | Drive-in to gas station | 399 m | 16 s | 33.8 s |
 
-Cause: the old drive ran at up to 27 m/s through corners of 14 m radius, which would take about 5 g. The driver in `scripts/cruise.gd` now brakes for each corner, as hard as the tires allow. The city map in `assets/maps/city.trk` is a 40 m grid, so these routes are nearly all corners, and the average speed comes out at about 12 m/s. Matching the old 13 s would take about 18 m/s on average, or roughly 2.3 g through those corners.
+Cause: the old drive ran at up to 27 m/s through corners of 14 m radius, which would take about 5 g. The driver in `scripts/cruise.gd` now brakes for each corner, as hard as the tires allow. The city maps in `assets/maps/` are a 40 m grid, so these routes are nearly all corners, and the average speed comes out at about 12 m/s. Matching the old 13 s would take about 18 m/s on average, or roughly 2.3 g through those corners.
 
 The car's parts make little difference. Slicks bring the garage to drive-in route down to 19.8 s, and racing springs and shocks leave it at 21.0 s, because the planned corner speed comes from tire grip only.
 

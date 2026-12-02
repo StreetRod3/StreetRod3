@@ -68,7 +68,7 @@ With the mouse, drag with the right button to turn the view, and scroll to zoom.
 
 In lists of cars and spare parts, the number keys pick an entry. In your cars, S switches to the car, L sells it, and F closes the list. In spare parts, S sells the part. When selling a car, type the price or move it by $50 with Up and Down, then Enter or O offers it and Esc or N walks away.
 
-With the city map up close, 1 drives to the drive-in, 2 to the gas station, and 3 to Royal Rods.
+With the city map up close, 1 drives to the drive-in, 2 to the gas station, and 3 to Royal Rods (California only). The sheet is titled with the town you are in. The wide arrow at the far side of the sheet is the other town: clicking it drives out that side of town and into that town's garage. California's arrow is on the right, St. Louis's on the left.
 
 ### Other places
 

@@ -194,7 +194,7 @@ A point of interest is not a street intersection. It lives in `pois`, has its ow
 
 The cruise from one place to another drives from the origin's `x`/`y` onto its `at` node, follows directed roads to the destination's `at` node, and ends on the destination's `x`/`y`. When `x` and `y` are omitted, the stop is the street node itself.
 
-`assets/maps/city.trk` is the town: the garage, the drive-in, and the gas station, plus scenery buildings.
+`assets/maps/california.trk` and `assets/maps/st-louis.trk` are the two towns: a garage, a drive-in, and a gas station, plus scenery buildings. California also has Royal Rods. Each has a `highway` point past the edge of town, which the garage map uses to leave. California's is a wide road off the east end of the main street, and St. Louis's is the same off the west end. The drive out of California passes under a sign reading ST. LOUIS. The drive out of St. Louis passes under a sign reading CALIFORNIA.
 
 ## Buildings
 
@@ -212,6 +212,9 @@ Optional boxes for the city view. They do not affect the road graph or the cruis
 | `h` | no | `6` | Height in meters. |
 | `color` | no | a neutral gray | `[r, g, b]` from 0 to 1. |
 | `sign` | no | none | Shop name on the street sign, such as `MARKET`. Leave it out for a block of homes. |
+| `roof` | no | `flat` | `flat` is a parapet roof. `hip` and `gable` make a house: a shingle roof over white eaves, its ridge along the longer side, white window frames, shutters when there is no `sign`, and a brick chimney or a TV aerial on some. Anything else gives a warning and is flat. |
+
+California's buildings are a downtown of flat-roofed blocks up to five floors. St. Louis's stand on the same lots as a 1972 suburb of the city: one-story red brick ranch houses under hip roofs, brick bungalows under gables, a few two-family flats and garden apartments, and one-story shops (`MARKET`, `TAVERN`, `BARBER`, `CUSTARD`, `PIZZA`, `DRUGS`, `BOWLING`, `LIQUOR`). Out past the middle blocks the houses take a long, low footprint along their street.
 
 ## Scenery
 

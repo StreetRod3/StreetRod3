@@ -141,11 +141,11 @@ func _ready() -> void:
 	_peek = not GameState.hood_peek.is_empty()
 	if _peek:
 		_read_peek()
-		GameState.current_scene_path = GameState.SCENE_DRIVE_IN
+		GameState.current_scene_path = GameState.scene_drive_in()
 	else:
-		GameState.current_scene_path = GameState.SCENE_GARAGE
+		GameState.current_scene_path = GameState.scene_garage()
 		if not GameState.has_active_car():
-			get_tree().change_scene_to_file.call_deferred(GameState.SCENE_GARAGE)
+			get_tree().change_scene_to_file.call_deferred(GameState.scene_garage())
 			return
 	GameState.update_music()
 	_build_world()
@@ -843,10 +843,10 @@ func _on_done_pressed() -> void:
 	_nav.clear()
 	if _peek:
 		GameState.hood_peek.clear()
-		GameState.current_scene_path = GameState.SCENE_DRIVE_IN
-		get_tree().change_scene_to_file(GameState.SCENE_DRIVE_IN)
+		GameState.current_scene_path = GameState.scene_drive_in()
+		get_tree().change_scene_to_file(GameState.scene_drive_in())
 		return
-	get_tree().change_scene_to_file(GameState.SCENE_GARAGE)
+	get_tree().change_scene_to_file(GameState.scene_garage())
 
 
 func _part_on(key: String) -> bool:
