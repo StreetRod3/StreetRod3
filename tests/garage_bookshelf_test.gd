@@ -128,7 +128,7 @@ func _run() -> void:
 	assert(books_title.text == "Credits")
 	assert(books_back.visible)
 	var credits_page := books_list.get_child(0) as Label
-	assert(credits_page.text == "Street Rod 3\nTeam:\nDevelopment:\nHelena 'Hellmark' Brown\nKrzysztof 'kshyshieck' Gorecki\nTesting:\nFabioPedretti\nHeart:\nKarl 'Vaelor' Lofhelm\nSR1 and SR2 music:\nDorota Błaszczak and Marcin Grzegorzewski\nMusic:\nPrompted by Vaelor and kshyshieck")
+	assert(credits_page.text == "Street Rod 3 Team:\nDevelopment:\nHelena 'Hellmark' Brown\nKrzysztof 'kshyshieck' Gorecki\nTesting:\nFabioPedretti\nHeart:\nKarl 'Vaelor' Lofhelm\nSR1 and SR2 music:\nDorota Błaszczak and Marcin Grzegorzewski\nMusic:\nPrompted by Vaelor and kshyshieck")
 	assert(credits_logo.visible)
 	assert(credits_logo.texture != null)
 	assert(credits_logo.texture.resource_path == "res://assets/sr3logo.png")
@@ -144,9 +144,10 @@ func _run() -> void:
 	assert(books_panel.custom_minimum_size == parts_panel.custom_minimum_size)
 	((books_list.get_child(1) as HBoxContainer).get_child(1) as Button).emit_signal("pressed")
 	assert(books_title.text == "Remembrance Book")
-	assert(not credits_logo.visible)
+	assert(credits_logo.visible)
+	assert(credits_logo.texture.resource_path == "res://assets/sr3logo-bw.png")
 	var remembrance_page := books_list.get_child(0) as Label
-	assert(remembrance_page.text.begins_with("In memory of: Auxiliary Software"))
+	assert(remembrance_page.text.begins_with("In memory of:\n\nAuxiliary Software"))
 	assert(remembrance_page.text.contains("Jason Boettcher"))
 	books_back.emit_signal("pressed")
 	assert(not books_back.visible)
@@ -336,7 +337,8 @@ func _run() -> void:
 	assert(str(state.call("select_owned_car", fairlane_id)) == "")
 	assert(is_equal_approx(float(state.get("engine_power_hp")), fairlane_hp_before + 4.0))
 	assert(str(state.call("select_owned_car", styleline_id)) == "")
-	assert(is_equal_approx(float(state.get("engine_power_hp")), styleline_hp_before + 5.0))
+	# The Styleline has a Stovebolt, so the small-block book does nothing for it.
+	assert(is_equal_approx(float(state.get("engine_power_hp")), styleline_hp_before))
 	assert(str(state.call("select_owned_car", corvette_id)) == "")
 	assert(is_equal_approx(float(state.get("engine_power_hp")), corvette_hp_before + 5.0))
 
