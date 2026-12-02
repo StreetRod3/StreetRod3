@@ -89,6 +89,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Arcade driving"
 
+[node name="AutoClutchCheck" type="CheckBox" parent="Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Automatic clutch (shift without the clutch pedal)"
+
 [node name="ImperialCheck" type="CheckBox" parent="Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -118,6 +123,7 @@ text = "Back to main menu"
 [connection signal="toggled" from="Margin/VBox/MusicCheck" to="." method="_on_music_toggled"]
 [connection signal="value_changed" from="Margin/VBox/MusicSlider" to="." method="_on_music_volume_changed"]
 [connection signal="toggled" from="Margin/VBox/ArcadeCheck" to="." method="_on_arcade_toggled"]
+[connection signal="toggled" from="Margin/VBox/AutoClutchCheck" to="." method="_on_auto_clutch_toggled"]
 [connection signal="toggled" from="Margin/VBox/ImperialCheck" to="." method="_on_imperial_toggled"]
 [connection signal="toggled" from="Margin/VBox/SkipCruiseCheck" to="." method="_on_skip_cruise_toggled"]
 [connection signal="pressed" from="Margin/VBox/ControlsBtn" to="." method="_on_controls_pressed"]

@@ -38,6 +38,7 @@ var _view_port: SubViewport
 @onready var _clock_music: CheckBox = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/MusicCheck
 @onready var _clock_music_volume: HSlider = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/MusicSlider
 @onready var _clock_arcade: CheckBox = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/ArcadeCheck
+@onready var _clock_auto_clutch: CheckBox = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/AutoClutchCheck
 @onready var _clock_retro: Button = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/RetroSwitch
 @onready var _clock_imperial: CheckBox = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/ImperialCheck
 @onready var _clock_skip_cruise: CheckBox = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/SkipCruiseCheck
@@ -1193,6 +1194,7 @@ func _sync_menu_nav() -> void:
 			_clock_music,
 			_clock_music_volume,
 			_clock_arcade,
+			_clock_auto_clutch,
 			_clock_imperial,
 			_clock_skip_cruise,
 			$GarageUI/ClockMenu/SettingsPanel/Margin/VBox/ControlsBtn,
@@ -3900,6 +3902,7 @@ func _refresh_clock_settings() -> void:
 	_clock_music.set_pressed_no_signal(GameState.music_enabled)
 	_clock_music_volume.set_value_no_signal(GameState.music_volume)
 	_clock_arcade.set_pressed_no_signal(GameState.arcade_drive)
+	_clock_auto_clutch.set_pressed_no_signal(GameState.auto_clutch)
 	_show_retro_switch()
 	_clock_imperial.set_pressed_no_signal(GameState.imperial_units)
 	_clock_skip_cruise.set_pressed_no_signal(GameState.skip_cruise)
@@ -3934,6 +3937,10 @@ func _on_clock_music_volume_changed(value: float) -> void:
 
 func _on_clock_arcade_toggled(pressed: bool) -> void:
 	GameState.set_arcade_drive(pressed)
+
+
+func _on_clock_auto_clutch_toggled(pressed: bool) -> void:
+	GameState.set_auto_clutch(pressed)
 
 
 func _on_clock_imperial_toggled(pressed: bool) -> void:

@@ -70,6 +70,7 @@ var _race_started: bool = false
 @onready var _pause_music_volume: HSlider = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/MusicSlider
 @onready var _pause_music: CheckBox = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/MusicCheck
 @onready var _pause_arcade: CheckBox = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ArcadeCheck
+@onready var _pause_auto_clutch: CheckBox = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/AutoClutchCheck
 @onready var _pause_retro: Button = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/RetroSwitch
 @onready var _pause_imperial: CheckBox = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ImperialCheck
 @onready var _pause_skip_cruise: CheckBox = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/SkipCruiseCheck
@@ -1075,6 +1076,7 @@ func _sync_pause_nav() -> void:
 			_pause_music,
 			_pause_music_volume,
 			_pause_arcade,
+			_pause_auto_clutch,
 			_pause_imperial,
 			_pause_skip_cruise,
 			$RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ControlsBtn,
@@ -1118,6 +1120,7 @@ func _refresh_pause_settings() -> void:
 	_pause_music.set_pressed_no_signal(GameState.music_enabled)
 	_pause_music_volume.set_value_no_signal(GameState.music_volume)
 	_pause_arcade.set_pressed_no_signal(GameState.arcade_drive)
+	_pause_auto_clutch.set_pressed_no_signal(GameState.auto_clutch)
 	_show_retro_switch()
 	_pause_imperial.set_pressed_no_signal(GameState.imperial_units)
 	_pause_skip_cruise.set_pressed_no_signal(GameState.skip_cruise)
@@ -1166,6 +1169,11 @@ func _on_pause_arcade_toggled(pressed: bool) -> void:
 	GameState.set_arcade_drive(pressed)
 
 
+func _on_pause_auto_clutch_toggled(pressed: bool) -> void:
+	GameState.set_auto_clutch(pressed)
+	refresh_control_hint()
+
+
 func _on_pause_imperial_toggled(pressed: bool) -> void:
 	GameState.set_imperial_units(pressed)
 	_show_speed_and_distance()
@@ -1177,7 +1185,8 @@ func _on_pause_skip_cruise_toggled(pressed: bool) -> void:
 
 ## Also called when the controls page closes.
 func refresh_control_hint() -> void:
-	_hud_hint.text = _Controller.driving_hint(_player.has_method(&"is_automatic_gearbox") and _player.is_automatic_gearbox())
+	var clutch: bool = _player.has_method(&"uses_clutch") and _player.uses_clutch()
+	_hud_hint.text = _Controller.driving_hint(_player.has_method(&"is_automatic_gearbox") and _player.is_automatic_gearbox(), clutch)
 
 
 func _on_pause_controls_pressed() -> void:

@@ -469,6 +469,10 @@ layout_mode = 2
 disabled = true
 text = "Arcade driving"
 
+[node name="AutoClutchCheck" type="CheckBox" parent="RaceUI/PauseMenu/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+text = "Automatic clutch (shift without the clutch pedal)"
+
 [node name="ImperialCheck" type="CheckBox" parent="RaceUI/PauseMenu/SettingsPanel/Margin/VBox"]
 layout_mode = 2
 text = "Imperial units (mph, gallons, pounds)"
@@ -540,6 +544,7 @@ text = "Leave race"
 [connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/MusicCheck" to="." method="_on_pause_music_toggled"]
 [connection signal="value_changed" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/MusicSlider" to="." method="_on_pause_music_volume_changed"]
 [connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ArcadeCheck" to="." method="_on_pause_arcade_toggled"]
+[connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/AutoClutchCheck" to="." method="_on_pause_auto_clutch_toggled"]
 [connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ImperialCheck" to="." method="_on_pause_imperial_toggled"]
 [connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/SkipCruiseCheck" to="." method="_on_pause_skip_cruise_toggled"]
 [connection signal="pressed" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ControlsBtn" to="." method="_on_pause_controls_pressed"]

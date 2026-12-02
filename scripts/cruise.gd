@@ -895,7 +895,7 @@ func _hud_line(text: String) -> Label:
 
 func _drive_hint() -> String:
 	var automatic := bool(GameState.get_equipped_gearbox().get("automatic", false))
-	return _Controller.driving_hint(automatic) + "\nStop in front of a place to go in"
+	return _Controller.driving_hint(automatic, not automatic and not GameState.auto_clutch) + "\nStop in front of a place to go in"
 
 
 func _update_hud() -> void:

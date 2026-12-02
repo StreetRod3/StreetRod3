@@ -329,6 +329,9 @@ var drive_in_hood_seen: bool = false
 var jailed: bool = false
 ## The direct-speed driving model from before the tire simulation.
 var arcade_drive: bool = true
+## The game works the clutch for each shift. Off, a manual gearbox only goes into gear with the
+## clutch pedal down, and the car can stall (player_race_car.gd's `_manual_clutch()`).
+var auto_clutch: bool = true
 ## Show speeds, fuel, weights, and distances in US units. They are always kept in metric.
 var imperial_units: bool = false
 ## Go straight to the place picked instead of watching the car drive there through town.
@@ -4918,6 +4921,7 @@ func save_settings() -> void:
 	cfg.set_value("audio", "music_volume", music_volume)
 	cfg.set_value("audio", "music_enabled", music_enabled)
 	cfg.set_value("game", "arcade_drive", arcade_drive)
+	cfg.set_value("game", "auto_clutch", auto_clutch)
 	cfg.set_value("game", "imperial_units", imperial_units)
 	cfg.set_value("game", "skip_cruise", skip_cruise)
 	cfg.set_value("input", "controller", controller_bindings)
@@ -4956,6 +4960,7 @@ func load_settings() -> void:
 	_apply_music_volume()
 	if cfg.has_section_key("game", "arcade_drive"):
 		arcade_drive = bool(cfg.get_value("game", "arcade_drive"))
+	auto_clutch = bool(cfg.get_value("game", "auto_clutch", true))
 	if cfg.has_section_key("game", "imperial_units"):
 		imperial_units = bool(cfg.get_value("game", "imperial_units"))
 	skip_cruise = bool(cfg.get_value("game", "skip_cruise", false))
@@ -5002,6 +5007,11 @@ func set_music_enabled(enabled: bool) -> void:
 
 func set_arcade_drive(enabled: bool) -> void:
 	arcade_drive = enabled
+	save_settings()
+
+
+func set_auto_clutch(enabled: bool) -> void:
+	auto_clutch = enabled
 	save_settings()
 
 
