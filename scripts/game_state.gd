@@ -4944,7 +4944,7 @@ func begin_cruise(from_poi: String, to_poi: String, destination_scene: String) -
 		tree.change_scene_to_file(scene_cruise())
 
 
-## Drive out to the highway at the edge of town, then open the other town's garage.
+## Drive out to the highway at the edge of town, then in from the other town's highway to its garage.
 ## With skip_cruise set it opens that garage at once.
 func begin_travel() -> void:
 	var dest := Locations.other(location)
@@ -4963,7 +4963,8 @@ func begin_travel() -> void:
 		tree.change_scene_to_file(scene_cruise())
 
 
-## The out-of-town drive is over. `travel_to` becomes the current town and the car rolls into its garage.
+## The out-of-town drive is over. `travel_to` becomes the current town, the car drives in from its
+## highway, and rolls into its garage.
 func arrive_travel() -> void:
 	var dest := travel_to
 	travel_to = ""
@@ -4974,10 +4975,7 @@ func arrive_travel() -> void:
 		return
 	location = dest
 	drive_into_garage = true
-	current_scene_path = scene_garage()
-	var tree := get_tree()
-	if tree != null:
-		tree.change_scene_to_file(current_scene_path)
+	begin_cruise(POI_HIGHWAY, POI_GARAGE, scene_garage())
 
 
 ## Drive the city yourself, starting in front of `from_poi`. A place opens when the car pulls up to it.

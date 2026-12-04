@@ -149,3 +149,4 @@ assets/cars/shelby-cobra-1965.glb filter=lfs diff=lfs merge=lfs -text
 assets/scenery/grass.glb filter=lfs diff=lfs merge=lfs -text
 assets/scenery/stylescape/*.bin filter=lfs diff=lfs merge=lfs -text
 assets/sr3logo-bw.png filter=lfs diff=lfs merge=lfs -text
+assets/locations/common/brick-wall-texture.png filter=lfs diff=lfs merge=lfs -text

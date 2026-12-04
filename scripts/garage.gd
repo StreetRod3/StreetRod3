@@ -327,6 +327,20 @@ const _MAP_POI_COLOR := {
 	"gas-station": Color(0.12, 0.38, 0.78),
 	"royal-rods": Color(0.82, 0.58, 0.1),
 }
+## The city's landmarks on the sheet, by kind. Water, parks and lots lie under the rest.
+const _MAP_LANDMARK_COLOR := {
+	"river": Color(0.34, 0.42, 0.5),
+	"park": Color(0.36, 0.52, 0.3),
+	"lot": Color(0.48, 0.48, 0.47),
+	"arch": Color(0.86, 0.87, 0.9),
+	"stadium": Color(0.88, 0.86, 0.82),
+	"courthouse": Color(0.9, 0.86, 0.76),
+	"church": Color(0.48, 0.22, 0.18),
+	"smokestack": Color(0.4, 0.2, 0.15),
+}
+const _MAP_GROUNDS: Array[String] = ["river", "park", "lot"]
+## A river shows only this far past the town, in meters.
+const _MAP_RIVER_SHOWN := 40.0
 const _MAP_LABEL_NUDGE := {
 	"garage": Vector2(0.07, 0.015),
 	"drive-in": Vector2(-0.05, 0.042),
@@ -4693,6 +4707,17 @@ func _draw_city_map(host: Node3D, track: Dictionary) -> void:
 		max_x = maxf(max_x, float(poi["x"]))
 		min_y = minf(min_y, float(poi["y"]))
 		max_y = maxf(max_y, float(poi["y"]))
+	var town := Rect2(min_x, min_y, max_x - min_x, max_y - min_y).grow(_MAP_RIVER_SHOWN)
+	for landmark: Dictionary in track.get("landmarks", []):
+		var area := TrackFile.landmark_footprint(landmark)
+		if str(landmark["kind"]) == "river":
+			area = area.intersection(town)
+			if not area.has_area():
+				continue
+		min_x = minf(min_x, area.position.x)
+		max_x = maxf(max_x, area.end.x)
+		min_y = minf(min_y, area.position.y)
+		max_y = maxf(max_y, area.end.y)
 	min_x -= 24.0
 	max_x += 24.0
 	min_y -= 24.0
@@ -4710,6 +4735,7 @@ func _draw_city_map(host: Node3D, track: Dictionary) -> void:
 	paper.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_map_quad(paper, Vector2(0.0, 0.0), Vector2(_MAP_DRAW.x * 0.5, 0.0), Vector2(0.0, _MAP_DRAW.y * 0.5), Color(0.55, 0.62, 0.46))
 	_add_map_mesh(host, "Paper", paper, -0.022)
+	_draw_map_landmarks(host, track, layout)
 	var blocks := SurfaceTool.new()
 	blocks.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for raw: Dictionary in track.get("buildings", []):
@@ -4797,6 +4823,54 @@ func _draw_city_map(host: Node3D, track: Dictionary) -> void:
 	title.shaded = false
 	title.rotation.y = PI
 	host.add_child(title)
+
+
+## The river, parks and lots on the paper, and the other landmarks' footprints over them, all
+## cut off at the paper's edge.
+func _draw_map_landmarks(host: Node3D, track: Dictionary, layout: Dictionary) -> void:
+	var grounds := SurfaceTool.new()
+	grounds.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pieces := SurfaceTool.new()
+	pieces.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var paper := Rect2(-_MAP_DRAW * 0.5, _MAP_DRAW)
+	var scale := float(layout["scale"])
+	var ground_count := 0
+	var piece_count := 0
+	for landmark: Dictionary in track.get("landmarks", []):
+		var kind := str(landmark["kind"])
+		var color: Color = _MAP_LANDMARK_COLOR.get(kind, Color(0.7, 0.68, 0.62))
+		if kind == "stadium" or kind == "smokestack":
+			var middle := _map_point(layout, float(landmark["x"]), float(landmark["y"]))
+			_map_disc(pieces, middle, float(landmark["r"]) * scale, color)
+			piece_count += 1
+			continue
+		var area := TrackFile.landmark_footprint(landmark)
+		var corner := _map_point(layout, area.position.x, area.position.y)
+		var drawn := Rect2(corner, area.size * scale).intersection(paper)
+		if not drawn.has_area():
+			continue
+		var ground := _MAP_GROUNDS.has(kind)
+		_map_quad(grounds if ground else pieces, drawn.get_center(), Vector2(drawn.size.x * 0.5, 0.0), Vector2(0.0, drawn.size.y * 0.5), color)
+		if ground:
+			ground_count += 1
+		else:
+			piece_count += 1
+	if ground_count > 0:
+		_add_map_mesh(host, "Grounds", grounds, -0.024)
+	if piece_count > 0:
+		_add_map_mesh(host, "Landmarks", pieces, -0.025)
+
+
+func _map_disc(st: SurfaceTool, center: Vector2, radius: float, color: Color) -> void:
+	var sides := 20
+	st.set_color(color)
+	st.set_normal(Vector3(0.0, 0.0, -1.0))
+	for i in sides:
+		var a0 := TAU * float(i) / float(sides)
+		var a1 := TAU * float(i + 1) / float(sides)
+		st.add_vertex(Vector3(center.x, center.y, 0.0))
+		st.add_vertex(Vector3(center.x + cos(a0) * radius, center.y + sin(a0) * radius, 0.0))
+		st.add_vertex(Vector3(center.x + cos(a1) * radius, center.y + sin(a1) * radius, 0.0))
 
 
 ## A wide arrow at the highway's place on the sheet, pointing off that side, named for the other town.

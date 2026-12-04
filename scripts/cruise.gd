@@ -101,6 +101,26 @@ const _BUSH_EVERY := 6.4
 ## The street drag's trees, on the grass this far past the curb, and about this far apart.
 const _TREE_SETBACK := 5.5
 const _TREE_EVERY := 36.0
+## A park's trees stand on a grid this many meters apart, and this far off its two paths.
+const _PARK_TREE_EVERY := 9.0
+const _PARK_PATH_CLEAR := 3.5
+const _PARK_PATH := Color(0.7, 0.66, 0.56)
+## The river's water lies this far under the town, and its stone levee runs this far out to it.
+const _RIVER_WATER_Y := -1.8
+const _LEVEE_RUN := 12.0
+## The Mississippi's mud brown.
+const _RIVER_WATER := Color(0.3, 0.27, 0.19)
+const _ARCH_STEEL := Color(0.8, 0.81, 0.83)
+## The Gateway Arch's weighted catenary, as shares of its height: the middle of its section
+## tops out at `_ARCH_TOP`, its feet stand `_ARCH_HALF` either side, and the curve is
+## top - a (cosh(c u) - 1) from u = 0 at the top to 1 at a foot. Each leg is an equilateral
+## triangle, `_ARCH_CROWN` across at the top and TrackFile.ARCH_FOOT at the ground.
+const _ARCH_TOP := 0.9922
+const _ARCH_HALF := 0.475
+const _ARCH_A := 0.10915
+const _ARCH_C := 3.0022
+const _ARCH_CROWN := 0.027
+const _ARCH_STEPS := 64
 const _FRAME_COLOR := Color(0.15, 0.14, 0.13)
 const _STOOP_COLOR := Color(0.58, 0.56, 0.52)
 const _DOOR_COLORS: Array[Color] = [
@@ -1213,6 +1233,21 @@ func _add_solid(parent: Node3D, size: Vector3, pos: Vector3, barrier := false) -
 	parent.add_child(body)
 
 
+func _add_solid_round(parent: Node3D, radius: float, height: float, pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.set_meta(&"track_obstacle", true)
+	body.position = pos
+	var shape := CollisionShape3D.new()
+	var round := CylinderShape3D.new()
+	round.radius = radius
+	round.height = height
+	shape.shape = round
+	body.add_child(shape)
+	parent.add_child(body)
+
+
 func _add_solid_world(pos: Vector3, size: Vector3) -> void:
 	var holder := Node3D.new()
 	holder.name = "GroundBody"
@@ -1271,6 +1306,7 @@ func _build_city(track: Dictionary) -> void:
 	add_child(lanes)
 	_build_places(track)
 	_build_blocks(track)
+	_build_landmarks(track)
 	_build_streetscape(track)
 	_build_dumpsters()
 	_build_speed_signs(track)
@@ -1279,6 +1315,8 @@ func _build_city(track: Dictionary) -> void:
 
 
 var _floor: MeshInstance3D
+## The town's grass, in the XZ plane.
+var _ground_area := Rect2()
 
 
 func _build_ground(track: Dictionary) -> MeshInstance3D:
@@ -1305,12 +1343,30 @@ func _build_ground(track: Dictionary) -> MeshInstance3D:
 			min_z = minf(min_z, point.z)
 			max_z = maxf(max_z, point.z)
 	var pad := 40.0
+	var area := Rect2(min_x - pad, min_z - pad, max_x - min_x + pad * 2.0, max_z - min_z + pad * 2.0)
+	# A river right across the town cuts the ground back to its near bank.
+	for landmark: Dictionary in track.get("landmarks", []):
+		if str(landmark["kind"]) != "river":
+			continue
+		var water := TrackFile.landmark_footprint(landmark)
+		var middle := area.get_center()
+		if water.position.y <= area.position.y and water.end.y >= area.end.y:
+			if water.get_center().x > middle.x and water.position.x < area.end.x:
+				area.size.x = maxf(water.position.x - area.position.x, 1.0)
+			elif water.get_center().x <= middle.x and water.end.x > area.position.x:
+				area = Rect2(water.end.x, area.position.y, maxf(area.end.x - water.end.x, 1.0), area.size.y)
+		elif water.position.x <= area.position.x and water.end.x >= area.end.x:
+			if water.get_center().y > middle.y and water.position.y < area.end.y:
+				area.size.y = maxf(water.position.y - area.position.y, 1.0)
+			elif water.get_center().y <= middle.y and water.end.y > area.position.y:
+				area = Rect2(area.position.x, water.end.y, area.size.x, maxf(area.end.y - water.end.y, 1.0))
+	_ground_area = area
 	var box := BoxMesh.new()
-	box.size = Vector3(max_x - min_x + pad * 2.0, 1.0, max_z - min_z + pad * 2.0)
+	box.size = Vector3(area.size.x, 1.0, area.size.y)
 	box.material = _GroundMaterial.grass()
 	var ground := MeshInstance3D.new()
 	ground.mesh = box
-	ground.position = Vector3((min_x + max_x) * 0.5, -0.5, (min_z + max_z) * 0.5)
+	ground.position = Vector3(area.get_center().x, -0.5, area.get_center().y)
 	return ground
 
 
@@ -1563,7 +1619,14 @@ func _add_street(segments: Array[Dictionary], links: Dictionary, a_id: int, b_id
 
 ## Poles just outside the curb, shrubs on the grass, and the street drag's trees behind those.
 func _build_streetscape(track: Dictionary) -> void:
-	var blocks: Array = track.get("buildings", [])
+	var blocks: Array = (track.get("buildings", []) as Array).duplicate()
+	var parks: Array[Rect2] = []
+	for landmark: Dictionary in track.get("landmarks", []):
+		var area := TrackFile.landmark_footprint(landmark)
+		if str(landmark["kind"]) == "park":
+			parks.append(area)
+			continue
+		blocks.append({"x": area.get_center().x, "y": area.get_center().y, "w": area.size.x, "d": area.size.y})
 	var keep_out: Array[Vector3] = []
 	for pid: String in track["poi_order"]:
 		keep_out.append(TrackFile.world_position(track["pois"][pid]))
@@ -1660,6 +1723,31 @@ func _build_streetscape(track: Dictionary) -> void:
 					big_trees.append(spot)
 				else:
 					trees.append(spot)
+	# A park is planted all over, clear of the two paths across its middle.
+	for area: Rect2 in parks:
+		var across := int(floor(area.size.x / _PARK_TREE_EVERY))
+		var along := int(floor(area.size.y / _PARK_TREE_EVERY))
+		var middle := area.get_center()
+		for i in across:
+			for j in along:
+				var n := _facade_hash(int(area.position.x) + i, int(area.position.y) + j, 7, 3)
+				if n % 4 == 0:
+					continue
+				var jitter := Vector2(float(n % 5) - 2.0, float((n / 5) % 5) - 2.0) * 0.7
+				var spot := area.position + Vector2((float(i) + 0.5) * _PARK_TREE_EVERY, (float(j) + 0.5) * _PARK_TREE_EVERY) + jitter
+				if absf(spot.x - middle.x) < _PARK_PATH_CLEAR or absf(spot.y - middle.y) < _PARK_PATH_CLEAR:
+					continue
+				if _on_pavement(spot, 3.0) or _lot_blocked(spot, 3.6, blocks, keep_out, 20.0):
+					continue
+				if not _claim_cell(tree_cells, Vector3(spot.x, 0.0, spot.y), 6.0):
+					continue
+				match n % 5:
+					0:
+						bare_trees.append(spot)
+					1, 2:
+						big_trees.append(spot)
+					_:
+						trees.append(spot)
 	var root := Node3D.new()
 	root.name = "Streetscape"
 	add_child(root)
@@ -2556,6 +2644,355 @@ func _police_window(root: Node3D, wide: float, deep: float, face: int, along: fl
 		var bx := -win_w * 0.5 + win_w * (float(i) + 0.5) / float(count)
 		_add_box(root, _face_size(face, 0.04, win_h - 0.08, 0.03), _face_pos(wide, deep, face, along + bx, y, 0.1), bar, 0.32, 0.8)
 	_add_box(root, _face_size(face, win_w - 0.06, 0.04, 0.03), _face_pos(wide, deep, face, along, y, 0.1), bar, 0.32, 0.8)
+
+
+## The city's set pieces from the map's `landmarks` (docs/track-format.md).
+func _build_landmarks(track: Dictionary) -> void:
+	var index := 0
+	_batching = true
+	for raw: Dictionary in track.get("landmarks", []):
+		var landmark: Dictionary = raw
+		var root := Node3D.new()
+		root.name = "%s%d" % [str(landmark["kind"]).capitalize(), index]
+		root.position = Vector3(float(landmark["x"]), 0.0, float(landmark["y"]))
+		add_child(root)
+		match str(landmark["kind"]):
+			"arch":
+				_build_arch(root, float(landmark["h"]))
+			"river":
+				_build_river(root, TrackFile.landmark_footprint(landmark))
+			"park":
+				_build_park(root, float(landmark["w"]), float(landmark["d"]))
+			"lot":
+				_build_parking_lot(root, float(landmark["w"]), float(landmark["d"]))
+			"stadium":
+				_build_stadium(root, float(landmark["r"]), float(landmark["h"]))
+			"courthouse":
+				_build_courthouse(root, float(landmark["w"]), float(landmark["h"]))
+			"church":
+				_build_church(root, float(landmark["w"]), float(landmark["d"]), float(landmark["h"]), index)
+			"smokestack":
+				_build_smokestack(root, float(landmark["r"]), float(landmark["h"]))
+		index += 1
+	_batching = false
+	_flush_batches()
+
+
+## The Gateway Arch, its legs north and south of the root. Stainless steel, as one mesh of
+## three faces swept along the curve. Only its feet are solid; a car drives under it.
+func _build_arch(root: Node3D, tall: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var east := Vector3.RIGHT
+	var rings: Array[PackedVector3Array] = []
+	var tangents: Array[Vector3] = []
+	for i in _ARCH_STEPS + 1:
+		var u := lerpf(-1.0, 1.0, float(i) / float(_ARCH_STEPS))
+		var middle := Vector3(0.0, tall * (_ARCH_TOP - _ARCH_A * (cosh(_ARCH_C * u) - 1.0)), tall * _ARCH_HALF * u)
+		var tangent := Vector3(0.0, -tall * _ARCH_A * _ARCH_C * sinh(_ARCH_C * u), tall * _ARCH_HALF).normalized()
+		var outward := Vector3(0.0, tangent.z, -tangent.y)
+		var side := tall * _ARCH_CROWN * sqrt(cosh(_ARCH_C * u))
+		var inner := middle - outward * side * sqrt(3.0) / 6.0
+		var ring := PackedVector3Array([
+			inner + east * side * 0.5,
+			inner - east * side * 0.5,
+			middle + outward * side * sqrt(3.0) / 3.0,
+		])
+		rings.append(ring)
+		tangents.append(tangent)
+	for i in _ARCH_STEPS:
+		for k in 3:
+			var a0 := rings[i][k]
+			var b0 := rings[i][(k + 1) % 3]
+			var a1 := rings[i + 1][k]
+			var b1 := rings[i + 1][(k + 1) % 3]
+			var center := (rings[i][0] + rings[i][1] + rings[i][2]) / 3.0
+			var normal := (b0 - a0).cross(tangents[i]).normalized()
+			if normal.dot((a0 + b0) * 0.5 - center) < 0.0:
+				normal = -normal
+			for corner: Vector3 in [a0, b0, b1, a0, b1, a1]:
+				st.set_normal(normal)
+				st.add_vertex(corner)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = _ARCH_STEEL
+	steel.metallic = 0.85
+	steel.roughness = 0.24
+	steel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var arch := MeshInstance3D.new()
+	arch.name = "Arch"
+	arch.mesh = st.commit()
+	arch.material_override = steel
+	root.add_child(arch)
+	var foot := tall * TrackFile.ARCH_FOOT
+	for end: float in [-1.0, 1.0]:
+		var at := Vector3(0.0, 4.0, tall * _ARCH_HALF * end)
+		_add_solid(root, Vector3(foot, 8.0, foot), at, true)
+		_add_lot(root, Vector3(at.x, 0.0, at.z), Vector2(foot, foot), [])
+
+
+## The river past the near bank of the town's ground, its cobbled levee sloping down to the
+## water from a low wall that keeps cars out, and the far shore's trees.
+func _build_river(root: Node3D, water: Rect2) -> void:
+	var middle := water.get_center()
+	# Toward the town, from the bank.
+	var inland := Vector2.ZERO
+	var bank := 0.0
+	if _ground_area.end.x <= water.position.x + 0.5:
+		inland = Vector2.LEFT
+		bank = water.position.x
+	elif _ground_area.position.x >= water.end.x - 0.5:
+		inland = Vector2.RIGHT
+		bank = water.end.x
+	elif _ground_area.end.y <= water.position.y + 0.5:
+		inland = Vector2.UP
+		bank = water.position.y
+	elif _ground_area.position.y >= water.end.y - 0.5:
+		inland = Vector2.DOWN
+		bank = water.end.y
+	var surface := MeshInstance3D.new()
+	surface.name = "Water"
+	var plane := PlaneMesh.new()
+	plane.size = water.size
+	surface.mesh = plane
+	var wet := StandardMaterial3D.new()
+	wet.albedo_color = _RIVER_WATER
+	wet.roughness = 0.42
+	wet.metallic_specular = 0.3
+	surface.material_override = wet
+	surface.position = Vector3(0.0, _RIVER_WATER_Y, 0.0)
+	root.add_child(surface)
+	if inland == Vector2.ZERO:
+		return
+	var across_x := inland.x != 0.0
+	var length := water.size.y if across_x else water.size.x
+	# The wall and levee run only along the town's own grass.
+	var town_from := _ground_area.position.y if across_x else _ground_area.position.x
+	var town_to := _ground_area.end.y if across_x else _ground_area.end.x
+	var town_mid := (town_from + town_to) * 0.5
+	var town_len := town_to - town_from
+	var out := Vector3(-inland.x, 0.0, -inland.y)
+	var bank_at := Vector3(bank - middle.x, 0.0, town_mid - middle.y) if across_x else Vector3(town_mid - middle.x, 0.0, bank - middle.y)
+	var drop := absf(_RIVER_WATER_Y) + 0.8
+	var slope := atan2(drop, _LEVEE_RUN)
+	var levee_len := sqrt(drop * drop + _LEVEE_RUN * _LEVEE_RUN)
+	var cobble := Color(0.46, 0.44, 0.4)
+	var levee_at := bank_at + out * _LEVEE_RUN * 0.5 + Vector3.UP * (-drop * 0.5 - 0.2)
+	var levee_size := Vector3(levee_len, 0.4, town_len) if across_x else Vector3(town_len, 0.4, levee_len)
+	var tilt := Vector3(0.0, 0.0, -slope * out.x) if across_x else Vector3(slope * out.z, 0.0, 0.0)
+	_add_box(root, levee_size, levee_at, cobble, 0.95, 0.0, Color.BLACK, 0.0, tilt)
+	var stone := Color(0.62, 0.6, 0.55)
+	var wall_at := bank_at - out * 0.4 + Vector3.UP * 0.45
+	var wall_size := Vector3(0.5, 0.9, town_len) if across_x else Vector3(town_len, 0.9, 0.5)
+	_add_box(root, wall_size, wall_at, stone, 0.9)
+	_add_solid(root, wall_size + Vector3.UP * 1.2, wall_at + Vector3.UP * 0.6, true)
+	var far := MeshInstance3D.new()
+	far.name = "FarShore"
+	var shore := BoxMesh.new()
+	var shore_deep := 600.0
+	shore.size = Vector3(shore_deep, 1.0, length) if across_x else Vector3(length, 1.0, shore_deep)
+	shore.material = _GroundMaterial.grass()
+	far.mesh = shore
+	var far_edge := Vector3((water.size.x * 0.5 + shore_deep * 0.5) * out.x, -0.5, (water.size.y * 0.5 + shore_deep * 0.5) * out.z)
+	far.position = far_edge
+	root.add_child(far)
+	var trees: Array[Vector2] = []
+	var big: Array[Vector2] = []
+	var shore_line := (water.size.x if across_x else water.size.y) * 0.5 + 14.0
+	var count := int(town_len * 1.6 / 11.0)
+	for i in count:
+		var n := _facade_hash(i, 11, 5, 2)
+		var run := -town_len * 0.8 + float(i) * 11.0 + float(n % 7) - 3.0
+		var back := shore_line + float(n % 13)
+		var spot := Vector2(middle.x + back * out.x, middle.y + run) if across_x else Vector2(middle.x + run, middle.y + back * out.z)
+		if n % 3 == 0:
+			big.append(spot)
+		else:
+			trees.append(spot)
+	var empty: Array[Vector2] = []
+	var grove := Node3D.new()
+	grove.name = "ShoreTrees"
+	add_child(grove)
+	_StreetScenery.add_flat_trees(grove, trees, big, empty)
+
+
+## Grass and two gravel paths crossing at the middle. Its trees are planted with the street trees.
+func _build_park(root: Node3D, wide: float, deep: float) -> void:
+	_add_box(root, Vector3(2.6, 0.04, deep - 1.0), Vector3(0.0, 0.02, 0.0), _PARK_PATH, 0.95, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	_add_box(root, Vector3(wide - 1.0, 0.04, 2.6), Vector3(0.0, 0.02, 0.0), _PARK_PATH, 0.95, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+
+
+## A downtown surface lot where a building came down: asphalt, painted stalls along two sides,
+## and the attendant's booth.
+func _build_parking_lot(root: Node3D, wide: float, deep: float) -> void:
+	_add_apron(root, Vector3(wide, 0.06, deep), Vector3(0.0, 0.03, 0.0), Color(0.19, 0.19, 0.2), 0.94)
+	var paint := Color(0.86, 0.85, 0.8)
+	var stalls := int(floor((wide - 2.0) / 2.8))
+	for row: float in [-1.0, 1.0]:
+		for i in stalls + 1:
+			var x := -float(stalls) * 1.4 + float(i) * 2.8
+			_add_box(root, Vector3(0.12, 0.02, 4.8), Vector3(x, 0.07, row * (deep * 0.5 - 2.9)), paint, 0.6, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	var booth := Vector3(wide * 0.5 - 1.6, 0.0, 0.0)
+	_add_box(root, Vector3(1.8, 2.3, 1.8), booth + Vector3.UP * 1.15, Color(0.9, 0.88, 0.8), 0.7)
+	_add_box(root, Vector3(2.2, 0.16, 2.2), booth + Vector3.UP * 2.38, Color(0.55, 0.12, 0.1), 0.6)
+	_add_box(root, Vector3(0.06, 0.8, 1.2), booth + Vector3(-0.92, 1.5, 0.0), Color(0.45, 0.6, 0.72), 0.12, 0.1)
+	_add_solid(root, Vector3(1.8, 2.4, 1.8), booth + Vector3.UP * 1.2, true)
+	_add_lot(root, booth, Vector2(1.8, 1.8), [])
+
+
+## Busch Memorial Stadium: a round concrete bowl with tall slots in its wall, a crown of
+## arches along its rim echoing the Arch, and the field inside.
+func _build_stadium(root: Node3D, radius: float, tall: float) -> void:
+	var count := 48
+	var chord := TAU * radius / float(count)
+	var concrete := Color(0.84, 0.82, 0.78)
+	var slot := Color(0.2, 0.2, 0.22)
+	var seats := Color(0.5, 0.12, 0.12)
+	var rake := 14.0
+	var pitch := atan2(tall - 3.0, rake)
+	for i in count:
+		var turn := TAU * float(i) / float(count)
+		var out := Vector3(sin(turn), 0.0, cos(turn))
+		var spin := Vector3(0.0, turn, 0.0)
+		_add_box(root, Vector3(chord + 0.1, tall, 1.2), out * radius + Vector3.UP * tall * 0.5, concrete, 0.85, 0.0, Color.BLACK, 0.0, spin)
+		_add_box(root, Vector3(chord * 0.42, tall * 0.62, 0.1), out * (radius + 0.64) + Vector3.UP * tall * 0.46, slot, 0.7, 0.0, Color.BLACK, 0.0, spin, false)
+		var rim := out * (radius + 0.1)
+		var side := Vector3(cos(turn), 0.0, -sin(turn)) * chord * 0.5
+		for end: float in [-1.0, 1.0]:
+			_add_box(root, Vector3(0.3, 2.8, 0.3), rim + side * end + Vector3.UP * (tall + 1.4), concrete, 0.8, 0.0, Color.BLACK, 0.0, spin)
+		_add_box(root, Vector3(chord * 0.6, 0.3, 0.3), rim + Vector3.UP * (tall + 3.1), concrete, 0.8, 0.0, Color.BLACK, 0.0, spin)
+		for end: float in [-1.0, 1.0]:
+			_add_box(root, Vector3(chord * 0.32, 0.3, 0.3), rim + side * end * 0.72 + Vector3.UP * (tall + 2.85), concrete, 0.8, 0.0, Color.BLACK, 0.0, spin + Vector3(0.0, 0.0, -0.5 * end))
+		var stand := out * (radius - 0.6 - rake * 0.5) + Vector3.UP * (1.5 + (tall - 3.0) * 0.5)
+		_add_box(root, Vector3(chord * (radius - rake * 0.5) / radius + 0.2, 0.5, sqrt(rake * rake + (tall - 3.0) * (tall - 3.0))), stand, seats, 0.8, 0.0, Color.BLACK, 0.0, Vector3(-pitch, turn, 0.0))
+	var field := MeshInstance3D.new()
+	field.name = "Field"
+	var disc := CylinderMesh.new()
+	disc.top_radius = radius - rake
+	disc.bottom_radius = radius - rake
+	disc.height = 0.1
+	disc.radial_segments = 48
+	var turf := StandardMaterial3D.new()
+	turf.albedo_color = Color(0.2, 0.44, 0.18)
+	turf.roughness = 0.95
+	field.mesh = disc
+	field.material_override = turf
+	field.position = Vector3.UP * 0.05
+	root.add_child(field)
+	_add_solid_round(root, radius + 0.7, tall, Vector3.UP * tall * 0.5)
+	_add_lot(root, Vector3.ZERO, Vector2.ONE * radius * 2.0, [])
+
+
+## The Old Courthouse: a limestone cross under low gables, a portico of columns at each end,
+## and a drum and dark dome over the middle.
+func _build_courthouse(root: Node3D, wide: float, tall: float) -> void:
+	var limestone := Color(0.86, 0.83, 0.74)
+	var dome := Color(0.24, 0.3, 0.29)
+	var roof := Color(0.4, 0.4, 0.4)
+	var dark := Color(0.16, 0.16, 0.18)
+	var reach := wide - 2.6
+	var arm := wide * 0.42
+	for turn: float in [0.0, PI * 0.5]:
+		var spin := Basis(Vector3.UP, turn)
+		var size := spin * Vector3(reach, tall, arm)
+		_add_box(root, size.abs(), Vector3.UP * tall * 0.5, limestone, 0.85)
+		_add_box(root, (spin * Vector3(reach + 0.5, 0.5, arm + 0.5)).abs(), Vector3.UP * (tall + 0.25), limestone.darkened(0.1), 0.85)
+		var at := Transform3D(spin, Vector3.UP * (tall + 0.5))
+		_add_roof(root, reach + 0.5, arm + 0.5, arm * 0.24, (reach + 0.5) * 0.5, at, roof, true, false)
+		_add_roof(root, reach + 0.5, arm + 0.5, arm * 0.24, (reach + 0.5) * 0.5, at, limestone, false, true)
+		_add_solid(root, size.abs(), Vector3.UP * tall * 0.5, true)
+		for end: float in [-1.0, 1.0]:
+			var front := spin * Vector3(end * (wide * 0.5 - 0.7), 0.0, 0.0)
+			var across := spin * Vector3(0.0, 0.0, 1.0)
+			for k in 4:
+				var offset := (float(k) - 1.5) * arm * 0.28
+				_add_cylinder(root, 0.32, tall - 0.6, front + across * offset + Vector3.UP * (tall - 0.6) * 0.5, limestone.lightened(0.05), 0.8)
+			for k in 3:
+				var offset := (float(k) - 1.0) * arm * 0.3
+				var face := spin * Vector3(end * reach * 0.5, 0.0, 0.0)
+				var glass := (spin * Vector3(0.1, tall * 0.42, 1.1)).abs()
+				_add_box(root, glass, face + spin * Vector3(end * 0.05, 0.0, 0.0) + across * offset + Vector3.UP * tall * 0.4, dark, 0.4, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	var drum_r := wide * 0.17
+	var drum_h := tall * 0.55
+	_add_cylinder(root, drum_r, drum_h, Vector3.UP * (tall + drum_h * 0.5), limestone, 0.82)
+	for k in 12:
+		var a := TAU * float(k) / 12.0
+		_add_cylinder(root, 0.2, drum_h - 0.6, Vector3(sin(a), 0.0, cos(a)) * (drum_r + 0.4) + Vector3.UP * (tall + drum_h * 0.5), limestone.lightened(0.05), 0.8)
+	_add_cylinder(root, drum_r + 0.7, 0.4, Vector3.UP * (tall + drum_h), limestone.darkened(0.1), 0.85)
+	_add_sphere(root, drum_r * 1.02, Vector3.UP * (tall + drum_h + 0.2), dome, 0.45, 0.4)
+	var lantern := tall + drum_h + 0.2 + drum_r
+	_add_cylinder(root, 0.6, 2.2, Vector3.UP * (lantern + 1.0), limestone, 0.8)
+	_add_sphere(root, 0.7, Vector3.UP * (lantern + 2.4), dome, 0.45, 0.4)
+	_add_lot(root, Vector3.ZERO, Vector2(wide, wide), [])
+
+
+## A brick church, its nave under a steep gable, with its bell tower and spire at the end
+## nearest a street.
+func _build_church(root: Node3D, wide: float, deep: float, tall: float, index: int) -> void:
+	var bricks: Array[Color] = [Color(0.5, 0.22, 0.17), Color(0.62, 0.32, 0.22), Color(0.72, 0.64, 0.52)]
+	var brick: Color = bricks[index % bricks.size()]
+	var slate := Color(0.22, 0.23, 0.25)
+	var spire_color := Color(0.3, 0.46, 0.4) if index % 2 == 0 else slate
+	var dark := Color(0.12, 0.12, 0.15)
+	var long_x := wide >= deep
+	var length := wide if long_x else deep
+	var span := deep if long_x else wide
+	var axis := Vector3.RIGHT if long_x else Vector3.BACK
+	var center := Vector2(root.position.x, root.position.z)
+	var front := 1.0
+	var ahead := Vector2(axis.x, axis.z) * length * 0.5
+	if _nearest_curb(center - ahead) < _nearest_curb(center + ahead):
+		front = -1.0
+	_add_lot(root, Vector3.ZERO, Vector2(wide, deep), [])
+	_add_solid(root, Vector3(wide, tall, deep), Vector3.UP * tall * 0.5, true)
+	_add_box(root, Vector3(wide, tall, deep), Vector3.UP * tall * 0.5, brick, 0.9)
+	var turn := Basis.IDENTITY if long_x else Basis(Vector3.UP, PI * 0.5)
+	var at := Transform3D(turn, Vector3.UP * tall)
+	_add_roof(root, length + 0.3, span + 0.8, span * 0.55, (length + 0.3) * 0.5, at, slate, true, false)
+	_add_roof(root, length + 0.3, span + 0.8, span * 0.55, (length + 0.3) * 0.5, at, brick, false, true)
+	var side := Vector3(-axis.z, 0.0, axis.x)
+	var tower := span * 0.46
+	var windows := int(floor(length / 3.4))
+	for k in windows:
+		var along := -length * 0.5 + 3.4 * (float(k) + 0.5)
+		if along * front > length * 0.5 - tower - 0.6:
+			continue
+		for s: float in [-1.0, 1.0]:
+			var pane := (turn * Vector3(1.0, tall * 0.5, 0.08)).abs()
+			_add_box(root, pane, axis * along + side * s * (span * 0.5 + 0.03) + Vector3.UP * tall * 0.5, dark, 0.3, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	var tower_h := tall * 2.3
+	var foot := axis * front * (length * 0.5 - tower * 0.5)
+	_add_box(root, Vector3(tower, tower_h, tower), foot + Vector3.UP * tower_h * 0.5, brick.darkened(0.05), 0.9)
+	_add_solid(root, Vector3(tower, tower_h, tower), foot + Vector3.UP * tower_h * 0.5, true)
+	_add_box(root, Vector3(tower + 0.3, 0.3, tower + 0.3), foot + Vector3.UP * tower_h, brick.darkened(0.25), 0.9)
+	for face in 4:
+		var louver := _face_pos(tower, tower, face, 0.0, tower_h - 2.2, 0.03)
+		_add_box(root, _face_size(face, tower * 0.4, 2.0, 0.06), foot + louver, dark, 0.5, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	var door_face := 0
+	if long_x:
+		door_face = 0 if front > 0.0 else 1
+	else:
+		door_face = 2 if front > 0.0 else 3
+	_add_box(root, _face_size(door_face, 1.6, 2.8, 0.08), foot + _face_pos(tower, tower, door_face, 0.0, 1.4, 0.04), Color(0.3, 0.14, 0.1), 0.6, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	_add_box(root, _face_size(door_face, 1.3, 1.3, 0.06), foot + _face_pos(tower, tower, door_face, 0.0, tall * 0.72, 0.04), Color(0.35, 0.28, 0.5), 0.3, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	var spire := Transform3D(Basis.IDENTITY, foot + Vector3.UP * (tower_h + 0.15))
+	_add_roof(root, tower, tower, tower * 2.6, 0.0, spire, spire_color, true, true)
+	var peak := foot + Vector3.UP * (tower_h + 0.15 + tower * 2.6)
+	var gold := Color(0.78, 0.66, 0.3)
+	_add_box(root, Vector3(0.12, 1.4, 0.12), peak + Vector3.UP * 0.7, gold, 0.4, 0.6)
+	_add_box(root, (turn * Vector3(0.12, 0.12, 0.7)).abs(), peak + Vector3.UP * 0.95, gold, 0.4, 0.6)
+
+
+## The brewery's round brick chimney, narrowing to a dark band at the top.
+func _build_smokestack(root: Node3D, radius: float, tall: float) -> void:
+	var brick := Color(0.52, 0.24, 0.17)
+	var batch := _batch_for(root, true)
+	batch.set_look(brick, 0.9, 0.0)
+	batch.add_post(radius, radius * 0.66, tall, 14, root.transform)
+	batch.set_look(Color(0.16, 0.15, 0.15), 0.85, 0.0)
+	batch.add_post(radius * 0.7, radius * 0.7, 1.4, 14, root.transform * Transform3D(Basis.IDENTITY, Vector3.UP * (tall - 1.2)))
+	_add_box(root, Vector3.ONE * radius * 2.6, Vector3.UP * 0.9, brick.darkened(0.15), 0.9)
+	_add_solid_round(root, radius + 0.3, tall, Vector3.UP * tall * 0.5)
+	_add_lot(root, Vector3.ZERO, Vector2.ONE * radius * 2.6, [])
 
 
 ## A scenery box dressed as a building. One entrance on the nearest street, two on some lots.

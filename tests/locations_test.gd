@@ -40,6 +40,10 @@ func _run() -> void:
 	var stl_route := TrackFile.cruise_route(st_louis, "garage", "highway")
 	assert(cal_route.size() >= 4 and cal_route[cal_route.size() - 1].x > 232.0, "The California drive ends out the east side")
 	assert(stl_route.size() >= 4 and stl_route[stl_route.size() - 1].x < -108.0, "The St. Louis drive ends out the west side")
+	var cal_in := TrackFile.cruise_route(california, "highway", "garage")
+	var stl_in := TrackFile.cruise_route(st_louis, "highway", "garage")
+	assert(cal_in.size() >= 4 and cal_in[0].x > 232.0, "The drive into California comes in from the east side")
+	assert(stl_in.size() >= 4 and stl_in[0].x < -108.0, "The drive into St. Louis comes in from the west side")
 	assert(Locations.other("california") == "st-louis")
 	assert(Locations.display_name("st-louis") == "St. Louis")
 
@@ -69,6 +73,16 @@ func _run() -> void:
 	assert(str(state.get("current_scene_path")) == "res://scenes/california/garage.tscn")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(save_dir)
+
+	state.set("skip_cruise", false)
+	state.set("location", "california")
+	state.set("travel_to", "st-louis")
+	state.call("arrive_travel")
+	assert(str(state.get("location")) == "st-louis", "Arriving makes the other town current")
+	assert(str(state.get("cruise_from_poi")) == "highway", "The car drives in from the new town's highway")
+	assert(str(state.get("cruise_to_poi")) == "garage", "and on to its garage")
+	assert(str(state.get("cruise_scene")) == "res://scenes/st-louis/garage.tscn", "The drive in opens the new town's garage")
+	assert(bool(state.get("drive_into_garage")), "The car rolls into that garage")
 	print("locations_test passed!")
 	quit()
 

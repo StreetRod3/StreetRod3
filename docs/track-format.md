@@ -194,7 +194,7 @@ A point of interest is not a street intersection. It lives in `pois`, has its ow
 
 The cruise from one place to another drives from the origin's `x`/`y` onto its `at` node, follows directed roads to the destination's `at` node, and ends on the destination's `x`/`y`. When `x` and `y` are omitted, the stop is the street node itself.
 
-`assets/maps/california.trk` and `assets/maps/st-louis.trk` are the two towns: a garage, a drive-in, and a gas station, plus scenery buildings. California also has Royal Rods. Each has a `highway` point past the edge of town, which the garage map uses to leave. California's is a wide road off the east end of the main street, and St. Louis's is the same off the west end. The drive out of California passes under a sign reading ST. LOUIS. The drive out of St. Louis passes under a sign reading CALIFORNIA.
+`assets/maps/california.trk` and `assets/maps/st-louis.trk` are the two towns: a garage, a drive-in, and a gas station, plus scenery buildings. California also has Royal Rods. Each has a `highway` point past the edge of town, which the garage map uses to leave. The trip drives out to one town's `highway`, then in from the other town's `highway` to its garage. California's is a wide road off the east end of the main street, and St. Louis's is the same off the west end. The drive out of California passes under a sign reading ST. LOUIS. The drive out of St. Louis passes under a sign reading CALIFORNIA.
 
 ## Buildings
 

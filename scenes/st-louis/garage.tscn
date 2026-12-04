@@ -1,13 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dwap6vrlsmnkb"]
 
 [ext_resource type="Script" uid="uid://crltef3jr3jdl" path="res://scripts/garage.gd" id="1"]
 [ext_resource type="PackedScene" uid="uid://bqj8k2m4n5p6r" path="res://scenes/car_vehicle_visual.tscn" id="2"]
 [ext_resource type="Texture2D" uid="uid://b243jaowc1hjq" path="res://assets/icon.png" id="3"]
-[ext_resource type="PackedScene" path="res://assets/locations/st-louis/garage/us_jerry_can.glb" id="4"]
-[ext_resource type="Script" path="res://scripts/garage_view_controls.gd" id="5"]
-[ext_resource type="PackedScene" path="res://assets/locations/st-louis/garage/jack.glb" id="6"]
+[ext_resource type="PackedScene" uid="uid://3oa4rwvrkmvb" path="res://assets/locations/st-louis/garage/us_jerry_can.glb" id="4"]
+[ext_resource type="Texture2D" uid="uid://8jop4exrjrw0" path="res://assets/locations/common/radio-wood-texture.png" id="4_7fjy5"]
+[ext_resource type="Script" uid="uid://bqplv1kagrj8v" path="res://scripts/garage_view_controls.gd" id="5"]
+[ext_resource type="PackedScene" uid="uid://3ex83u17hs81" path="res://assets/locations/st-louis/garage/jack.glb" id="6"]
 [ext_resource type="Script" path="res://scripts/floor_jack.gd" id="7"]
 [ext_resource type="Script" uid="uid://d21lwn2j5dxlm" path="res://scripts/radio.gd" id="8"]
+[ext_resource type="Texture2D" uid="uid://byqq0d64vfrnw" path="res://assets/locations/common/brick-wall-texture.png" id="9"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
 sky_top_color = Color(0.2, 0.25, 0.35, 1)
@@ -43,7 +45,6 @@ radial_segments = 24
 
 [sub_resource type="StandardMaterial3D" id="ClockMat"]
 shading_mode = 0
-albedo_color = Color(1, 1, 1, 1)
 
 [sub_resource type="CylinderShape3D" id="ClockShape"]
 height = 0.084
@@ -51,7 +52,6 @@ radius = 0.252
 
 [sub_resource type="QuadMesh" id="ClockFaceMesh"]
 size = Vector2(0.454, 0.454)
-orientation = 2
 
 [sub_resource type="StandardMaterial3D" id="ClockFaceMat"]
 transparency = 1
@@ -155,13 +155,19 @@ size = Vector3(0.04, 0.14, 0.16)
 [sub_resource type="BoxShape3D" id="ShelfShape"]
 size = Vector3(1.3, 0.05, 0.28)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uv3e1"]
+albedo_texture = ExtResource("4_7fjy5")
+roughness = 0.72
+uv1_scale = Vector3(3, 3, 3)
+uv1_triplanar = true
+
 [sub_resource type="StandardMaterial3D" id="RadioBodyMat"]
 albedo_color = Color(0.22, 0.1, 0.07, 1)
 roughness = 0.55
 
 [sub_resource type="BoxMesh" id="RadioBodyMesh"]
 material = SubResource("RadioBodyMat")
-size = Vector3(0.54, 0.30, 0.18)
+size = Vector3(0.54, 0.3, 0.18)
 
 [sub_resource type="StandardMaterial3D" id="RadioAntennaMat"]
 albedo_color = Color(0.55, 0.55, 0.58, 1)
@@ -178,9 +184,186 @@ radial_segments = 8
 [sub_resource type="BoxShape3D" id="RadioShape"]
 size = Vector3(0.56, 0.32, 0.2)
 
+[sub_resource type="StandardMaterial3D" id="VodkaGlassMat"]
+transparency = 1
+albedo_color = Color(0.78, 0.9, 0.96, 0.38)
+metallic = 0.12
+roughness = 0.06
+
+[sub_resource type="CylinderMesh" id="VodkaBodyMesh"]
+material = SubResource("VodkaGlassMat")
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.22
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="VodkaLiquidMat"]
+transparency = 1
+albedo_color = Color(0.92, 0.94, 0.96, 0.55)
+roughness = 0.15
+
+[sub_resource type="CylinderMesh" id="VodkaLiquidMesh"]
+material = SubResource("VodkaLiquidMat")
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.16
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="VodkaShoulderMesh"]
+material = SubResource("VodkaGlassMat")
+top_radius = 0.022
+bottom_radius = 0.06
+height = 0.05
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="VodkaNeckMesh"]
+material = SubResource("VodkaGlassMat")
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.1
+radial_segments = 16
+
+[sub_resource type="StandardMaterial3D" id="VodkaCapMat"]
+albedo_color = Color(0.72, 0.12, 0.1, 1)
+metallic = 0.35
+roughness = 0.32
+
+[sub_resource type="CylinderMesh" id="VodkaFoilMesh"]
+material = SubResource("VodkaCapMat")
+top_radius = 0.022
+bottom_radius = 0.022
+height = 0.028
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="VodkaCapMesh"]
+material = SubResource("VodkaCapMat")
+top_radius = 0.024
+bottom_radius = 0.024
+height = 0.032
+radial_segments = 16
+
+[sub_resource type="StandardMaterial3D" id="VodkaLabelMat"]
+albedo_color = Color(0.95, 0.94, 0.9, 1)
+roughness = 0.55
+
+[sub_resource type="CylinderMesh" id="VodkaLabelMesh"]
+material = SubResource("VodkaLabelMat")
+top_radius = 0.063
+bottom_radius = 0.063
+height = 0.09
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="VodkaRedMat"]
+albedo_color = Color(0.62, 0.08, 0.1, 1)
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="VodkaStripeMesh"]
+material = SubResource("VodkaRedMat")
+top_radius = 0.065
+bottom_radius = 0.065
+height = 0.014
+radial_segments = 20
+
+[sub_resource type="CylinderShape3D" id="VodkaShape"]
+height = 0.44
+radius = 0.09
+
+[sub_resource type="StandardMaterial3D" id="BookshelfBackMat"]
+albedo_color = Color(0.24, 0.14, 0.08, 1)
+roughness = 0.86
+
+[sub_resource type="BoxMesh" id="BookshelfBackMesh"]
+material = SubResource("BookshelfBackMat")
+size = Vector3(0.024, 0.76, 1.56)
+
+[sub_resource type="BoxMesh" id="BookshelfBoardMesh"]
+material = SubResource("ShelfMat")
+size = Vector3(0.28, 0.04, 1.64)
+
+[sub_resource type="BoxMesh" id="BookshelfMidMesh"]
+material = SubResource("ShelfMat")
+size = Vector3(0.26, 0.036, 1.52)
+
+[sub_resource type="BoxMesh" id="BookshelfSideMesh"]
+material = SubResource("ShelfMat")
+size = Vector3(0.27, 0.76, 0.04)
+
+[sub_resource type="BoxMesh" id="BookshelfWallBracketMesh"]
+material = SubResource("ShelfBracketMat")
+size = Vector3(0.16, 0.14, 0.04)
+
+[sub_resource type="BoxMesh" id="BookMeshTall"]
+size = Vector3(0.21, 0.31, 0.066)
+
+[sub_resource type="StandardMaterial3D" id="BookMatNavy"]
+albedo_color = Color(0.11, 0.2, 0.38, 1)
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="BookSpineTagMat"]
+albedo_color = Color(0.92, 0.87, 0.74, 1)
+roughness = 0.75
+
+[sub_resource type="BoxMesh" id="BookSpineTagMesh"]
+material = SubResource("BookSpineTagMat")
+size = Vector3(0.006, 0.052, 0.046)
+
+[sub_resource type="BoxMesh" id="BookMeshMed"]
+size = Vector3(0.2, 0.285, 0.056)
+
+[sub_resource type="StandardMaterial3D" id="BookMatRed"]
+albedo_color = Color(0.62, 0.12, 0.1, 1)
+roughness = 0.62
+
+[sub_resource type="BoxMesh" id="BookMeshShort"]
+size = Vector3(0.19, 0.26, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="BookMatGreen"]
+albedo_color = Color(0.14, 0.34, 0.2, 1)
+roughness = 0.68
+
+[sub_resource type="StandardMaterial3D" id="BookMatMustard"]
+albedo_color = Color(0.74, 0.55, 0.16, 1)
+roughness = 0.66
+
+[sub_resource type="StandardMaterial3D" id="BookMatBurgundy"]
+albedo_color = Color(0.45, 0.11, 0.16, 1)
+roughness = 0.64
+
+[sub_resource type="BoxMesh" id="BookMeshFlatA"]
+size = Vector3(0.21, 0.054, 0.29)
+
+[sub_resource type="StandardMaterial3D" id="BookPagesMat"]
+albedo_color = Color(0.88, 0.84, 0.74, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="BookPagesFlatMesh"]
+material = SubResource("BookPagesMat")
+size = Vector3(0.19, 0.042, 0.275)
+
+[sub_resource type="BoxMesh" id="BookMeshFlatB"]
+size = Vector3(0.195, 0.048, 0.26)
+
+[sub_resource type="StandardMaterial3D" id="BookMatLeather"]
+albedo_color = Color(0.38, 0.22, 0.11, 1)
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="BookMatTeal"]
+albedo_color = Color(0.16, 0.34, 0.42, 1)
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="BookMatOrange"]
+albedo_color = Color(0.72, 0.28, 0.11, 1)
+roughness = 0.64
+
+[sub_resource type="BoxShape3D" id="BookshelfShape"]
+size = Vector3(0.34, 0.88, 1.68)
+
 [sub_resource type="StandardMaterial3D" id="WallMat"]
-albedo_color = Color(0.46, 0.43, 0.38, 1)
-roughness = 0.88
+albedo_texture = ExtResource("9")
+roughness = 0.92
+uv1_scale = Vector3(0.78, 1.18, 0.78)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="BoxMesh" id="WallSideMesh"]
 material = SubResource("WallMat")
@@ -281,15 +464,15 @@ size = Vector3(0.76, 0.98, 0.12)
 [sub_resource type="BoxMesh" id="DoorMesh"]
 size = Vector3(1.36, 2.12, 0.16)
 
+[sub_resource type="StandardMaterial3D" id="DoorMat"]
+albedo_color = Color(0.28, 0.3, 0.34, 1)
+metallic = 0.2
+
 [sub_resource type="BoxMesh" id="DoorRibMesh"]
 size = Vector3(1.18, 0.07, 0.035)
 
 [sub_resource type="BoxMesh" id="DoorHandleMesh"]
 size = Vector3(0.07, 0.46, 0.05)
-
-[sub_resource type="StandardMaterial3D" id="DoorMat"]
-albedo_color = Color(0.28, 0.3, 0.34, 1)
-metallic = 0.2
 
 [sub_resource type="BoxShape3D" id="DoorShape"]
 size = Vector3(2.74, 2.13, 0.25)
@@ -311,180 +494,6 @@ size = Vector3(0.347, 0.47, 0.165)
 
 [sub_resource type="BoxShape3D" id="LiftShape"]
 size = Vector3(1.14, 0.48, 0.3)
-
-[sub_resource type="StandardMaterial3D" id="VodkaGlassMat"]
-transparency = 1
-albedo_color = Color(0.78, 0.9, 0.96, 0.38)
-metallic = 0.12
-roughness = 0.06
-
-[sub_resource type="StandardMaterial3D" id="VodkaLiquidMat"]
-transparency = 1
-albedo_color = Color(0.92, 0.94, 0.96, 0.55)
-roughness = 0.15
-
-[sub_resource type="StandardMaterial3D" id="VodkaLabelMat"]
-albedo_color = Color(0.95, 0.94, 0.9, 1)
-roughness = 0.55
-
-[sub_resource type="StandardMaterial3D" id="VodkaRedMat"]
-albedo_color = Color(0.62, 0.08, 0.1, 1)
-roughness = 0.4
-
-[sub_resource type="StandardMaterial3D" id="VodkaCapMat"]
-albedo_color = Color(0.72, 0.12, 0.1, 1)
-metallic = 0.35
-roughness = 0.32
-
-[sub_resource type="CylinderMesh" id="VodkaBodyMesh"]
-material = SubResource("VodkaGlassMat")
-top_radius = 0.06
-bottom_radius = 0.06
-height = 0.22
-radial_segments = 20
-
-[sub_resource type="CylinderMesh" id="VodkaLiquidMesh"]
-material = SubResource("VodkaLiquidMat")
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.16
-radial_segments = 16
-
-[sub_resource type="CylinderMesh" id="VodkaShoulderMesh"]
-material = SubResource("VodkaGlassMat")
-top_radius = 0.022
-bottom_radius = 0.06
-height = 0.05
-radial_segments = 20
-
-[sub_resource type="CylinderMesh" id="VodkaNeckMesh"]
-material = SubResource("VodkaGlassMat")
-top_radius = 0.02
-bottom_radius = 0.02
-height = 0.1
-radial_segments = 16
-
-[sub_resource type="CylinderMesh" id="VodkaFoilMesh"]
-material = SubResource("VodkaCapMat")
-top_radius = 0.022
-bottom_radius = 0.022
-height = 0.028
-radial_segments = 16
-
-[sub_resource type="CylinderMesh" id="VodkaCapMesh"]
-material = SubResource("VodkaCapMat")
-top_radius = 0.024
-bottom_radius = 0.024
-height = 0.032
-radial_segments = 16
-
-[sub_resource type="CylinderMesh" id="VodkaLabelMesh"]
-material = SubResource("VodkaLabelMat")
-top_radius = 0.063
-bottom_radius = 0.063
-height = 0.09
-radial_segments = 20
-
-[sub_resource type="CylinderMesh" id="VodkaStripeMesh"]
-material = SubResource("VodkaRedMat")
-top_radius = 0.065
-bottom_radius = 0.065
-height = 0.014
-radial_segments = 20
-
-[sub_resource type="CylinderShape3D" id="VodkaShape"]
-height = 0.44
-radius = 0.09
-
-[sub_resource type="StandardMaterial3D" id="BookshelfBackMat"]
-albedo_color = Color(0.24, 0.14, 0.08, 1)
-roughness = 0.86
-
-[sub_resource type="BoxMesh" id="BookshelfBackMesh"]
-material = SubResource("BookshelfBackMat")
-size = Vector3(0.024, 0.76, 1.56)
-
-[sub_resource type="BoxMesh" id="BookshelfBoardMesh"]
-material = SubResource("ShelfMat")
-size = Vector3(0.28, 0.04, 1.64)
-
-[sub_resource type="BoxMesh" id="BookshelfMidMesh"]
-material = SubResource("ShelfMat")
-size = Vector3(0.26, 0.036, 1.52)
-
-[sub_resource type="BoxMesh" id="BookshelfSideMesh"]
-material = SubResource("ShelfMat")
-size = Vector3(0.27, 0.76, 0.04)
-
-[sub_resource type="BoxMesh" id="BookshelfWallBracketMesh"]
-material = SubResource("ShelfBracketMat")
-size = Vector3(0.16, 0.14, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="BookMatNavy"]
-albedo_color = Color(0.11, 0.2, 0.38, 1)
-roughness = 0.65
-
-[sub_resource type="StandardMaterial3D" id="BookMatRed"]
-albedo_color = Color(0.62, 0.12, 0.1, 1)
-roughness = 0.62
-
-[sub_resource type="StandardMaterial3D" id="BookMatGreen"]
-albedo_color = Color(0.14, 0.34, 0.2, 1)
-roughness = 0.68
-
-[sub_resource type="StandardMaterial3D" id="BookMatMustard"]
-albedo_color = Color(0.74, 0.55, 0.16, 1)
-roughness = 0.66
-
-[sub_resource type="StandardMaterial3D" id="BookMatBurgundy"]
-albedo_color = Color(0.45, 0.11, 0.16, 1)
-roughness = 0.64
-
-[sub_resource type="StandardMaterial3D" id="BookMatLeather"]
-albedo_color = Color(0.38, 0.22, 0.11, 1)
-roughness = 0.72
-
-[sub_resource type="StandardMaterial3D" id="BookMatTeal"]
-albedo_color = Color(0.16, 0.34, 0.42, 1)
-roughness = 0.65
-
-[sub_resource type="StandardMaterial3D" id="BookMatOrange"]
-albedo_color = Color(0.72, 0.28, 0.11, 1)
-roughness = 0.64
-
-[sub_resource type="StandardMaterial3D" id="BookSpineTagMat"]
-albedo_color = Color(0.92, 0.87, 0.74, 1)
-roughness = 0.75
-
-[sub_resource type="StandardMaterial3D" id="BookPagesMat"]
-albedo_color = Color(0.88, 0.84, 0.74, 1)
-roughness = 0.85
-
-[sub_resource type="BoxMesh" id="BookMeshTall"]
-size = Vector3(0.21, 0.31, 0.066)
-
-[sub_resource type="BoxMesh" id="BookMeshMed"]
-size = Vector3(0.2, 0.285, 0.056)
-
-[sub_resource type="BoxMesh" id="BookMeshShort"]
-size = Vector3(0.19, 0.26, 0.05)
-
-[sub_resource type="BoxMesh" id="BookMeshFlatA"]
-size = Vector3(0.21, 0.054, 0.29)
-
-[sub_resource type="BoxMesh" id="BookMeshFlatB"]
-size = Vector3(0.195, 0.048, 0.26)
-
-[sub_resource type="BoxMesh" id="BookSpineTagMesh"]
-material = SubResource("BookSpineTagMat")
-size = Vector3(0.006, 0.052, 0.046)
-
-[sub_resource type="BoxMesh" id="BookPagesFlatMesh"]
-material = SubResource("BookPagesMat")
-size = Vector3(0.19, 0.042, 0.275)
-
-[sub_resource type="BoxShape3D" id="BookshelfShape"]
-size = Vector3(0.34, 0.88, 1.68)
 
 [node name="Garage" type="Node3D" unique_id=3918559]
 script = ExtResource("1")
@@ -522,39 +531,39 @@ surface_material_override/0 = SubResource("ClockMat")
 transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0, 0)
 shape = SubResource("ClockShape")
 
-[node name="Face" type="MeshInstance3D" parent="InteractClock"]
+[node name="Face" type="MeshInstance3D" parent="InteractClock" unique_id=811980664]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.036, 0, 0)
 mesh = SubResource("ClockFaceMesh")
 surface_material_override/0 = SubResource("ClockFaceMat")
 
-[node name="HourHand" type="Node3D" parent="InteractClock/Face"]
+[node name="HourHand" type="Node3D" parent="InteractClock/Face" unique_id=1581274419]
 
-[node name="Mesh" type="MeshInstance3D" parent="InteractClock/Face/HourHand"]
+[node name="Mesh" type="MeshInstance3D" parent="InteractClock/Face/HourHand" unique_id=1928340441]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.042, 0.005)
 mesh = SubResource("ClockHourMesh")
 surface_material_override/0 = SubResource("ClockHandMat")
 
-[node name="MinuteHand" type="Node3D" parent="InteractClock/Face"]
+[node name="MinuteHand" type="Node3D" parent="InteractClock/Face" unique_id=29947843]
 
-[node name="Mesh" type="MeshInstance3D" parent="InteractClock/Face/MinuteHand"]
+[node name="Mesh" type="MeshInstance3D" parent="InteractClock/Face/MinuteHand" unique_id=1401231818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.071, 0.009)
 mesh = SubResource("ClockMinuteMesh")
 surface_material_override/0 = SubResource("ClockHandMat")
 
-[node name="SecondHand" type="Node3D" parent="InteractClock/Face"]
+[node name="SecondHand" type="Node3D" parent="InteractClock/Face" unique_id=2115102923]
 
-[node name="Mesh" type="MeshInstance3D" parent="InteractClock/Face/SecondHand"]
+[node name="Mesh" type="MeshInstance3D" parent="InteractClock/Face/SecondHand" unique_id=1783455942]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0.0134)
 mesh = SubResource("ClockSecondMesh")
 surface_material_override/0 = SubResource("ClockSecondMat")
 
-[node name="Hub" type="MeshInstance3D" parent="InteractClock/Face"]
+[node name="Hub" type="MeshInstance3D" parent="InteractClock/Face" unique_id=785596759]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.018)
 mesh = SubResource("ClockHubMesh")
 surface_material_override/0 = SubResource("ClockHubMat")
 
 [node name="InteractDesk" type="StaticBody3D" parent="." unique_id=691586932]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.15, 0.45, -0.09)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.15, 0.45, 0.3375868)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="InteractDesk" unique_id=213402081]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.0341818, 0, 0)
@@ -566,7 +575,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.0341818, 0, 0)
 shape = SubResource("DeskShape")
 
 [node name="InteractChart" type="StaticBody3D" parent="InteractDesk" unique_id=1811908652]
-transform = Transform3D(0.951057, 0, 0.309017, 0, 1, 0, -0.309017, 0, 0.951057, -3.65, 0.462, 0.04)
+transform = Transform3D(0.99927676, 0, 0.03803888, 0, 1, 0, -0.03803888, 0, 0.99927676, -3.723153, 0.462, -0.14357615)
 
 [node name="Backing" type="MeshInstance3D" parent="InteractDesk/InteractChart" unique_id=1307998690]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.006, 0)
@@ -591,7 +600,7 @@ mesh = SubResource("ChartLineMesh")
 shape = SubResource("ChartShape")
 
 [node name="InteractNewspaper" type="StaticBody3D" parent="InteractDesk" unique_id=23483620]
-transform = Transform3D(0.927184, 0, -0.374607, 0, 1, 0, 0.374607, 0, 0.927184, 0.78, 0.46, -0.04)
+transform = Transform3D(0.927184, 0, -0.374607, 0, 1, 0, 0.374607, 0, 0.927184, 0.78, 0.45999998, 0.031318665)
 
 [node name="Sheet" type="MeshInstance3D" parent="InteractDesk/InteractNewspaper" unique_id=418300794]
 transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 0.99999994, -2.813243, 0, 1.1366248)
@@ -623,13 +632,14 @@ mesh = SubResource("ShelfBracketMesh")
 shape = SubResource("ShelfShape")
 
 [node name="Radio" type="StaticBody3D" parent="InteractDesk/Shelf" unique_id=210045006]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16, 0.195, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17681432, 0.19499993, 0)
 
 [node name="Body" type="MeshInstance3D" parent="InteractDesk/Shelf/Radio" unique_id=210045007]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+material_override = SubResource("StandardMaterial3D_uv3e1")
 mesh = SubResource("RadioBodyMesh")
 
-[node name="Face" type="Node3D" parent="InteractDesk/Shelf/Radio"]
+[node name="Face" type="Node3D" parent="InteractDesk/Shelf/Radio" unique_id=218079168]
 script = ExtResource("8")
 
 [node name="Antenna" type="MeshInstance3D" parent="InteractDesk/Shelf/Radio" unique_id=210045012]
@@ -641,7 +651,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
 shape = SubResource("RadioShape")
 
 [node name="ShelfOther" type="StaticBody3D" parent="InteractDesk" unique_id=210046001]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.724, 0.7, 0.46)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0489261, 0.7, 0.46000004)
 
 [node name="Board" type="MeshInstance3D" parent="InteractDesk/ShelfOther" unique_id=210046002]
 mesh = SubResource("ShelfMesh")
@@ -658,7 +668,7 @@ mesh = SubResource("ShelfBracketMesh")
 shape = SubResource("ShelfShape")
 
 [node name="InteractFolder" type="StaticBody3D" parent="InteractDesk/ShelfOther" unique_id=210046010]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.34, 0)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.13641146, 0.34000003, 0)
 
 [node name="Backing" type="MeshInstance3D" parent="InteractDesk/ShelfOther/InteractFolder" unique_id=210046011]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.006, 0)
@@ -687,7 +697,7 @@ mesh = SubResource("ChartLineMesh")
 shape = SubResource("ChartShape")
 
 [node name="InteractVodka" type="StaticBody3D" parent="InteractDesk" unique_id=210090001]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.97, 0.452, -0.12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8740156, 0.45199996, 0.123334646)
 
 [node name="Body" type="MeshInstance3D" parent="InteractDesk/InteractVodka" unique_id=210090002]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 0)
@@ -723,10 +733,9 @@ mesh = SubResource("VodkaStripeMesh")
 
 [node name="Word" type="Label3D" parent="InteractDesk/InteractVodka" unique_id=210090010]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.105, -0.068)
-text = "VODKA"
-font_size = 32
 pixel_size = 0.0011
 modulate = Color(0.55, 0.06, 0.08, 1)
+text = "VODKA"
 outline_size = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="InteractDesk/InteractVodka" unique_id=210090011]
@@ -734,7 +743,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
 shape = SubResource("VodkaShape")
 
 [node name="InteractBookshelf" type="StaticBody3D" parent="." unique_id=210095001]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.61, 1.93, 1.165)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.8463156, 1.93, 4.4371653)
 
 [node name="BackPanel" type="MeshInstance3D" parent="InteractBookshelf" unique_id=210095002]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.128, 0, 0)
@@ -867,7 +876,7 @@ mesh = SubResource("WallFrontMesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.56, 1.524, -4.722)
 mesh = SubResource("WallFrontRightMesh")
 
-[node name="WallFrontTop" type="MeshInstance3D" parent="Walls"]
+[node name="WallFrontTop" type="MeshInstance3D" parent="Walls" unique_id=759874869]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.589, -4.722)
 mesh = SubResource("WallFrontTopMesh")
 
@@ -904,7 +913,7 @@ omni_range = 11.0
 omni_attenuation = 1.2
 
 [node name="InteractCalendar" type="StaticBody3D" parent="." unique_id=1660333608]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.72, 1.6, -3.82)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.72, 1.6, -4.006859)
 
 [node name="Board" type="MeshInstance3D" parent="InteractCalendar" unique_id=996529591]
 mesh = SubResource("CalBoardMesh")
@@ -996,7 +1005,7 @@ surface_material_override/0 = SubResource("LampMetalMat")
 shape = SubResource("DoorShape")
 
 [node name="InteractSprayPistol" type="StaticBody3D" parent="." unique_id=753276932]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0.55, 1.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.55, 1.85)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="InteractSprayPistol" unique_id=867806488]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.37807608, 0)
@@ -1010,7 +1019,7 @@ shape = SubResource("SprayShape")
 [node name="InteractFuelCan" type="StaticBody3D" parent="." unique_id=1523101691]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.08, 0, 2.5)
 
-[node name="Model" parent="InteractFuelCan" instance=ExtResource("4")]
+[node name="Model" parent="InteractFuelCan" unique_id=799492812 instance=ExtResource("4")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="InteractFuelCan" unique_id=135487322]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.235, 0)
@@ -1019,7 +1028,7 @@ shape = SubResource("FuelCanShape")
 [node name="InteractLift" type="StaticBody3D" parent="." unique_id=210050001]
 transform = Transform3D(0.8525245, 0, 0.52268726, 0, 1, 0, -0.52268726, 0, 0.8525245, -2, 0.06, -0.15)
 
-[node name="Jack" parent="InteractLift" instance=ExtResource("6")]
+[node name="Jack" parent="InteractLift" unique_id=1175276808 instance=ExtResource("6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
 script = ExtResource("7")
 
@@ -1136,7 +1145,7 @@ horizontal_alignment = 1
 layout_mode = 2
 text = "Graphics"
 
-[node name="RetroSwitch" type="Button" parent="GarageUI/ClockMenu/SettingsPanel/Margin/VBox"]
+[node name="RetroSwitch" type="Button" parent="GarageUI/ClockMenu/SettingsPanel/Margin/VBox" unique_id=1551235037]
 layout_mode = 2
 text = "Retro: off"
 
@@ -1350,7 +1359,6 @@ offset_bottom = -2.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(1, 1, 1, 1)
 
 [node name="CarNameLabel" type="Label" parent="GarageUI/HudTop" unique_id=1804455945]
 unique_name_in_owner = true
@@ -1406,8 +1414,9 @@ theme_override_font_sizes/font_size = 22
 text = "Bankroll: $0"
 vertical_alignment = 1
 
-[node name="ViewControls" type="Control" parent="GarageUI"]
+[node name="ViewControls" type="Control" parent="GarageUI" unique_id=1331023214]
 layout_mode = 3
+anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("5")
 
