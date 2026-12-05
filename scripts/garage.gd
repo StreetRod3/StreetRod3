@@ -342,7 +342,7 @@ const _MAP_GROUNDS: Array[String] = ["river", "park", "lot"]
 ## A river shows only this far past the town, in meters.
 const _MAP_RIVER_SHOWN := 40.0
 const _MAP_LABEL_NUDGE := {
-	"garage": Vector2(0.07, 0.015),
+	"garage": Vector2(-0.09, 0.015),
 	"drive-in": Vector2(-0.05, 0.042),
 	"gas-station": Vector2(0.0, 0.04),
 	"royal-rods": Vector2(0.07, -0.028),
@@ -4683,7 +4683,7 @@ func _build_city_map() -> void:
 	_map_hint.offset_right = 460.0
 	_map_hint.offset_bottom = -52.0
 	_map_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_map_hint.text = "Click a place to drive there. M or Esc puts the map back"
+	_map_hint.text = "Click a place or press its number to drive there. M or Esc puts the map back"
 	_map_hint.add_theme_font_size_override(&"font_size", 22)
 	_map_hint.add_theme_color_override(&"font_color", Color(0.96, 0.93, 0.86))
 	_garage_ui.add_child(_map_hint)
@@ -4784,6 +4784,8 @@ func _draw_city_map(host: Node3D, track: Dictionary) -> void:
 		var at := _map_point(layout, float(poi["x"]), float(poi["y"]))
 		var color: Color = _MAP_POI_COLOR.get(pid, Color(0.9, 0.82, 0.3))
 		_map_quad(marks, at, Vector2(0.016, 0.0), Vector2(0.0, 0.016), color)
+		var shortcut := _map_number_ids.size()
+		_add_map_marker_number(names, at, shortcut)
 		var lab := Label3D.new()
 		var place_name := str(poi["name"])
 		lab.text = place_name
@@ -4953,22 +4955,30 @@ func _map_number_key(event: InputEvent) -> bool:
 	var key := event as InputEventKey
 	if not key.pressed or key.echo or key.ctrl_pressed or key.meta_pressed or key.alt_pressed:
 		return false
-	var number := -1
-	match key.keycode:
-		KEY_0, KEY_KP_0:
-			number = 0
-		KEY_1, KEY_KP_1:
-			number = 1
-		KEY_2, KEY_KP_2:
-			number = 2
-		KEY_3, KEY_KP_3:
-			number = 3
-		_:
-			return false
-	if number < 0 or number >= _map_number_ids.size():
+	var index := _car_list_number_index(key.keycode)
+	if index < 0 or index >= _map_number_ids.size():
 		return false
-	_choose_map_poi(_map_number_ids[number])
+	_choose_map_poi(_map_number_ids[index])
 	return true
+
+
+## Digit on a place's colored square: the number key that drives there.
+func _add_map_marker_number(host: Node3D, at: Vector2, shortcut: int) -> void:
+	var digit := Label3D.new()
+	digit.name = "Marker%d" % shortcut
+	digit.text = str(shortcut)
+	digit.position = Vector3(at.x, at.y, 0.002)
+	digit.font_size = 52
+	digit.pixel_size = 0.00055
+	digit.modulate = Color(0.98, 0.96, 0.9)
+	digit.outline_modulate = Color(0.06, 0.04, 0.03)
+	digit.outline_size = 10
+	digit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	digit.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	digit.shaded = false
+	digit.double_sided = false
+	digit.rotation.y = PI
+	host.add_child(digit)
 
 
 func _choose_map_poi(poi: String) -> void:

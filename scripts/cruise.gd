@@ -58,6 +58,13 @@ const _LOOK_AHEAD := 6.0
 const _TURN_RADIUS := 14.0
 const _FADE_IN_S := 0.28
 const _FADE_OUT_S := 0.28
+## Longer fades when leaving town past the highway guide sign, and when rolling into the other town.
+const _TRAVEL_FADE_IN_S := 2.7
+const _TRAVEL_FADE_OUT_S := 2.9
+## Arrival stays black this long while the car gets up to speed, then the fade-in begins.
+const _TRAVEL_FADE_LEAD_S := 1.5
+## Arrival starts this far along the route so the car is already rolling when the picture comes up.
+const _TRAVEL_ARRIVE_ALONG := 35.0
 const _TOP_SPEED := 26.0
 ## How the driver pulls away and brakes, in m/s². Brisk, but the car's tires set the corners,
 ## so better tires make the drive quicker.
@@ -191,8 +198,20 @@ var _speed: float = 0.0
 var _yaw_rate: float = 0.0
 var _road_y: float = 0.0
 var _fade: float = 1.0
+var _fade_in_s: float = _FADE_IN_S
+var _fade_out_s: float = _FADE_OUT_S
 var _phase: int = 0
 var _destination: String = ""
+## Distance along the cruise where the highway guide sign stands. Past this, a travel-out fades.
+## Below zero means fade only at the end of the road, as other cruises do.
+var _fade_along: float = -1.0
+## World spot of the highway guide sign, filled while the city is built.
+var _highway_sign_at := Vector3.ZERO
+var _has_highway_sign := false
+## Arrival from the other town: fade in while the car is already rolling.
+var _drive_during_fade_in := false
+## Seconds of full black left before an arrival fade-in may begin.
+var _fade_hold_s: float = 0.0
 var _streets: Array[Dictionary] = []
 ## Pavement added where two streets meet, so the corner outside the two ribbons still counts
 ## as road: each is `poly` in the XZ plane and `y`, how far that asphalt sits over the ground.
@@ -261,11 +280,18 @@ func _ready() -> void:
 	var destination := GameState.cruise_scene
 	var from_poi := GameState.cruise_from_poi
 	var to_poi := GameState.cruise_to_poi
+	var travel_out := not GameState.travel_to.is_empty()
 	_leaving_garage = from_poi == GameState.POI_GARAGE
 	GameState.cruise_from_poi = ""
 	GameState.cruise_to_poi = ""
 	GameState.cruise_scene = ""
 	_destination = destination if not destination.is_empty() else GameState.scene_garage()
+	if travel_out:
+		_fade_out_s = _TRAVEL_FADE_OUT_S
+	elif from_poi == GameState.POI_HIGHWAY:
+		_fade_in_s = _TRAVEL_FADE_IN_S
+		_drive_during_fade_in = true
+		_fade_hold_s = _TRAVEL_FADE_LEAD_S
 	_build_world()
 	_build_fade()
 	var track := TrackFile.load_path(Locations.map_path(GameState.location))
@@ -283,9 +309,13 @@ func _ready() -> void:
 		return
 	_build_city(track)
 	_bake(route)
+	if travel_out and _has_highway_sign:
+		_fade_along = _along_near(_highway_sign_at)
 	_build_car()
 	_plan_speeds()
-	_place_car(0.0)
+	if _drive_during_fade_in:
+		_along = minf(_TRAVEL_ARRIVE_ALONG, maxf(_length * 0.2, 0.0))
+	_place_car(_along)
 	_yaw_rate = 0.0
 	_cam_mode = posmod(GameState.driving_camera, 4)
 	_apply_auto_camera_mode()
@@ -434,7 +464,16 @@ func _process(delta: float) -> void:
 		return
 	_poll_auto_camera()
 	if _phase == 0:
-		_fade = maxf(_fade - delta / _FADE_IN_S, 0.0)
+		if _drive_during_fade_in:
+			_cruise_step(delta)
+		# Arrival: keep the screen black until the car is already underway, then fade in.
+		if _fade_hold_s > 0.0:
+			_fade_hold_s = maxf(_fade_hold_s - delta, 0.0)
+			_fade = 1.0
+			_paint_fade()
+			_ride(delta)
+			return
+		_fade = maxf(_fade - delta / _fade_in_s, 0.0)
 		_paint_fade()
 		_ride(delta)
 		if _fade <= 0.0:
@@ -443,20 +482,31 @@ func _process(delta: float) -> void:
 				_close_garage_doors()
 		return
 	if _phase == 1:
-		_speed = maxf(_planned_speed(_along), _CREEP_SPEED)
-		_along = minf(_along + _speed * delta, _length)
-		_place_car(_along)
-		_update_engine()
-		if _along >= _length:
+		_cruise_step(delta)
+		if _along >= _length or (_fade_along >= 0.0 and _along >= _fade_along):
 			_phase = 2
-			_speed = 0.0
+			if _fade_along < 0.0:
+				_speed = 0.0
 		_ride(delta)
 		return
+	# Fade out while still rolling when leaving past the highway sign.
+	if _fade_along >= 0.0 and _along < _length:
+		_cruise_step(delta)
+	else:
+		_speed = 0.0
 	_ride(delta)
-	_fade = minf(_fade + delta / _FADE_OUT_S, 1.0)
+	_fade = minf(_fade + delta / _fade_out_s, 1.0)
 	_paint_fade()
 	if _fade >= 1.0:
 		_finish()
+
+
+## Advance along the planned route at the planned speed.
+func _cruise_step(delta: float) -> void:
+	_speed = maxf(_planned_speed(_along), _CREEP_SPEED)
+	_along = minf(_along + _speed * delta, _length)
+	_place_car(_along)
+	_update_engine()
 
 
 func _finish() -> void:
@@ -1551,6 +1601,8 @@ func _build_highway_sign(track: Dictionary) -> void:
 	var length := from.distance_to(end)
 	var at := from + dir * minf(48.0, length * 0.35)
 	at.y = 0.0
+	_highway_sign_at = at
+	_has_highway_sign = true
 	var gantry := Node3D.new()
 	gantry.name = "HighwaySign"
 	# The label faces the gantry's -Z. St. Louis faces out of town, then a
@@ -3540,6 +3592,22 @@ func _gap_to_segment(point: Vector2, a: Vector2, b: Vector2) -> float:
 		return point.distance_to(a)
 	var t := clampf((point - a).dot(ab) / len2, 0.0, 1.0)
 	return point.distance_to(a + ab * t)
+
+
+## How far along the baked cruise a world point lies, by nearest path sample.
+func _along_near(point: Vector3) -> float:
+	if _pts.is_empty():
+		return 0.0
+	var best_i := 0
+	var best_d := INF
+	var flat := Vector2(point.x, point.z)
+	for i in _pts.size():
+		var here := _pts[i]
+		var d := flat.distance_squared_to(Vector2(here.x, here.z))
+		if d < best_d:
+			best_d = d
+			best_i = i
+	return _dists[best_i]
 
 
 func _sample(distance: float) -> Vector3:

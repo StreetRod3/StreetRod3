@@ -47,5 +47,11 @@ func _run() -> void:
 	if not ok:
 		quit(1)
 		return
+	var ids: Array = garage.get("_map_number_ids")
+	assert(ids.size() >= 3, "The sheet lists the town's places")
+	for i in ids.size():
+		var digit := map.find_child("Marker%d" % (i + 1), true, false) as Label3D
+		assert(digit != null, "Place %d has its number on the marker" % (i + 1))
+		assert(digit.text == str(i + 1), "Marker %d shows that number" % (i + 1))
 	print("map inspect fit passed")
 	quit()
