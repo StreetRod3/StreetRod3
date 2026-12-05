@@ -1,7 +1,7 @@
 """Builds the garage's floor jack GLB from the "Tire Repair Shop" pack's hydraulic jack.
 
     blender -b --factory-startup --python tools/floor_jack_to_glb.py -- \
-        reference/buildings/tireshop/Export assets/locations/garage/jack.glb
+        reference/buildings/tireshop/Export assets/locations/california/garage/jack.glb
 
 The source is the pack's Export/Meshes/SM_HydraulicJack.glb (one unwelded mesh in
 centimeters, color map only) and Export/Textures/T_Jack_{BC,N,ORM}.png (4096, Unreal's

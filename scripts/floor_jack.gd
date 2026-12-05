@@ -1,6 +1,6 @@
 extends Node3D
 
-## The garage's floor jack (assets/locations/garage/jack.glb, built by
+## The garage's floor jack (assets/locations/california/garage/jack.glb, built by
 ## tools/floor_jack_to_glb.py). Setting `raise` swings the lift arm up about its pivot.
 ## The saddle rides the arm's tip and stays level. The side links keep their front eye on
 ## the saddle's post and point back at their spot on the frame. The ram's rod keeps its eye

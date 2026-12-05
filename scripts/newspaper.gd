@@ -588,8 +588,8 @@ func _on_buy_car(car_id: String) -> void:
 		_refresh()
 		return
 	GameState.drive_into_garage = true
-	GameState.current_scene_path = GameState.SCENE_GARAGE
-	get_tree().change_scene_to_file(GameState.SCENE_GARAGE)
+	GameState.current_scene_path = GameState.scene_garage()
+	get_tree().change_scene_to_file(GameState.scene_garage())
 
 
 func _finish_if_ruined() -> bool:
@@ -685,5 +685,5 @@ func _on_back_pressed() -> void:
 	if _section != SECTION_INDEX:
 		_show_section(SECTION_INDEX)
 		return
-	GameState.current_scene_path = GameState.SCENE_GARAGE
-	get_tree().change_scene_to_file(GameState.SCENE_GARAGE)
+	GameState.current_scene_path = GameState.scene_garage()
+	get_tree().change_scene_to_file(GameState.scene_garage())

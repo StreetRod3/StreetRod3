@@ -43,7 +43,7 @@ func _run() -> void:
 	_assert_live(state, current)
 	assert(is_equal_approx(float(state.get("engine_power_hp")), stock_hp))
 
-	var garage := (load("res://scenes/garage.tscn") as PackedScene).instantiate()
+	var garage := (load("res://scenes/california/garage.tscn") as PackedScene).instantiate()
 	root.add_child(garage)
 	current_scene = garage
 	await process_frame

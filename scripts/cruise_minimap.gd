@@ -8,6 +8,18 @@ const _BACKGROUND := Color(0.055, 0.065, 0.075, 0.55)
 const _ROAD_EDGE := Color(0.72, 0.72, 0.68, 0.9)
 const _ROAD_FILL := Color(0.24, 0.27, 0.29, 1.0)
 const _PLAYER_COLOR := Color(1.0, 0.88, 0.32, 1.0)
+## Landmarks by kind. Water, parks and lots are cut to the dial; the rest show whole or not at all.
+const _LANDMARK_COLORS := {
+	"river": Color(0.2, 0.3, 0.38, 1.0),
+	"park": Color(0.2, 0.36, 0.18, 1.0),
+	"lot": Color(0.3, 0.31, 0.32, 1.0),
+	"arch": Color(0.85, 0.86, 0.9, 1.0),
+	"stadium": Color(0.78, 0.76, 0.72, 1.0),
+	"courthouse": Color(0.78, 0.74, 0.64, 1.0),
+	"church": Color(0.42, 0.2, 0.17, 1.0),
+	"smokestack": Color(0.36, 0.18, 0.14, 1.0),
+}
+const _GROUND_KINDS: Array[String] = ["river", "park", "lot"]
 const _POI_COLORS := {
 	"garage": Color(0.32, 0.76, 1.0, 1.0),
 	"drive-in": Color(1.0, 0.38, 0.31, 1.0),
@@ -17,6 +29,7 @@ const _POI_COLORS := {
 
 var _streets: Array[Dictionary] = []
 var _buildings: Array = []
+var _landmarks: Array = []
 var _pois: Dictionary = {}
 var _center := Vector2.ZERO
 var _heading := 0.0
@@ -34,6 +47,7 @@ func _ready() -> void:
 func set_track(track: Dictionary) -> void:
 	_streets = _collect_streets(track)
 	_buildings = track.get("buildings", [])
+	_landmarks = track.get("landmarks", [])
 	_pois = track.get("pois", {})
 	_initialized = true
 	queue_redraw()
@@ -90,8 +104,10 @@ func _draw() -> void:
 
 	draw_set_transform(_map_center, _heading)
 	if _initialized:
+		_draw_grounds()
 		_draw_roads()
 		_draw_buildings()
+		_draw_landmarks()
 		_draw_pois()
 	draw_set_transform(Vector2.ZERO)
 
@@ -123,6 +139,44 @@ func _draw_buildings() -> void:
 			continue
 		var color: Color = building.get("color", Color(0.42, 0.4, 0.36, 1.0))
 		draw_rect(Rect2(center - half_size, half_size * 2.0), color.darkened(0.18), true)
+
+
+func _draw_grounds() -> void:
+	var dial := PackedVector2Array()
+	var reach := _map_radius - 2.0
+	for i in 48:
+		var a := TAU * float(i) / 48.0
+		dial.append(Vector2(cos(a), sin(a)) * reach)
+	for landmark: Dictionary in _landmarks:
+		var kind := str(landmark["kind"])
+		if not _GROUND_KINDS.has(kind):
+			continue
+		var area := TrackFile.landmark_footprint(landmark)
+		var shape := PackedVector2Array([
+			_local_position(area.position.x, area.position.y),
+			_local_position(area.end.x, area.position.y),
+			_local_position(area.end.x, area.end.y),
+			_local_position(area.position.x, area.end.y),
+		])
+		for part: PackedVector2Array in Geometry2D.intersect_polygons(shape, dial):
+			draw_colored_polygon(part, _LANDMARK_COLORS[kind])
+
+
+func _draw_landmarks() -> void:
+	for landmark: Dictionary in _landmarks:
+		var kind := str(landmark["kind"])
+		if _GROUND_KINDS.has(kind):
+			continue
+		var color: Color = _LANDMARK_COLORS.get(kind, Color(0.6, 0.58, 0.54, 1.0))
+		var area := TrackFile.landmark_footprint(landmark)
+		var center := _local_position(area.get_center().x, area.get_center().y)
+		var half_size := area.size * _scale * 0.5
+		if center.length() + half_size.length() > _map_radius - 7.0:
+			continue
+		if kind == "stadium" or kind == "smokestack":
+			draw_circle(center, half_size.x, color)
+		else:
+			draw_rect(Rect2(center - half_size, half_size * 2.0), color, true)
 
 
 func _draw_pois() -> void:

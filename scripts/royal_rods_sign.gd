@@ -1,6 +1,6 @@
 extends Node3D
 
-const _SIGNATURE := preload("res://assets/locations/city/kings-signature.png")
+const _SIGNATURE := preload("res://assets/locations/california/city/kings-signature.png")
 
 
 func _init() -> void:

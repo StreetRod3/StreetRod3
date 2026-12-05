@@ -86,17 +86,17 @@ func _run() -> void:
 	var save_dir := "user://royal-rods-test-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	state.set("save_dir", save_dir)
 	state.set("legacy_save_path", "")
-	var track: Dictionary = TrackFile.load_path("res://assets/maps/city.trk")
+	var track: Dictionary = TrackFile.load_path("res://assets/maps/california.trk")
 	assert(track["errors"].is_empty())
 	assert(TrackFile.cruise_route(track, "garage", "royal-rods").size() >= 2)
 	assert(TrackFile.cruise_route(track, "royal-rods", "garage").size() >= 2)
 
-	var garage := (load("res://scenes/garage.tscn") as PackedScene).instantiate()
-	assert(garage.call("_scene_for_poi", "royal-rods") == state.SCENE_ROYAL_RODS)
-	assert(garage.call("_poi_for_scene", state.SCENE_ROYAL_RODS) == "royal-rods")
+	var garage := (load("res://scenes/california/garage.tscn") as PackedScene).instantiate()
+	assert(garage.call("_scene_for_poi", "royal-rods") == state.scene_royal_rods())
+	assert(garage.call("_poi_for_scene", state.scene_royal_rods()) == "royal-rods")
 	garage.free()
-	var cruise := (load("res://scenes/cruise.tscn") as PackedScene).instantiate()
-	assert(cruise.call("_scene_for_roam", "royal-rods") == state.SCENE_ROYAL_RODS)
+	var cruise := (load("res://scenes/california/cruise.tscn") as PackedScene).instantiate()
+	assert(cruise.call("_scene_for_roam", "royal-rods") == state.scene_royal_rods())
 	var building := Node3D.new()
 	cruise.call("_build_royal_rods", building)
 	var exterior_sign := building.get_node("RoyalRodsSign") as Node3D
@@ -104,11 +104,11 @@ func _run() -> void:
 	var exterior_signature := (exterior_sign.get_node("KingsSignature") as Sprite3D).texture
 	cruise.free()
 
-	var store := (load("res://scenes/royal_rods.tscn") as PackedScene).instantiate()
+	var store := (load("res://scenes/california/royal_rods.tscn") as PackedScene).instantiate()
 	root.add_child(store)
 	current_scene = store
 	await process_frame
-	assert(state.current_scene_path == state.SCENE_ROYAL_RODS)
+	assert(state.current_scene_path == state.scene_royal_rods())
 	var interior_sign := store.get_node("RoyalRodsSign") as Node3D
 	assert(interior_sign.basis.z.dot(Vector3.BACK) > 0.99)
 	assert((interior_sign.get_node("KingsSignature") as Sprite3D).texture == exterior_signature)
@@ -117,16 +117,16 @@ func _run() -> void:
 	building.free()
 	var king_poster := store.get_node("KingPoster") as Sprite3D
 	var scene_poster := store.get_node("KingScenePoster") as Sprite3D
-	assert(king_poster.texture.resource_path == "res://assets/locations/city/theking-poster.jpg")
-	assert(scene_poster.texture.resource_path == "res://assets/locations/city/king-scene-poster.jpg")
+	assert(king_poster.texture.resource_path == "res://assets/locations/california/city/theking-poster.jpg")
+	assert(scene_poster.texture.resource_path == "res://assets/locations/california/city/king-scene-poster.jpg")
 	assert(king_poster.position.x < 0.0 and scene_poster.position.x > 0.0)
 	assert(is_equal_approx(king_poster.position.z, scene_poster.position.z))
 	var poster_paths := [
-		"res://assets/locations/city/poster1.png",
-		"res://assets/locations/city/poster2.jpg",
-		"res://assets/locations/city/poster3.webp",
-		"res://assets/locations/city/poster4.jpg",
-		"res://assets/locations/city/poster5.jpg",
+		"res://assets/locations/california/city/poster1.png",
+		"res://assets/locations/california/city/poster2.jpg",
+		"res://assets/locations/california/city/poster3.webp",
+		"res://assets/locations/california/city/poster4.jpg",
+		"res://assets/locations/california/city/poster5.jpg",
 	]
 	var wall_posters: Array[Sprite3D] = []
 	for i in poster_paths.size():
@@ -536,29 +536,29 @@ func _run() -> void:
 	assert(state.load_game(1))
 	assert(state.free_spare_count("part", "heads-iron") == count)
 	assert(state.spare_condition_list("part", "heads-iron").has(1.0))
-	assert(state.current_scene_path == state.SCENE_ROYAL_RODS)
+	assert(state.current_scene_path == state.scene_royal_rods())
 	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(save_dir.path_join("slot_1.json"))) == OK)
 	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(save_dir)) == OK)
 
 	store.call("_leave", true)
 	await process_frame
 	await process_frame
-	assert(current_scene.scene_file_path == state.SCENE_CRUISE)
-	assert(current_scene.get("_destination") == state.SCENE_GARAGE)
+	assert(current_scene.scene_file_path == state.scene_cruise())
+	assert(current_scene.get("_destination") == state.scene_garage())
 	assert(current_scene.get("_pts").size() >= 2)
 	assert(state.drive_into_garage)
-	change_scene_to_file(state.SCENE_ROYAL_RODS)
+	change_scene_to_file(state.scene_royal_rods())
 	await process_frame
 	await process_frame
 	current_scene.call("_leave", false)
 	await process_frame
 	await process_frame
-	assert(current_scene.scene_file_path == state.SCENE_CRUISE)
+	assert(current_scene.scene_file_path == state.scene_cruise())
 	assert(current_scene.get("_roaming"))
 	assert(current_scene.get("_roam_home") == state.POI_ROYAL_RODS)
 	current_scene.call("_enter_roam_place", state.POI_ROYAL_RODS)
 	await process_frame
 	await process_frame
-	assert(current_scene.scene_file_path == state.SCENE_ROYAL_RODS)
+	assert(current_scene.scene_file_path == state.scene_royal_rods())
 	print("Royal Rods integration checks passed.")
 	quit()

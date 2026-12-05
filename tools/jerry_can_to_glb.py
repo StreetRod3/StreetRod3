@@ -3,7 +3,7 @@ paint over the CS1 base metal, chipped and worn through to the metal on its edge
 
     blender -b --factory-startup --python tools/jerry_can_to_glb.py -- \
         reference/buildings/JerryCan.blend reference/parts/CS1_BaseMetal/Textures \
-        assets/locations/garage/us_jerry_can.glb
+        assets/locations/california/garage/us_jerry_can.glb
 
 A fourth argument, a folder, also saves the maps and the wear mask there as PNGs to
 look at. The source is not changed: the blend is read, never saved.

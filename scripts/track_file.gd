@@ -72,6 +72,26 @@ const _ROAD_TYPES := [
 	ROAD_GRAVEL,
 ]
 const _SURFACES := [SURFACE_REGULAR, SURFACE_DRY, SURFACE_WET, SURFACE_ICY]
+const ROOF_FLAT := "flat"
+const ROOF_HIP := "hip"
+const ROOF_GABLE := "gable"
+const _ROOFS := [ROOF_FLAT, ROOF_HIP, ROOF_GABLE]
+## What a city's `landmarks` may build, each with its sizes when left out: `w` and `d` across a
+## box, `r` a round one's radius, `h` its height, in meters.
+const LANDMARK_SIZES := {
+	"arch": {"h": 100.0},
+	"river": {"w": 400.0, "d": 400.0},
+	"park": {"w": 40.0, "d": 40.0},
+	"lot": {"w": 24.0, "d": 24.0},
+	"stadium": {"r": 30.0, "h": 19.0},
+	"courthouse": {"w": 20.0, "h": 11.0},
+	"church": {"w": 12.0, "d": 22.0, "h": 9.0},
+	"smokestack": {"r": 2.0, "h": 36.0},
+}
+## The arch's legs stand this share of its height apart, outside to outside, and are this
+## share of its height across at the foot.
+const ARCH_SPAN := 1.05
+const ARCH_FOOT := 0.0857
 
 
 static func load_path(path: String) -> Dictionary:
@@ -120,6 +140,7 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	_parse_roads(root, result)
 	_parse_pois(root, result)
 	_parse_buildings(root, result)
+	_parse_landmarks(root, result)
 	_parse_scenery(root, result)
 	result.terrain = _TrackTerrain.from_file(root.get("terrain"), result.errors)
 	if result.errors.is_empty():
@@ -144,7 +165,8 @@ static func _empty_result() -> Dictionary:
 		"path_ids": [],
 		"pois": {}, # poi id -> poi dict
 		"poi_order": [],
-		"buildings": [], # scenery boxes: x, y, w, d, h, sign
+		"buildings": [], # scenery boxes: x, y, w, d, h, color, sign, roof
+		"landmarks": [], # a city's set pieces: kind, x, y, and the sizes in LANDMARK_SIZES
 		"style": STYLE_CIRCUIT,
 		"jumps": false, # cars can leave the road where it drops away
 		"auto_bank": false, # every corner banks by how tight it is, over the nodes' own banks
@@ -583,7 +605,18 @@ static func _parse_buildings(root: Dictionary, result: Dictionary) -> void:
 		var sign := _building_sign(building, index, result)
 		if not sign.is_empty():
 			parsed["sign"] = sign
+		parsed["roof"] = _building_roof(building, index, result)
 		result.buildings.append(parsed)
+
+
+static func _building_roof(building: Dictionary, index: int, result: Dictionary) -> String:
+	if not building.has("roof"):
+		return ROOF_FLAT
+	var raw: Variant = building["roof"]
+	if typeof(raw) != TYPE_STRING or not _ROOFS.has(str(raw)):
+		result.warnings.append("Building %d `roof` must be flat, hip or gable; using flat." % index)
+		return ROOF_FLAT
+	return str(raw)
 
 
 static func _building_sign(building: Dictionary, index: int, result: Dictionary) -> String:
@@ -594,6 +627,61 @@ static func _building_sign(building: Dictionary, index: int, result: Dictionary)
 		result.warnings.append("Building %d `sign` must be a string." % index)
 		return ""
 	return str(raw).strip_edges()
+
+
+static func _parse_landmarks(root: Dictionary, result: Dictionary) -> void:
+	if not root.has("landmarks"):
+		return
+	if typeof(root["landmarks"]) != TYPE_ARRAY:
+		result.errors.append("Track `landmarks` must be an array.")
+		return
+	var index := 0
+	for raw: Variant in root["landmarks"]:
+		index += 1
+		if typeof(raw) != TYPE_DICTIONARY:
+			result.errors.append("Landmark %d must be a JSON object." % index)
+			continue
+		var item: Dictionary = raw
+		if not item.has("x") or not item.has("y"):
+			result.errors.append("Landmark %d must have numeric `x` and `y`." % index)
+			continue
+		var kind := str(item.get("kind", ""))
+		if not LANDMARK_SIZES.has(kind):
+			result.warnings.append("Landmark %d has unknown kind `%s`; leaving it out." % [index, kind])
+			continue
+		var parsed := {"kind": kind, "x": float(item["x"]), "y": float(item["y"])}
+		var sizes: Dictionary = LANDMARK_SIZES[kind]
+		for key: String in sizes:
+			parsed[key] = _landmark_size(item, key, float(sizes[key]), index, result)
+		result.landmarks.append(parsed)
+
+
+static func _landmark_size(item: Dictionary, key: String, fallback: float, index: int, result: Dictionary) -> float:
+	if not item.has(key):
+		return fallback
+	var raw: Variant = item[key]
+	if (typeof(raw) != TYPE_INT and typeof(raw) != TYPE_FLOAT) or float(raw) <= 0.0:
+		result.warnings.append("Landmark %d `%s` must be a positive number; using %.1f." % [index, key, fallback])
+		return fallback
+	return float(raw)
+
+
+## The ground a parsed landmark stands on, in track meters: x and y across, the arch's legs
+## included, and a round one's square.
+static func landmark_footprint(landmark: Dictionary) -> Rect2:
+	var center := Vector2(float(landmark["x"]), float(landmark["y"]))
+	var size := Vector2.ZERO
+	match str(landmark["kind"]):
+		"arch":
+			var tall := float(landmark["h"])
+			size = Vector2(tall * ARCH_FOOT, tall * ARCH_SPAN)
+		"stadium", "smokestack":
+			size = Vector2.ONE * float(landmark["r"]) * 2.0
+		"courthouse":
+			size = Vector2.ONE * float(landmark["w"])
+		_:
+			size = Vector2(float(landmark["w"]), float(landmark["d"]))
+	return Rect2(center - size * 0.5, size)
 
 
 static func _parse_scenery(root: Dictionary, result: Dictionary) -> void:

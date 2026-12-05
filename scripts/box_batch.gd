@@ -98,6 +98,22 @@ func add_post(bottom: float, top: float, height: float, sides: int, xform: Trans
 		_index.append(cap + i)
 
 
+## A roof over a `length` (X) by `span` (Z) rectangle with its eaves on `xform`'s origin and its
+## ridge `rise` above, along X, reaching `ridge` either side of the middle. A `ridge` of half the
+## length is a gable roof, 0 a pyramid. `sides` draws the long slopes, `ends` the two at the ends,
+## so a gable's walls can take another look. It has no floor.
+func add_roof(length: float, span: float, rise: float, ridge: float, xform: Transform3D, sides: bool = true, ends: bool = true) -> void:
+	var hx := length * 0.5
+	var hz := span * 0.5
+	var r := clampf(ridge, 0.0, hx)
+	if sides:
+		_face([Vector3(-hx, 0.0, hz), Vector3(hx, 0.0, hz), Vector3(r, rise, 0.0), Vector3(-r, rise, 0.0)], Vector3(0.0, hz, rise), xform)
+		_face([Vector3(hx, 0.0, -hz), Vector3(-hx, 0.0, -hz), Vector3(-r, rise, 0.0), Vector3(r, rise, 0.0)], Vector3(0.0, hz, -rise), xform)
+	if ends:
+		_face([Vector3(hx, 0.0, -hz), Vector3(hx, 0.0, hz), Vector3(r, rise, 0.0)], Vector3(rise, hx - r, 0.0), xform)
+		_face([Vector3(-hx, 0.0, hz), Vector3(-hx, 0.0, -hz), Vector3(-r, rise, 0.0)], Vector3(-rise, hx - r, 0.0), xform)
+
+
 ## The batch as a mesh with the shared material, or null when nothing was added.
 func commit() -> ArrayMesh:
 	if is_empty():
@@ -126,6 +142,23 @@ func _vertex(at: Vector3, normal: Vector3) -> void:
 	_glows.append(_glow.g)
 	_glows.append(_glow.b)
 	_glows.append(1.0)
+
+
+## A flat polygon of 3 or 4 corners in `xform`'s space, facing `out`, in either winding.
+func _face(corners: Array[Vector3], out: Vector3, xform: Transform3D) -> void:
+	var turn := xform.basis.orthonormalized()
+	var normal := (turn * out).normalized()
+	# Godot's front face runs clockwise seen from outside: the corners' cross product points in.
+	var spin := (corners[1] - corners[0]).cross(corners[2] - corners[0])
+	if spin.dot(out) > 0.0:
+		corners.reverse()
+	var base := _verts.size()
+	for c: Vector3 in corners:
+		_vertex(xform * c, normal)
+	for i in range(1, corners.size() - 1):
+		_index.append(base)
+		_index.append(base + i)
+		_index.append(base + i + 1)
 
 
 func _quad(base: int) -> void:

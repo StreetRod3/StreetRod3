@@ -1,6 +1,6 @@
 extends CharacterBody3D
 
-## A dumpster on casters (assets/locations/city/dumpster.glb, built by tools/dumpster_to_glb.py),
+## A dumpster on casters (assets/locations/common/dumpster.glb, built by tools/dumpster_to_glb.py),
 ## standing by buildings in the city and placed as scenery on tracks. It is solid, but a car
 ## shoves it (wall_scrape.gd works out the shove from the two masses): it slides and spins away,
 ## slows on its casters, and bangs off walls, cars and other dumpsters. A knock throws its two
@@ -14,7 +14,7 @@ extends CharacterBody3D
 ## heights `ground` gives (a race track's `surface_height()`), tilted to the ground's slope and
 ## bank there, or stays level at the height it was put at with no ground.
 
-const _MODEL := preload("res://assets/locations/city/dumpster.glb")
+const _MODEL := preload("res://assets/locations/common/dumpster.glb")
 const _ShopSounds := preload("res://scripts/shop_sounds.gd")
 const _WallScrape := preload("res://scripts/wall_scrape.gd")
 

@@ -165,6 +165,10 @@ const _RADIO_DRAG_HZ := 2.2
 const _RADIO_DRAG_VOL := 0.004
 ## Each place on the sheet: id, marker, label center, and the label's half size.
 var _map_spots: Array[Dictionary] = []
+## Number keys while the sheet is up, in order, without the highway sign.
+var _map_number_ids: Array[String] = []
+## The open doors lead out of town, not to a place in this one.
+var _travel_out: bool = false
 ## The price box's up and down, and the most its five digits hold.
 const SALE_PRICE_STEP := 50
 const SALE_PRICE_MAX := 99999
@@ -306,25 +310,43 @@ const _MONTHS := [
 ]
 const _WEEKDAYS := ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const _DAYS_IN_MONTH := [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-const _CITY_MAP := "res://assets/maps/city.trk"
-## The sheet on the back wall, and how large it hangs in front of the camera.
+## The sheet on the back wall, and how far in front of the camera it hangs.
 const _MAP_SHEET := Vector2(0.94, 1.26)
 const _MAP_DRAW := Vector2(0.86, 1.02)
-const _MAP_INSPECT_SCALE := 1.85
 const _MAP_INSPECT_DISTANCE := 1.55
+## Clear pixels above the enlarged sheet. The hint along the bottom is measured from its label.
+const _MAP_INSPECT_MARGIN_TOP := 20.0
+const _MAP_TITLE_SIZE := 60
+const _MAP_TITLE_PIXEL := 0.00135
+## Distance from the sheet toward the camera. The enlarged view is sized at that depth.
+const _MAP_TITLE_Z := 0.02
+const _MAP_ARROW_Z := 0.04
 const _MAP_POI_COLOR := {
 	"garage": Color(0.78, 0.16, 0.13),
 	"drive-in": Color(0.9, 0.1, 0.16),
 	"gas-station": Color(0.12, 0.38, 0.78),
 	"royal-rods": Color(0.82, 0.58, 0.1),
 }
+## The city's landmarks on the sheet, by kind. Water, parks and lots lie under the rest.
+const _MAP_LANDMARK_COLOR := {
+	"river": Color(0.34, 0.42, 0.5),
+	"park": Color(0.36, 0.52, 0.3),
+	"lot": Color(0.48, 0.48, 0.47),
+	"arch": Color(0.86, 0.87, 0.9),
+	"stadium": Color(0.88, 0.86, 0.82),
+	"courthouse": Color(0.9, 0.86, 0.76),
+	"church": Color(0.48, 0.22, 0.18),
+	"smokestack": Color(0.4, 0.2, 0.15),
+}
+const _MAP_GROUNDS: Array[String] = ["river", "park", "lot"]
+## A river shows only this far past the town, in meters.
+const _MAP_RIVER_SHOWN := 40.0
 const _MAP_LABEL_NUDGE := {
-	"garage": Vector2(0.07, 0.015),
+	"garage": Vector2(-0.09, 0.015),
 	"drive-in": Vector2(-0.05, 0.042),
 	"gas-station": Vector2(0.0, 0.04),
 	"royal-rods": Vector2(0.07, -0.028),
 }
-const _MAP_NUMBER_ID: Array[String] = ["garage", "drive-in", "gas-station", "royal-rods"]
 const _WHEEL_NODES: Array[String] = [
 	"WheelFrontLeft", "WheelFrontRight", "WheelBackLeft", "WheelBackRight",
 ]
@@ -375,7 +397,7 @@ const _ROLL_VOL_NEAR := -4.0
 const _ROLL_VOL_FAR := -16.0
 
 func _ready() -> void:
-	GameState.current_scene_path = GameState.SCENE_GARAGE
+	GameState.current_scene_path = GameState.scene_garage()
 	_stats_label = _stats_panel.get_node("Panel/Margin/VBox/StatsText") as Label
 	_reset_clock_menu_page()
 	var save_btn := $GarageUI/ClockMenu/Panel/Margin/VBox/SaveBtn as Button
@@ -1378,7 +1400,7 @@ func _handle_interact(kind: Variant) -> void:
 		&"spray":
 			_show_spray_picker()
 		&"fuel":
-			_start_drive_out(GameState.SCENE_GAS_STATION)
+			_start_drive_out(GameState.scene_gas_station())
 		&"hood":
 			_open_hood()
 		&"calendar":
@@ -1431,18 +1453,30 @@ func _open_under_car() -> void:
 	get_tree().change_scene_to_file(GameState.SCENE_UNDER_CAR)
 
 
+func _start_travel() -> void:
+	_travel_out = true
+	_start_drive_out("")
+
+
 func _start_drive_out(destination: String) -> void:
 	if _departing or _bay_busy:
+		_travel_out = false
 		return
 	if not GameState.engine_runs():
+		_travel_out = false
 		_show_stall_bubble()
 		return
 	if not GameState.can_drive():
+		_travel_out = false
 		return
 	_dismiss_stall_bubble()
 	var poi := _poi_for_scene(destination)
 	if _door_left == null or _door_right == null:
-		if destination.is_empty():
+		var leaving := _travel_out
+		_travel_out = false
+		if leaving:
+			GameState.begin_travel()
+		elif destination.is_empty():
 			GameState.begin_roam(GameState.POI_GARAGE)
 		else:
 			_go_to_drive_destination(destination, poi)
@@ -1469,6 +1503,10 @@ func _finish_drive_out() -> void:
 		return
 	_departure_finished = true
 	_stop_roll_engine()
+	if _travel_out:
+		_travel_out = false
+		GameState.begin_travel()
+		return
 	if _departure_destination.is_empty():
 		GameState.begin_roam(GameState.POI_GARAGE)
 		return
@@ -1476,22 +1514,22 @@ func _finish_drive_out() -> void:
 
 
 func _poi_for_scene(destination: String) -> String:
-	if destination == GameState.SCENE_DRIVE_IN:
+	if destination == GameState.scene_drive_in():
 		return GameState.POI_DRIVE_IN
-	if destination == GameState.SCENE_GAS_STATION:
+	if destination == GameState.scene_gas_station():
 		return GameState.POI_GAS_STATION
-	if destination == GameState.SCENE_ROYAL_RODS:
+	if destination == GameState.scene_royal_rods():
 		return GameState.POI_ROYAL_RODS
 	return ""
 
 
 func _scene_for_poi(poi: String) -> String:
 	if poi == GameState.POI_DRIVE_IN:
-		return GameState.SCENE_DRIVE_IN
+		return GameState.scene_drive_in()
 	if poi == GameState.POI_GAS_STATION:
-		return GameState.SCENE_GAS_STATION
+		return GameState.scene_gas_station()
 	if poi == GameState.POI_ROYAL_RODS:
-		return GameState.SCENE_ROYAL_RODS
+		return GameState.scene_royal_rods()
 	return ""
 
 
@@ -3827,8 +3865,8 @@ func _on_clock_load_pressed() -> void:
 
 func _on_clock_new_pressed() -> void:
 	GameState.new_game()
-	GameState.current_scene_path = GameState.SCENE_GARAGE
-	get_tree().change_scene_to_file(GameState.SCENE_GARAGE)
+	GameState.current_scene_path = GameState.scene_garage()
+	get_tree().change_scene_to_file(GameState.scene_garage())
 
 
 ## Puts the clock away and brings up the slot list for saving or loading.
@@ -3845,7 +3883,7 @@ func _open_save_slots(saving: bool) -> void:
 func _on_save_slot_chosen(slot: int, slots: Control, saving: bool) -> void:
 	slots.queue_free()
 	if saving:
-		GameState.current_scene_path = GameState.SCENE_GARAGE
+		GameState.current_scene_path = GameState.scene_garage()
 		GameState.save_game(slot)
 		_sync_menu_nav()
 		return
@@ -4615,7 +4653,7 @@ func _calendar_inspect_transform() -> Transform3D:
 
 ## A framed plan of the city, on the back wall. Clicking it brings the same sheet forward.
 func _build_city_map() -> void:
-	var track := TrackFile.load_path(_CITY_MAP)
+	var track := TrackFile.load_path(Locations.map_path(GameState.location))
 	var errors: Array = track.get("errors", [])
 	if not errors.is_empty():
 		push_error("City map: %s" % str(errors[0]))
@@ -4645,7 +4683,7 @@ func _build_city_map() -> void:
 	_map_hint.offset_right = 460.0
 	_map_hint.offset_bottom = -52.0
 	_map_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_map_hint.text = "Click a place to drive there. M or Esc puts the map back"
+	_map_hint.text = "Click a place or press its number to drive there. M or Esc puts the map back"
 	_map_hint.add_theme_font_size_override(&"font_size", 22)
 	_map_hint.add_theme_color_override(&"font_color", Color(0.96, 0.93, 0.86))
 	_garage_ui.add_child(_map_hint)
@@ -4669,6 +4707,17 @@ func _draw_city_map(host: Node3D, track: Dictionary) -> void:
 		max_x = maxf(max_x, float(poi["x"]))
 		min_y = minf(min_y, float(poi["y"]))
 		max_y = maxf(max_y, float(poi["y"]))
+	var town := Rect2(min_x, min_y, max_x - min_x, max_y - min_y).grow(_MAP_RIVER_SHOWN)
+	for landmark: Dictionary in track.get("landmarks", []):
+		var area := TrackFile.landmark_footprint(landmark)
+		if str(landmark["kind"]) == "river":
+			area = area.intersection(town)
+			if not area.has_area():
+				continue
+		min_x = minf(min_x, area.position.x)
+		max_x = maxf(max_x, area.end.x)
+		min_y = minf(min_y, area.position.y)
+		max_y = maxf(max_y, area.end.y)
 	min_x -= 24.0
 	max_x += 24.0
 	min_y -= 24.0
@@ -4680,12 +4729,13 @@ func _draw_city_map(host: Node3D, track: Dictionary) -> void:
 		"cx": (min_x + max_x) * 0.5,
 		"cy": (min_y + max_y) * 0.5,
 		"scale": scale,
-		"shift_y": -0.05,
+		"shift_y": 0.0,
 	}
 	var paper := SurfaceTool.new()
 	paper.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_map_quad(paper, Vector2(0.0, float(layout["shift_y"])), Vector2(_MAP_DRAW.x * 0.5, 0.0), Vector2(0.0, _MAP_DRAW.y * 0.5), Color(0.55, 0.62, 0.46))
+	_map_quad(paper, Vector2(0.0, 0.0), Vector2(_MAP_DRAW.x * 0.5, 0.0), Vector2(0.0, _MAP_DRAW.y * 0.5), Color(0.55, 0.62, 0.46))
 	_add_map_mesh(host, "Paper", paper, -0.022)
+	_draw_map_landmarks(host, track, layout)
 	var blocks := SurfaceTool.new()
 	blocks.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for raw: Dictionary in track.get("buildings", []):
@@ -4719,6 +4769,7 @@ func _draw_city_map(host: Node3D, track: Dictionary) -> void:
 		_map_quad(streets, (from_pt + to_pt) * 0.5, dir * length * 0.5, Vector2(-dir.y, dir.x) * half_w, Color(0.32, 0.32, 0.34))
 	_add_map_mesh(host, "Streets", streets, -0.03)
 	_map_spots = []
+	_map_number_ids = []
 	var marks := SurfaceTool.new()
 	marks.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var names := Node3D.new()
@@ -4726,10 +4777,15 @@ func _draw_city_map(host: Node3D, track: Dictionary) -> void:
 	names.position = Vector3(0.0, 0.0, -0.042)
 	host.add_child(names)
 	for pid: String in track["poi_order"]:
+		if pid == GameState.POI_HIGHWAY:
+			continue
+		_map_number_ids.append(pid)
 		var poi: Dictionary = track["pois"][pid]
 		var at := _map_point(layout, float(poi["x"]), float(poi["y"]))
 		var color: Color = _MAP_POI_COLOR.get(pid, Color(0.9, 0.82, 0.3))
 		_map_quad(marks, at, Vector2(0.016, 0.0), Vector2(0.0, 0.016), color)
+		var shortcut := _map_number_ids.size()
+		_add_map_marker_number(names, at, shortcut)
 		var lab := Label3D.new()
 		var place_name := str(poi["name"])
 		lab.text = place_name
@@ -4755,16 +4811,111 @@ func _draw_city_map(host: Node3D, track: Dictionary) -> void:
 		lab.rotation.y = PI
 		names.add_child(lab)
 	_add_map_mesh(host, "Places", marks, -0.034)
+	var highway: Dictionary = track["pois"].get(GameState.POI_HIGHWAY, {})
+	if not highway.is_empty():
+		var exit_at := _map_point(layout, float(highway["x"]), float(highway["y"]))
+		_draw_travel_sign(host, exit_at, float(highway["x"]) >= float(layout["cx"]))
 	var title := Label3D.new()
-	title.text = "CITY"
-	title.position = Vector3(0.0, _MAP_SHEET.y * 0.5 - 0.07, -0.02)
-	title.font_size = 72
-	title.pixel_size = 0.0014
+	title.text = Locations.display_name(GameState.location)
+	title.position = Vector3(0.0, _MAP_SHEET.y * 0.5 - 0.07, -_MAP_TITLE_Z)
+	title.font_size = _MAP_TITLE_SIZE
+	title.pixel_size = _MAP_TITLE_PIXEL
 	title.modulate = Color(0.22, 0.14, 0.08)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.shaded = false
 	title.rotation.y = PI
 	host.add_child(title)
+
+
+## The river, parks and lots on the paper, and the other landmarks' footprints over them, all
+## cut off at the paper's edge.
+func _draw_map_landmarks(host: Node3D, track: Dictionary, layout: Dictionary) -> void:
+	var grounds := SurfaceTool.new()
+	grounds.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pieces := SurfaceTool.new()
+	pieces.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var paper := Rect2(-_MAP_DRAW * 0.5, _MAP_DRAW)
+	var scale := float(layout["scale"])
+	var ground_count := 0
+	var piece_count := 0
+	for landmark: Dictionary in track.get("landmarks", []):
+		var kind := str(landmark["kind"])
+		var color: Color = _MAP_LANDMARK_COLOR.get(kind, Color(0.7, 0.68, 0.62))
+		if kind == "stadium" or kind == "smokestack":
+			var middle := _map_point(layout, float(landmark["x"]), float(landmark["y"]))
+			_map_disc(pieces, middle, float(landmark["r"]) * scale, color)
+			piece_count += 1
+			continue
+		var area := TrackFile.landmark_footprint(landmark)
+		var corner := _map_point(layout, area.position.x, area.position.y)
+		var drawn := Rect2(corner, area.size * scale).intersection(paper)
+		if not drawn.has_area():
+			continue
+		var ground := _MAP_GROUNDS.has(kind)
+		_map_quad(grounds if ground else pieces, drawn.get_center(), Vector2(drawn.size.x * 0.5, 0.0), Vector2(0.0, drawn.size.y * 0.5), color)
+		if ground:
+			ground_count += 1
+		else:
+			piece_count += 1
+	if ground_count > 0:
+		_add_map_mesh(host, "Grounds", grounds, -0.024)
+	if piece_count > 0:
+		_add_map_mesh(host, "Landmarks", pieces, -0.025)
+
+
+func _map_disc(st: SurfaceTool, center: Vector2, radius: float, color: Color) -> void:
+	var sides := 20
+	st.set_color(color)
+	st.set_normal(Vector3(0.0, 0.0, -1.0))
+	for i in sides:
+		var a0 := TAU * float(i) / float(sides)
+		var a1 := TAU * float(i + 1) / float(sides)
+		st.add_vertex(Vector3(center.x, center.y, 0.0))
+		st.add_vertex(Vector3(center.x + cos(a0) * radius, center.y + sin(a0) * radius, 0.0))
+		st.add_vertex(Vector3(center.x + cos(a1) * radius, center.y + sin(a1) * radius, 0.0))
+
+
+## A wide arrow at the highway's place on the sheet, pointing off that side, named for the other town.
+func _draw_travel_sign(host: Node3D, at: Vector2, point_right: bool) -> void:
+	var caption := Locations.display_name(Locations.other(GameState.location))
+	var dir := 1.0 if point_right else -1.0
+	var edge := _MAP_SHEET.x * 0.5 - 0.045
+	var y := clampf(at.y, -_MAP_SHEET.y * 0.5 + 0.18, _MAP_SHEET.y * 0.5 - 0.18)
+	var tip_x := clampf(at.x + dir * 0.05, -edge, edge)
+	var base_x := tip_x - dir * 0.07
+	var tail_x := clampf(tip_x - dir * 0.30, -edge, edge)
+	var sign := SurfaceTool.new()
+	sign.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var green := Color(0.10, 0.36, 0.24)
+	var head := Color(0.16, 0.48, 0.30)
+	var bar_cx := (tail_x + base_x) * 0.5
+	_map_quad(sign, Vector2(bar_cx, y), Vector2((base_x - tail_x) * 0.5, 0.0), Vector2(0.0, 0.028), green)
+	sign.set_color(head)
+	sign.set_normal(Vector3(0.0, 0.0, -1.0))
+	sign.add_vertex(Vector3(tip_x, y, 0.0))
+	sign.add_vertex(Vector3(base_x, y - 0.048, 0.0))
+	sign.add_vertex(Vector3(base_x, y + 0.048, 0.0))
+	_add_map_mesh(host, "TravelSign", sign, -_MAP_ARROW_Z)
+	var lab := Label3D.new()
+	lab.text = caption
+	lab.position = Vector3(bar_cx, y, -0.046)
+	lab.font_size = 36
+	lab.pixel_size = 0.00105
+	lab.modulate = Color(0.96, 0.94, 0.86)
+	lab.outline_modulate = Color(0.05, 0.12, 0.08)
+	lab.outline_size = 6
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.shaded = false
+	lab.rotation.y = PI
+	host.add_child(lab)
+	var mid_x := (tail_x + tip_x) * 0.5
+	_map_spots.append({
+		"id": GameState.POI_HIGHWAY,
+		"at": Vector2(tip_x, y),
+		"label": Vector2(mid_x, y),
+		"half": Vector2(absf(tip_x - tail_x) * 0.5 + 0.02, 0.06),
+	})
 
 
 ## The place under the pointer while the sheet is held up. Empty when the click misses every name and marker.
@@ -4804,22 +4955,30 @@ func _map_number_key(event: InputEvent) -> bool:
 	var key := event as InputEventKey
 	if not key.pressed or key.echo or key.ctrl_pressed or key.meta_pressed or key.alt_pressed:
 		return false
-	var number := -1
-	match key.keycode:
-		KEY_0, KEY_KP_0:
-			number = 0
-		KEY_1, KEY_KP_1:
-			number = 1
-		KEY_2, KEY_KP_2:
-			number = 2
-		KEY_3, KEY_KP_3:
-			number = 3
-		_:
-			return false
-	if number < 0 or number >= _MAP_NUMBER_ID.size():
+	var index := _car_list_number_index(key.keycode)
+	if index < 0 or index >= _map_number_ids.size():
 		return false
-	_choose_map_poi(_MAP_NUMBER_ID[number])
+	_choose_map_poi(_map_number_ids[index])
 	return true
+
+
+## Digit on a place's colored square: the number key that drives there.
+func _add_map_marker_number(host: Node3D, at: Vector2, shortcut: int) -> void:
+	var digit := Label3D.new()
+	digit.name = "Marker%d" % shortcut
+	digit.text = str(shortcut)
+	digit.position = Vector3(at.x, at.y, 0.002)
+	digit.font_size = 52
+	digit.pixel_size = 0.00055
+	digit.modulate = Color(0.98, 0.96, 0.9)
+	digit.outline_modulate = Color(0.06, 0.04, 0.03)
+	digit.outline_size = 10
+	digit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	digit.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	digit.shaded = false
+	digit.double_sided = false
+	digit.rotation.y = PI
+	host.add_child(digit)
 
 
 func _choose_map_poi(poi: String) -> void:
@@ -4827,6 +4986,10 @@ func _choose_map_poi(poi: String) -> void:
 		return
 	if poi == GameState.POI_GARAGE:
 		_show_map_here()
+		return
+	if poi == GameState.POI_HIGHWAY:
+		_hang_map()
+		_start_travel()
 		return
 	var scene := _scene_for_poi(poi)
 	if scene.is_empty():
@@ -4936,9 +5099,11 @@ func _update_map_transform() -> void:
 		if not _map_inspecting:
 			_map.global_transform = _map_home
 		return
+	var fit := _map_inspect_fit()
 	var face := _map_home.interpolate_with(_map_face_transform(), _map_blend)
-	var grown := lerpf(1.0, _MAP_INSPECT_SCALE, _map_blend)
+	var grown := lerpf(1.0, fit.x, _map_blend)
 	face.basis = face.basis.orthonormalized().scaled(Vector3(grown, grown, grown))
+	face.origin += _camera.global_transform.basis.y * lerpf(0.0, fit.y, _map_blend)
 	_map.global_transform = face
 
 
@@ -4946,6 +5111,49 @@ func _map_face_transform() -> Transform3D:
 	var cam_xf := _camera.global_transform
 	var pos := cam_xf.origin - cam_xf.basis.z * _MAP_INSPECT_DISTANCE
 	return Transform3D.IDENTITY.translated(pos).looking_at(cam_xf.origin, Vector3.UP)
+
+
+## Local Y of the sheet's bottom and the title's top. Both have to stay on screen.
+func _map_legend_limits() -> Vector2:
+	var title_center := _MAP_SHEET.y * 0.5 - 0.07
+	var title_half := float(_MAP_TITLE_SIZE) * _MAP_TITLE_PIXEL * 0.5
+	return Vector2(-_MAP_SHEET.y * 0.5, title_center + title_half)
+
+
+## Pixels of the 3D view covered by the map hint. The view already stops at the status bar.
+func _map_hint_clearance() -> float:
+	var hint_band := 92.0
+	if _map_hint != null:
+		hint_band = -_map_hint.offset_top
+	var bar_h := 44.0
+	if _hud_bottom != null:
+		bar_h = _hud_bottom.size.y
+		if bar_h < 1.0:
+			bar_h = -_hud_bottom.offset_top
+	return maxf(hint_band - bar_h, 0.0) + 12.0
+
+
+## Scale and upward shift that put the town name and the travel arrow on screen, above the hint.
+func _map_inspect_fit() -> Vector2:
+	var vp := _camera.get_viewport().get_visible_rect().size
+	var half_px := maxf(vp.y * 0.5, 1.0)
+	var half_h := _MAP_INSPECT_DISTANCE * tan(deg_to_rad(_camera.fov) * 0.5)
+	var top_px := _MAP_INSPECT_MARGIN_TOP
+	var bottom_px := _map_hint_clearance()
+	if top_px + bottom_px > half_px * 0.85:
+		var share := half_px * 0.85 / (top_px + bottom_px)
+		top_px *= share
+		bottom_px *= share
+	var top_limit := half_h * (1.0 - top_px / half_px)
+	var bottom_limit := half_h * (1.0 - bottom_px / half_px)
+	var limits := _map_legend_limits()
+	# The title sits closer than the sheet, so the same local offset lands further out on screen.
+	var depth_term := _MAP_TITLE_Z * (top_limit + bottom_limit) / _MAP_INSPECT_DISTANCE
+	var scale := (top_limit + bottom_limit) / (limits.y - limits.x + depth_term)
+	var half_w := half_h * vp.x / maxf(vp.y, 1.0)
+	scale = minf(scale, (half_w * 2.0 - 0.08) / _MAP_SHEET.x)
+	var shift := -bottom_limit * (1.0 - _MAP_TITLE_Z * scale / _MAP_INSPECT_DISTANCE) - limits.x * scale
+	return Vector2(scale, shift)
 
 
 func _build_calendar_page() -> void:

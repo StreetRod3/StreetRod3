@@ -1,6 +1,6 @@
 # PAD Gas Pumps
 
-Source: "PAD Gas Pumps" by Leartes Studios, Leartes Cosmos, https://cosmos.leartesstudios.com/assets/pad-gas-pumps (license: https://cosmos.leartesstudios.com/legal/digital-asset-licensing-contract). Used for both pumps at the gas station (`assets/locations/gas-station/pump.glb`).
+Source: "PAD Gas Pumps" by Leartes Studios, Leartes Cosmos, https://cosmos.leartesstudios.com/assets/pad-gas-pumps (license: https://cosmos.leartesstudios.com/legal/digital-asset-licensing-contract). Used for both pumps at the gas station (`assets/locations/california/gas-station/pump.glb`, copied for St. Louis).
 
 | Folder | What it is |
 | --- | --- |

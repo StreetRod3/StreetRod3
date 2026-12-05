@@ -122,7 +122,7 @@ func _run() -> void:
 
 	# Driving round the city: showme, tiger and iddqd, with no rival commands.
 	state.set("roam_from_poi", state.get("POI_GARAGE"))
-	var packed := load(str(state.get("SCENE_CRUISE"))) as PackedScene
+	var packed := load(str(state.scene_cruise())) as PackedScene
 	assert(change_scene_to_packed(packed) == OK)
 	await process_frame
 	await process_frame

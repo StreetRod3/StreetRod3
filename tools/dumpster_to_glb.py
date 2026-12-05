@@ -1,7 +1,7 @@
 """Builds the dumpster GLB from Leartes' "PAD Dumpster".
 
     blender -b --factory-startup --python tools/dumpster_to_glb.py -- \
-        reference/buildings/PAD_Dumpster/Export assets/locations/city/dumpster.glb [RATIO]
+        reference/buildings/PAD_Dumpster/Export assets/locations/common/dumpster.glb [RATIO]
 
 The source is the pack's Unreal download, exported to reference/buildings/PAD_Dumpster/Export
 by the user's unreal-assets-to-glb fork (https://github.com/Hellmark/unreal-assets-to-glb):

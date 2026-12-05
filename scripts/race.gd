@@ -587,7 +587,7 @@ func _show_engine_blown() -> void:
 	if GameState.apply_pink_slips(false) == GameState.PINK_LOST:
 		text += "\n" + _took_your_car()
 	text += _lost_bucks_line(payout)
-	_show_bubble(text, GameState.SCENE_GARAGE)
+	_show_bubble(text, GameState.scene_garage())
 
 
 ## A worn tire blows, on a random corner, as in Street Rod 2: the car pulls hard towards it until
@@ -614,7 +614,7 @@ func _show_tire_blowout() -> void:
 	if GameState.apply_pink_slips(false) == GameState.PINK_LOST:
 		text += "\n" + _took_your_car()
 	text += _lost_bucks_line(payout)
-	_show_bubble(text, GameState.SCENE_GARAGE)
+	_show_bubble(text, GameState.scene_garage())
 
 
 ## A cop wrote a ticket. The race is lost and the bet is paid, the same as losing at the line.
@@ -628,10 +628,10 @@ func _show_ticket_loss() -> void:
 	GameState.wear_parts_from_crashes(_player.damage_amount())
 	var payout := GameState.apply_race_stake(false)
 	var text := "You got a ticket!"
-	var next := GameState.SCENE_DRIVE_IN
+	var next := GameState.scene_drive_in()
 	if GameState.apply_pink_slips(false) == GameState.PINK_LOST:
 		text += "\n" + _took_your_car()
-		next = GameState.SCENE_GARAGE
+		next = GameState.scene_garage()
 	elif payout >= 0:
 		text += "\nYou lost the race!"
 	_show_bubble(text + _lost_bucks_line(payout), next)
@@ -650,7 +650,7 @@ func _show_wreck() -> void:
 	GameState.race_pink_slips = false
 	var payout := GameState.apply_race_stake(false)
 	GameState.wreck_active_car()
-	_show_bubble("Lucky you weren't killed, 'cause the car is totaled." + _lost_bucks_line(payout), GameState.SCENE_GARAGE)
+	_show_bubble("Lucky you weren't killed, 'cause the car is totaled." + _lost_bucks_line(payout), GameState.scene_garage())
 
 
 ## The rival's car is totaled, so the race is won. On pink slips the player keeps whatever
@@ -676,7 +676,7 @@ func _show_rival_wreck() -> void:
 		text += "\nYou just won %d bucks!" % payout
 	elif not salvaged:
 		text += "\nYou just won the race!"
-	_show_bubble(text, GameState.SCENE_DRIVE_IN)
+	_show_bubble(text, GameState.scene_drive_in())
 
 
 func _show_result(player_won: bool) -> void:
@@ -691,18 +691,18 @@ func _show_result(player_won: bool) -> void:
 	var pink := GameState.apply_pink_slips(player_won)
 	if player_won:
 		if pink == GameState.PINK_WON:
-			_show_bubble("You just won a helluva car!", GameState.SCENE_GARAGE)
+			_show_bubble("You just won a helluva car!", GameState.scene_garage())
 		elif payout > 0:
-			_show_bubble("You just won %d bucks!" % payout, GameState.SCENE_DRIVE_IN)
+			_show_bubble("You just won %d bucks!" % payout, GameState.scene_drive_in())
 		else:
-			_show_bubble("You just won the race!", GameState.SCENE_DRIVE_IN)
+			_show_bubble("You just won the race!", GameState.scene_drive_in())
 		return
 	if pink == GameState.PINK_LOST:
-		_show_bubble(_took_your_car() + _lost_bucks_line(payout), GameState.SCENE_GARAGE)
+		_show_bubble(_took_your_car() + _lost_bucks_line(payout), GameState.scene_garage())
 	elif payout < 0:
-		_show_bubble("You lost %d bucks!" % -payout, GameState.SCENE_DRIVE_IN)
+		_show_bubble("You lost %d bucks!" % -payout, GameState.scene_drive_in())
 	else:
-		_show_bubble("You lost the race!", GameState.SCENE_DRIVE_IN)
+		_show_bubble("You lost the race!", GameState.scene_drive_in())
 
 
 func _took_your_car() -> String:
@@ -875,7 +875,7 @@ func _on_book_offer_decided(take_book: bool) -> void:
 		msg = "You just won %d bucks!" % stake
 	if not prefix.is_empty():
 		msg = prefix + "\n" + msg
-	_show_bubble(msg, GameState.SCENE_DRIVE_IN)
+	_show_bubble(msg, GameState.scene_drive_in())
 
 
 func _show_bubble(text: String, next_scene: String) -> void:
@@ -1246,7 +1246,7 @@ func _forfeit_race() -> void:
 	var text := "You gave up the race."
 	if lost_car:
 		text += "\n" + _took_your_car()
-	_show_bubble(text + _lost_bucks_line(payout), GameState.SCENE_GARAGE)
+	_show_bubble(text + _lost_bucks_line(payout), GameState.scene_garage())
 
 
 ## A test drive's ending: a line, then back to the track maker. The car keeps nothing from it.
@@ -1264,5 +1264,5 @@ func _leave_test_drive() -> void:
 
 func _leave_race() -> void:
 	get_tree().paused = false
-	GameState.current_scene_path = GameState.SCENE_GARAGE
-	get_tree().change_scene_to_file(GameState.SCENE_GARAGE)
+	GameState.current_scene_path = GameState.scene_garage()
+	get_tree().change_scene_to_file(GameState.scene_garage())

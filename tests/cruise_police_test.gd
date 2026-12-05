@@ -469,7 +469,7 @@ func _test_zones() -> void:
 	assert(zones.mph_of({"speed": 50}) == 50, "The limit is the number on the road")
 	assert(zones.mph_of({}) == 30, "A road with no limit marked is the ordinary 30")
 	var track_script: Script = load("res://scripts/track_file.gd")
-	var city: Dictionary = track_script.load_path("res://assets/maps/city.trk")
+	var city: Dictionary = track_script.load_path("res://assets/maps/california.trk")
 	var have := {}
 	var paired := {}
 	for road: Dictionary in city["roads"]:

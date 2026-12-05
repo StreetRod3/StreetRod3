@@ -46,7 +46,7 @@ var _done_btn: Button
 
 
 func _ready() -> void:
-	GameState.current_scene_path = GameState.SCENE_GARAGE
+	GameState.current_scene_path = GameState.scene_garage()
 	if not GameState.has_active_car() or not GameState.engine_runs():
 		get_tree().change_scene_to_file.call_deferred(GameState.SCENE_HOOD)
 		return

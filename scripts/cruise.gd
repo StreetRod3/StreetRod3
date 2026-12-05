@@ -9,9 +9,8 @@ extends Node3D
 ## crash calls them in from anywhere, and hitting a cop jumps the heat to 150%.
 ## Heat past a full meter is the hard chase, a couple of seconds after that hit.
 
-const CITY_MAP := "res://assets/maps/city.trk"
-const _KING_CAR_TEXTURE := preload("res://assets/locations/city/king.png")
-const _KING2_CAR_TEXTURE := preload("res://assets/locations/city/king2.png")
+const _KING_CAR_TEXTURE := preload("res://assets/locations/california/city/king.png")
+const _KING2_CAR_TEXTURE := preload("res://assets/locations/california/city/king2.png")
 const _RoyalRodsSign := preload("res://scripts/royal_rods_sign.gd")
 const _StreetScenery := preload("res://scripts/street_scenery.gd")
 const _CAR_SCENE := preload("res://scenes/car_vehicle_visual.tscn")
@@ -59,6 +58,13 @@ const _LOOK_AHEAD := 6.0
 const _TURN_RADIUS := 14.0
 const _FADE_IN_S := 0.28
 const _FADE_OUT_S := 0.28
+## Longer fades when leaving town past the highway guide sign, and when rolling into the other town.
+const _TRAVEL_FADE_IN_S := 2.7
+const _TRAVEL_FADE_OUT_S := 2.9
+## Arrival stays black this long while the car gets up to speed, then the fade-in begins.
+const _TRAVEL_FADE_LEAD_S := 1.5
+## Arrival starts this far along the route so the car is already rolling when the picture comes up.
+const _TRAVEL_ARRIVE_ALONG := 35.0
 const _TOP_SPEED := 26.0
 ## How the driver pulls away and brakes, in m/s². Brisk, but the car's tires set the corners,
 ## so better tires make the drive quicker.
@@ -102,6 +108,26 @@ const _BUSH_EVERY := 6.4
 ## The street drag's trees, on the grass this far past the curb, and about this far apart.
 const _TREE_SETBACK := 5.5
 const _TREE_EVERY := 36.0
+## A park's trees stand on a grid this many meters apart, and this far off its two paths.
+const _PARK_TREE_EVERY := 9.0
+const _PARK_PATH_CLEAR := 3.5
+const _PARK_PATH := Color(0.7, 0.66, 0.56)
+## The river's water lies this far under the town, and its stone levee runs this far out to it.
+const _RIVER_WATER_Y := -1.8
+const _LEVEE_RUN := 12.0
+## The Mississippi's mud brown.
+const _RIVER_WATER := Color(0.3, 0.27, 0.19)
+const _ARCH_STEEL := Color(0.8, 0.81, 0.83)
+## The Gateway Arch's weighted catenary, as shares of its height: the middle of its section
+## tops out at `_ARCH_TOP`, its feet stand `_ARCH_HALF` either side, and the curve is
+## top - a (cosh(c u) - 1) from u = 0 at the top to 1 at a foot. Each leg is an equilateral
+## triangle, `_ARCH_CROWN` across at the top and TrackFile.ARCH_FOOT at the ground.
+const _ARCH_TOP := 0.9922
+const _ARCH_HALF := 0.475
+const _ARCH_A := 0.10915
+const _ARCH_C := 3.0022
+const _ARCH_CROWN := 0.027
+const _ARCH_STEPS := 64
 const _FRAME_COLOR := Color(0.15, 0.14, 0.13)
 const _STOOP_COLOR := Color(0.58, 0.56, 0.52)
 const _DOOR_COLORS: Array[Color] = [
@@ -118,6 +144,24 @@ const _SIGN_COLORS: Array[Color] = [
 	Color(0.45, 0.2, 0.08),
 	Color(0.24, 0.14, 0.36),
 ]
+## Asphalt shingles on a pitched roof, by building.
+const _SHINGLE_COLORS: Array[Color] = [
+	Color(0.2, 0.2, 0.21),
+	Color(0.3, 0.24, 0.19),
+	Color(0.23, 0.26, 0.23),
+	Color(0.34, 0.32, 0.3),
+]
+const _SHUTTER_COLORS: Array[Color] = [
+	Color(0.11, 0.2, 0.14),
+	Color(0.1, 0.1, 0.11),
+	Color(0.92, 0.9, 0.84),
+	Color(0.3, 0.18, 0.12),
+]
+## Window frames, fascia and soffit of a house with a pitched roof.
+const _HOUSE_TRIM := Color(0.9, 0.89, 0.84)
+## A pitched roof reaches this far past the side walls, and a gable this far past its end walls.
+const _EAVE := 0.45
+const _RAKE := 0.15
 ## Each place is built with its front on local z = 0. Local -Z faces the street.
 const _SHOP_WALL := Color(0.62, 0.58, 0.52)
 const _SHOP_DOOR := Color(0.4, 0.43, 0.48)
@@ -154,8 +198,20 @@ var _speed: float = 0.0
 var _yaw_rate: float = 0.0
 var _road_y: float = 0.0
 var _fade: float = 1.0
+var _fade_in_s: float = _FADE_IN_S
+var _fade_out_s: float = _FADE_OUT_S
 var _phase: int = 0
 var _destination: String = ""
+## Distance along the cruise where the highway guide sign stands. Past this, a travel-out fades.
+## Below zero means fade only at the end of the road, as other cruises do.
+var _fade_along: float = -1.0
+## World spot of the highway guide sign, filled while the city is built.
+var _highway_sign_at := Vector3.ZERO
+var _has_highway_sign := false
+## Arrival from the other town: fade in while the car is already rolling.
+var _drive_during_fade_in := false
+## Seconds of full black left before an arrival fade-in may begin.
+var _fade_hold_s: float = 0.0
 var _streets: Array[Dictionary] = []
 ## Pavement added where two streets meet, so the corner outside the two ribbons still counts
 ## as road: each is `poly` in the XZ plane and `y`, how far that asphalt sits over the ground.
@@ -224,14 +280,21 @@ func _ready() -> void:
 	var destination := GameState.cruise_scene
 	var from_poi := GameState.cruise_from_poi
 	var to_poi := GameState.cruise_to_poi
+	var travel_out := not GameState.travel_to.is_empty()
 	_leaving_garage = from_poi == GameState.POI_GARAGE
 	GameState.cruise_from_poi = ""
 	GameState.cruise_to_poi = ""
 	GameState.cruise_scene = ""
-	_destination = destination if not destination.is_empty() else GameState.SCENE_GARAGE
+	_destination = destination if not destination.is_empty() else GameState.scene_garage()
+	if travel_out:
+		_fade_out_s = _TRAVEL_FADE_OUT_S
+	elif from_poi == GameState.POI_HIGHWAY:
+		_fade_in_s = _TRAVEL_FADE_IN_S
+		_drive_during_fade_in = true
+		_fade_hold_s = _TRAVEL_FADE_LEAD_S
 	_build_world()
 	_build_fade()
-	var track := TrackFile.load_path(CITY_MAP)
+	var track := TrackFile.load_path(Locations.map_path(GameState.location))
 	var errors: Array = track.get("errors", [])
 	var route: Array[Vector3] = []
 	if errors.is_empty():
@@ -246,9 +309,13 @@ func _ready() -> void:
 		return
 	_build_city(track)
 	_bake(route)
+	if travel_out and _has_highway_sign:
+		_fade_along = _along_near(_highway_sign_at)
 	_build_car()
 	_plan_speeds()
-	_place_car(0.0)
+	if _drive_during_fade_in:
+		_along = minf(_TRAVEL_ARRIVE_ALONG, maxf(_length * 0.2, 0.0))
+	_place_car(_along)
 	_yaw_rate = 0.0
 	_cam_mode = posmod(GameState.driving_camera, 4)
 	_apply_auto_camera_mode()
@@ -397,7 +464,16 @@ func _process(delta: float) -> void:
 		return
 	_poll_auto_camera()
 	if _phase == 0:
-		_fade = maxf(_fade - delta / _FADE_IN_S, 0.0)
+		if _drive_during_fade_in:
+			_cruise_step(delta)
+		# Arrival: keep the screen black until the car is already underway, then fade in.
+		if _fade_hold_s > 0.0:
+			_fade_hold_s = maxf(_fade_hold_s - delta, 0.0)
+			_fade = 1.0
+			_paint_fade()
+			_ride(delta)
+			return
+		_fade = maxf(_fade - delta / _fade_in_s, 0.0)
 		_paint_fade()
 		_ride(delta)
 		if _fade <= 0.0:
@@ -406,20 +482,31 @@ func _process(delta: float) -> void:
 				_close_garage_doors()
 		return
 	if _phase == 1:
-		_speed = maxf(_planned_speed(_along), _CREEP_SPEED)
-		_along = minf(_along + _speed * delta, _length)
-		_place_car(_along)
-		_update_engine()
-		if _along >= _length:
+		_cruise_step(delta)
+		if _along >= _length or (_fade_along >= 0.0 and _along >= _fade_along):
 			_phase = 2
-			_speed = 0.0
+			if _fade_along < 0.0:
+				_speed = 0.0
 		_ride(delta)
 		return
+	# Fade out while still rolling when leaving past the highway sign.
+	if _fade_along >= 0.0 and _along < _length:
+		_cruise_step(delta)
+	else:
+		_speed = 0.0
 	_ride(delta)
-	_fade = minf(_fade + delta / _FADE_OUT_S, 1.0)
+	_fade = minf(_fade + delta / _fade_out_s, 1.0)
 	_paint_fade()
 	if _fade >= 1.0:
 		_finish()
+
+
+## Advance along the planned route at the planned speed.
+func _cruise_step(delta: float) -> void:
+	_speed = maxf(_planned_speed(_along), _CREEP_SPEED)
+	_along = minf(_along + _speed * delta, _length)
+	_place_car(_along)
+	_update_engine()
 
 
 func _finish() -> void:
@@ -431,6 +518,9 @@ func _finish() -> void:
 	GameState.set_music_dimmed(false)
 	if _engine != null and is_instance_valid(_engine):
 		_engine.stop()
+	if not GameState.travel_to.is_empty():
+		GameState.arrive_travel()
+		return
 	GameState.current_scene_path = _destination
 	get_tree().change_scene_to_file(_destination)
 
@@ -536,7 +626,7 @@ func _start_roam(from_poi: String) -> void:
 	_leaving_garage = from_poi == GameState.POI_GARAGE
 	_build_world()
 	_build_fade()
-	var track := TrackFile.load_path(CITY_MAP)
+	var track := TrackFile.load_path(Locations.map_path(GameState.location))
 	var errors: Array = track.get("errors", [])
 	if not errors.is_empty():
 		for err: String in errors:
@@ -766,13 +856,13 @@ func _enter_roam_place(place_id: String) -> void:
 
 func _scene_for_roam(place_id: String) -> String:
 	if place_id == GameState.POI_GARAGE:
-		return GameState.SCENE_GARAGE
+		return GameState.scene_garage()
 	if place_id == GameState.POI_DRIVE_IN:
-		return GameState.SCENE_DRIVE_IN
+		return GameState.scene_drive_in()
 	if place_id == GameState.POI_GAS_STATION:
-		return GameState.SCENE_GAS_STATION
+		return GameState.scene_gas_station()
 	if place_id == GameState.POI_ROYAL_RODS:
-		return GameState.SCENE_ROYAL_RODS
+		return GameState.scene_royal_rods()
 	return ""
 
 
@@ -1083,7 +1173,7 @@ func _open_jail() -> void:
 	GameState.cruise_from_poi = ""
 	GameState.cruise_to_poi = ""
 	GameState.cruise_scene = ""
-	get_tree().change_scene_to_file(GameState.SCENE_DRIVE_IN)
+	get_tree().change_scene_to_file(GameState.scene_drive_in())
 
 
 func _screen_message(text: String, node_name: String) -> void:
@@ -1105,8 +1195,8 @@ func _screen_message(text: String, node_name: String) -> void:
 
 func _leave_after_wreck() -> void:
 	GameState.drive_into_garage = false
-	GameState.current_scene_path = GameState.SCENE_GARAGE
-	get_tree().change_scene_to_file(GameState.SCENE_GARAGE)
+	GameState.current_scene_path = GameState.scene_garage()
+	get_tree().change_scene_to_file(GameState.scene_garage())
 
 
 func _add_lot(root: Node3D, center: Vector3, size: Vector2, faces: Array[int]) -> void:
@@ -1193,6 +1283,21 @@ func _add_solid(parent: Node3D, size: Vector3, pos: Vector3, barrier := false) -
 	parent.add_child(body)
 
 
+func _add_solid_round(parent: Node3D, radius: float, height: float, pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.set_meta(&"track_obstacle", true)
+	body.position = pos
+	var shape := CollisionShape3D.new()
+	var round := CylinderShape3D.new()
+	round.radius = radius
+	round.height = height
+	shape.shape = round
+	body.add_child(shape)
+	parent.add_child(body)
+
+
 func _add_solid_world(pos: Vector3, size: Vector3) -> void:
 	var holder := Node3D.new()
 	holder.name = "GroundBody"
@@ -1251,13 +1356,17 @@ func _build_city(track: Dictionary) -> void:
 	add_child(lanes)
 	_build_places(track)
 	_build_blocks(track)
+	_build_landmarks(track)
 	_build_streetscape(track)
 	_build_dumpsters()
 	_build_speed_signs(track)
+	_build_highway_sign(track)
 	_floor = ground
 
 
 var _floor: MeshInstance3D
+## The town's grass, in the XZ plane.
+var _ground_area := Rect2()
 
 
 func _build_ground(track: Dictionary) -> MeshInstance3D:
@@ -1284,12 +1393,30 @@ func _build_ground(track: Dictionary) -> MeshInstance3D:
 			min_z = minf(min_z, point.z)
 			max_z = maxf(max_z, point.z)
 	var pad := 40.0
+	var area := Rect2(min_x - pad, min_z - pad, max_x - min_x + pad * 2.0, max_z - min_z + pad * 2.0)
+	# A river right across the town cuts the ground back to its near bank.
+	for landmark: Dictionary in track.get("landmarks", []):
+		if str(landmark["kind"]) != "river":
+			continue
+		var water := TrackFile.landmark_footprint(landmark)
+		var middle := area.get_center()
+		if water.position.y <= area.position.y and water.end.y >= area.end.y:
+			if water.get_center().x > middle.x and water.position.x < area.end.x:
+				area.size.x = maxf(water.position.x - area.position.x, 1.0)
+			elif water.get_center().x <= middle.x and water.end.x > area.position.x:
+				area = Rect2(water.end.x, area.position.y, maxf(area.end.x - water.end.x, 1.0), area.size.y)
+		elif water.position.x <= area.position.x and water.end.x >= area.end.x:
+			if water.get_center().y > middle.y and water.position.y < area.end.y:
+				area.size.y = maxf(water.position.y - area.position.y, 1.0)
+			elif water.get_center().y <= middle.y and water.end.y > area.position.y:
+				area = Rect2(area.position.x, water.end.y, area.size.x, maxf(area.end.y - water.end.y, 1.0))
+	_ground_area = area
 	var box := BoxMesh.new()
-	box.size = Vector3(max_x - min_x + pad * 2.0, 1.0, max_z - min_z + pad * 2.0)
+	box.size = Vector3(area.size.x, 1.0, area.size.y)
 	box.material = _GroundMaterial.grass()
 	var ground := MeshInstance3D.new()
 	ground.mesh = box
-	ground.position = Vector3((min_x + max_x) * 0.5, -0.5, (min_z + max_z) * 0.5)
+	ground.position = Vector3(area.get_center().x, -0.5, area.get_center().y)
 	return ground
 
 
@@ -1435,6 +1562,88 @@ func _crossing_half(streets: Array[Dictionary], node_id: int, travel: Vector3) -
 	return widest
 
 
+## A green guide sign over the highway, naming the town that road leads to.
+func _build_highway_sign(track: Dictionary) -> void:
+	var dest := Locations.other(GameState.location)
+	if dest.is_empty():
+		return
+	var pois: Dictionary = track["pois"]
+	if not pois.has(GameState.POI_HIGHWAY):
+		return
+	var poi: Dictionary = pois[GameState.POI_HIGHWAY]
+	var nodes: Dictionary = track["nodes"]
+	var end_id := int(poi["at"])
+	if not nodes.has(end_id):
+		return
+	var end := TrackFile.world_position(nodes[end_id])
+	var from := Vector3.ZERO
+	var width := 28.0
+	var found := false
+	for road: Dictionary in track["roads"]:
+		var a_id := int(road["from"])
+		var b_id := int(road["to"])
+		if a_id != end_id and b_id != end_id:
+			continue
+		var other := b_id if a_id == end_id else a_id
+		if not nodes.has(other):
+			continue
+		from = TrackFile.world_position(nodes[other])
+		width = float(road.get("width", width))
+		found = true
+		break
+	if not found:
+		return
+	var span := from.direction_to(end)
+	span.y = 0.0
+	if span.length_squared() < 0.01:
+		return
+	var dir := span.normalized()
+	var length := from.distance_to(end)
+	var at := from + dir * minf(48.0, length * 0.35)
+	at.y = 0.0
+	_highway_sign_at = at
+	_has_highway_sign = true
+	var gantry := Node3D.new()
+	gantry.name = "HighwaySign"
+	# The label faces the gantry's -Z. St. Louis faces out of town, then a
+	# half turn about the vertical.
+	var toward_reader := -dir
+	if dest == Locations.ST_LOUIS:
+		toward_reader = dir
+	var basis_z := -toward_reader
+	var side := Vector3.UP.cross(basis_z).normalized()
+	gantry.basis = Basis(side, Vector3.UP, basis_z)
+	if dest == Locations.ST_LOUIS:
+		gantry.rotate_y(PI)
+	gantry.position = at
+	add_child(gantry)
+	var half := width * 0.5
+	var post_h := 7.4
+	var post := 0.38
+	var steel := Color(0.62, 0.64, 0.66)
+	var green := Color(0.04, 0.34, 0.16)
+	_add_box(gantry, Vector3(post, post_h, post), Vector3(half + 0.7, post_h * 0.5, 0.0), steel, 0.55, 0.35)
+	_add_box(gantry, Vector3(post, post_h, post), Vector3(-half - 0.7, post_h * 0.5, 0.0), steel, 0.55, 0.35)
+	_add_box(gantry, Vector3(width + 1.8, post, post), Vector3(0.0, post_h, 0.0), steel, 0.55, 0.35)
+	var panel_y := post_h - 0.85
+	_add_box(gantry, Vector3(12.4, 2.5, 0.14), Vector3(0.0, panel_y, -0.28), green, 0.7)
+	var lab := Label3D.new()
+	lab.text = Locations.display_name(dest).to_upper()
+	lab.font_size = 80
+	lab.pixel_size = 0.016
+	lab.modulate = Color(0.96, 0.96, 0.92)
+	lab.outline_size = 10
+	lab.outline_modulate = Color(0.02, 0.1, 0.05)
+	lab.shaded = false
+	lab.double_sided = false
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	lab.position = Vector3(0.0, panel_y, -0.4)
+	lab.rotation.y = PI
+	gantry.add_child(lab)
+
+
 func _add_speed_sign(at: Vector3, yaw: float, mph: int) -> void:
 	var sign := Node3D.new()
 	sign.set_script(_SpeedSign)
@@ -1462,7 +1671,14 @@ func _add_street(segments: Array[Dictionary], links: Dictionary, a_id: int, b_id
 
 ## Poles just outside the curb, shrubs on the grass, and the street drag's trees behind those.
 func _build_streetscape(track: Dictionary) -> void:
-	var blocks: Array = track.get("buildings", [])
+	var blocks: Array = (track.get("buildings", []) as Array).duplicate()
+	var parks: Array[Rect2] = []
+	for landmark: Dictionary in track.get("landmarks", []):
+		var area := TrackFile.landmark_footprint(landmark)
+		if str(landmark["kind"]) == "park":
+			parks.append(area)
+			continue
+		blocks.append({"x": area.get_center().x, "y": area.get_center().y, "w": area.size.x, "d": area.size.y})
 	var keep_out: Array[Vector3] = []
 	for pid: String in track["poi_order"]:
 		keep_out.append(TrackFile.world_position(track["pois"][pid]))
@@ -1559,6 +1775,31 @@ func _build_streetscape(track: Dictionary) -> void:
 					big_trees.append(spot)
 				else:
 					trees.append(spot)
+	# A park is planted all over, clear of the two paths across its middle.
+	for area: Rect2 in parks:
+		var across := int(floor(area.size.x / _PARK_TREE_EVERY))
+		var along := int(floor(area.size.y / _PARK_TREE_EVERY))
+		var middle := area.get_center()
+		for i in across:
+			for j in along:
+				var n := _facade_hash(int(area.position.x) + i, int(area.position.y) + j, 7, 3)
+				if n % 4 == 0:
+					continue
+				var jitter := Vector2(float(n % 5) - 2.0, float((n / 5) % 5) - 2.0) * 0.7
+				var spot := area.position + Vector2((float(i) + 0.5) * _PARK_TREE_EVERY, (float(j) + 0.5) * _PARK_TREE_EVERY) + jitter
+				if absf(spot.x - middle.x) < _PARK_PATH_CLEAR or absf(spot.y - middle.y) < _PARK_PATH_CLEAR:
+					continue
+				if _on_pavement(spot, 3.0) or _lot_blocked(spot, 3.6, blocks, keep_out, 20.0):
+					continue
+				if not _claim_cell(tree_cells, Vector3(spot.x, 0.0, spot.y), 6.0):
+					continue
+				match n % 5:
+					0:
+						bare_trees.append(spot)
+					1, 2:
+						big_trees.append(spot)
+					_:
+						trees.append(spot)
 	var root := Node3D.new()
 	root.name = "Streetscape"
 	add_child(root)
@@ -1952,6 +2193,8 @@ func _gap_to_poly(point: Vector2, poly: PackedVector2Array) -> float:
 func _build_places(track: Dictionary) -> void:
 	var nodes: Dictionary = track["nodes"]
 	for pid: String in track["poi_order"]:
+		if pid == GameState.POI_HIGHWAY:
+			continue
 		var poi: Dictionary = track["pois"][pid]
 		var stop := TrackFile.world_position(poi)
 		var join := TrackFile.world_position(nodes[int(poi["at"])])
@@ -2386,6 +2629,7 @@ func _build_blocks(track: Dictionary) -> void:
 	var glass := _glass_material(false)
 	var lit := _glass_material(true)
 	var frame := _facade_material(_FRAME_COLOR, 0.55, 0.2)
+	var trim := _facade_material(_HOUSE_TRIM, 0.6, 0.0)
 	var doors: Array[Material] = []
 	for color in _DOOR_COLORS:
 		doors.append(_facade_material(color, 0.5, 0.04))
@@ -2399,7 +2643,7 @@ func _build_blocks(track: Dictionary) -> void:
 		if str(block.get("sign", "")) == "POLICE":
 			_build_police_station(block)
 		else:
-			_build_city_building(block, index, glass, lit, frame, doors, signs)
+			_build_city_building(block, index, glass, lit, frame, trim, doors, signs)
 		index += 1
 	_batching = false
 	_flush_batches()
@@ -2454,8 +2698,358 @@ func _police_window(root: Node3D, wide: float, deep: float, face: int, along: fl
 	_add_box(root, _face_size(face, win_w - 0.06, 0.04, 0.03), _face_pos(wide, deep, face, along, y, 0.1), bar, 0.32, 0.8)
 
 
+## The city's set pieces from the map's `landmarks` (docs/track-format.md).
+func _build_landmarks(track: Dictionary) -> void:
+	var index := 0
+	_batching = true
+	for raw: Dictionary in track.get("landmarks", []):
+		var landmark: Dictionary = raw
+		var root := Node3D.new()
+		root.name = "%s%d" % [str(landmark["kind"]).capitalize(), index]
+		root.position = Vector3(float(landmark["x"]), 0.0, float(landmark["y"]))
+		add_child(root)
+		match str(landmark["kind"]):
+			"arch":
+				_build_arch(root, float(landmark["h"]))
+			"river":
+				_build_river(root, TrackFile.landmark_footprint(landmark))
+			"park":
+				_build_park(root, float(landmark["w"]), float(landmark["d"]))
+			"lot":
+				_build_parking_lot(root, float(landmark["w"]), float(landmark["d"]))
+			"stadium":
+				_build_stadium(root, float(landmark["r"]), float(landmark["h"]))
+			"courthouse":
+				_build_courthouse(root, float(landmark["w"]), float(landmark["h"]))
+			"church":
+				_build_church(root, float(landmark["w"]), float(landmark["d"]), float(landmark["h"]), index)
+			"smokestack":
+				_build_smokestack(root, float(landmark["r"]), float(landmark["h"]))
+		index += 1
+	_batching = false
+	_flush_batches()
+
+
+## The Gateway Arch, its legs north and south of the root. Stainless steel, as one mesh of
+## three faces swept along the curve. Only its feet are solid; a car drives under it.
+func _build_arch(root: Node3D, tall: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var east := Vector3.RIGHT
+	var rings: Array[PackedVector3Array] = []
+	var tangents: Array[Vector3] = []
+	for i in _ARCH_STEPS + 1:
+		var u := lerpf(-1.0, 1.0, float(i) / float(_ARCH_STEPS))
+		var middle := Vector3(0.0, tall * (_ARCH_TOP - _ARCH_A * (cosh(_ARCH_C * u) - 1.0)), tall * _ARCH_HALF * u)
+		var tangent := Vector3(0.0, -tall * _ARCH_A * _ARCH_C * sinh(_ARCH_C * u), tall * _ARCH_HALF).normalized()
+		var outward := Vector3(0.0, tangent.z, -tangent.y)
+		var side := tall * _ARCH_CROWN * sqrt(cosh(_ARCH_C * u))
+		var inner := middle - outward * side * sqrt(3.0) / 6.0
+		var ring := PackedVector3Array([
+			inner + east * side * 0.5,
+			inner - east * side * 0.5,
+			middle + outward * side * sqrt(3.0) / 3.0,
+		])
+		rings.append(ring)
+		tangents.append(tangent)
+	for i in _ARCH_STEPS:
+		for k in 3:
+			var a0 := rings[i][k]
+			var b0 := rings[i][(k + 1) % 3]
+			var a1 := rings[i + 1][k]
+			var b1 := rings[i + 1][(k + 1) % 3]
+			var center := (rings[i][0] + rings[i][1] + rings[i][2]) / 3.0
+			var normal := (b0 - a0).cross(tangents[i]).normalized()
+			if normal.dot((a0 + b0) * 0.5 - center) < 0.0:
+				normal = -normal
+			for corner: Vector3 in [a0, b0, b1, a0, b1, a1]:
+				st.set_normal(normal)
+				st.add_vertex(corner)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = _ARCH_STEEL
+	steel.metallic = 0.85
+	steel.roughness = 0.24
+	steel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var arch := MeshInstance3D.new()
+	arch.name = "Arch"
+	arch.mesh = st.commit()
+	arch.material_override = steel
+	root.add_child(arch)
+	var foot := tall * TrackFile.ARCH_FOOT
+	for end: float in [-1.0, 1.0]:
+		var at := Vector3(0.0, 4.0, tall * _ARCH_HALF * end)
+		_add_solid(root, Vector3(foot, 8.0, foot), at, true)
+		_add_lot(root, Vector3(at.x, 0.0, at.z), Vector2(foot, foot), [])
+
+
+## The river past the near bank of the town's ground, its cobbled levee sloping down to the
+## water from a low wall that keeps cars out, and the far shore's trees.
+func _build_river(root: Node3D, water: Rect2) -> void:
+	var middle := water.get_center()
+	# Toward the town, from the bank.
+	var inland := Vector2.ZERO
+	var bank := 0.0
+	if _ground_area.end.x <= water.position.x + 0.5:
+		inland = Vector2.LEFT
+		bank = water.position.x
+	elif _ground_area.position.x >= water.end.x - 0.5:
+		inland = Vector2.RIGHT
+		bank = water.end.x
+	elif _ground_area.end.y <= water.position.y + 0.5:
+		inland = Vector2.UP
+		bank = water.position.y
+	elif _ground_area.position.y >= water.end.y - 0.5:
+		inland = Vector2.DOWN
+		bank = water.end.y
+	var surface := MeshInstance3D.new()
+	surface.name = "Water"
+	var plane := PlaneMesh.new()
+	plane.size = water.size
+	surface.mesh = plane
+	var wet := StandardMaterial3D.new()
+	wet.albedo_color = _RIVER_WATER
+	wet.roughness = 0.42
+	wet.metallic_specular = 0.3
+	surface.material_override = wet
+	surface.position = Vector3(0.0, _RIVER_WATER_Y, 0.0)
+	root.add_child(surface)
+	if inland == Vector2.ZERO:
+		return
+	var across_x := inland.x != 0.0
+	var length := water.size.y if across_x else water.size.x
+	# The wall and levee run only along the town's own grass.
+	var town_from := _ground_area.position.y if across_x else _ground_area.position.x
+	var town_to := _ground_area.end.y if across_x else _ground_area.end.x
+	var town_mid := (town_from + town_to) * 0.5
+	var town_len := town_to - town_from
+	var out := Vector3(-inland.x, 0.0, -inland.y)
+	var bank_at := Vector3(bank - middle.x, 0.0, town_mid - middle.y) if across_x else Vector3(town_mid - middle.x, 0.0, bank - middle.y)
+	var drop := absf(_RIVER_WATER_Y) + 0.8
+	var slope := atan2(drop, _LEVEE_RUN)
+	var levee_len := sqrt(drop * drop + _LEVEE_RUN * _LEVEE_RUN)
+	var cobble := Color(0.46, 0.44, 0.4)
+	var levee_at := bank_at + out * _LEVEE_RUN * 0.5 + Vector3.UP * (-drop * 0.5 - 0.2)
+	var levee_size := Vector3(levee_len, 0.4, town_len) if across_x else Vector3(town_len, 0.4, levee_len)
+	var tilt := Vector3(0.0, 0.0, -slope * out.x) if across_x else Vector3(slope * out.z, 0.0, 0.0)
+	_add_box(root, levee_size, levee_at, cobble, 0.95, 0.0, Color.BLACK, 0.0, tilt)
+	var stone := Color(0.62, 0.6, 0.55)
+	var wall_at := bank_at - out * 0.4 + Vector3.UP * 0.45
+	var wall_size := Vector3(0.5, 0.9, town_len) if across_x else Vector3(town_len, 0.9, 0.5)
+	_add_box(root, wall_size, wall_at, stone, 0.9)
+	_add_solid(root, wall_size + Vector3.UP * 1.2, wall_at + Vector3.UP * 0.6, true)
+	var far := MeshInstance3D.new()
+	far.name = "FarShore"
+	var shore := BoxMesh.new()
+	var shore_deep := 600.0
+	shore.size = Vector3(shore_deep, 1.0, length) if across_x else Vector3(length, 1.0, shore_deep)
+	shore.material = _GroundMaterial.grass()
+	far.mesh = shore
+	var far_edge := Vector3((water.size.x * 0.5 + shore_deep * 0.5) * out.x, -0.5, (water.size.y * 0.5 + shore_deep * 0.5) * out.z)
+	far.position = far_edge
+	root.add_child(far)
+	var trees: Array[Vector2] = []
+	var big: Array[Vector2] = []
+	var shore_line := (water.size.x if across_x else water.size.y) * 0.5 + 14.0
+	var count := int(town_len * 1.6 / 11.0)
+	for i in count:
+		var n := _facade_hash(i, 11, 5, 2)
+		var run := -town_len * 0.8 + float(i) * 11.0 + float(n % 7) - 3.0
+		var back := shore_line + float(n % 13)
+		var spot := Vector2(middle.x + back * out.x, middle.y + run) if across_x else Vector2(middle.x + run, middle.y + back * out.z)
+		if n % 3 == 0:
+			big.append(spot)
+		else:
+			trees.append(spot)
+	var empty: Array[Vector2] = []
+	var grove := Node3D.new()
+	grove.name = "ShoreTrees"
+	add_child(grove)
+	_StreetScenery.add_flat_trees(grove, trees, big, empty)
+
+
+## Grass and two gravel paths crossing at the middle. Its trees are planted with the street trees.
+func _build_park(root: Node3D, wide: float, deep: float) -> void:
+	_add_box(root, Vector3(2.6, 0.04, deep - 1.0), Vector3(0.0, 0.02, 0.0), _PARK_PATH, 0.95, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	_add_box(root, Vector3(wide - 1.0, 0.04, 2.6), Vector3(0.0, 0.02, 0.0), _PARK_PATH, 0.95, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+
+
+## A downtown surface lot where a building came down: asphalt, painted stalls along two sides,
+## and the attendant's booth.
+func _build_parking_lot(root: Node3D, wide: float, deep: float) -> void:
+	_add_apron(root, Vector3(wide, 0.06, deep), Vector3(0.0, 0.03, 0.0), Color(0.19, 0.19, 0.2), 0.94)
+	var paint := Color(0.86, 0.85, 0.8)
+	var stalls := int(floor((wide - 2.0) / 2.8))
+	for row: float in [-1.0, 1.0]:
+		for i in stalls + 1:
+			var x := -float(stalls) * 1.4 + float(i) * 2.8
+			_add_box(root, Vector3(0.12, 0.02, 4.8), Vector3(x, 0.07, row * (deep * 0.5 - 2.9)), paint, 0.6, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	var booth := Vector3(wide * 0.5 - 1.6, 0.0, 0.0)
+	_add_box(root, Vector3(1.8, 2.3, 1.8), booth + Vector3.UP * 1.15, Color(0.9, 0.88, 0.8), 0.7)
+	_add_box(root, Vector3(2.2, 0.16, 2.2), booth + Vector3.UP * 2.38, Color(0.55, 0.12, 0.1), 0.6)
+	_add_box(root, Vector3(0.06, 0.8, 1.2), booth + Vector3(-0.92, 1.5, 0.0), Color(0.45, 0.6, 0.72), 0.12, 0.1)
+	_add_solid(root, Vector3(1.8, 2.4, 1.8), booth + Vector3.UP * 1.2, true)
+	_add_lot(root, booth, Vector2(1.8, 1.8), [])
+
+
+## Busch Memorial Stadium: a round concrete bowl with tall slots in its wall, a crown of
+## arches along its rim echoing the Arch, and the field inside.
+func _build_stadium(root: Node3D, radius: float, tall: float) -> void:
+	var count := 48
+	var chord := TAU * radius / float(count)
+	var concrete := Color(0.84, 0.82, 0.78)
+	var slot := Color(0.2, 0.2, 0.22)
+	var seats := Color(0.5, 0.12, 0.12)
+	var rake := 14.0
+	var pitch := atan2(tall - 3.0, rake)
+	for i in count:
+		var turn := TAU * float(i) / float(count)
+		var out := Vector3(sin(turn), 0.0, cos(turn))
+		var spin := Vector3(0.0, turn, 0.0)
+		_add_box(root, Vector3(chord + 0.1, tall, 1.2), out * radius + Vector3.UP * tall * 0.5, concrete, 0.85, 0.0, Color.BLACK, 0.0, spin)
+		_add_box(root, Vector3(chord * 0.42, tall * 0.62, 0.1), out * (radius + 0.64) + Vector3.UP * tall * 0.46, slot, 0.7, 0.0, Color.BLACK, 0.0, spin, false)
+		var rim := out * (radius + 0.1)
+		var side := Vector3(cos(turn), 0.0, -sin(turn)) * chord * 0.5
+		for end: float in [-1.0, 1.0]:
+			_add_box(root, Vector3(0.3, 2.8, 0.3), rim + side * end + Vector3.UP * (tall + 1.4), concrete, 0.8, 0.0, Color.BLACK, 0.0, spin)
+		_add_box(root, Vector3(chord * 0.6, 0.3, 0.3), rim + Vector3.UP * (tall + 3.1), concrete, 0.8, 0.0, Color.BLACK, 0.0, spin)
+		for end: float in [-1.0, 1.0]:
+			_add_box(root, Vector3(chord * 0.32, 0.3, 0.3), rim + side * end * 0.72 + Vector3.UP * (tall + 2.85), concrete, 0.8, 0.0, Color.BLACK, 0.0, spin + Vector3(0.0, 0.0, -0.5 * end))
+		var stand := out * (radius - 0.6 - rake * 0.5) + Vector3.UP * (1.5 + (tall - 3.0) * 0.5)
+		_add_box(root, Vector3(chord * (radius - rake * 0.5) / radius + 0.2, 0.5, sqrt(rake * rake + (tall - 3.0) * (tall - 3.0))), stand, seats, 0.8, 0.0, Color.BLACK, 0.0, Vector3(-pitch, turn, 0.0))
+	var field := MeshInstance3D.new()
+	field.name = "Field"
+	var disc := CylinderMesh.new()
+	disc.top_radius = radius - rake
+	disc.bottom_radius = radius - rake
+	disc.height = 0.1
+	disc.radial_segments = 48
+	var turf := StandardMaterial3D.new()
+	turf.albedo_color = Color(0.2, 0.44, 0.18)
+	turf.roughness = 0.95
+	field.mesh = disc
+	field.material_override = turf
+	field.position = Vector3.UP * 0.05
+	root.add_child(field)
+	_add_solid_round(root, radius + 0.7, tall, Vector3.UP * tall * 0.5)
+	_add_lot(root, Vector3.ZERO, Vector2.ONE * radius * 2.0, [])
+
+
+## The Old Courthouse: a limestone cross under low gables, a portico of columns at each end,
+## and a drum and dark dome over the middle.
+func _build_courthouse(root: Node3D, wide: float, tall: float) -> void:
+	var limestone := Color(0.86, 0.83, 0.74)
+	var dome := Color(0.24, 0.3, 0.29)
+	var roof := Color(0.4, 0.4, 0.4)
+	var dark := Color(0.16, 0.16, 0.18)
+	var reach := wide - 2.6
+	var arm := wide * 0.42
+	for turn: float in [0.0, PI * 0.5]:
+		var spin := Basis(Vector3.UP, turn)
+		var size := spin * Vector3(reach, tall, arm)
+		_add_box(root, size.abs(), Vector3.UP * tall * 0.5, limestone, 0.85)
+		_add_box(root, (spin * Vector3(reach + 0.5, 0.5, arm + 0.5)).abs(), Vector3.UP * (tall + 0.25), limestone.darkened(0.1), 0.85)
+		var at := Transform3D(spin, Vector3.UP * (tall + 0.5))
+		_add_roof(root, reach + 0.5, arm + 0.5, arm * 0.24, (reach + 0.5) * 0.5, at, roof, true, false)
+		_add_roof(root, reach + 0.5, arm + 0.5, arm * 0.24, (reach + 0.5) * 0.5, at, limestone, false, true)
+		_add_solid(root, size.abs(), Vector3.UP * tall * 0.5, true)
+		for end: float in [-1.0, 1.0]:
+			var front := spin * Vector3(end * (wide * 0.5 - 0.7), 0.0, 0.0)
+			var across := spin * Vector3(0.0, 0.0, 1.0)
+			for k in 4:
+				var offset := (float(k) - 1.5) * arm * 0.28
+				_add_cylinder(root, 0.32, tall - 0.6, front + across * offset + Vector3.UP * (tall - 0.6) * 0.5, limestone.lightened(0.05), 0.8)
+			for k in 3:
+				var offset := (float(k) - 1.0) * arm * 0.3
+				var face := spin * Vector3(end * reach * 0.5, 0.0, 0.0)
+				var glass := (spin * Vector3(0.1, tall * 0.42, 1.1)).abs()
+				_add_box(root, glass, face + spin * Vector3(end * 0.05, 0.0, 0.0) + across * offset + Vector3.UP * tall * 0.4, dark, 0.4, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	var drum_r := wide * 0.17
+	var drum_h := tall * 0.55
+	_add_cylinder(root, drum_r, drum_h, Vector3.UP * (tall + drum_h * 0.5), limestone, 0.82)
+	for k in 12:
+		var a := TAU * float(k) / 12.0
+		_add_cylinder(root, 0.2, drum_h - 0.6, Vector3(sin(a), 0.0, cos(a)) * (drum_r + 0.4) + Vector3.UP * (tall + drum_h * 0.5), limestone.lightened(0.05), 0.8)
+	_add_cylinder(root, drum_r + 0.7, 0.4, Vector3.UP * (tall + drum_h), limestone.darkened(0.1), 0.85)
+	_add_sphere(root, drum_r * 1.02, Vector3.UP * (tall + drum_h + 0.2), dome, 0.45, 0.4)
+	var lantern := tall + drum_h + 0.2 + drum_r
+	_add_cylinder(root, 0.6, 2.2, Vector3.UP * (lantern + 1.0), limestone, 0.8)
+	_add_sphere(root, 0.7, Vector3.UP * (lantern + 2.4), dome, 0.45, 0.4)
+	_add_lot(root, Vector3.ZERO, Vector2(wide, wide), [])
+
+
+## A brick church, its nave under a steep gable, with its bell tower and spire at the end
+## nearest a street.
+func _build_church(root: Node3D, wide: float, deep: float, tall: float, index: int) -> void:
+	var bricks: Array[Color] = [Color(0.5, 0.22, 0.17), Color(0.62, 0.32, 0.22), Color(0.72, 0.64, 0.52)]
+	var brick: Color = bricks[index % bricks.size()]
+	var slate := Color(0.22, 0.23, 0.25)
+	var spire_color := Color(0.3, 0.46, 0.4) if index % 2 == 0 else slate
+	var dark := Color(0.12, 0.12, 0.15)
+	var long_x := wide >= deep
+	var length := wide if long_x else deep
+	var span := deep if long_x else wide
+	var axis := Vector3.RIGHT if long_x else Vector3.BACK
+	var center := Vector2(root.position.x, root.position.z)
+	var front := 1.0
+	var ahead := Vector2(axis.x, axis.z) * length * 0.5
+	if _nearest_curb(center - ahead) < _nearest_curb(center + ahead):
+		front = -1.0
+	_add_lot(root, Vector3.ZERO, Vector2(wide, deep), [])
+	_add_solid(root, Vector3(wide, tall, deep), Vector3.UP * tall * 0.5, true)
+	_add_box(root, Vector3(wide, tall, deep), Vector3.UP * tall * 0.5, brick, 0.9)
+	var turn := Basis.IDENTITY if long_x else Basis(Vector3.UP, PI * 0.5)
+	var at := Transform3D(turn, Vector3.UP * tall)
+	_add_roof(root, length + 0.3, span + 0.8, span * 0.55, (length + 0.3) * 0.5, at, slate, true, false)
+	_add_roof(root, length + 0.3, span + 0.8, span * 0.55, (length + 0.3) * 0.5, at, brick, false, true)
+	var side := Vector3(-axis.z, 0.0, axis.x)
+	var tower := span * 0.46
+	var windows := int(floor(length / 3.4))
+	for k in windows:
+		var along := -length * 0.5 + 3.4 * (float(k) + 0.5)
+		if along * front > length * 0.5 - tower - 0.6:
+			continue
+		for s: float in [-1.0, 1.0]:
+			var pane := (turn * Vector3(1.0, tall * 0.5, 0.08)).abs()
+			_add_box(root, pane, axis * along + side * s * (span * 0.5 + 0.03) + Vector3.UP * tall * 0.5, dark, 0.3, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	var tower_h := tall * 2.3
+	var foot := axis * front * (length * 0.5 - tower * 0.5)
+	_add_box(root, Vector3(tower, tower_h, tower), foot + Vector3.UP * tower_h * 0.5, brick.darkened(0.05), 0.9)
+	_add_solid(root, Vector3(tower, tower_h, tower), foot + Vector3.UP * tower_h * 0.5, true)
+	_add_box(root, Vector3(tower + 0.3, 0.3, tower + 0.3), foot + Vector3.UP * tower_h, brick.darkened(0.25), 0.9)
+	for face in 4:
+		var louver := _face_pos(tower, tower, face, 0.0, tower_h - 2.2, 0.03)
+		_add_box(root, _face_size(face, tower * 0.4, 2.0, 0.06), foot + louver, dark, 0.5, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	var door_face := 0
+	if long_x:
+		door_face = 0 if front > 0.0 else 1
+	else:
+		door_face = 2 if front > 0.0 else 3
+	_add_box(root, _face_size(door_face, 1.6, 2.8, 0.08), foot + _face_pos(tower, tower, door_face, 0.0, 1.4, 0.04), Color(0.3, 0.14, 0.1), 0.6, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	_add_box(root, _face_size(door_face, 1.3, 1.3, 0.06), foot + _face_pos(tower, tower, door_face, 0.0, tall * 0.72, 0.04), Color(0.35, 0.28, 0.5), 0.3, 0.0, Color.BLACK, 0.0, Vector3.ZERO, false)
+	var spire := Transform3D(Basis.IDENTITY, foot + Vector3.UP * (tower_h + 0.15))
+	_add_roof(root, tower, tower, tower * 2.6, 0.0, spire, spire_color, true, true)
+	var peak := foot + Vector3.UP * (tower_h + 0.15 + tower * 2.6)
+	var gold := Color(0.78, 0.66, 0.3)
+	_add_box(root, Vector3(0.12, 1.4, 0.12), peak + Vector3.UP * 0.7, gold, 0.4, 0.6)
+	_add_box(root, (turn * Vector3(0.12, 0.12, 0.7)).abs(), peak + Vector3.UP * 0.95, gold, 0.4, 0.6)
+
+
+## The brewery's round brick chimney, narrowing to a dark band at the top.
+func _build_smokestack(root: Node3D, radius: float, tall: float) -> void:
+	var brick := Color(0.52, 0.24, 0.17)
+	var batch := _batch_for(root, true)
+	batch.set_look(brick, 0.9, 0.0)
+	batch.add_post(radius, radius * 0.66, tall, 14, root.transform)
+	batch.set_look(Color(0.16, 0.15, 0.15), 0.85, 0.0)
+	batch.add_post(radius * 0.7, radius * 0.7, 1.4, 14, root.transform * Transform3D(Basis.IDENTITY, Vector3.UP * (tall - 1.2)))
+	_add_box(root, Vector3.ONE * radius * 2.6, Vector3.UP * 0.9, brick.darkened(0.15), 0.9)
+	_add_solid_round(root, radius + 0.3, tall, Vector3.UP * tall * 0.5)
+	_add_lot(root, Vector3.ZERO, Vector2.ONE * radius * 2.6, [])
+
+
 ## A scenery box dressed as a building. One entrance on the nearest street, two on some lots.
-func _build_city_building(block: Dictionary, index: int, glass: Material, lit: Material, frame: Material, doors: Array[Material], signs: Array[Material]) -> void:
+## Under a hip or gable roof it is a house: white trim, and shutters if it has no sign.
+func _build_city_building(block: Dictionary, index: int, glass: Material, lit: Material, frame: Material, trim: Material, doors: Array[Material], signs: Array[Material]) -> void:
 	var wide := float(block["w"])
 	var deep := float(block["d"])
 	var tall := float(block["h"])
@@ -2465,6 +3059,8 @@ func _build_city_building(block: Dictionary, index: int, glass: Material, lit: M
 	var sign := ""
 	if block.has("sign"):
 		sign = str(block["sign"])
+	var roof := str(block.get("roof", TrackFile.ROOF_FLAT))
+	var pitched := roof != TrackFile.ROOF_FLAT
 	var root := Node3D.new()
 	root.position = Vector3(float(block["x"]), 0.0, float(block["y"]))
 	add_child(root)
@@ -2479,15 +3075,66 @@ func _build_city_building(block: Dictionary, index: int, glass: Material, lit: M
 	_add_solid(root, Vector3(wide, tall, deep), Vector3(0.0, tall * 0.5, 0.0), true)
 	_add_box(root, Vector3(wide, tall, deep), Vector3(0.0, tall * 0.5, 0.0), wall, 0.9)
 	_add_box(root, Vector3(wide + 0.08, 0.72, deep + 0.08), Vector3(0.0, 0.36, 0.0), wall.darkened(0.24), 0.92)
-	var board := wall.darkened(0.16)
-	for side_x in 2:
-		for side_z in 2:
-			var sx := -1.0 if side_x == 0 else 1.0
-			var sz := -1.0 if side_z == 0 else 1.0
-			_add_facade_box(root, Vector3(0.22, tall, 0.22), Vector3(sx * wide * 0.5, tall * 0.5, sz * deep * 0.5), board, 0.88)
-	_add_city_roof(root, wide, deep, tall, wall, index, glass, frame)
+	if pitched:
+		_add_pitched_roof(root, wide, deep, tall, roof == TrackFile.ROOF_GABLE, wall, index)
+		frame = trim
+	else:
+		var board := wall.darkened(0.16)
+		for side_x in 2:
+			for side_z in 2:
+				var sx := -1.0 if side_x == 0 else 1.0
+				var sz := -1.0 if side_z == 0 else 1.0
+				_add_facade_box(root, Vector3(0.22, tall, 0.22), Vector3(sx * wide * 0.5, tall * 0.5, sz * deep * 0.5), board, 0.88)
+		_add_city_roof(root, wide, deep, tall, wall, index, glass, frame)
+	var shutters := pitched and sign.is_empty()
 	for face in 4:
-		_dress_facade(root, wide, deep, tall, face, entrances.has(face), index, sign, wall, glass, lit, frame, doors, signs)
+		_dress_facade(root, wide, deep, tall, face, entrances.has(face), index, sign, wall, glass, lit, frame, doors, signs, shutters)
+
+
+## Shingles over eaves boxed in white, with a brick chimney on some houses and a TV aerial on others.
+## The ridge runs along the longer side. A gable's end walls go up to it in the wall's color.
+func _add_pitched_roof(root: Node3D, wide: float, deep: float, tall: float, gable: bool, wall: Color, index: int) -> void:
+	var long_x := wide >= deep
+	var length := (wide if long_x else deep) + (_RAKE if gable else _EAVE) * 2.0
+	var span := (deep if long_x else wide) + _EAVE * 2.0
+	var rise := span * (0.36 if gable else 0.2)
+	var ridge := length * 0.5 if gable else maxf(length - span, 0.0) * 0.5
+	var turn := Basis.IDENTITY if long_x else Basis(Vector3.UP, PI * 0.5)
+	var shingle: Color = _SHINGLE_COLORS[index % _SHINGLE_COLORS.size()]
+	var eaves := Vector3(length, 0.2, span) if long_x else Vector3(span, 0.2, length)
+	_add_facade_box(root, eaves, Vector3(0.0, tall - 0.1, 0.0), _HOUSE_TRIM, 0.6)
+	var at := Transform3D(turn, Vector3(0.0, tall, 0.0))
+	if gable:
+		_add_roof(root, length, span, rise, ridge, at, shingle, true, false)
+		_add_roof(root, length, span, rise, ridge, at, wall.darkened(0.06), false, true)
+	else:
+		_add_roof(root, length, span, rise, ridge, at, shingle, true, true)
+	if index % 2 == 0:
+		var stack := turn * Vector3(maxf(ridge, length * 0.2) * 0.55, 0.0, span * 0.12)
+		var high := rise + 0.75
+		_add_box(root, Vector3(0.62, high, 0.62), Vector3(stack.x, tall + high * 0.5, stack.z), wall.darkened(0.12), 0.9)
+		_add_facade_box(root, Vector3(0.74, 0.1, 0.74), Vector3(stack.x, tall + high + 0.05, stack.z), wall.darkened(0.35), 0.9)
+	if index % 3 == 1:
+		var metal := Color(0.32, 0.32, 0.34)
+		var mast := turn * Vector3(-maxf(ridge, length * 0.2) * 0.5, 0.0, 0.0)
+		var top := tall + rise + 1.8
+		var foot := tall + rise * 0.5
+		_add_facade_box(root, Vector3(0.05, top - foot, 0.05), Vector3(mast.x, (top + foot) * 0.5, mast.z), metal, 0.35, 0.7)
+		for bar: int in 3:
+			var reach := 1.4 - 0.25 * float(bar)
+			var arm := Vector3(0.035, 0.035, reach) if long_x else Vector3(reach, 0.035, 0.035)
+			_add_facade_box(root, arm, Vector3(mast.x, top - 0.05 - 0.28 * float(bar), mast.z), metal, 0.35, 0.7)
+
+
+func _add_roof(parent: Node3D, length: float, span: float, rise: float, ridge: float, at: Transform3D, albedo: Color, sides: bool, ends: bool) -> void:
+	var batch: _BoxBatch = _batch_for(parent, true) if _batching else _BoxBatch.new()
+	batch.set_look(albedo, 0.9, 0.0)
+	batch.add_roof(length, span, rise, ridge, parent.transform * at if _batching else at, sides, ends)
+	if _batching:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = batch.commit()
+	parent.add_child(mi)
 
 
 func _add_city_roof(root: Node3D, wide: float, deep: float, tall: float, wall: Color, index: int, glass: Material, frame: Material) -> void:
@@ -2522,7 +3169,8 @@ func _add_city_roof(root: Node3D, wide: float, deep: float, tall: float, wall: C
 
 
 ## `face` is 0 +X, 1 -X, 2 +Z, 3 -Z. `entrance` is a side with the door, and the shop front when this building has a sign.
-func _dress_facade(root: Node3D, wide: float, deep: float, tall: float, face: int, entrance: bool, index: int, sign: String, wall: Color, glass: Material, lit: Material, frame: Material, doors: Array[Material], signs: Array[Material]) -> void:
+## `shutters` hangs a pair by each window where they clear the door and the corners.
+func _dress_facade(root: Node3D, wide: float, deep: float, tall: float, face: int, entrance: bool, index: int, sign: String, wall: Color, glass: Material, lit: Material, frame: Material, doors: Array[Material], signs: Array[Material], shutters: bool = false) -> void:
 	var span := deep if face < 2 else wide
 	var cols := 3 if span < 9.2 else 5
 	var rows := _floor_count(tall)
@@ -2549,6 +3197,8 @@ func _dress_facade(root: Node3D, wide: float, deep: float, tall: float, face: in
 				continue
 			var warm := _facade_hash(index, face, row, col) % 4 == 0
 			_add_window(root, wide, deep, face, along, y, win_w, win_h, frame, lit if warm else glass)
+			if shutters:
+				_add_shutters(root, wide, deep, face, span, along, y, win_w, win_h, entrance, index)
 			var shade_roll := 7 if shop else 3
 			if _facade_hash(index, face, row, col) % shade_roll == 0:
 				var shade := Color(0.72, 0.62, 0.46)
@@ -2563,6 +3213,18 @@ func _dress_facade(root: Node3D, wide: float, deep: float, tall: float, face: in
 				_add_window(root, wide, deep, face, along, high_y, win_w * 0.85, high_h, frame, lit if warm else glass)
 	if entrance:
 		_add_street_door(root, wide, deep, face, tall, index, sign, awning, glass, frame, doors, signs)
+
+
+func _add_shutters(root: Node3D, wide: float, deep: float, face: int, span: float, along: float, y: float, win_w: float, win_h: float, entrance: bool, index: int) -> void:
+	var leaf_w := 0.3
+	var inner := absf(along) - win_w * 0.5 - 0.1 - leaf_w
+	var outer := absf(along) + win_w * 0.5 + 0.1 + leaf_w
+	if outer > span * 0.5 - 0.12 or (entrance and inner < 0.66):
+		return
+	var color: Color = _SHUTTER_COLORS[index % _SHUTTER_COLORS.size()]
+	for side: float in [-1.0, 1.0]:
+		var at := along + side * (win_w * 0.5 + 0.1 + leaf_w * 0.5)
+		_add_facade_box(root, _face_size(face, leaf_w, win_h + 0.1, 0.04), _face_pos(wide, deep, face, at, y, 0.04), color, 0.7)
 
 
 func _add_window(root: Node3D, wide: float, deep: float, face: int, along: float, y: float, win_w: float, win_h: float, frame: Material, glass: Material) -> void:
@@ -2930,6 +3592,22 @@ func _gap_to_segment(point: Vector2, a: Vector2, b: Vector2) -> float:
 		return point.distance_to(a)
 	var t := clampf((point - a).dot(ab) / len2, 0.0, 1.0)
 	return point.distance_to(a + ab * t)
+
+
+## How far along the baked cruise a world point lies, by nearest path sample.
+func _along_near(point: Vector3) -> float:
+	if _pts.is_empty():
+		return 0.0
+	var best_i := 0
+	var best_d := INF
+	var flat := Vector2(point.x, point.z)
+	for i in _pts.size():
+		var here := _pts[i]
+		var d := flat.distance_squared_to(Vector2(here.x, here.z))
+		if d < best_d:
+			best_d = d
+			best_i = i
+	return _dists[best_i]
 
 
 func _sample(distance: float) -> Vector3:
