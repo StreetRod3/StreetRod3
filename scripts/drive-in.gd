@@ -913,7 +913,7 @@ func _is_st_louis() -> bool:
 func _get_venue_name() -> String:
 	if not venue_name.is_empty():
 		return venue_name
-	return "VAELOR'S EAT" if _is_st_louis() else "CHRIS'S DRIVE-IN"
+	return "VAELOR'S EATS" if _is_st_louis() else "CHRIS'S DRIVE-IN"
 
 
 ## The diner stays as it is. Nothing in it can be clicked, and bars stand in front of the lens.

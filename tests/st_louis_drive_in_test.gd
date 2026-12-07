@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Verifies St. Louis 1972 drive-in (Vaelor's Eat) vs California drive-in (Chris's Drive-In).
+## Verifies St. Louis 1972 drive-in (Vaelor's Eats) vs California drive-in (Chris's Drive-In).
 
 
 func _initialize() -> void:
@@ -21,9 +21,9 @@ func _run() -> void:
 
 	var stl_scene := current_scene
 	assert(stl_scene != null)
-	assert(stl_scene.get("venue_name") == "VAELOR'S EAT", "Venue name property should be VAELOR'S EAT")
+	assert(stl_scene.get("venue_name") == "VAELOR'S EATS", "Venue name property should be VAELOR'S EATS")
 	assert(stl_scene.call("_is_st_louis") == true, "_is_st_louis should return true")
-	assert(stl_scene.call("_get_venue_name") == "VAELOR'S EAT", "_get_venue_name should return VAELOR'S EAT")
+	assert(stl_scene.call("_get_venue_name") == "VAELOR'S EATS", "_get_venue_name should return VAELOR'S EATS")
 
 	# Find sign labels
 	var labels: Array[Label3D] = []
@@ -32,16 +32,16 @@ func _run() -> void:
 	var found_drive_in_tag := false
 	var found_order := false
 	for l: Label3D in labels:
-		if l.text == "VAELOR'S EAT":
+		if l.text == "VAELOR'S EATS":
 			found_vaelor = true
 		elif l.text == "DRIVE - IN":
 			found_drive_in_tag = true
 		elif l.text == "ORDER":
 			found_order = true
-	assert(found_vaelor, "Should find VAELOR'S EAT Label3D")
+	assert(found_vaelor, "Should find VAELOR'S EATS Label3D")
 	assert(found_drive_in_tag, "Should find DRIVE - IN secondary Label3D")
 	assert(found_order, "Should find ORDER Label3D")
-	print("St. Louis drive-in labels verified: VAELOR'S EAT, DRIVE - IN, ORDER")
+	print("St. Louis drive-in labels verified: VAELOR'S EATS, DRIVE - IN, ORDER")
 
 	# Verify parked cars in St. Louis
 	var car_visuals: Array[Node] = []

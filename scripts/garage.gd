@@ -4789,14 +4789,20 @@ func _draw_city_map(host: Node3D, track: Dictionary) -> void:
 		var lab := Label3D.new()
 		var place_name := str(poi["name"])
 		lab.text = place_name
-		var nudge: Vector2 = _MAP_LABEL_NUDGE.get(pid, Vector2(0.0, 0.04))
-		var label_at := at + nudge
 		var em := 40.0 * 0.00105
+		var half_w := maxf(place_name.length() * em * 0.34, 0.03)
+		var label_at: Vector2
+		if GameState.location == Locations.ST_LOUIS:
+			# St Louis places captions on the right side of the markers.
+			label_at = at + Vector2(0.024 + half_w, 0.0)
+		else:
+			var nudge: Vector2 = _MAP_LABEL_NUDGE.get(pid, Vector2(0.0, 0.04))
+			label_at = at + nudge
 		_map_spots.append({
 			"id": pid,
 			"at": at,
 			"label": label_at,
-			"half": Vector2(maxf(place_name.length() * em * 0.34, 0.03), em * 0.9),
+			"half": Vector2(half_w, em * 0.9),
 		})
 		lab.position = Vector3(label_at.x, label_at.y, 0.0)
 		lab.font_size = 40
