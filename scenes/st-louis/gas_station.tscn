@@ -4,6 +4,7 @@
 
 [node name="GasStation" type="Node3D"]
 script = ExtResource("1")
+venue_name = "CDoubleJJ's Gas & Burgers"
 
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true

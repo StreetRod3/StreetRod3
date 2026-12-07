@@ -42,6 +42,7 @@ const _Ticket := preload("res://scripts/speeding_ticket.gd")
 const _SpeedSign := preload("res://scripts/speed_sign.gd")
 const _CAL_HIGHWAY_SIGN := preload("res://assets/locations/california/city/US_1972_Needles_to_St_Louis.glb")
 const _STL_HIGHWAY_SIGN := preload("res://assets/locations/st-louis/city/US_1972_St_Louis_to_California.glb")
+const _STL_GAS_LOGO_TEX := preload("res://assets/locations/st-louis/gas-station/gas-station-logo.png")
 ## Unscaled model: panel bottom height and panel height, in meters.
 const _HIGHWAY_SIGN_PANEL_BOTTOM := 2.15
 const _HIGHWAY_SIGN_PANEL_H := 3.0
@@ -2505,7 +2506,7 @@ func _diner_sign(root: Node3D) -> void:
 		_add_box(root, Vector3(10.8, 0.06, 0.04), Vector3(0.0, 3.62, -0.1), tube, 0.3, 0.0, tube, 2.8)
 		_add_box(root, Vector3(0.06, 1.32, 0.04), Vector3(-5.4, 4.25, -0.1), tube, 0.3, 0.0, tube, 2.8)
 		_add_box(root, Vector3(0.06, 1.32, 0.04), Vector3(5.4, 4.25, -0.1), tube, 0.3, 0.0, tube, 2.8)
-		_add_label(root, "VAELOR'S EAT", Vector3(0.0, 4.35, -0.14), 46, 0.0115, Color(1.2, 2.4, 2.5), Color(0.1, 0.6, 0.7), 8)
+		_add_label(root, "VAELOR'S EATS", Vector3(0.0, 4.35, -0.14), 46, 0.0115, Color(1.2, 2.4, 2.5), Color(0.1, 0.6, 0.7), 8)
 		_add_label(root, "DRIVE - IN", Vector3(0.0, 3.82, -0.14), 28, 0.007, Color(2.6, 1.9, 0.4), Color(0.9, 0.4, 0.05), 5)
 		var bulbs: Array[Color] = [
 			Color(0.2, 0.9, 1.0),
@@ -2541,6 +2542,7 @@ func _diner_sign(root: Node3D) -> void:
 
 
 func _build_gas_station(root: Node3D) -> void:
+	var is_stl := GameState.location == Locations.ST_LOUIS
 	_add_solid(root, Vector3(10.4, 4.8, 5.6), Vector3(0.0, 2.4, 2.8), true)
 	var brick := _brick_material()
 	_add_apron(root, Vector3(9.2, 0.06, 5.2), Vector3(0.2, 0.03, -2.4), Color(0.58, 0.56, 0.52), 0.9)
@@ -2548,13 +2550,20 @@ func _build_gas_station(root: Node3D) -> void:
 	_add_box_mat(root, Vector3(0.28, 3.2, 5.5), Vector3(-5.0, 1.6, 2.75), brick)
 	_add_box_mat(root, Vector3(0.28, 3.2, 5.5), Vector3(5.0, 1.6, 2.75), brick)
 	_add_box_mat(root, Vector3(10.2, 3.2, 0.28), Vector3(0.0, 1.6, 5.5), brick)
-	_add_box(root, Vector3(1.7, 1.35, 0.06), Vector3(-3.55, 1.75, -0.16), _GAS_YELLOW, 0.5)
-	_add_box(root, Vector3(3.4, 1.7, 0.08), Vector3(-0.7, 1.9, -0.16), _GAS_BLUE, 0.4)
+	var trim_col := Color(0.12, 0.26, 0.2) if is_stl else _GAS_BLUE
+	var door_col := Color(0.18, 0.32, 0.24) if is_stl else Color(0.2, 0.4, 0.78)
+	if is_stl:
+		_add_box(root, Vector3(1.7, 1.35, 0.06), Vector3(-3.55, 1.75, -0.16), Color(0.12, 0.16, 0.14), 0.5)
+		_add_label(root, "BURGERS", Vector3(-3.55, 1.95, -0.21), 18, 0.005, Color(1.0, 0.82, 0.24), Color(0.1, 0.1, 0.1), 3)
+		_add_label(root, "& SODA", Vector3(-3.55, 1.55, -0.21), 16, 0.0048, Color(0.92, 0.9, 0.85), Color(0.1, 0.1, 0.1), 3)
+	else:
+		_add_box(root, Vector3(1.7, 1.35, 0.06), Vector3(-3.55, 1.75, -0.16), _GAS_YELLOW, 0.5)
+	_add_box(root, Vector3(3.4, 1.7, 0.08), Vector3(-0.7, 1.9, -0.16), trim_col, 0.4)
 	_add_box(root, Vector3(3.1, 1.4, 0.04), Vector3(-0.7, 1.9, -0.21), Color(0.62, 0.8, 0.9), 0.1, 0.08)
-	_add_box(root, Vector3(1.25, 2.25, 0.08), Vector3(2.75, 1.15, -0.16), Color(0.2, 0.4, 0.78), 0.42)
+	_add_box(root, Vector3(1.25, 2.25, 0.08), Vector3(2.75, 1.15, -0.16), door_col, 0.42)
 	_add_box(root, Vector3(0.7, 0.85, 0.03), Vector3(2.75, 1.55, -0.21), Color(0.7, 0.84, 0.95), 0.12, 0.08)
 	_add_label(root, "OFFICE", Vector3(2.75, 1.55, -0.24), 20, 0.0065, Color(0.9, 0.95, 1.0), Color(0.08, 0.16, 0.35), 3)
-	_add_box(root, Vector3(10.5, 0.12, 0.14), Vector3(0.0, 3.18, -0.1), _GAS_BLUE, 0.5)
+	_add_box(root, Vector3(10.5, 0.12, 0.14), Vector3(0.0, 3.18, -0.1), trim_col, 0.5)
 	var tiles := Color(0.42, 0.32, 0.24)
 	_add_box(root, Vector3(10.6, 0.14, 3.2), Vector3(0.0, 4.2, 1.45), tiles, 0.86, 0.0, Color.BLACK, 0.0, Vector3(-0.7, 0.0, 0.0))
 	_add_box(root, Vector3(10.6, 0.14, 3.2), Vector3(0.0, 4.2, 3.95), tiles, 0.86, 0.0, Color.BLACK, 0.0, Vector3(0.7, 0.0, 0.0))
@@ -2562,8 +2571,8 @@ func _build_gas_station(root: Node3D) -> void:
 	for side_i in 2:
 		var side := -1.0 if side_i == 0 else 1.0
 		var sx := 5.28 * side
-		_add_box(root, Vector3(0.1, 0.7, 3.0), Vector3(sx, 4.15, 1.45), _GAS_BLUE, 0.5, 0.0, Color.BLACK, 0.0, Vector3(-0.7, 0.0, 0.0))
-		_add_box(root, Vector3(0.1, 0.7, 3.0), Vector3(sx, 4.15, 3.95), _GAS_BLUE, 0.5, 0.0, Color.BLACK, 0.0, Vector3(0.7, 0.0, 0.0))
+		_add_box(root, Vector3(0.1, 0.7, 3.0), Vector3(sx, 4.15, 1.45), trim_col, 0.5, 0.0, Color.BLACK, 0.0, Vector3(-0.7, 0.0, 0.0))
+		_add_box(root, Vector3(0.1, 0.7, 3.0), Vector3(sx, 4.15, 3.95), trim_col, 0.5, 0.0, Color.BLACK, 0.0, Vector3(0.7, 0.0, 0.0))
 	_gas_pump(root, Vector3(-1.5, 0.08, -2.3), "regular")
 	_gas_pump(root, Vector3(0.7, 0.08, -2.3), "super")
 	_gas_sign(root)
@@ -2583,17 +2592,46 @@ func _gas_pump(root: Node3D, pos: Vector3, id: String) -> void:
 
 func _gas_sign(root: Node3D) -> void:
 	var board := Color(0.04, 0.08, 0.06)
-	var glow := Color(1.4, 1.05, 0.2)
-	var green := Color(0.15, 0.72, 0.22)
+	var is_stl := GameState.location == Locations.ST_LOUIS
 	_add_cylinder(root, 0.09, 6.0, Vector3(6.5, 3.0, -0.35), Color(0.38, 0.26, 0.16), 0.75)
-	_add_box(root, Vector3(2.4, 1.75, 0.1), Vector3(6.5, 5.55, -0.35), _GAS_YELLOW, 0.35, 0.0, glow, 0.3)
-	_add_box(root, Vector3(2.05, 1.4, 0.06), Vector3(6.5, 5.55, -0.44), board)
-	_add_label(root, "Chris'", Vector3(6.85, 5.9, -0.5), 40, 0.01, glow, board, 5)
-	_add_label(root, "Gas", Vector3(6.85, 5.25, -0.5), 46, 0.011, glow, board, 5)
-	_add_box(root, Vector3(0.62, 0.16, 0.05), Vector3(5.75, 5.78, -0.5), green, 0.4, 0.0, Color(0.25, 1.0, 0.4), 0.55, Vector3(0.0, 0.0, 0.62))
-	_add_box(root, Vector3(0.62, 0.16, 0.05), Vector3(5.75, 5.32, -0.5), green, 0.4, 0.0, Color(0.25, 1.0, 0.4), 0.55, Vector3(0.0, 0.0, -0.62))
-	_add_sphere(root, 0.08, Vector3(6.5, 6.55, -0.4), Color(1.0, 0.9, 0.6), 0.3, 0.0, Color(1.0, 0.85, 0.45), 1.8)
-	_add_light(root, Vector3(6.5, 5.6, -1.3), Color(1.0, 0.82, 0.4), 0.9, 8.0)
+	if is_stl:
+		_add_box(root, Vector3(2.6, 1.8, 0.1), Vector3(6.5, 5.55, -0.35), Color(0.12, 0.24, 0.18), 0.35, 0.0, Color(0.1, 0.45, 0.3), 0.25)
+		_add_box(root, Vector3(2.54, 1.74, 0.11), Vector3(6.5, 5.55, -0.35), Color(0.08, 0.08, 0.08), 0.6)
+
+		var logo_mat := StandardMaterial3D.new()
+		logo_mat.albedo_texture = _STL_GAS_LOGO_TEX
+		logo_mat.roughness = 0.4
+		logo_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var quad_mesh := QuadMesh.new()
+		quad_mesh.size = Vector2(2.5, 1.7)
+		quad_mesh.material = logo_mat
+
+		var front_quad := MeshInstance3D.new()
+		front_quad.name = "LogoFront"
+		front_quad.mesh = quad_mesh
+		front_quad.position = Vector3(6.5, 5.55, -0.29)
+		front_quad.rotation.y = PI
+		root.add_child(front_quad)
+
+		var back_quad := MeshInstance3D.new()
+		back_quad.name = "LogoBack"
+		back_quad.mesh = quad_mesh
+		back_quad.position = Vector3(6.5, 5.55, -0.41)
+		root.add_child(back_quad)
+
+		_add_sphere(root, 0.08, Vector3(6.5, 6.65, -0.4), Color(1.0, 0.9, 0.6), 0.3, 0.0, Color(1.0, 0.85, 0.45), 1.8)
+		_add_light(root, Vector3(6.5, 5.6, -1.3), Color(1.0, 0.82, 0.4), 0.9, 8.0)
+	else:
+		var glow := Color(1.4, 1.05, 0.2)
+		var green := Color(0.15, 0.72, 0.22)
+		_add_box(root, Vector3(2.4, 1.75, 0.1), Vector3(6.5, 5.55, -0.35), _GAS_YELLOW, 0.35, 0.0, glow, 0.3)
+		_add_box(root, Vector3(2.05, 1.4, 0.06), Vector3(6.5, 5.55, -0.44), board)
+		_add_label(root, "Chris'", Vector3(6.85, 5.9, -0.5), 40, 0.01, glow, board, 5)
+		_add_label(root, "Gas", Vector3(6.85, 5.25, -0.5), 46, 0.011, glow, board, 5)
+		_add_box(root, Vector3(0.62, 0.16, 0.05), Vector3(5.75, 5.78, -0.5), green, 0.4, 0.0, Color(0.25, 1.0, 0.4), 0.55, Vector3(0.0, 0.0, 0.62))
+		_add_box(root, Vector3(0.62, 0.16, 0.05), Vector3(5.75, 5.32, -0.5), green, 0.4, 0.0, Color(0.25, 1.0, 0.4), 0.55, Vector3(0.0, 0.0, -0.62))
+		_add_sphere(root, 0.08, Vector3(6.5, 6.55, -0.4), Color(1.0, 0.9, 0.6), 0.3, 0.0, Color(1.0, 0.85, 0.45), 1.8)
+		_add_light(root, Vector3(6.5, 5.6, -1.3), Color(1.0, 0.82, 0.4), 0.9, 8.0)
 
 
 func _brick_material() -> StandardMaterial3D:

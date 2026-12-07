@@ -54,4 +54,24 @@ func _run() -> void:
 		assert(digit != null, "Place %d has its number on the marker" % (i + 1))
 		assert(digit.text == str(i + 1), "Marker %d shows that number" % (i + 1))
 	print("map inspect fit passed")
+
+	# Test St Louis garage map captions
+	state.set("location", Locations.ST_LOUIS)
+	var stl_packed := load("res://scenes/st-louis/garage.tscn") as PackedScene
+	assert(change_scene_to_packed(stl_packed) == OK)
+	await process_frame
+	await process_frame
+	var stl_garage := current_scene
+	var spots: Array = stl_garage.get("_map_spots")
+	assert(spots.size() >= 3, "St Louis map has POI spots")
+	for spot: Dictionary in spots:
+		if spot["id"] == GameState.POI_HIGHWAY:
+			continue
+		var marker_at: Vector2 = spot["at"]
+		var label_at: Vector2 = spot["label"]
+		var half: Vector2 = spot["half"]
+		# Caption should be to the right of the marker
+		assert(label_at.x - half.x >= marker_at.x + 0.016, "Label %s is on the right side of marker %s" % [spot["id"], marker_at])
+		assert(absf(label_at.y - marker_at.y) < 0.001, "Label %s is vertically centered with marker" % spot["id"])
+	print("st louis map captions on right passed")
 	quit()

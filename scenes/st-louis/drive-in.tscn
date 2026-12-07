@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://0xbm10moc6s5"]
 
 [ext_resource type="Script" uid="uid://b1adrhaul814m" path="res://scripts/drive-in.gd" id="1"]
 
-[node name="DriveIn" type="Node3D"]
+[node name="DriveIn" type="Node3D" unique_id=1356605378]
 script = ExtResource("1")
-venue_name = "VAELOR'S EAT"
+venue_name = "VAELOR'S EATS"
 
-[node name="Camera3D" type="Camera3D" parent="."]
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1699767341]
 current = true
 fov = 48.0
 far = 180.0
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="UI" type="CanvasLayer" parent="." unique_id=770260012]

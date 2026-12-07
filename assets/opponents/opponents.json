@@ -5,7 +5,7 @@
     { "name": "TSJ", "gender": "man", "skin": [0.90, 0.76, 0.64], "head": "res://assets/opponents/head-hair.glb" },
     { "name": "MP81", "gender": "man", "skin": [0.62, 0.46, 0.32], "head": "res://assets/opponents/head-hair.glb" },
     { "name": "CDoubleJJ", "gender": "man", "skin": [0.55, 0.36, 0.26], "head": "res://assets/opponents/head.glb" },
-    { "name": "Maxle", "gender": "man", "skin": [0.34, 0.22, 0.16], "head": "res://assets/opponents/head.glb" },
+    { "name": "Maxaxle", "gender": "man", "skin": [0.34, 0.22, 0.16], "head": "res://assets/opponents/head.glb" },
     { "name": "Kshyshieck", "gender": "man", "skin": [0.93, 0.78, 0.68], "head": "res://assets/opponents/head.glb" }
   ],
   "ladder": [

@@ -49,12 +49,23 @@ const _YELLOW := Color(0.9, 0.72, 0.16)
 const _WOOD := Color(0.42, 0.26, 0.14)
 const _METAL := Color(0.72, 0.7, 0.66)
 
+const _STL_BRICK_TEX := preload("res://assets/locations/common/brick-wall-texture.png")
+const _STL_LOGO_TEX := preload("res://assets/locations/st-louis/gas-station/gas-station-logo.png")
+const _STL_ROOF_GREEN := Color(0.12, 0.26, 0.2)
+const _STL_CREAM := Color(0.92, 0.88, 0.78)
+const _STL_ORANGE := Color(0.92, 0.42, 0.12)
+const _STL_DOOR := Color(0.18, 0.32, 0.24)
+
 const _PUMP_REGULAR := Vector3(-5.75, 0.12, 4.85)
 const _PUMP_SUPER := Vector3(-4.15, 0.12, 4.85)
 const _DOOR_X := -2.4
 
 const _PARKED: Array[Dictionary] = [
 	{"file": "res://assets/cars/fairlane-1957.car", "paint": Color(0.62, 0.58, 0.52), "at": Vector3(8.4, 0.0, 8.9), "yaw": PI * 0.5},
+]
+
+const _PARKED_STL: Array[Dictionary] = [
+	{"file": "res://assets/cars/ford-f100-1970.car", "paint": Color(0.24, 0.38, 0.3), "at": Vector3(8.4, 0.0, 8.9), "yaw": PI * 0.5},
 ]
 
 const _TOOLTIPS := {
@@ -65,6 +76,8 @@ const _TOOLTIPS := {
 	&"windshield": "Windshield",
 	&"sleeper": "Sleeping",
 }
+
+@export var venue_name: String = ""
 
 @onready var _camera: Camera3D = $Camera3D
 @onready var _ui: CanvasLayer = $UI
@@ -1224,8 +1237,10 @@ func _tooltip_text() -> String:
 		return "Rag"
 	if kind == &"windshield" and _held.is_empty() and not _rag_held:
 		return "Drive back"
-	if kind == &"sleeper" and _rag_held:
-		return "Wave it in his face"
+	if kind == &"sleeper":
+		if _rag_held:
+			return "Wave it in his face"
+		return "CDoubleJJ is sleeping" if _is_st_louis() else "Chris is sleeping"
 	if kind == &"regular" or kind == &"super":
 		return _pump_tip(str(_TOOLTIPS.get(kind, "Fuel")), String(kind))
 	return str(_TOOLTIPS.get(kind, ""))
@@ -1398,7 +1413,10 @@ func _build_building() -> void:
 	_build_shop_interior(shell)
 	_build_office(shell)
 	_build_menu(shell)
-	_box(shell, Vector3(14.6, 0.14, 0.16), Vector3(-0.2, 3.28, 0.18), _BLUE, 0.5)
+	var fascia_color := _STL_ROOF_GREEN if _is_st_louis() else _BLUE
+	_box(shell, Vector3(14.6, 0.14, 0.16), Vector3(-0.2, 3.28, 0.18), fascia_color, 0.5)
+	if _is_st_louis():
+		_build_st_louis_roof_sign(shell)
 	_eave_lights(shell)
 
 
@@ -1425,12 +1443,16 @@ func _window(parent: Node3D, x0: float, x1: float) -> void:
 	var head := 2.72
 	_box_mat(parent, Vector3(width, sill, 0.28), Vector3(mid, sill * 0.5, 0.0), _brick_mat())
 	_box_mat(parent, Vector3(width, 3.4 - head, 0.28), Vector3(mid, (head + 3.4) * 0.5, 0.0), _brick_mat())
-	_frame(parent, x0, x1, sill, head, 0.06, _BLUE)
+	if _is_st_louis():
+		_box(parent, Vector3(width + 0.08, 0.06, 0.12), Vector3(mid, sill - 0.03, 0.08), _STL_CREAM, 0.85)
+		_box(parent, Vector3(width + 0.08, 0.1, 0.08), Vector3(mid, head + 0.05, 0.06), _STL_CREAM, 0.85)
+	var trim_col := _STL_ROOF_GREEN if _is_st_louis() else _BLUE
+	_frame(parent, x0, x1, sill, head, 0.06, trim_col)
 	_box(parent, Vector3(width - 0.12, head - sill - 0.1, 0.02), Vector3(mid, (sill + head) * 0.5, 0.07), Color(0.62, 0.8, 0.9, 0.07), 0.04, 0.05, Color(0.7, 0.85, 1.0), 0.04, Vector3.ZERO, 0.07)
 	for i in 2:
 		var bar_x := x0 + (width - 0.12) * (float(i) + 1.0) / 3.0
-		_box(parent, Vector3(0.045, head - sill - 0.08, 0.04), Vector3(bar_x, (sill + head) * 0.5, 0.1), _BLUE, 0.4)
-	_box(parent, Vector3(width - 0.14, 0.045, 0.04), Vector3(mid, (sill + head) * 0.5, 0.1), _BLUE, 0.4)
+		_box(parent, Vector3(0.045, head - sill - 0.08, 0.04), Vector3(bar_x, (sill + head) * 0.5, 0.1), trim_col, 0.4)
+	_box(parent, Vector3(width - 0.14, 0.045, 0.04), Vector3(mid, (sill + head) * 0.5, 0.1), trim_col, 0.4)
 
 
 func _poster_window(parent: Node3D, x0: float, x1: float) -> void:
@@ -1440,10 +1462,19 @@ func _poster_window(parent: Node3D, x0: float, x1: float) -> void:
 	var head := 2.55
 	_box_mat(parent, Vector3(width, sill, 0.28), Vector3(mid, sill * 0.5, 0.0), _brick_mat())
 	_box_mat(parent, Vector3(width, 3.4 - head, 0.28), Vector3(mid, (head + 3.4) * 0.5, 0.0), _brick_mat())
-	_frame(parent, x0, x1, sill, head, 0.07, _BLUE)
-	_box(parent, Vector3(width - 0.16, head - sill - 0.14, 0.04), Vector3(mid, (sill + head) * 0.5 + 0.02, 0.12), Color(0.93, 0.78, 0.18), 0.5)
-	_label(parent, "Better Fuel", Vector3(mid, 2.05, 0.18), 26, 0.0036, Color(0.12, 0.18, 0.42), Color(0.93, 0.78, 0.18), 3)
-	_label(parent, "Bigger Miles", Vector3(mid, 1.62, 0.18), 26, 0.0036, Color(0.12, 0.18, 0.42), Color(0.93, 0.78, 0.18), 3)
+	if _is_st_louis():
+		_box(parent, Vector3(width + 0.08, 0.06, 0.12), Vector3(mid, sill - 0.03, 0.08), _STL_CREAM, 0.85)
+		_box(parent, Vector3(width + 0.08, 0.1, 0.08), Vector3(mid, head + 0.05, 0.06), _STL_CREAM, 0.85)
+	var trim_col := _STL_ROOF_GREEN if _is_st_louis() else _BLUE
+	_frame(parent, x0, x1, sill, head, 0.07, trim_col)
+	if _is_st_louis():
+		_box(parent, Vector3(width - 0.16, head - sill - 0.14, 0.04), Vector3(mid, (sill + head) * 0.5 + 0.02, 0.12), Color(0.12, 0.16, 0.14), 0.5)
+		_label(parent, "HOT BURGERS", Vector3(mid, 2.05, 0.18), 24, 0.0035, Color(1.0, 0.82, 0.24), Color(0.1, 0.1, 0.1), 3)
+		_label(parent, "& COLD SODA", Vector3(mid, 1.62, 0.18), 22, 0.0034, Color(0.92, 0.9, 0.85), Color(0.1, 0.1, 0.1), 3)
+	else:
+		_box(parent, Vector3(width - 0.16, head - sill - 0.14, 0.04), Vector3(mid, (sill + head) * 0.5 + 0.02, 0.12), Color(0.93, 0.78, 0.18), 0.5)
+		_label(parent, "Better Fuel", Vector3(mid, 2.05, 0.18), 26, 0.0036, Color(0.12, 0.18, 0.42), Color(0.93, 0.78, 0.18), 3)
+		_label(parent, "Bigger Miles", Vector3(mid, 1.62, 0.18), 26, 0.0036, Color(0.12, 0.18, 0.42), Color(0.93, 0.78, 0.18), 3)
 
 
 func _frame(parent: Node3D, x0: float, x1: float, sill: float, head: float, depth: float, color: Color) -> void:
@@ -1461,10 +1492,24 @@ func _build_roof(parent: Node3D) -> void:
 	_box_mat(parent, Vector3(15.2, 0.14, 4.15), Vector3(0.0, 4.12, -1.35), tiles, Vector3(0.5, 0.0, 0.0))
 	_box_mat(parent, Vector3(15.2, 0.14, 4.15), Vector3(0.0, 4.12, -5.05), tiles, Vector3(-0.5, 0.0, 0.0))
 	_box(parent, Vector3(15.3, 0.1, 0.22), Vector3(0.0, 4.95, -3.2), Color(0.28, 0.29, 0.31), 0.7)
-	_box(parent, Vector3(0.12, 0.7, 3.6), Vector3(-7.45, 4.15, -1.5), _BLUE, 0.5, 0.0, Color.BLACK, 0.0, Vector3(0.5, 0.0, 0.0))
-	_box(parent, Vector3(0.12, 0.7, 3.6), Vector3(7.45, 4.15, -1.5), _BLUE, 0.5, 0.0, Color.BLACK, 0.0, Vector3(0.5, 0.0, 0.0))
-	_box(parent, Vector3(0.12, 0.7, 3.6), Vector3(-7.45, 4.15, -4.9), _BLUE, 0.5, 0.0, Color.BLACK, 0.0, Vector3(-0.5, 0.0, 0.0))
-	_box(parent, Vector3(0.12, 0.7, 3.6), Vector3(7.45, 4.15, -4.9), _BLUE, 0.5, 0.0, Color.BLACK, 0.0, Vector3(-0.5, 0.0, 0.0))
+	var gable_color := _STL_ROOF_GREEN if _is_st_louis() else _BLUE
+	_box(parent, Vector3(0.12, 0.7, 3.6), Vector3(-7.45, 4.15, -1.5), gable_color, 0.5, 0.0, Color.BLACK, 0.0, Vector3(0.5, 0.0, 0.0))
+	_box(parent, Vector3(0.12, 0.7, 3.6), Vector3(7.45, 4.15, -1.5), gable_color, 0.5, 0.0, Color.BLACK, 0.0, Vector3(0.5, 0.0, 0.0))
+	_box(parent, Vector3(0.12, 0.7, 3.6), Vector3(-7.45, 4.15, -4.9), gable_color, 0.5, 0.0, Color.BLACK, 0.0, Vector3(-0.5, 0.0, 0.0))
+	_box(parent, Vector3(0.12, 0.7, 3.6), Vector3(7.45, 4.15, -4.9), gable_color, 0.5, 0.0, Color.BLACK, 0.0, Vector3(-0.5, 0.0, 0.0))
+
+
+func _build_st_louis_roof_sign(parent: Node3D) -> void:
+	# Prominent rooftop 1972 signboard: CDoubleJJ's Gas & Burgers
+	var sign_center := Vector3(0.0, 4.5, 0.35)
+	_box(parent, Vector3(9.2, 1.25, 0.14), sign_center, Color(0.08, 0.1, 0.09), 0.6)
+	_box(parent, Vector3(8.9, 0.95, 0.04), sign_center + Vector3(0.0, 0.0, 0.08), Color(0.14, 0.24, 0.18), 0.45)
+	var cream := Color(0.96, 0.94, 0.88)
+	var orange := Color(2.6, 1.4, 0.3)
+	var white_glow := Color(2.0, 2.0, 1.9)
+	_box(parent, Vector3(8.95, 0.045, 0.04), sign_center + Vector3(0.0, 0.52, 0.09), orange, 0.3, 0.0, orange, 2.5)
+	_box(parent, Vector3(8.95, 0.045, 0.04), sign_center + Vector3(0.0, -0.52, 0.09), orange, 0.3, 0.0, orange, 2.5)
+	_omni(parent, sign_center + Vector3(0.0, 0.0, 0.8), Color(1.0, 0.85, 0.5), 1.2, 5.0)
 
 
 func _build_shop_interior(parent: Node3D) -> void:
@@ -1476,7 +1521,11 @@ func _build_shop_interior(parent: Node3D) -> void:
 func _build_menu(parent: Node3D) -> void:
 	var x := 3.25
 	_box(parent, Vector3(1.55, 1.7, 0.08), Vector3(x, 1.45, 0.22), Color(0.08, 0.09, 0.1), 0.6)
-	var lines: Array[String] = ["Snacks", "Drinks", "Maps", "Supplies"]
+	var lines: Array[String] = []
+	if _is_st_louis():
+		lines.append_array(["Burgers", "Fries", "Shakes", "Cold Pop"])
+	else:
+		lines.append_array(["Snacks", "Drinks", "Maps", "Supplies"])
 	for i in lines.size():
 		_label(parent, lines[i], Vector3(x, 1.95 - float(i) * 0.32, 0.28), 32, 0.0042, Color(0.92, 0.9, 0.82), Color(0.08, 0.09, 0.1), 3)
 	_open = _label(parent, "OPEN", Vector3(x, 2.55, 0.26), 64, 0.0052, Color(2.5, 0.12, 0.14), Color(0.35, 0.0, 0.02), 8)
@@ -1520,8 +1569,11 @@ func _build_office(parent: Node3D) -> void:
 	var sill := 0.02
 	var head := 2.48
 	_box_mat(parent, Vector3(x1 - x0, 3.4 - head, 0.28), Vector3(_DOOR_X, (head + 3.4) * 0.5, 0.0), _brick_mat())
-	_frame(parent, x0, x1, sill, head, 0.1, _BLUE_DOOR)
-	_box(parent, Vector3(x1 - x0 - 0.16, head - sill - 0.08, 0.07), Vector3(_DOOR_X, (sill + head) * 0.5, 0.12), _BLUE_DOOR, 0.42)
+	var door_col := _STL_DOOR if _is_st_louis() else _BLUE_DOOR
+	if _is_st_louis():
+		_box(parent, Vector3(x1 - x0 + 0.1, 0.12, 0.1), Vector3(_DOOR_X, head + 0.06, 0.06), _STL_CREAM, 0.85)
+	_frame(parent, x0, x1, sill, head, 0.1, door_col)
+	_box(parent, Vector3(x1 - x0 - 0.16, head - sill - 0.08, 0.07), Vector3(_DOOR_X, (sill + head) * 0.5, 0.12), door_col, 0.42)
 	_box(parent, Vector3(0.72, 1.15, 0.02), Vector3(_DOOR_X - 0.08, 1.72, 0.17), Color(0.7, 0.84, 0.95, 0.2), 0.05, 0.1, Color(0.75, 0.9, 1.0), 0.08, Vector3.ZERO, 0.18)
 	_label(parent, "OFFICE", Vector3(_DOOR_X - 0.08, 1.72, 0.2), 34, 0.0042, Color(0.9, 0.95, 1.0), Color(0.08, 0.18, 0.38), 4, _readable_font())
 	_box(parent, Vector3(0.05, 0.32, 0.07), Vector3(_DOOR_X + 0.42, 1.12, 0.2), Color(0.82, 0.66, 0.28), 0.25, 0.9)
@@ -1674,15 +1726,44 @@ func _sign() -> void:
 	_world.add_child(root)
 	_cylinder(root, 0.1, 0.14, 5.6, Vector3(0.0, 2.8, 0.0), Color(0.38, 0.26, 0.16), 0.75)
 	var board := Color(0.04, 0.08, 0.06)
-	var yellow := Color(0.95, 0.78, 0.16)
-	var glow := Color(1.4, 1.05, 0.2)
-	_box(root, Vector3(2.55, 1.85, 0.1), Vector3(-0.15, 6.15, 0.0), yellow, 0.35, 0.0, glow, 0.18)
-	_box(root, Vector3(2.2, 1.5, 0.08), Vector3(-0.15, 6.15, 0.1), board, 0.5)
-	_label(root, "Chris'", Vector3(-0.45, 6.5, 0.18), 70, 0.0062, glow, board, 6)
-	_label(root, "Gas", Vector3(-0.45, 5.82, 0.18), 80, 0.0066, glow, board, 6)
-	_arrow(root, Vector3(1.15, 6.15, 0.14))
-	_sphere(root, 0.09, Vector3(-0.1, 7.2, 0.25), Color(1.0, 0.9, 0.6), 0.3, 0.0, Color(1.0, 0.85, 0.45), 2.2, false)
-	_omni(root, Vector3(-0.1, 6.9, 0.7), Color(1.0, 0.82, 0.4), 0.9, 5.5)
+	if _is_st_louis():
+		# Stand / frame for the sign
+		_box(root, Vector3(2.8, 1.9, 0.1), Vector3(-0.15, 6.15, 0.0), Color(0.12, 0.24, 0.18), 0.35, 0.0, Color(0.1, 0.45, 0.3), 0.25)
+		_box(root, Vector3(2.74, 1.84, 0.12), Vector3(-0.15, 6.15, 0.0), Color(0.08, 0.08, 0.08), 0.6)
+		# Logo display panels on front (Z+) and back (Z-)
+		var logo_mat := StandardMaterial3D.new()
+		logo_mat.albedo_texture = _STL_LOGO_TEX
+		logo_mat.roughness = 0.4
+		logo_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var quad_mesh := QuadMesh.new()
+		quad_mesh.size = Vector2(2.7, 1.8)
+		quad_mesh.material = logo_mat
+
+		var front_quad := MeshInstance3D.new()
+		front_quad.name = "LogoFront"
+		front_quad.mesh = quad_mesh
+		front_quad.position = Vector3(-0.15, 6.15, 0.065)
+		root.add_child(front_quad)
+
+		var back_quad := MeshInstance3D.new()
+		back_quad.name = "LogoBack"
+		back_quad.mesh = quad_mesh
+		back_quad.position = Vector3(-0.15, 6.15, -0.065)
+		back_quad.rotation.y = PI
+		root.add_child(back_quad)
+
+		_sphere(root, 0.09, Vector3(-0.1, 7.35, 0.25), Color(1.0, 0.9, 0.6), 0.3, 0.0, Color(1.0, 0.85, 0.45), 2.2, false)
+		_omni(root, Vector3(-0.1, 7.0, 0.7), Color(1.0, 0.82, 0.4), 0.9, 5.5)
+	else:
+		var yellow := Color(0.95, 0.78, 0.16)
+		var glow := Color(1.4, 1.05, 0.2)
+		_box(root, Vector3(2.55, 1.85, 0.1), Vector3(-0.15, 6.15, 0.0), yellow, 0.35, 0.0, glow, 0.18)
+		_box(root, Vector3(2.2, 1.5, 0.08), Vector3(-0.15, 6.15, 0.1), board, 0.5)
+		_label(root, "Chris'", Vector3(-0.45, 6.5, 0.18), 70, 0.0062, glow, board, 6)
+		_label(root, "Gas", Vector3(-0.45, 5.82, 0.18), 80, 0.0066, glow, board, 6)
+		_arrow(root, Vector3(1.15, 6.15, 0.14))
+		_sphere(root, 0.09, Vector3(-0.1, 7.2, 0.25), Color(1.0, 0.9, 0.6), 0.3, 0.0, Color(1.0, 0.85, 0.45), 2.2, false)
+		_omni(root, Vector3(-0.1, 6.9, 0.7), Color(1.0, 0.82, 0.4), 0.9, 5.5)
 
 
 func _arrow(parent: Node3D, pos: Vector3) -> void:
@@ -1870,7 +1951,8 @@ func _house(pos: Vector3, width: float, height: float, depth: float, wall: Color
 
 
 func _build_parked_cars() -> void:
-	for spec in _PARKED:
+	var car_list: Array[Dictionary] = _PARKED_STL if _is_st_louis() else _PARKED
+	for spec in car_list:
 		var car := _CAR_SCENE.instantiate() as Node3D
 		var path := str(spec["file"])
 		var paint: Color = spec["paint"]
@@ -2168,7 +2250,30 @@ func _tex(key: String, image: Image, tile: Vector3, rough: float) -> StandardMat
 
 
 func _brick_mat() -> StandardMaterial3D:
+	if _is_st_louis():
+		if _materials.has("stl_brick"):
+			return _materials["stl_brick"] as StandardMaterial3D
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = _STL_BRICK_TEX
+		mat.roughness = 0.92
+		mat.uv1_scale = Vector3(0.78, 1.18, 0.78)
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		_materials["stl_brick"] = mat
+		return mat
 	return _tex("brick", _brick_image(), Vector3(1.35, 1.35, 1.35), 0.9)
+
+
+func _is_st_louis() -> bool:
+	if scene_file_path.contains("st-louis"):
+		return true
+	return GameState.location == Locations.ST_LOUIS
+
+
+func _get_venue_name() -> String:
+	if not venue_name.is_empty():
+		return venue_name
+	return "CDoubleJJ's Gas & Burgers" if _is_st_louis() else "Chris' Gas"
 
 
 func _brick_image() -> Image:
