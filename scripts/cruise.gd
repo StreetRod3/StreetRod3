@@ -40,6 +40,17 @@ const _Skies := preload("res://scripts/skies.gd")
 const _SpeechBubble := preload("res://scenes/speech_bubble.tscn")
 const _Ticket := preload("res://scripts/speeding_ticket.gd")
 const _SpeedSign := preload("res://scripts/speed_sign.gd")
+const _CAL_HIGHWAY_SIGN := preload("res://assets/locations/california/city/US_1972_Needles_to_St_Louis.glb")
+const _STL_HIGHWAY_SIGN := preload("res://assets/locations/st-louis/city/US_1972_St_Louis_to_California.glb")
+## Unscaled model: panel bottom height and panel height, in meters.
+const _HIGHWAY_SIGN_PANEL_BOTTOM := 2.15
+const _HIGHWAY_SIGN_PANEL_H := 3.0
+## Posts stand this far past the curb. Post thickness. Fixed gantry height to the beam.
+const _HIGHWAY_SIGN_OUTSIDE := 0.8
+const _HIGHWAY_SIGN_POST := 0.38
+const _HIGHWAY_SIGN_POST_H := 6.88
+## Model-space Z of the panel's back (rear stiffeners); used to seat the back on the beam.
+const _HIGHWAY_SIGN_BACK_Z := -0.06
 ## The sky over the city at night (GameState.night).
 const _NIGHT_SKY := "night-stars"
 ## The scenery buildings are merged into one mesh per square of this size, in meters, so
@@ -207,11 +218,16 @@ var _destination: String = ""
 var _fade_along: float = -1.0
 ## World spot of the highway guide sign, filled while the city is built.
 var _highway_sign_at := Vector3.ZERO
+## Out of town along the highway, from the gantry toward the road's end.
+var _highway_out_dir := Vector3(0.0, 0.0, 1.0)
+var _highway_half_w: float = 14.0
 var _has_highway_sign := false
 ## Arrival from the other town: fade in while the car is already rolling.
 var _drive_during_fade_in := false
 ## Seconds of full black left before an arrival fade-in may begin.
 var _fade_hold_s: float = 0.0
+## Free roam: the car has gone past the highway guide sign and the town is fading out.
+var _roam_travel_out := false
 var _streets: Array[Dictionary] = []
 ## Pavement added where two streets meet, so the corner outside the two ribbons still counts
 ## as road: each is `poly` in the XZ plane and `y`, how far that asphalt sits over the ground.
@@ -449,7 +465,13 @@ func _process(delta: float) -> void:
 	if _minimap != null and _roam_car != null:
 		_minimap.call(&"set_view", _roam_car.global_position, _roam_car.rotation.y)
 	if _roaming:
-		_fade = maxf(_fade - delta / _FADE_IN_S, 0.0)
+		if _roam_travel_out:
+			_fade = minf(_fade + delta / _TRAVEL_FADE_OUT_S, 1.0)
+			_paint_fade()
+			if _fade >= 1.0:
+				_finish_roam_travel()
+			return
+		_fade = maxf(_fade - delta / _fade_in_s, 0.0)
 		_paint_fade()
 		if _fade <= 0.0 and _leaving_garage and not _roam_doors_shut:
 			_roam_doors_shut = true
@@ -460,6 +482,7 @@ func _process(delta: float) -> void:
 			_poll_police()
 		if _towed or _roam_done:
 			return
+		_check_roam_highway_travel()
 		_check_roam_arrival()
 		return
 	_poll_auto_camera()
@@ -624,6 +647,8 @@ func _start_roam(from_poi: String) -> void:
 	_roaming = true
 	_roam_home = from_poi
 	_leaving_garage = from_poi == GameState.POI_GARAGE
+	if from_poi == GameState.POI_HIGHWAY:
+		_fade_in_s = _TRAVEL_FADE_IN_S
 	_build_world()
 	_build_fade()
 	var track := TrackFile.load_path(Locations.map_path(GameState.location))
@@ -756,7 +781,10 @@ func _build_roam_car(track: Dictionary, from_poi: String) -> void:
 
 
 ## On the driveway, facing the street, and clear of the apron that opens the place just left.
+## From the highway, the car rolls in past the guide sign toward town.
 func _roam_spawn(track: Dictionary, from_poi: String) -> Dictionary:
+	if from_poi == GameState.POI_HIGHWAY:
+		return _roam_spawn_highway(track)
 	var pois: Dictionary = track["pois"]
 	var poi: Dictionary = pois.get(from_poi, {})
 	if poi.is_empty():
@@ -778,8 +806,32 @@ func _roam_spawn(track: Dictionary, from_poi: String) -> Dictionary:
 	return {"pos": pos, "yaw": atan2(to_street.x, to_street.z)}
 
 
+## Just beyond the guide sign on the highway, facing into town.
+func _roam_spawn_highway(track: Dictionary) -> Dictionary:
+	if _has_highway_sign:
+		var into_town := -_highway_out_dir
+		var pos := _highway_sign_at + _highway_out_dir * 12.0
+		pos.y = 0.35
+		return {"pos": pos, "yaw": atan2(into_town.x, into_town.z)}
+	var pois: Dictionary = track["pois"]
+	var poi: Dictionary = pois.get(GameState.POI_HIGHWAY, {})
+	if poi.is_empty():
+		return {"pos": Vector3(0.0, 0.35, 0.0), "yaw": 0.0}
+	var stop := TrackFile.world_position(poi)
+	var join := TrackFile.world_position(track["nodes"][int(poi["at"])])
+	var into_town := join - stop
+	into_town.y = 0.0
+	if into_town.length_squared() < 0.01:
+		into_town = Vector3(0.0, 0.0, 1.0)
+	else:
+		into_town = into_town.normalized()
+	var pos := stop + into_town * 8.0
+	pos.y = 0.35
+	return {"pos": pos, "yaw": atan2(into_town.x, into_town.z)}
+
+
 func _check_roam_arrival() -> void:
-	if _roam_done or _roam_car == null:
+	if _roam_done or _roam_travel_out or _roam_car == null:
 		return
 	var here := _roam_center()
 	if not _roam_home_clear and not _parked_at(_roam_home, here):
@@ -790,6 +842,53 @@ func _check_roam_arrival() -> void:
 	if place.is_empty() or (place == _roam_home and not _roam_home_clear):
 		return
 	_enter_roam_place(place)
+
+
+## Past the St. Louis / California guide sign on the way out of town: fade and change cities.
+func _check_roam_highway_travel() -> void:
+	if _roam_done or _roam_travel_out or not _roam_behind_highway_sign():
+		return
+	_roam_travel_out = true
+	if _roam_car != null:
+		_roam_car.call(&"stop_mouse_driving")
+
+
+## True when the car is on the highway beyond the guide sign, heading out of town.
+func _roam_behind_highway_sign() -> bool:
+	if not _has_highway_sign or _roam_car == null:
+		return false
+	var here := _roam_center()
+	var rel := here - _highway_sign_at
+	rel.y = 0.0
+	var along := rel.dot(_highway_out_dir)
+	if along < 1.5:
+		return false
+	var side := (rel - _highway_out_dir * along).length()
+	if side > _highway_half_w + 2.0:
+		return false
+	var forward := _roam_car.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		return false
+	forward = forward.normalized()
+	return forward.dot(_highway_out_dir) > 0.15
+
+
+func _finish_roam_travel() -> void:
+	if _roam_done:
+		return
+	_roam_done = true
+	set_process(false)
+	set_process_unhandled_input(false)
+	if _roam_car != null:
+		_roam_car.call(&"stop_mouse_driving")
+		_roam_car.set_physics_process(false)
+	GameState.set_music_dimmed(false)
+	var dest := Locations.other(GameState.location)
+	if dest.is_empty():
+		return
+	GameState.location = dest
+	GameState.begin_roam(GameState.POI_HIGHWAY)
 
 
 func _roam_center() -> Vector3:
@@ -1562,11 +1661,13 @@ func _crossing_half(streets: Array[Dictionary], node_id: int, travel: Vector3) -
 	return widest
 
 
-## A green guide sign over the highway, naming the town that road leads to.
+## A guide sign over the highway, naming the town that road leads to.
+## The GLB keeps the panel; model posts are stripped and a curb-to-curb gantry is built instead.
 func _build_highway_sign(track: Dictionary) -> void:
 	var dest := Locations.other(GameState.location)
 	if dest.is_empty():
 		return
+	var packed: PackedScene = _CAL_HIGHWAY_SIGN if GameState.location == Locations.CALIFORNIA else _STL_HIGHWAY_SIGN
 	var pois: Dictionary = track["pois"]
 	if not pois.has(GameState.POI_HIGHWAY):
 		return
@@ -1602,46 +1703,53 @@ func _build_highway_sign(track: Dictionary) -> void:
 	var at := from + dir * minf(48.0, length * 0.35)
 	at.y = 0.0
 	_highway_sign_at = at
+	_highway_out_dir = dir
+	_highway_half_w = width * 0.5
 	_has_highway_sign = true
-	var gantry := Node3D.new()
-	gantry.name = "HighwaySign"
-	# The label faces the gantry's -Z. St. Louis faces out of town, then a
-	# half turn about the vertical.
-	var toward_reader := -dir
-	if dest == Locations.ST_LOUIS:
-		toward_reader = dir
-	var basis_z := -toward_reader
-	var side := Vector3.UP.cross(basis_z).normalized()
-	gantry.basis = Basis(side, Vector3.UP, basis_z)
-	if dest == Locations.ST_LOUIS:
-		gantry.rotate_y(PI)
-	gantry.position = at
-	add_child(gantry)
-	var half := width * 0.5
-	var post_h := 7.4
-	var post := 0.38
+	var root := Node3D.new()
+	root.name = "HighwaySign"
+	root.set_meta(&"highway_dest", dest)
+	# Model +Z is the printed face. Point that at drivers leaving town.
+	var face := -dir
+	var side := Vector3.UP.cross(face).normalized()
+	if side.length_squared() < 0.01:
+		return
+	root.basis = Basis(side, Vector3.UP, face)
+	root.position = at
+	add_child(root)
+	var model := packed.instantiate() as Node3D
+	_strip_highway_sign_legs(model)
+	# Natural panel width; beam crosses the middle of the sign.
+	var panel_bottom := _HIGHWAY_SIGN_POST_H - _HIGHWAY_SIGN_PANEL_H * 0.5
+	model.position.y = panel_bottom - _HIGHWAY_SIGN_PANEL_BOTTOM
+	# Back against the beam (+Z faces drivers); hang over the outbound right lane.
+	# Root +X is right of outbound travel.
+	model.position.x = _highway_half_w * 0.5
+	model.position.z = _HIGHWAY_SIGN_POST * 0.5 - _HIGHWAY_SIGN_BACK_Z
+	root.add_child(model)
+	_add_highway_sign_gantry(root)
+
+
+## Drop the model's own posts and brackets; the gantry replaces them.
+func _strip_highway_sign_legs(model: Node3D) -> void:
+	var drop: Array[Node] = []
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var n := str(node.name)
+		if n.begins_with("Post") or n.begins_with("Bracket"):
+			drop.append(node)
+	for node: Node in drop:
+		node.free()
+
+
+## Steel posts outside each curb and a beam over the road at the panel's mid-height.
+func _add_highway_sign_gantry(root: Node3D) -> void:
+	var half := _highway_half_w + _HIGHWAY_SIGN_OUTSIDE
+	var post := _HIGHWAY_SIGN_POST
+	var post_h := _HIGHWAY_SIGN_POST_H
 	var steel := Color(0.62, 0.64, 0.66)
-	var green := Color(0.04, 0.34, 0.16)
-	_add_box(gantry, Vector3(post, post_h, post), Vector3(half + 0.7, post_h * 0.5, 0.0), steel, 0.55, 0.35)
-	_add_box(gantry, Vector3(post, post_h, post), Vector3(-half - 0.7, post_h * 0.5, 0.0), steel, 0.55, 0.35)
-	_add_box(gantry, Vector3(width + 1.8, post, post), Vector3(0.0, post_h, 0.0), steel, 0.55, 0.35)
-	var panel_y := post_h - 0.85
-	_add_box(gantry, Vector3(12.4, 2.5, 0.14), Vector3(0.0, panel_y, -0.28), green, 0.7)
-	var lab := Label3D.new()
-	lab.text = Locations.display_name(dest).to_upper()
-	lab.font_size = 80
-	lab.pixel_size = 0.016
-	lab.modulate = Color(0.96, 0.96, 0.92)
-	lab.outline_size = 10
-	lab.outline_modulate = Color(0.02, 0.1, 0.05)
-	lab.shaded = false
-	lab.double_sided = false
-	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lab.alpha_cut = Label3D.ALPHA_CUT_DISCARD
-	lab.position = Vector3(0.0, panel_y, -0.4)
-	lab.rotation.y = PI
-	gantry.add_child(lab)
+	_add_box(root, Vector3(post, post_h, post), Vector3(half, post_h * 0.5, 0.0), steel, 0.55, 0.35)
+	_add_box(root, Vector3(post, post_h, post), Vector3(-half, post_h * 0.5, 0.0), steel, 0.55, 0.35)
+	_add_box(root, Vector3(half * 2.0 + post, post, post), Vector3(0.0, post_h, 0.0), steel, 0.55, 0.35)
 
 
 func _add_speed_sign(at: Vector3, yaw: float, mph: int) -> void:

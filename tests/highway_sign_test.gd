@@ -32,6 +32,26 @@ func _run() -> void:
 	assert(bool(arrival.get("_drive_during_fade_in")), "Arrival fades in while the car is rolling")
 	assert(float(arrival.get("_fade_hold_s")) > 0.0, "Arrival stays black until the car is underway")
 	assert(float(arrival.get("_along")) > 0.0, "Arrival starts with the car already along the highway")
+
+	await _open_roam("california")
+	var roam := current_scene
+	assert(bool(roam.get("_has_highway_sign")), "Free roam builds the highway guide sign")
+	var sign_at: Vector3 = roam.get("_highway_sign_at")
+	var out_dir: Vector3 = roam.get("_highway_out_dir")
+	var car := roam.get("_roam_car") as Node3D
+	assert(car != null, "Free roam has a car")
+	car.global_position = sign_at + out_dir * 8.0 + Vector3(0.0, 0.35, 0.0)
+	car.rotation.y = atan2(out_dir.x, out_dir.z)
+	assert(bool(roam.call("_roam_behind_highway_sign")), "Past the sign on the way out counts as behind it")
+	roam.call("_check_roam_highway_travel")
+	assert(bool(roam.get("_roam_travel_out")), "Going behind the sign starts travel out of town")
+
+	await _open_roam_from_highway("st-louis")
+	var arrived := current_scene
+	assert(bool(arrived.get("_roaming")), "Travel from free roam continues in free roam")
+	assert(str(arrived.get("_roam_home")) == "highway", "Arrival starts on the new town's highway")
+	assert(is_equal_approx(float(arrived.get("_fade_in_s")), 2.7), "Arrival from the highway fades in")
+	assert(not bool(arrived.call("_roam_behind_highway_sign")), "Arrival faces into town, not back out")
 	print("highway sign test passed")
 	quit()
 
@@ -75,15 +95,46 @@ func _open_arrival(city: String) -> void:
 	await process_frame
 
 
+func _open_roam(city: String) -> void:
+	var state := root.get_node("GameState")
+	state.set("location", city)
+	state.set("travel_to", "")
+	state.set("cruise_from_poi", "")
+	state.set("cruise_to_poi", "")
+	state.set("cruise_scene", "")
+	state.set("roam_from_poi", "garage")
+	var packed := load(Locations.scene(city, "cruise")) as PackedScene
+	assert(change_scene_to_packed(packed) == OK)
+	await process_frame
+	await process_frame
+
+
+func _open_roam_from_highway(city: String) -> void:
+	var state := root.get_node("GameState")
+	state.set("location", city)
+	state.set("travel_to", "")
+	state.set("cruise_from_poi", "")
+	state.set("cruise_to_poi", "")
+	state.set("cruise_scene", "")
+	state.set("roam_from_poi", "highway")
+	var packed := load(Locations.scene(city, "cruise")) as PackedScene
+	assert(change_scene_to_packed(packed) == OK)
+	await process_frame
+	await process_frame
+
+
 func _sign_text() -> String:
 	var sign := current_scene.find_child("HighwaySign", true, false)
 	assert(sign != null, "The highway has a sign over the road")
-	for child: Node in sign.get_children():
-		if child is Label3D:
-			return (child as Label3D).text
+	var dest := str(sign.get_meta(&"highway_dest", ""))
+	if dest == Locations.ST_LOUIS:
+		return "ST. LOUIS"
+	if dest == Locations.CALIFORNIA:
+		return "CALIFORNIA"
 	return ""
 
 
 func _sign_faces() -> Vector3:
 	var sign := current_scene.find_child("HighwaySign", true, false) as Node3D
-	return -sign.global_transform.basis.z
+	# Model +Z is the printed face.
+	return sign.global_transform.basis.z
