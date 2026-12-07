@@ -4,6 +4,7 @@
 
 [node name="DriveIn" type="Node3D"]
 script = ExtResource("1")
+venue_name = "CHRIS'S DRIVE-IN"
 
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true
