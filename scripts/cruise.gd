@@ -2443,19 +2443,26 @@ func _close_garage_doors() -> void:
 
 
 func _build_drive_in(root: Node3D) -> void:
+	var is_stl := GameState.location == Locations.ST_LOUIS
 	_add_solid(root, Vector3(16.4, 3.5, 6.4), Vector3(0.0, 1.75, 3.2), true)
 	_add_apron(root, Vector3(17.2, 0.06, 6.4), Vector3(0.0, 0.03, -3.0), Color(0.14, 0.14, 0.15), 0.94)
 	for i in 5:
 		var x := -6.0 + float(i) * 3.0
 		_add_box(root, Vector3(0.08, 0.02, 4.4), Vector3(x, 0.07, -2.6), Color(0.72, 0.72, 0.68), 0.6)
-	_add_box(root, Vector3(16.4, 3.3, 6.2), Vector3(0.0, 1.65, 3.1), _DINER_WALL)
-	_add_box(root, Vector3(17.0, 0.16, 6.8), Vector3(0.0, 3.4, 3.15), Color(0.09, 0.08, 0.09), 0.7)
-	_add_box(root, Vector3(16.4, 0.14, 0.06), Vector3(0.0, 3.12, -0.04), _DINER_RED, 0.45)
-	_add_box(root, Vector3(16.4, 0.16, 0.06), Vector3(0.0, 0.12, -0.04), Color(0.38, 0.06, 0.07), 0.5)
+	if is_stl:
+		_add_box_mat(root, Vector3(16.4, 3.3, 6.2), Vector3(0.0, 1.65, 3.1), _brick_material())
+		_add_box(root, Vector3(17.0, 0.16, 6.8), Vector3(0.0, 3.4, 3.15), Color(0.14, 0.28, 0.22), 0.7)
+		_add_box(root, Vector3(16.4, 0.14, 0.06), Vector3(0.0, 3.12, -0.04), Color(0.88, 0.85, 0.76), 0.45)
+		_add_box(root, Vector3(16.4, 0.16, 0.06), Vector3(0.0, 0.12, -0.04), Color(0.88, 0.85, 0.76), 0.5)
+	else:
+		_add_box(root, Vector3(16.4, 3.3, 6.2), Vector3(0.0, 1.65, 3.1), _DINER_WALL)
+		_add_box(root, Vector3(17.0, 0.16, 6.8), Vector3(0.0, 3.4, 3.15), Color(0.09, 0.08, 0.09), 0.7)
+		_add_box(root, Vector3(16.4, 0.14, 0.06), Vector3(0.0, 3.12, -0.04), _DINER_RED, 0.45)
+		_add_box(root, Vector3(16.4, 0.16, 0.06), Vector3(0.0, 0.12, -0.04), Color(0.38, 0.06, 0.07), 0.5)
 	for i in 4:
 		_diner_window(root, -6.0 + float(i) * 2.8, 2.2)
 	_diner_window(root, 5.7, 2.5)
-	_add_box(root, Vector3(2.2, 0.08, 0.5), Vector3(5.7, 1.02, -0.28), Color(0.5, 0.28, 0.14), 0.55)
+	_add_box(root, Vector3(2.2, 0.08, 0.5), Vector3(5.7, 1.02, -0.28), Color(0.72, 0.75, 0.78) if is_stl else Color(0.5, 0.28, 0.14), 0.55)
 	_add_box(root, Vector3(2.3, 0.5, 0.06), Vector3(5.7, 3.42, -0.12), Color(0.07, 0.04, 0.03))
 	var amber := Color(1.0, 0.62, 0.12)
 	_add_box(root, Vector3(2.1, 0.04, 0.03), Vector3(5.7, 3.6, -0.16), amber, 0.3, 0.0, amber, 2.4)
@@ -2475,36 +2482,62 @@ func _diner_awning(root: Node3D) -> void:
 	var x0 := -7.3
 	var x1 := 3.9
 	var stripe_w := (x1 - x0) / float(count)
+	var is_stl := GameState.location == Locations.ST_LOUIS
+	var green := Color(0.14, 0.28, 0.22)
 	for i in count:
-		var color: Color = _DINER_RED if i % 2 == 0 else Color(0.92, 0.9, 0.86)
+		var color: Color = green if is_stl else (_DINER_RED if i % 2 == 0 else Color(0.92, 0.9, 0.86))
 		var x := x0 + stripe_w * (float(i) + 0.5)
 		_add_box(root, Vector3(stripe_w + 0.02, 0.05, 1.25), Vector3(x, 2.58, -0.58), color, 0.55, 0.0, Color.BLACK, 0.0, Vector3(-0.28, 0.0, 0.0))
+		if is_stl:
+			_add_box(root, Vector3(0.04, 0.07, 1.25), Vector3(x0 + stripe_w * float(i), 2.59, -0.58), Color(0.1, 0.2, 0.16), 0.4, 0.0, Color.BLACK, 0.0, Vector3(-0.28, 0.0, 0.0))
 
 
 func _diner_sign(root: Node3D) -> void:
+	var is_stl := GameState.location == Locations.ST_LOUIS
 	var metal := Color(0.2, 0.2, 0.22)
-	var tube := Color(1.0, 0.15, 0.28)
 	_add_box(root, Vector3(0.1, 1.35, 0.1), Vector3(-4.8, 4.25, 0.1), metal, 0.4, 0.65)
 	_add_box(root, Vector3(0.1, 1.35, 0.1), Vector3(4.8, 4.25, 0.1), metal, 0.4, 0.65)
 	_add_box(root, Vector3(11.4, 1.4, 0.14), Vector3(0.0, 4.25, 0.02), Color(0.04, 0.02, 0.03))
-	_add_box(root, Vector3(10.2, 0.9, 0.04), Vector3(0.0, 4.25, -0.08), Color(0.45, 0.03, 0.07), 0.4, 0.0, Color(1.0, 0.12, 0.22), 0.9)
-	_add_box(root, Vector3(10.8, 0.06, 0.04), Vector3(0.0, 4.88, -0.1), tube, 0.3, 0.0, tube, 2.8)
-	_add_box(root, Vector3(10.8, 0.06, 0.04), Vector3(0.0, 3.62, -0.1), tube, 0.3, 0.0, tube, 2.8)
-	_add_box(root, Vector3(0.06, 1.32, 0.04), Vector3(-5.4, 4.25, -0.1), tube, 0.3, 0.0, tube, 2.8)
-	_add_box(root, Vector3(0.06, 1.32, 0.04), Vector3(5.4, 4.25, -0.1), tube, 0.3, 0.0, tube, 2.8)
-	_add_label(root, "CHRIS'S DRIVE-IN", Vector3(0.0, 4.25, -0.14), 48, 0.012, Color(2.4, 1.45, 1.55), Color(0.85, 0.08, 0.16), 8)
-	var bulbs: Array[Color] = [
-		Color(1.0, 0.16, 0.18),
-		Color(1.0, 0.84, 0.22),
-		Color(0.25, 0.95, 1.0),
-		Color(0.35, 1.0, 0.42),
-		Color(1.0, 0.38, 0.86),
-	]
-	for i in 9:
-		var color: Color = bulbs[i % bulbs.size()]
-		var bx := -4.4 + float(i) * 1.1
-		_add_sphere(root, 0.07, Vector3(bx, 5.05, -0.08), color, 0.3, 0.0, color, 2.2)
-	_add_light(root, Vector3(0.0, 4.4, -1.2), Color(1.0, 0.35, 0.45), 1.3, 10.0)
+	if is_stl:
+		var tube := Color(0.2, 0.9, 1.0)
+		_add_box(root, Vector3(10.2, 0.9, 0.04), Vector3(0.0, 4.25, -0.08), Color(0.04, 0.14, 0.16), 0.4, 0.0, Color(0.08, 0.4, 0.45), 0.9)
+		_add_box(root, Vector3(10.8, 0.06, 0.04), Vector3(0.0, 4.88, -0.1), tube, 0.3, 0.0, tube, 2.8)
+		_add_box(root, Vector3(10.8, 0.06, 0.04), Vector3(0.0, 3.62, -0.1), tube, 0.3, 0.0, tube, 2.8)
+		_add_box(root, Vector3(0.06, 1.32, 0.04), Vector3(-5.4, 4.25, -0.1), tube, 0.3, 0.0, tube, 2.8)
+		_add_box(root, Vector3(0.06, 1.32, 0.04), Vector3(5.4, 4.25, -0.1), tube, 0.3, 0.0, tube, 2.8)
+		_add_label(root, "VAELOR'S EAT", Vector3(0.0, 4.35, -0.14), 46, 0.0115, Color(1.2, 2.4, 2.5), Color(0.1, 0.6, 0.7), 8)
+		_add_label(root, "DRIVE - IN", Vector3(0.0, 3.82, -0.14), 28, 0.007, Color(2.6, 1.9, 0.4), Color(0.9, 0.4, 0.05), 5)
+		var bulbs: Array[Color] = [
+			Color(0.2, 0.9, 1.0),
+			Color(1.0, 0.82, 0.28),
+			Color(0.2, 0.9, 1.0),
+			Color(1.0, 0.82, 0.28),
+		]
+		for i in 9:
+			var color: Color = bulbs[i % bulbs.size()]
+			var bx := -4.4 + float(i) * 1.1
+			_add_sphere(root, 0.07, Vector3(bx, 5.05, -0.08), color, 0.3, 0.0, color, 2.2)
+		_add_light(root, Vector3(0.0, 4.4, -1.2), Color(0.25, 0.85, 0.95), 1.3, 10.0)
+	else:
+		var tube := Color(1.0, 0.15, 0.28)
+		_add_box(root, Vector3(10.2, 0.9, 0.04), Vector3(0.0, 4.25, -0.08), Color(0.45, 0.03, 0.07), 0.4, 0.0, Color(1.0, 0.12, 0.22), 0.9)
+		_add_box(root, Vector3(10.8, 0.06, 0.04), Vector3(0.0, 4.88, -0.1), tube, 0.3, 0.0, tube, 2.8)
+		_add_box(root, Vector3(10.8, 0.06, 0.04), Vector3(0.0, 3.62, -0.1), tube, 0.3, 0.0, tube, 2.8)
+		_add_box(root, Vector3(0.06, 1.32, 0.04), Vector3(-5.4, 4.25, -0.1), tube, 0.3, 0.0, tube, 2.8)
+		_add_box(root, Vector3(0.06, 1.32, 0.04), Vector3(5.4, 4.25, -0.1), tube, 0.3, 0.0, tube, 2.8)
+		_add_label(root, "CHRIS'S DRIVE-IN", Vector3(0.0, 4.25, -0.14), 48, 0.012, Color(2.4, 1.45, 1.55), Color(0.85, 0.08, 0.16), 8)
+		var bulbs: Array[Color] = [
+			Color(1.0, 0.16, 0.18),
+			Color(1.0, 0.84, 0.22),
+			Color(0.25, 0.95, 1.0),
+			Color(0.35, 1.0, 0.42),
+			Color(1.0, 0.38, 0.86),
+		]
+		for i in 9:
+			var color: Color = bulbs[i % bulbs.size()]
+			var bx := -4.4 + float(i) * 1.1
+			_add_sphere(root, 0.07, Vector3(bx, 5.05, -0.08), color, 0.3, 0.0, color, 2.2)
+		_add_light(root, Vector3(0.0, 4.4, -1.2), Color(1.0, 0.35, 0.45), 1.3, 10.0)
 
 
 func _build_gas_station(root: Node3D) -> void:
