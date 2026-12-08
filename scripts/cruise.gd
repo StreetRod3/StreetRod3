@@ -267,6 +267,7 @@ var _cite_speed := 0.0
 var _cite_crash := false
 var _rpm_meter: Control
 var _minimap: Control
+var _minimap_scale_step := 0
 var _touch: Node
 var _ui_layer: CanvasLayer
 var _gear_popup: Control
@@ -348,15 +349,27 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _cite_phase == 0 or _console != null or not _cite_press(event):
+	if _console != null:
 		return
-	var vp := get_viewport()
-	if vp != null:
-		vp.set_input_as_handled()
-	if _cite_phase == 1:
-		_show_paper()
-	else:
-		_dismiss_paper()
+	if _cite_phase != 0:
+		if not _cite_press(event):
+			return
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+		if _cite_phase == 1:
+			_show_paper()
+		else:
+			_dismiss_paper()
+		return
+	if _roaming and not _wrecked and not _towed and not _finished and event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and not key.echo and key.keycode == KEY_TAB:
+			var vp := get_viewport()
+			if vp != null:
+				vp.set_input_as_handled()
+			toggle_minimap_enlarged()
+			return
 
 
 func _cite_press(event: InputEvent) -> bool:
@@ -390,7 +403,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_open_jail()
 		return
-	if _roaming or _finished or not event is InputEventKey:
+	if _roaming:
+		if not _finished and not _towed and not _wrecked and event is InputEventKey:
+			var key := event as InputEventKey
+			if key.pressed and not key.echo and key.keycode == KEY_TAB:
+				var tab_vp := get_viewport()
+				if tab_vp != null:
+					tab_vp.set_input_as_handled()
+				toggle_minimap_enlarged()
+				return
+		return
+	if _finished or not event is InputEventKey:
 		return
 	var key := event as InputEventKey
 	if not key.pressed or key.echo:
@@ -647,6 +670,7 @@ func _place_auto_camera(delta: float) -> void:
 func _start_roam(from_poi: String) -> void:
 	_roaming = true
 	_roam_home = from_poi
+	_minimap_scale_step = 0
 	_leaving_garage = from_poi == GameState.POI_GARAGE
 	if from_poi == GameState.POI_HIGHWAY:
 		_fade_in_s = _TRAVEL_FADE_IN_S
@@ -1061,10 +1085,18 @@ func _build_hud(track: Dictionary) -> void:
 func _layout_minimap() -> void:
 	if _minimap == null:
 		return
-	var viewport_size := get_viewport().get_visible_rect().size
+	var vp := get_viewport()
+	var viewport_size := vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
 	var mobile := OS.has_feature("mobile") or viewport_size.x <= 900.0 or viewport_size.x < viewport_size.y
-	var map_size := 128.0 if mobile else 156.0
+	var base_map_size := 128.0 if mobile else 156.0
 	var bottom_margin := 212.0 if mobile else 16.0
+	var multiplier := 1.0
+	match _minimap_scale_step:
+		1:
+			multiplier = 2.0
+		2:
+			multiplier = 3.0
+	var map_size := base_map_size * multiplier
 	_minimap.anchor_left = 1.0
 	_minimap.anchor_right = 1.0
 	_minimap.anchor_top = 1.0
@@ -1074,6 +1106,20 @@ func _layout_minimap() -> void:
 	_minimap.offset_top = -bottom_margin - map_size
 	_minimap.offset_bottom = -bottom_margin
 	_minimap.size = Vector2(map_size, map_size)
+	_minimap.queue_redraw()
+
+
+func is_minimap_enlarged() -> bool:
+	return _minimap_scale_step > 0
+
+
+func get_minimap_scale_step() -> int:
+	return _minimap_scale_step
+
+
+func toggle_minimap_enlarged() -> void:
+	_minimap_scale_step = (_minimap_scale_step + 1) % 3
+	_layout_minimap()
 
 
 func _hud_line(text: String) -> Label:
