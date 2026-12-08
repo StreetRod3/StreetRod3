@@ -271,6 +271,13 @@ var _minimap_scale_step := 0
 var _touch: Node
 var _ui_layer: CanvasLayer
 var _gear_popup: Control
+var _dest_menu_btn: Button
+var _dest_selector: PanelContainer
+var _dest_selector_open := false
+var _dest_anim_tween: Tween
+var _destination_poi := ""
+var _track_pois: Dictionary = {}
+var _track_poi_order: Array = []
 ## The ~ prompt, while it is up. The city is paused under it.
 var _console: Control
 var _console_layer: CanvasLayer
@@ -370,6 +377,30 @@ func _input(event: InputEvent) -> void:
 				vp.set_input_as_handled()
 			toggle_minimap_enlarged()
 			return
+		if key.pressed and not key.echo and key.keycode == KEY_P:
+			var vp := get_viewport()
+			if vp != null:
+				vp.set_input_as_handled()
+			toggle_destination_selector()
+			return
+		if key.pressed and not key.echo and key.keycode == KEY_BRACKETLEFT:
+			var vp := get_viewport()
+			if vp != null:
+				vp.set_input_as_handled()
+			cycle_destination_previous()
+			return
+		if key.pressed and not key.echo and key.keycode == KEY_BRACKETRIGHT:
+			var vp := get_viewport()
+			if vp != null:
+				vp.set_input_as_handled()
+			cycle_destination_next()
+			return
+		if _dest_selector_open and key.pressed and not key.echo and (key.keycode == KEY_ESCAPE or event.is_action_pressed(&"ui_cancel")):
+			var vp := get_viewport()
+			if vp != null:
+				vp.set_input_as_handled()
+			_set_dest_selector_visible(false)
+			return
 
 
 func _cite_press(event: InputEvent) -> bool:
@@ -411,6 +442,30 @@ func _unhandled_input(event: InputEvent) -> void:
 				if tab_vp != null:
 					tab_vp.set_input_as_handled()
 				toggle_minimap_enlarged()
+				return
+			if key.pressed and not key.echo and key.keycode == KEY_P:
+				var p_vp := get_viewport()
+				if p_vp != null:
+					p_vp.set_input_as_handled()
+				toggle_destination_selector()
+				return
+			if key.pressed and not key.echo and key.keycode == KEY_BRACKETLEFT:
+				var bl_vp := get_viewport()
+				if bl_vp != null:
+					bl_vp.set_input_as_handled()
+				cycle_destination_previous()
+				return
+			if key.pressed and not key.echo and key.keycode == KEY_BRACKETRIGHT:
+				var br_vp := get_viewport()
+				if br_vp != null:
+					br_vp.set_input_as_handled()
+				cycle_destination_next()
+				return
+			if _dest_selector_open and key.pressed and not key.echo and (key.keycode == KEY_ESCAPE or event.is_action_pressed(&"ui_cancel")):
+				var esc_vp := get_viewport()
+				if esc_vp != null:
+					esc_vp.set_input_as_handled()
+				_set_dest_selector_visible(false)
 				return
 		return
 	if _finished or not event is InputEventKey:
@@ -671,6 +726,7 @@ func _start_roam(from_poi: String) -> void:
 	_roaming = true
 	_roam_home = from_poi
 	_minimap_scale_step = 0
+	_destination_poi = ""
 	_leaving_garage = from_poi == GameState.POI_GARAGE
 	if from_poi == GameState.POI_HIGHWAY:
 		_fade_in_s = _TRAVEL_FADE_IN_S
@@ -1080,6 +1136,9 @@ func _build_hud(track: Dictionary) -> void:
 	layer.add_child(_minimap)
 	_layout_minimap()
 	get_viewport().size_changed.connect(_layout_minimap)
+	_track_pois = track.get("pois", {})
+	_track_poi_order = track.get("poi_order", [])
+	_build_destination_ui(layer)
 
 
 func _layout_minimap() -> void:
@@ -1120,6 +1179,376 @@ func get_minimap_scale_step() -> int:
 func toggle_minimap_enlarged() -> void:
 	_minimap_scale_step = (_minimap_scale_step + 1) % 3
 	_layout_minimap()
+
+
+const _DEST_MENU_REST_LEFT := -48.0
+const _DEST_MENU_REST_RIGHT := -14.0
+const _DEST_PANEL_WIDTH := 216.0
+const _DEST_PANEL_MARGIN_RIGHT := 14.0
+const _DEST_SLIDE_DURATION := 0.22
+
+
+func _build_destination_ui(layer: CanvasLayer) -> void:
+	if _dest_menu_btn != null:
+		return
+
+	var btn := Button.new()
+	btn.name = "DestinationMenuButton"
+	btn.anchor_left = 1.0
+	btn.anchor_right = 1.0
+	btn.anchor_top = 0.5
+	btn.anchor_bottom = 0.5
+	btn.offset_left = _DEST_MENU_REST_LEFT
+	btn.offset_right = _DEST_MENU_REST_RIGHT
+	btn.offset_top = -17.0
+	btn.offset_bottom = 17.0
+	btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	btn.grow_vertical = Control.GROW_DIRECTION_BOTH
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.tooltip_text = "Select Destination (P)"
+	btn.z_index = 2
+
+	var normal_sb := StyleBoxFlat.new()
+	normal_sb.bg_color = Color(0.1, 0.12, 0.15, 0.6)
+	normal_sb.set_corner_radius_all(6)
+	normal_sb.border_color = Color(0.6, 0.65, 0.7, 0.35)
+	normal_sb.set_border_width_all(1)
+
+	var hover_sb := StyleBoxFlat.new()
+	hover_sb.bg_color = Color(0.2, 0.24, 0.3, 0.8)
+	hover_sb.set_corner_radius_all(6)
+	hover_sb.border_color = Color(0.8, 0.85, 0.9, 0.6)
+	hover_sb.set_border_width_all(1)
+
+	var pressed_sb := StyleBoxFlat.new()
+	pressed_sb.bg_color = Color(0.06, 0.08, 0.1, 0.9)
+	pressed_sb.set_corner_radius_all(6)
+	pressed_sb.border_color = Color(1.0, 0.9, 0.3, 0.8)
+	pressed_sb.set_border_width_all(1)
+
+	var empty_sb := StyleBoxEmpty.new()
+
+	btn.add_theme_stylebox_override(&"normal", normal_sb)
+	btn.add_theme_stylebox_override(&"hover", hover_sb)
+	btn.add_theme_stylebox_override(&"pressed", pressed_sb)
+	btn.add_theme_stylebox_override(&"focus", empty_sb)
+
+	btn.draw.connect(_draw_menu_stripes.bind(btn))
+	btn.mouse_entered.connect(btn.queue_redraw)
+	btn.mouse_exited.connect(btn.queue_redraw)
+	btn.pressed.connect(toggle_destination_selector)
+
+	layer.add_child(btn)
+	_dest_menu_btn = btn
+
+
+func _draw_menu_stripes(btn: Button) -> void:
+	var sz := btn.size
+	var stripe_w := 3.0
+	var stripe_h := 16.0
+	var gap := 3.5
+	var total_w := 3.0 * stripe_w + 2.0 * gap
+	var start_x := (sz.x - total_w) * 0.5
+	var top_y := (sz.y - stripe_h) * 0.5
+	var color := Color(1.0, 1.0, 1.0, 0.95) if btn.is_hovered() else Color(0.85, 0.88, 0.92, 0.8)
+	for i: int in 3:
+		var rx := start_x + float(i) * (stripe_w + gap)
+		btn.draw_rect(Rect2(rx, top_y, stripe_w, stripe_h), color, true)
+
+
+func toggle_destination_selector() -> void:
+	if not _roaming or _wrecked or _towed or _finished:
+		return
+	if _dest_selector_open:
+		_set_dest_selector_visible(false)
+	else:
+		_open_destination_selector()
+
+
+func _open_destination_selector() -> void:
+	var layer := _ensure_ui_layer()
+	if _dest_selector == null:
+		_build_destination_selector_panel(layer)
+	_update_destination_selector_items()
+	_set_dest_selector_visible(true)
+
+
+func _build_destination_selector_panel(layer: CanvasLayer) -> void:
+	var panel := PanelContainer.new()
+	panel.name = "DestinationSelector"
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = 0.0
+	panel.offset_right = _DEST_PANEL_WIDTH
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.z_index = 3
+	panel.visible = false
+
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.09, 0.12, 0.92)
+	style.set_corner_radius_all(8)
+	style.border_color = Color(0.4, 0.45, 0.5, 0.75)
+	style.set_border_width_all(1)
+	style.content_margin_left = 12
+	style.content_margin_top = 10
+	style.content_margin_right = 12
+	style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override(&"panel", style)
+
+	var vbox := VBoxContainer.new()
+	vbox.name = "VBox"
+	vbox.add_theme_constant_override(&"separation", 6)
+	panel.add_child(vbox)
+
+	var header := HBoxContainer.new()
+	header.name = "Header"
+	var title := Label.new()
+	title.text = "DESTINATIONS"
+	title.name = "Title"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override(&"font_size", 13)
+	title.add_theme_color_override(&"font_color", Color(0.9, 0.92, 0.95, 1.0))
+	header.add_child(title)
+
+	var close_btn := Button.new()
+	close_btn.name = "CloseBtn"
+	close_btn.text = "✕"
+	close_btn.flat = true
+	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	close_btn.pressed.connect(func() -> void: _set_dest_selector_visible(false))
+	header.add_child(close_btn)
+	vbox.add_child(header)
+
+	var sep := HSeparator.new()
+	vbox.add_child(sep)
+
+	var items_box := VBoxContainer.new()
+	items_box.name = "ItemsBox"
+	items_box.add_theme_constant_override(&"separation", 4)
+	vbox.add_child(items_box)
+
+	layer.add_child(panel)
+	_dest_selector = panel
+
+
+func _update_destination_selector_items() -> void:
+	if _dest_selector == null:
+		return
+	var items_box := _dest_selector.get_node_or_null("VBox/ItemsBox") as VBoxContainer
+	if items_box == null:
+		return
+	for child: Node in items_box.get_children():
+		child.queue_free()
+
+	var places: Array[Dictionary] = _get_map_places()
+	for place: Dictionary in places:
+		var pid := str(place["id"])
+		var pname := str(place["name"])
+		var pcolor: Color = place["color"]
+		var is_selected := pid == _destination_poi
+
+		var btn := Button.new()
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.custom_minimum_size = Vector2(0.0, 28.0)
+		btn.text = "  %s%s" % [pname, "  ✓" if is_selected else ""]
+
+		var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0.05, 0.06, 0.08, 1.0))
+		for y: int in range(1, 11):
+			for x: int in range(1, 11):
+				img.set_pixel(x, y, pcolor)
+		btn.icon = ImageTexture.create_from_image(img)
+
+		if is_selected:
+			var sel_sb := StyleBoxFlat.new()
+			sel_sb.bg_color = Color(0.2, 0.26, 0.35, 0.85)
+			sel_sb.set_corner_radius_all(4)
+			sel_sb.border_color = Color(1.0, 0.9, 0.3, 0.9)
+			sel_sb.set_border_width_all(1)
+			btn.add_theme_stylebox_override(&"normal", sel_sb)
+
+		btn.pressed.connect(func() -> void:
+			if _destination_poi == pid:
+				set_destination("")
+			else:
+				set_destination(pid)
+			_set_dest_selector_visible(false)
+		)
+		items_box.add_child(btn)
+
+	if not _destination_poi.is_empty():
+		var clear_sep := HSeparator.new()
+		items_box.add_child(clear_sep)
+		var clear_btn := Button.new()
+		clear_btn.text = "Clear Destination"
+		clear_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		clear_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		clear_btn.custom_minimum_size = Vector2(0.0, 26.0)
+		clear_btn.pressed.connect(func() -> void:
+			set_destination("")
+			_set_dest_selector_visible(false)
+		)
+		items_box.add_child(clear_btn)
+
+
+func _get_map_places() -> Array[Dictionary]:
+	var places: Array[Dictionary] = []
+	var seen := {}
+	var poi_color_map := {
+		"garage": Color(0.32, 0.76, 1.0, 1.0),
+		"drive-in": Color(1.0, 0.38, 0.31, 1.0),
+		"gas-station": Color(1.0, 0.78, 0.25, 1.0),
+		"royal-rods": Color(0.54, 0.9, 0.48, 1.0),
+		"highway": Color(0.85, 0.85, 0.9, 1.0),
+	}
+	for pid: Variant in _track_poi_order:
+		var id_str := str(pid)
+		if seen.has(id_str):
+			continue
+		seen[id_str] = true
+		var poi: Dictionary = _track_pois.get(id_str, {})
+		var place_name := str(poi.get("name", id_str.capitalize()))
+		places.append({
+			"id": id_str,
+			"name": place_name,
+			"color": poi_color_map.get(id_str, Color(0.9, 0.9, 0.9, 1.0)),
+		})
+	for id_str: String in _track_pois:
+		if seen.has(id_str):
+			continue
+		seen[id_str] = true
+		var poi: Dictionary = _track_pois[id_str]
+		var place_name := str(poi.get("name", id_str.capitalize()))
+		places.append({
+			"id": id_str,
+			"name": place_name,
+			"color": poi_color_map.get(id_str, Color(0.9, 0.9, 0.9, 1.0)),
+		})
+	return places
+
+
+func _set_dest_selector_visible(is_vis: bool, animate: bool = true) -> void:
+	_dest_selector_open = is_vis
+	if _dest_selector == null:
+		return
+	if _dest_anim_tween != null and _dest_anim_tween.is_valid():
+		_dest_anim_tween.kill()
+		_dest_anim_tween = null
+
+	var panel_shown_right := -_DEST_PANEL_MARGIN_RIGHT
+	var panel_shown_left := panel_shown_right - _DEST_PANEL_WIDTH
+	var panel_hidden_left := 0.0
+	var panel_hidden_right := _DEST_PANEL_WIDTH
+
+	var btn_shift := _DEST_PANEL_WIDTH + 8.0
+	var btn_shown_left := _DEST_MENU_REST_LEFT - btn_shift
+	var btn_shown_right := _DEST_MENU_REST_RIGHT - btn_shift
+	var btn_hidden_left := _DEST_MENU_REST_LEFT
+	var btn_hidden_right := _DEST_MENU_REST_RIGHT
+
+	if is_vis:
+		_dest_selector.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if not animate or not is_inside_tree():
+			_dest_selector.offset_left = panel_shown_left
+			_dest_selector.offset_right = panel_shown_right
+			if _dest_menu_btn != null:
+				_dest_menu_btn.offset_left = btn_shown_left
+				_dest_menu_btn.offset_right = btn_shown_right
+			return
+		var tween := create_tween()
+		tween.set_parallel(true)
+		tween.set_trans(Tween.TRANS_QUAD)
+		tween.set_ease(Tween.EASE_OUT)
+		tween.tween_property(_dest_selector, "offset_left", panel_shown_left, _DEST_SLIDE_DURATION)
+		tween.tween_property(_dest_selector, "offset_right", panel_shown_right, _DEST_SLIDE_DURATION)
+		if _dest_menu_btn != null:
+			tween.tween_property(_dest_menu_btn, "offset_left", btn_shown_left, _DEST_SLIDE_DURATION)
+			tween.tween_property(_dest_menu_btn, "offset_right", btn_shown_right, _DEST_SLIDE_DURATION)
+		_dest_anim_tween = tween
+	else:
+		if not animate or not is_inside_tree():
+			_dest_selector.visible = false
+			_dest_selector.offset_left = panel_hidden_left
+			_dest_selector.offset_right = panel_hidden_right
+			if _dest_menu_btn != null:
+				_dest_menu_btn.offset_left = btn_hidden_left
+				_dest_menu_btn.offset_right = btn_hidden_right
+			return
+		var tween := create_tween()
+		tween.set_parallel(true)
+		tween.set_trans(Tween.TRANS_QUAD)
+		tween.set_ease(Tween.EASE_IN)
+		tween.tween_property(_dest_selector, "offset_left", panel_hidden_left, _DEST_SLIDE_DURATION)
+		tween.tween_property(_dest_selector, "offset_right", panel_hidden_right, _DEST_SLIDE_DURATION)
+		if _dest_menu_btn != null:
+			tween.tween_property(_dest_menu_btn, "offset_left", btn_hidden_left, _DEST_SLIDE_DURATION)
+			tween.tween_property(_dest_menu_btn, "offset_right", btn_hidden_right, _DEST_SLIDE_DURATION)
+		tween.chain().tween_callback(func() -> void:
+			if not _dest_selector_open and _dest_selector != null:
+				_dest_selector.visible = false
+		)
+		_dest_anim_tween = tween
+
+
+func is_destination_selector_open() -> bool:
+	return _dest_selector_open
+
+
+func set_destination(poi_id: String) -> void:
+	_destination_poi = poi_id
+	if _minimap != null:
+		_minimap.call(&"set_destination_poi", poi_id)
+	if _dest_selector_open:
+		_update_destination_selector_items()
+
+
+func get_destination() -> String:
+	return _destination_poi
+
+
+func cycle_destination_previous() -> void:
+	var places: Array[Dictionary] = _get_map_places()
+	if places.is_empty():
+		set_destination("")
+		return
+	var current_idx := -1
+	for i: int in places.size():
+		if str(places[i]["id"]) == _destination_poi:
+			current_idx = i
+			break
+	if current_idx == -1:
+		# When no selection is active and user presses [, last selection is active
+		set_destination(str(places[places.size() - 1]["id"]))
+	elif current_idx == 0:
+		# When 1st is selected and user presses [, then no selection is active
+		set_destination("")
+	else:
+		set_destination(str(places[current_idx - 1]["id"]))
+
+
+func cycle_destination_next() -> void:
+	var places: Array[Dictionary] = _get_map_places()
+	if places.is_empty():
+		set_destination("")
+		return
+	var current_idx := -1
+	for i: int in places.size():
+		if str(places[i]["id"]) == _destination_poi:
+			current_idx = i
+			break
+	if current_idx == -1:
+		# When no selection is active and user presses ], first selection is active
+		set_destination(str(places[0]["id"]))
+	elif current_idx == places.size() - 1:
+		# When last entry is selected and user presses ], then no selection is active
+		set_destination("")
+	else:
+		set_destination(str(places[current_idx + 1]["id"]))
 
 
 func _hud_line(text: String) -> Label:

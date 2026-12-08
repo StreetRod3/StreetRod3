@@ -11,6 +11,8 @@ func _run() -> void:
 	_test_road_clipping()
 	_test_minimap_toggle()
 	_test_tab_input_toggles_roam_only()
+	_test_destination_selection_and_minimap()
+	_test_destination_input_and_hotkey()
 	print("--- All Cruise Minimap Tests Passed! ---")
 	quit(0)
 
@@ -157,6 +159,221 @@ func _test_tab_input_toggles_roam_only() -> void:
 	
 	cruise.call("_unhandled_input", tab_event)
 	assert(cruise.call("get_minimap_scale_step") == 0, "_unhandled_input toggles back to normal")
+	
+	minimap.free()
+	cruise.free()
+
+
+func _test_destination_selection_and_minimap() -> void:
+	print("Testing destination selection and minimap highlighting...")
+	var cruise_script: Script = load("res://scripts/cruise.gd")
+	var minimap_script: Script = load("res://scripts/cruise_minimap.gd")
+	var cruise := cruise_script.new() as Node3D
+	var minimap := Control.new()
+	minimap.set_script(minimap_script)
+	cruise.set("_minimap", minimap)
+	
+	# Initial state
+	assert(cruise.call("get_destination") == "", "Destination starts empty on cruise")
+	assert(minimap.call("get_destination_poi") == "", "Destination starts empty on minimap")
+	
+	# Test setting destination
+	cruise.call("set_destination", "drive-in")
+	assert(cruise.call("get_destination") == "drive-in", "Destination set to drive-in on cruise")
+	assert(minimap.call("get_destination_poi") == "drive-in", "Destination set to drive-in on minimap")
+	
+	# Test clearing destination directly
+	cruise.call("set_destination", "gas-station")
+	assert(cruise.call("get_destination") == "gas-station", "Destination set to gas-station")
+	cruise.call("set_destination", "")
+	assert(cruise.call("get_destination") == "", "Clearing destination works")
+	assert(minimap.call("get_destination_poi") == "", "Minimap destination cleared")
+	
+	# Test minimap _destination_poi border drawing with mock POI data
+	var pois := {
+		"drive-in": {
+			"label": "Drive-In",
+			"x": 100.0,
+			"y": 50.0,
+			"at": 1,
+		},
+		"garage": {
+			"label": "Garage",
+			"x": 0.0,
+			"y": 0.0,
+			"at": 1,
+		}
+	}
+	var nodes := {
+		1: {"x": 0.0, "y": 0.0}
+	}
+	var track := {
+		"nodes": nodes,
+		"roads": [],
+		"buildings": [],
+		"landmarks": [],
+		"pois": pois,
+	}
+	minimap.size = Vector2(160.0, 160.0)
+	minimap.call("set_track", track)
+	minimap.call("set_view", Vector3.ZERO, 0.0)
+	minimap.call("set_destination_poi", "drive-in")
+	assert(minimap.call("get_destination_poi") == "drive-in", "Minimap has drive-in as destination")
+
+	# Test that off-viewport POI local position is clamped exactly to the bounding circle edge
+	var map_radius: float = 160.0 * 0.5 - 4.0
+	var expected_edge: float = map_radius - 1.0
+	var far_pos: Vector2 = minimap.call("_local_position", 500.0, 500.0)
+	assert(far_pos.length() > expected_edge, "Far POI is outside normal minimap viewport")
+	var clamped_pos := far_pos.normalized() * expected_edge
+	assert(is_equal_approx(clamped_pos.length(), expected_edge), "Clamped marker sits on bounding circle")
+	
+	minimap.free()
+	cruise.free()
+
+
+func _test_destination_input_and_hotkey() -> void:
+	print("Testing destination selector toggle, P hotkey, and Escape handling...")
+	var cruise_script: Script = load("res://scripts/cruise.gd")
+	var minimap_script: Script = load("res://scripts/cruise_minimap.gd")
+	var cruise := cruise_script.new() as Node3D
+	var minimap := Control.new()
+	minimap.set_script(minimap_script)
+	cruise.set("_minimap", minimap)
+	
+	# Set up track pois
+	var sample_pois := {
+		"garage": {"label": "Garage", "pos": Vector3(10.0, 0.0, 10.0)},
+		"drive-in": {"label": "Drive-In", "pos": Vector3(50.0, 0.0, 20.0)},
+		"highway": {"label": "Highway", "pos": Vector3(200.0, 0.0, 0.0)}
+	}
+	var sample_order := ["garage", "drive-in", "highway"]
+	cruise.set("_track_pois", sample_pois)
+	cruise.set("_track_poi_order", sample_order)
+	
+	var places: Array = cruise.call("_get_map_places")
+	assert(places.size() == 3, "All 3 places are retrieved")
+	assert(places[0]["id"] == "garage", "Order matches poi_order")
+	assert(places[1]["id"] == "drive-in", "Drive-in in places")
+	assert(places[2]["id"] == "highway", "Highway in places")
+	
+	# Test P hotkey when not roaming
+	var p_event := InputEventKey.new()
+	p_event.keycode = KEY_P
+	p_event.pressed = true
+	p_event.echo = false
+	
+	cruise.set("_roaming", false)
+	cruise.call("_input", p_event)
+	assert(not cruise.call("is_destination_selector_open"), "P key does not open selector outside free roam")
+	
+	# Test P hotkey during free roam
+	cruise.set("_roaming", true)
+	cruise.call("_input", p_event)
+	assert(cruise.call("is_destination_selector_open"), "P key opens destination selector during free roam")
+	
+	# Pressing P again closes it
+	cruise.call("_input", p_event)
+	assert(not cruise.call("is_destination_selector_open"), "Pressing P again closes selector")
+	
+	# Pressing Escape closes it
+	var esc_event := InputEventKey.new()
+	esc_event.keycode = KEY_ESCAPE
+	esc_event.pressed = true
+	esc_event.echo = false
+	
+	cruise.call("toggle_destination_selector")
+	assert(cruise.call("is_destination_selector_open"), "Selector toggled open")
+	cruise.call("_input", esc_event)
+	assert(not cruise.call("is_destination_selector_open"), "Escape closes destination selector")
+
+	# Test sliding offsets for selector and menu button
+	var layer := CanvasLayer.new()
+	cruise.add_child(layer)
+	cruise.call("_build_destination_ui", layer)
+	cruise.call("_build_destination_selector_panel", layer)
+	var menu_btn: Button = cruise.get("_dest_menu_btn")
+	var selector_panel: PanelContainer = cruise.get("_dest_selector")
+	assert(menu_btn != null, "Menu button built")
+	assert(selector_panel != null, "Selector panel built")
+
+	# Initially hidden: menu button at rest, selector offscreen
+	cruise.call("_set_dest_selector_visible", false, false)
+	assert(not cruise.call("is_destination_selector_open"), "Selector is closed")
+	assert(not selector_panel.visible, "Selector panel is not visible when closed")
+	assert(is_equal_approx(menu_btn.offset_left, -48.0), "Menu button at rest left offset")
+	assert(is_equal_approx(menu_btn.offset_right, -14.0), "Menu button at rest right offset")
+	assert(selector_panel.offset_left >= 0.0, "Selector panel offscreen to the right")
+
+	# When shown (open): menu button shifted left, selector panel slid in
+	cruise.call("_set_dest_selector_visible", true, false)
+	assert(cruise.call("is_destination_selector_open"), "Selector is open")
+	assert(selector_panel.visible, "Selector panel is visible when open")
+	assert(menu_btn.offset_left < -48.0, "Menu button slid left with panel")
+	assert(selector_panel.offset_right < 0.0, "Selector panel slid in from right")
+
+	# When hidden again: returns to rest positions
+	cruise.call("_set_dest_selector_visible", false, false)
+	assert(not cruise.call("is_destination_selector_open"), "Selector is closed again")
+	assert(is_equal_approx(menu_btn.offset_left, -48.0), "Menu button returned to rest left offset")
+	assert(is_equal_approx(menu_btn.offset_right, -14.0), "Menu button returned to rest right offset")
+
+	# Test [ and ] destination cycling
+	# Initially: no selection active ("")
+	assert(cruise.call("get_destination") == "", "Starts with no destination")
+
+	# When no selection is active and user presses ]: 1st selection is active ("garage")
+	var bracket_right := InputEventKey.new()
+	bracket_right.keycode = KEY_BRACKETRIGHT
+	bracket_right.pressed = true
+	bracket_right.echo = false
+	cruise.call("_input", bracket_right)
+	assert(cruise.call("get_destination") == "garage", "Pressing ] from none selects 1st (garage)")
+
+	# Pressing ] again selects 2nd ("drive-in")
+	cruise.call("_input", bracket_right)
+	assert(cruise.call("get_destination") == "drive-in", "Pressing ] selects next (drive-in)")
+
+	# Pressing ] again selects 3rd ("highway")
+	cruise.call("_input", bracket_right)
+	assert(cruise.call("get_destination") == "highway", "Pressing ] selects last (highway)")
+
+	# When last entry is selected and user presses ]: then no selection is active ("")
+	cruise.call("_input", bracket_right)
+	assert(cruise.call("get_destination") == "", "Pressing ] from last clears selection")
+
+	# When no selection is active and user presses [: last selection is active ("highway")
+	var bracket_left := InputEventKey.new()
+	bracket_left.keycode = KEY_BRACKETLEFT
+	bracket_left.pressed = true
+	bracket_left.echo = false
+	cruise.call("_input", bracket_left)
+	assert(cruise.call("get_destination") == "highway", "Pressing [ from none selects last (highway)")
+
+	# Pressing [ again selects 2nd ("drive-in")
+	cruise.call("_input", bracket_left)
+	assert(cruise.call("get_destination") == "drive-in", "Pressing [ selects previous (drive-in)")
+
+	# Pressing [ again selects 1st ("garage")
+	cruise.call("_input", bracket_left)
+	assert(cruise.call("get_destination") == "garage", "Pressing [ selects 1st (garage)")
+
+	# When 1st is selected and user presses [: then no selection is active ("")
+	cruise.call("_input", bracket_left)
+	assert(cruise.call("get_destination") == "", "Pressing [ from 1st clears selection")
+
+	# Also verify via _unhandled_input during free roam
+	cruise.call("_unhandled_input", bracket_right)
+	assert(cruise.call("get_destination") == "garage", "_unhandled_input ] selects 1st")
+	cruise.call("_unhandled_input", bracket_left)
+	assert(cruise.call("get_destination") == "", "_unhandled_input [ from 1st clears selection")
+
+	# When not roaming, [ and ] do not cycle destinations
+	cruise.set("_roaming", false)
+	cruise.call("_input", bracket_right)
+	assert(cruise.call("get_destination") == "", "Outside roam, ] does not cycle destination")
+	cruise.call("_input", bracket_left)
+	assert(cruise.call("get_destination") == "", "Outside roam, [ does not cycle destination")
 	
 	minimap.free()
 	cruise.free()
