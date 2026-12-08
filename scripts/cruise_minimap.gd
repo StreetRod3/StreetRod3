@@ -112,23 +112,53 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 	_draw_player()
-	draw_arc(_map_center, _map_radius - 1.0, 0.0, TAU, 64, Color(0.78, 0.8, 0.78, 0.9), 2.0, true)
+	var ui_scale := maxf(minf(size.x, size.y) / 156.0, 0.5)
+	draw_arc(_map_center, _map_radius - 1.0, 0.0, TAU, 64, Color(0.78, 0.8, 0.78, 0.9), 2.0 * ui_scale, true)
+
+
+func _dial_polygon(radius: float, segments: int = 64) -> PackedVector2Array:
+	var dial := PackedVector2Array()
+	for i: int in segments:
+		var a := TAU * float(i) / float(segments)
+		dial.append(Vector2(cos(a), sin(a)) * radius)
+	return dial
 
 
 func _draw_roads() -> void:
+	var reach := _map_radius - 1.0
+	var dial := _dial_polygon(reach, 64)
 	# Edges first, then fills, so junctions and driveways merge into one paved shape.
-	for pass_index in 2:
+	for pass_index: int in 2:
+		var color := _ROAD_EDGE if pass_index == 0 else _ROAD_FILL
+		var extra_width := 2.0 if pass_index == 0 else 0.0
 		for street: Dictionary in _streets:
 			var a: Vector2 = _local_position(street["a"].x, street["a"].y)
 			var b: Vector2 = _local_position(street["b"].x, street["b"].y)
-			var clipped := _clip_segment(a, b, _map_radius - 4.0)
-			if clipped.size() != 2:
+			var delta := b - a
+			var len_sq := delta.length_squared()
+			if len_sq < 0.0001:
 				continue
-			var width := maxf(float(street["width"]) * _scale, _MIN_ROAD_PX)
-			if pass_index == 0:
-				draw_line(clipped[0], clipped[1], _ROAD_EDGE, width + 2.0, true)
+			var width := maxf(float(street["width"]) * _scale, _MIN_ROAD_PX) + extra_width
+			var half_w := width * 0.5
+			var closest := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, a, b)
+			if closest.length_squared() > (reach + half_w) * (reach + half_w):
+				continue
+			var length := sqrt(len_sq)
+			var dir := delta / length
+			var norm := Vector2(-dir.y, dir.x)
+			var side := norm * half_w
+			var cap := dir * half_w
+			var quad := PackedVector2Array([
+				a - cap - side,
+				a - cap + side,
+				b + cap + side,
+				b + cap - side,
+			])
+			if (a - cap).length() + half_w <= reach and (b + cap).length() + half_w <= reach:
+				draw_colored_polygon(quad, color)
 			else:
-				draw_line(clipped[0], clipped[1], _ROAD_FILL, width, true)
+				for part: PackedVector2Array in Geometry2D.intersect_polygons(quad, dial):
+					draw_colored_polygon(part, color)
 
 
 func _draw_buildings() -> void:
@@ -142,11 +172,7 @@ func _draw_buildings() -> void:
 
 
 func _draw_grounds() -> void:
-	var dial := PackedVector2Array()
-	var reach := _map_radius - 2.0
-	for i in 48:
-		var a := TAU * float(i) / 48.0
-		dial.append(Vector2(cos(a), sin(a)) * reach)
+	var dial := _dial_polygon(_map_radius - 1.0, 64)
 	for landmark: Dictionary in _landmarks:
 		var kind := str(landmark["kind"])
 		if not _GROUND_KINDS.has(kind):
@@ -180,58 +206,38 @@ func _draw_landmarks() -> void:
 
 
 func _draw_pois() -> void:
+	var ui_scale := maxf(minf(size.x, size.y) / 156.0, 0.5)
+	var half_size := 4.0 * ui_scale
+	var edge_distance := _map_radius - (half_size + 5.0 * ui_scale)
 	for poi_id: String in _pois:
 		var poi: Dictionary = _pois[poi_id]
 		var relative := _local_position(float(poi["x"]), float(poi["y"]))
-		var edge_distance := _map_radius - 9.0
 		var marker_center := relative
 		if relative.length() > edge_distance:
 			marker_center = relative.normalized() * edge_distance
-		var marker := Rect2(marker_center - Vector2(4.0, 4.0), Vector2(8.0, 8.0))
-		draw_rect(marker.grow(1.5), Color(0.04, 0.05, 0.06, 1.0), true)
+		var marker := Rect2(marker_center - Vector2(half_size, half_size), Vector2(half_size * 2.0, half_size * 2.0))
+		draw_rect(marker.grow(1.5 * ui_scale), Color(0.04, 0.05, 0.06, 1.0), true)
 		draw_rect(marker, _POI_COLORS.get(poi_id, Color(0.9, 0.9, 0.9, 1.0)), true)
 
 
 func _draw_player() -> void:
+	var ui_scale := maxf(minf(size.x, size.y) / 156.0, 0.5)
 	var forward := Vector2.UP
 	var side := Vector2.RIGHT
-	var tip := _map_center + forward * 9.0
-	var rear := _map_center - forward * 5.5
+	var tip := _map_center + forward * (9.0 * ui_scale)
+	var rear := _map_center - forward * (5.5 * ui_scale)
+	var half_w := 5.0 * ui_scale
 	draw_colored_polygon(
-		PackedVector2Array([tip, rear + side * 5.0, rear - side * 5.0]),
+		PackedVector2Array([tip, rear + side * half_w, rear - side * half_w]),
 		_PLAYER_COLOR
 	)
 	draw_polyline(
-		PackedVector2Array([tip, rear + side * 5.0, rear - side * 5.0, tip]),
+		PackedVector2Array([tip, rear + side * half_w, rear - side * half_w, tip]),
 		Color(0.08, 0.09, 0.1, 1.0),
-		1.2,
+		1.2 * ui_scale,
 		true
 	)
 
 
 func _local_position(world_x: float, world_z: float) -> Vector2:
 	return Vector2(-(world_x - _center.x) * _scale, -(world_z - _center.y) * _scale)
-
-
-func _clip_segment(a: Vector2, b: Vector2, radius: float) -> PackedVector2Array:
-	var clipped := PackedVector2Array()
-	var delta := b - a
-	var quadratic := delta.length_squared()
-	if quadratic <= 0.0001:
-		return clipped
-	var linear := 2.0 * a.dot(delta)
-	var constant := a.length_squared() - radius * radius
-	var discriminant := linear * linear - 4.0 * quadratic * constant
-	if discriminant < 0.0:
-		if constant <= 0.0:
-			clipped.append(a)
-			clipped.append(b)
-		return clipped
-	var root := sqrt(discriminant)
-	var start := maxf(0.0, (-linear - root) / (2.0 * quadratic))
-	var end := minf(1.0, (-linear + root) / (2.0 * quadratic))
-	if start > end:
-		return clipped
-	clipped.append(a + delta * start)
-	clipped.append(a + delta * end)
-	return clipped
