@@ -25,6 +25,7 @@ const _POI_COLORS := {
 	"drive-in": Color(1.0, 0.38, 0.31, 1.0),
 	"gas-station": Color(1.0, 0.78, 0.25, 1.0),
 	"royal-rods": Color(0.54, 0.9, 0.48, 1.0),
+	"highway": Color(0.85, 0.85, 0.9, 1.0),
 }
 
 var _streets: Array[Dictionary] = []
@@ -36,6 +37,7 @@ var _heading := 0.0
 var _scale := 1.0
 var _map_center := Vector2.ZERO
 var _map_radius := 0.0
+var _destination_poi: String = ""
 var _initialized := false
 
 
@@ -108,12 +110,16 @@ func _draw() -> void:
 		_draw_roads()
 		_draw_buildings()
 		_draw_landmarks()
-		_draw_pois()
 	draw_set_transform(Vector2.ZERO)
 
 	_draw_player()
 	var ui_scale := maxf(minf(size.x, size.y) / 156.0, 0.5)
 	draw_arc(_map_center, _map_radius - 1.0, 0.0, TAU, 64, Color(0.78, 0.8, 0.78, 0.9), 2.0 * ui_scale, true)
+
+	if _initialized:
+		draw_set_transform(_map_center, _heading)
+		_draw_pois()
+		draw_set_transform(Vector2.ZERO)
 
 
 func _dial_polygon(radius: float, segments: int = 64) -> PackedVector2Array:
@@ -205,10 +211,25 @@ func _draw_landmarks() -> void:
 			draw_rect(Rect2(center - half_size, half_size * 2.0), color, true)
 
 
+func set_destination_poi(poi_id: String) -> void:
+	if _destination_poi == poi_id:
+		return
+	_destination_poi = poi_id
+	queue_redraw()
+
+
+func get_destination_poi() -> String:
+	return _destination_poi
+
+
+func get_poi_color(poi_id: String) -> Color:
+	return _POI_COLORS.get(poi_id, Color(0.9, 0.9, 0.9, 1.0))
+
+
 func _draw_pois() -> void:
 	var ui_scale := maxf(minf(size.x, size.y) / 156.0, 0.5)
 	var half_size := 4.0 * ui_scale
-	var edge_distance := _map_radius - (half_size + 5.0 * ui_scale)
+	var edge_distance := _map_radius - 1.0
 	for poi_id: String in _pois:
 		var poi: Dictionary = _pois[poi_id]
 		var relative := _local_position(float(poi["x"]), float(poi["y"]))
@@ -218,6 +239,11 @@ func _draw_pois() -> void:
 		var marker := Rect2(marker_center - Vector2(half_size, half_size), Vector2(half_size * 2.0, half_size * 2.0))
 		draw_rect(marker.grow(1.5 * ui_scale), Color(0.04, 0.05, 0.06, 1.0), true)
 		draw_rect(marker, _POI_COLORS.get(poi_id, Color(0.9, 0.9, 0.9, 1.0)), true)
+		if poi_id == _destination_poi:
+			var border := marker.grow(2.5 * ui_scale)
+			draw_rect(border.grow(1.0 * ui_scale), Color(0.04, 0.05, 0.06, 0.95), false, 1.0 * ui_scale)
+			draw_rect(border, Color(1.0, 0.92, 0.25, 1.0), false, 2.0 * ui_scale)
+			draw_rect(marker.grow(0.5 * ui_scale), Color(0.04, 0.05, 0.06, 0.95), false, 1.0 * ui_scale)
 
 
 func _draw_player() -> void:
