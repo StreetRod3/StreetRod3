@@ -452,6 +452,35 @@ func scrape_road(speed_lost: float) -> void:
 			_dynamics.cg_velocity *= maxf(speed - speed_lost, 0.0) / speed
 
 
+## Sets forward speed, heading yaw and gear for seamless travel between locations.
+func set_initial_motion(speed: float, yaw: float, gear: int = 0) -> void:
+	forward_speed = speed
+	heading_yaw = yaw
+	rotation.y = yaw
+	_start_gear_set = true
+	var count := _gear_count()
+	if gear >= 0 and gear < count:
+		_gear = gear
+	elif not _is_automatic() and _manual_clutch():
+		_gear = GEAR_NEUTRAL
+	else:
+		_gear = 0
+	_shift_timer = 0.0
+	_overrev_time = 0.0
+	_stalled = false
+	var dir := Vector3(sin(yaw), 0.0, cos(yaw))
+	var planar := dir * speed
+	velocity = planar
+	if _dynamics != null:
+		_dynamics.yaw = yaw
+		_dynamics.yaw_rate = 0.0
+		_dynamics.cg_velocity = planar
+	if _arcade != null:
+		_arcade.forward_speed = speed
+		_arcade.heading_yaw = yaw
+	_chase_cam.settle(yaw)
+
+
 func damage_amount() -> float:
 	return _damage.amount
 

@@ -33,6 +33,7 @@ const _CruiseMinimap := preload("res://scripts/cruise_minimap.gd")
 const _CarFile := preload("res://scripts/car_file.gd")
 const _RearMirror := preload("res://scripts/rear_mirror.gd")
 const _GearShiftPopup := preload("res://scripts/gear_shift_popup.gd")
+const _DirectionArrow := preload("res://scripts/direction_arrow.gd")
 const _BoxBatch := preload("res://scripts/box_batch.gd")
 const _Console := preload("res://scripts/console.gd")
 const _GroundMaterial := preload("res://scripts/ground_material.gd")
@@ -276,6 +277,7 @@ var _dest_selector: PanelContainer
 var _dest_selector_open := false
 var _dest_anim_tween: Tween
 var _destination_poi := ""
+var _direction_arrow: Control
 var _track_pois: Dictionary = {}
 var _track_poi_order: Array = []
 ## The ~ prompt, while it is up. The city is paused under it.
@@ -543,6 +545,8 @@ func _process(delta: float) -> void:
 	_update_hud()
 	if _minimap != null and _roam_car != null:
 		_minimap.call(&"set_view", _roam_car.global_position, _roam_car.rotation.y)
+	if _direction_arrow != null and _roaming and _roam_car != null:
+		_update_direction_arrow(delta)
 	if _roaming:
 		if _roam_travel_out:
 			_fade = minf(_fade + delta / _TRAVEL_FADE_OUT_S, 1.0)
@@ -725,7 +729,7 @@ func _place_auto_camera(delta: float) -> void:
 func _start_roam(from_poi: String) -> void:
 	_roaming = true
 	_roam_home = from_poi
-	_minimap_scale_step = 0
+	_minimap_scale_step = posmod(GameState.minimap_scale_step, 3)
 	_destination_poi = ""
 	_leaving_garage = from_poi == GameState.POI_GARAGE
 	if from_poi == GameState.POI_HIGHWAY:
@@ -857,6 +861,12 @@ func _build_roam_car(track: Dictionary, from_poi: String) -> void:
 	add_child(body)
 	_roam_car = body
 	body.call(&"set_mark_paving", self)
+	if from_poi == GameState.POI_HIGHWAY and GameState.roam_travel_speed > 0.0:
+		body.call(&"set_initial_motion", GameState.roam_travel_speed, float(spawn["yaw"]), GameState.roam_travel_gear)
+		GameState.roam_travel_speed = 0.0
+		GameState.roam_travel_lane_offset = 0.0
+		GameState.roam_travel_rel_yaw = 0.0
+		GameState.roam_travel_gear = 0
 	if _floor != null and pivot.has_method(&"align_wheels_to_floor"):
 		pivot.call(&"align_wheels_to_floor", _floor)
 
@@ -891,9 +901,13 @@ func _roam_spawn(track: Dictionary, from_poi: String) -> Dictionary:
 func _roam_spawn_highway(track: Dictionary) -> Dictionary:
 	if _has_highway_sign:
 		var into_town := -_highway_out_dir
-		var pos := _highway_sign_at + _highway_out_dir * 12.0
+		var in_right := Vector3.UP.cross(into_town).normalized()
+		var road_yaw := atan2(into_town.x, into_town.z)
+		var spawn_yaw := wrapf(road_yaw + GameState.roam_travel_rel_yaw, -PI, PI)
+		var offset := in_right * GameState.roam_travel_lane_offset
+		var pos := _highway_sign_at + _highway_out_dir * 12.0 + offset
 		pos.y = 0.35
-		return {"pos": pos, "yaw": atan2(into_town.x, into_town.z)}
+		return {"pos": pos, "yaw": spawn_yaw}
 	var pois: Dictionary = track["pois"]
 	var poi: Dictionary = pois.get(GameState.POI_HIGHWAY, {})
 	if poi.is_empty():
@@ -906,9 +920,13 @@ func _roam_spawn_highway(track: Dictionary) -> Dictionary:
 		into_town = Vector3(0.0, 0.0, 1.0)
 	else:
 		into_town = into_town.normalized()
-	var pos := stop + into_town * 8.0
+	var in_right := Vector3.UP.cross(into_town).normalized()
+	var road_yaw := atan2(into_town.x, into_town.z)
+	var spawn_yaw := wrapf(road_yaw + GameState.roam_travel_rel_yaw, -PI, PI)
+	var offset := in_right * GameState.roam_travel_lane_offset
+	var pos := stop + into_town * 8.0 + offset
 	pos.y = 0.35
-	return {"pos": pos, "yaw": atan2(into_town.x, into_town.z)}
+	return {"pos": pos, "yaw": spawn_yaw}
 
 
 func _check_roam_arrival() -> void:
@@ -961,7 +979,22 @@ func _finish_roam_travel() -> void:
 	_roam_done = true
 	set_process(false)
 	set_process_unhandled_input(false)
+	var travel_speed := 0.0
+	var travel_lane_offset := 0.0
+	var travel_rel_yaw := 0.0
+	var travel_gear := 0
 	if _roam_car != null:
+		travel_speed = float(_roam_car.call(&"get_forward_speed"))
+		travel_gear = int(_roam_car.call(&"get_gear_index"))
+		if _has_highway_sign:
+			var here := _roam_center()
+			var rel := here - _highway_sign_at
+			rel.y = 0.0
+			var out_right := Vector3.UP.cross(_highway_out_dir).normalized()
+			travel_lane_offset = clampf(rel.dot(out_right), -_highway_half_w, _highway_half_w)
+			var car_yaw := _roam_car.rotation.y
+			var road_yaw := atan2(_highway_out_dir.x, _highway_out_dir.z)
+			travel_rel_yaw = clampf(angle_difference(road_yaw, car_yaw), -PI * 0.25, PI * 0.25)
 		_roam_car.call(&"stop_mouse_driving")
 		_roam_car.set_physics_process(false)
 	GameState.set_music_dimmed(false)
@@ -969,6 +1002,10 @@ func _finish_roam_travel() -> void:
 	if dest.is_empty():
 		return
 	GameState.location = dest
+	GameState.roam_travel_speed = maxf(travel_speed, 0.0)
+	GameState.roam_travel_lane_offset = travel_lane_offset
+	GameState.roam_travel_rel_yaw = travel_rel_yaw
+	GameState.roam_travel_gear = travel_gear
 	GameState.begin_roam(GameState.POI_HIGHWAY)
 
 
@@ -1139,6 +1176,10 @@ func _build_hud(track: Dictionary) -> void:
 	_track_pois = track.get("pois", {})
 	_track_poi_order = track.get("poi_order", [])
 	_build_destination_ui(layer)
+	if _direction_arrow == null or not is_instance_valid(_direction_arrow):
+		_direction_arrow = _DirectionArrow.new()
+		layer.add_child(_direction_arrow)
+		_direction_arrow.call(&"set_destination", _destination_poi)
 
 
 func _layout_minimap() -> void:
@@ -1178,6 +1219,7 @@ func get_minimap_scale_step() -> int:
 
 func toggle_minimap_enlarged() -> void:
 	_minimap_scale_step = (_minimap_scale_step + 1) % 3
+	GameState.minimap_scale_step = _minimap_scale_step
 	_layout_minimap()
 
 
@@ -1503,12 +1545,54 @@ func set_destination(poi_id: String) -> void:
 	_destination_poi = poi_id
 	if _minimap != null:
 		_minimap.call(&"set_destination_poi", poi_id)
+	if _direction_arrow != null:
+		_direction_arrow.call(&"set_destination", poi_id)
 	if _dest_selector_open:
 		_update_destination_selector_items()
 
 
+func get_direction_arrow() -> Control:
+	return _direction_arrow
+
+
 func get_destination() -> String:
 	return _destination_poi
+
+
+func _destination_target_position() -> Vector3:
+	if _destination_poi.is_empty():
+		return Vector3.ZERO
+	if _destination_poi == GameState.POI_HIGHWAY and _has_highway_sign:
+		return _highway_sign_at
+	for spot: Dictionary in _roam_places:
+		if str(spot.get("id", "")) == _destination_poi:
+			return spot.get("origin", Vector3.ZERO)
+	if _track_pois.has(_destination_poi):
+		return TrackFile.world_position(_track_pois[_destination_poi])
+	return Vector3.ZERO
+
+
+func _update_direction_arrow(delta: float) -> void:
+	if _direction_arrow == null or not is_instance_valid(_direction_arrow):
+		return
+	if _destination_poi.is_empty():
+		return
+	var target_pos := _destination_target_position()
+	var car_pos: Vector3 = _roam_center()
+	var cam: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
+	if cam == null and _roam_car != null:
+		cam = _roam_car.get_node_or_null("RaceCamera") as Camera3D
+	if cam != null and is_instance_valid(cam):
+		_direction_arrow.call(&"update_target", car_pos, target_pos, cam, delta)
+	elif _roam_car != null:
+		var car_fwd: Vector3 = _roam_car.global_transform.basis.z
+		car_fwd.y = 0.0
+		if car_fwd.length_squared() > 0.0001:
+			car_fwd = car_fwd.normalized()
+		else:
+			car_fwd = Vector3.MODEL_FRONT
+		var car_rgt := car_fwd.cross(Vector3.UP).normalized()
+		_direction_arrow.call(&"update_with_vectors", car_pos, target_pos, car_fwd, car_rgt, delta)
 
 
 func cycle_destination_previous() -> void:
