@@ -429,3 +429,4 @@ func _test_minimap_route_navigation() -> void:
 	assert(cleared_pts.is_empty(), "Route cleared when destination POI is cleared")
 
 	minimap.free()
+

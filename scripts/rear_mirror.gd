@@ -4,6 +4,7 @@ extends SubViewportContainer
 const _CAM_POS := Vector3(0.0, 1.62, 1.15)
 const _CAM_PITCH := 0.08
 const _SCRIPT_PATH := "res://scripts/rear_mirror.gd"
+const _INDICATOR_SCRIPT := preload("res://scripts/turn_indicator.gd")
 const _FLIP_SHADER_CODE := "shader_type canvas_item;\n\nvoid fragment() {\n\tCOLOR = texture(TEXTURE, vec2(1.0 - UV.x, UV.y));\n}\n"
 
 @onready var _view: SubViewport = $RearView
@@ -88,6 +89,31 @@ static func build_housing(car: Node3D) -> Control:
 	glass.set_script(load(_SCRIPT_PATH))
 	glass.call(&"set_car", car)
 	margin.add_child(glass)
+
+	# Indicator overlays (left and right chevron turn signals)
+	var left_ind: Control = _INDICATOR_SCRIPT.new()
+	left_ind.name = "IndicatorLeft"
+	left_ind.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	left_ind.offset_left = 6.0
+	left_ind.offset_top = 4.0
+	left_ind.offset_right = 32.0
+	left_ind.offset_bottom = 30.0
+	left_ind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(left_ind)
+	left_ind.call(&"setup", true)
+
+	var right_ind: Control = _INDICATOR_SCRIPT.new()
+	right_ind.name = "IndicatorRight"
+	right_ind.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	right_ind.offset_left = -32.0
+	right_ind.offset_top = 4.0
+	right_ind.offset_right = -6.0
+	right_ind.offset_bottom = 30.0
+	right_ind.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right_ind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(right_ind)
+	right_ind.call(&"setup", false)
+
 	return mirror
 
 
@@ -110,6 +136,17 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_place_camera()
+
+
+static func set_indicators_on_housing(mirror: Control, left_on: bool, right_on: bool) -> void:
+	if mirror == null:
+		return
+	var left := mirror.get_node_or_null("Frame/IndicatorLeft") as Control
+	if left != null:
+		left.call(&"set_indicator_active", left_on)
+	var right := mirror.get_node_or_null("Frame/IndicatorRight") as Control
+	if right != null:
+		right.call(&"set_indicator_active", right_on)
 
 
 func _place_camera() -> void:

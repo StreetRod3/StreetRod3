@@ -643,6 +643,12 @@ func get_rpm_critical() -> float:
 	return RPM_CRITICAL
 
 
+func set_turn_indicators(left_on: bool, right_on: bool) -> void:
+	var visual := _visual if _visual != null else get_node_or_null("CarPivot") as Node3D
+	if visual != null and visual.has_method(&"set_turn_indicators"):
+		visual.call(&"set_turn_indicators", left_on, right_on)
+
+
 func _cache_axles() -> void:
 	if _visual == null:
 		return

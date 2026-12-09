@@ -278,6 +278,7 @@ var _dest_selector_open := false
 var _dest_anim_tween: Tween
 var _destination_poi := ""
 var _direction_arrow: Control
+var _rear_mirror: Control
 var _track_pois: Dictionary = {}
 var _track_poi_order: Array = []
 ## The ~ prompt, while it is up. The city is paused under it.
@@ -548,6 +549,7 @@ func _process(delta: float) -> void:
 	if _direction_arrow != null and _roaming and _roam_car != null:
 		_update_direction_arrow(delta)
 	if _roaming:
+		_update_turn_indicators()
 		if _roam_travel_out:
 			_fade = minf(_fade + delta / _TRAVEL_FADE_OUT_S, 1.0)
 			_paint_fade()
@@ -1010,7 +1012,9 @@ func _finish_roam_travel() -> void:
 
 
 func _roam_center() -> Vector3:
-	var center := _roam_car.global_position + _roam_car.global_transform.basis.z * _ROAM_NOSE
+	var pos := _roam_car.global_position if _roam_car.is_inside_tree() else _roam_car.position
+	var fwd := _roam_car.global_transform.basis.z if _roam_car.is_inside_tree() else _roam_car.transform.basis.z
+	var center := pos + fwd * _ROAM_NOSE
 	center.y = 0.0
 	return center
 
@@ -1097,6 +1101,7 @@ func _add_rear_mirror(car: Node3D) -> void:
 		return
 	var layer := _ensure_ui_layer()
 	var mirror: Control = _RearMirror.build_housing(car)
+	_rear_mirror = mirror
 	layer.add_child(mirror)
 	layer.move_child(mirror, 0)
 
@@ -1544,11 +1549,19 @@ func is_destination_selector_open() -> bool:
 func set_destination(poi_id: String) -> void:
 	_destination_poi = poi_id
 	if _minimap != null:
+		if _roam_car != null:
+			var car_pos := _roam_car.global_position if _roam_car.is_inside_tree() else _roam_car.position
+			var car_rot_y := _roam_car.rotation.y
+			_minimap.call(&"set_view", car_pos, car_rot_y)
 		_minimap.call(&"set_destination_poi", poi_id)
 	if _direction_arrow != null:
 		_direction_arrow.call(&"set_destination", poi_id)
 	if _dest_selector_open:
 		_update_destination_selector_items()
+	if _destination_poi.is_empty():
+		_set_turn_indicators(false, false)
+	else:
+		_update_turn_indicators()
 
 
 func get_direction_arrow() -> Control:
@@ -1593,6 +1606,87 @@ func _update_direction_arrow(delta: float) -> void:
 			car_fwd = Vector3.MODEL_FRONT
 		var car_rgt := car_fwd.cross(Vector3.UP).normalized()
 		_direction_arrow.call(&"update_with_vectors", car_pos, target_pos, car_fwd, car_rgt, delta)
+
+
+func _set_turn_indicators(left_on: bool, right_on: bool) -> void:
+	if _rear_mirror != null and is_instance_valid(_rear_mirror):
+		_RearMirror.set_indicators_on_housing(_rear_mirror, left_on, right_on)
+	if _roam_car != null and is_instance_valid(_roam_car):
+		if _roam_car.has_method(&"set_turn_indicators"):
+			_roam_car.call(&"set_turn_indicators", left_on, right_on)
+		var car_pivot := _roam_car.get_node_or_null("CarPivot")
+		if car_pivot != null and car_pivot.has_method(&"set_turn_indicators"):
+			car_pivot.call(&"set_turn_indicators", left_on, right_on)
+	if _car != null and is_instance_valid(_car):
+		var car_pivot := _car.get_node_or_null("CarPivot")
+		if car_pivot != null and car_pivot.has_method(&"set_turn_indicators"):
+			car_pivot.call(&"set_turn_indicators", left_on, right_on)
+
+
+func _update_turn_indicators() -> void:
+	if _destination_poi.is_empty() or _roam_car == null or _minimap == null:
+		_set_turn_indicators(false, false)
+		return
+
+	var route: PackedVector2Array = _minimap.call(&"get_route_world_points")
+	if route.size() < 2:
+		# Destination is active but no turns / directly at target
+		_set_turn_indicators(false, false)
+		return
+
+	var car_pos_3d: Vector3 = _roam_center()
+	var car_pos := Vector2(car_pos_3d.x, car_pos_3d.z)
+	var car_fwd_3d: Vector3 = _roam_car.global_transform.basis.z if _roam_car.is_inside_tree() else _roam_car.transform.basis.z
+	var car_fwd := Vector2(car_fwd_3d.x, car_fwd_3d.z)
+	if car_fwd.length_squared() > 0.0001:
+		car_fwd = car_fwd.normalized()
+	else:
+		car_fwd = Vector2(0.0, 1.0)
+	var car_rgt := Vector2(-car_fwd.y, car_fwd.x)
+
+	# Scan route vertices to detect upcoming turn along route (about 25 meters before turn)
+	var left_turn := false
+	var right_turn := false
+	const TURN_LOOKAHEAD_DIST := 25.0
+
+	for i: int in range(1, route.size() - 1):
+		var corner: Vector2 = route[i]
+		var d_to_corner: float = car_pos.distance_to(corner)
+		if d_to_corner > TURN_LOOKAHEAD_DIST:
+			continue
+		var to_corner: Vector2 = (corner - car_pos).normalized()
+		# Corner must be roughly in front of car
+		if to_corner.dot(car_fwd) < 0.15:
+			continue
+		var v_in: Vector2 = (corner - route[i - 1]).normalized()
+		var v_out: Vector2 = (route[i + 1] - corner).normalized()
+		var cross_val: float = v_in.x * v_out.y - v_in.y * v_out.x
+		var dot_val: float = v_in.dot(v_out)
+		# A turn exists when incoming and outgoing road segments bend significantly
+		if absf(cross_val) > 0.35 and dot_val < 0.85:
+			var turn_dot: float = v_out.dot(car_rgt)
+			if turn_dot > 0.15:
+				right_turn = true
+				break
+			elif turn_dot < -0.15:
+				left_turn = true
+				break
+
+	# If no specific upcoming corner is within 25m along a multi-segment route,
+	# but destination is selected, check if heading differs from general route direction
+	if not left_turn and not right_turn:
+		# Check next immediate target point on route if within 25m
+		var target_pt: Vector2 = route[1]
+		var to_target: Vector2 = (target_pt - car_pos).normalized()
+		var side_dot: float = to_target.dot(car_rgt)
+		var fwd_dot: float = to_target.dot(car_fwd)
+		if fwd_dot > 0.2 and absf(side_dot) > 0.35 and car_pos.distance_to(target_pt) <= TURN_LOOKAHEAD_DIST:
+			if side_dot > 0.0:
+				right_turn = true
+			else:
+				left_turn = true
+
+	_set_turn_indicators(left_turn, right_turn)
 
 
 func cycle_destination_previous() -> void:
