@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_tab_input_toggles_roam_only()
 	_test_destination_selection_and_minimap()
 	_test_destination_input_and_hotkey()
+	_test_minimap_route_navigation()
 	print("--- All Cruise Minimap Tests Passed! ---")
 	quit(0)
 
@@ -119,6 +120,7 @@ func _test_minimap_toggle() -> void:
 	cruise.free()
 
 
+
 func _test_tab_input_toggles_roam_only() -> void:
 	print("Testing Tab key input during free roam...")
 	var cruise_script: Script = load("res://scripts/cruise.gd")
@@ -162,6 +164,7 @@ func _test_tab_input_toggles_roam_only() -> void:
 	
 	minimap.free()
 	cruise.free()
+
 
 
 func _test_destination_selection_and_minimap() -> void:
@@ -230,6 +233,7 @@ func _test_destination_selection_and_minimap() -> void:
 	
 	minimap.free()
 	cruise.free()
+
 
 
 func _test_destination_input_and_hotkey() -> void:
@@ -377,3 +381,51 @@ func _test_destination_input_and_hotkey() -> void:
 	
 	minimap.free()
 	cruise.free()
+
+
+func _test_minimap_route_navigation() -> void:
+	print("Testing minimap route navigation from car to destination...")
+	var trk: Dictionary = TrackFile.load_path("res://assets/maps/california.trk")
+	assert(trk.get("errors", []).is_empty(), "california.trk loads with no errors")
+
+	var minimap_script: Script = load("res://scripts/cruise_minimap.gd")
+	var minimap := Control.new()
+	minimap.set_script(minimap_script)
+	minimap.size = Vector2(160.0, 160.0)
+	minimap.call("set_track", trk)
+
+	# When no destination is set, route points must be empty
+	var empty_pts: PackedVector2Array = minimap.call("get_route_world_points")
+	assert(empty_pts.is_empty(), "No route when destination is empty")
+
+	# Position car at garage driveway
+	var garage_pos: Vector2 = Vector2(-32.0, 0.0)
+	minimap.call("set_view", Vector3(garage_pos.x, 0.0, garage_pos.y), 0.0)
+	minimap.call("set_destination_poi", "drive-in")
+
+	var route_pts: PackedVector2Array = minimap.call("get_route_world_points")
+	assert(route_pts.size() >= 2, "Route computed with at least start and end points")
+	assert(route_pts[0].distance_to(garage_pos) < 1.0, "Route begins at car position")
+
+	var pois: Dictionary = trk.get("pois", {})
+	var drive_in_pos := Vector2(float(pois["drive-in"]["x"]), float(pois["drive-in"]["y"]))
+	assert(route_pts[route_pts.size() - 1].distance_to(drive_in_pos) < 1.0, "Route ends at destination POI position")
+
+	# Verify route connects through road graph intermediate points
+	for i in range(route_pts.size() - 1):
+		var p1 := route_pts[i]
+		var p2 := route_pts[i + 1]
+		assert(p1.distance_to(p2) > 0.0, "Successive route points are distinct")
+
+	# Test dynamic route recalculation when car moves far enough
+	var new_car_pos := Vector2(40.0, 0.0)
+	minimap.call("set_view", Vector3(new_car_pos.x, 0.0, new_car_pos.y), 0.0)
+	var updated_pts: PackedVector2Array = minimap.call("get_route_world_points")
+	assert(updated_pts[0].distance_to(new_car_pos) < 1.0, "Route recalculated from new car position")
+
+	# Test clearing destination clears the route
+	minimap.call("set_destination_poi", "")
+	var cleared_pts: PackedVector2Array = minimap.call("get_route_world_points")
+	assert(cleared_pts.is_empty(), "Route cleared when destination POI is cleared")
+
+	minimap.free()
