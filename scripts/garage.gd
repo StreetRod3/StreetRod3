@@ -42,6 +42,9 @@ var _view_port: SubViewport
 @onready var _clock_retro: Button = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/RetroSwitch
 @onready var _clock_imperial: CheckBox = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/ImperialCheck
 @onready var _clock_skip_cruise: CheckBox = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/SkipCruiseCheck
+@onready var _clock_nav_draw_route: CheckBox = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/NavDrawRouteCheck if has_node("$GarageUI/ClockMenu/SettingsPanel/Margin/VBox/NavDrawRouteCheck") else null
+@onready var _clock_nav_auto_indicators: CheckBox = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/NavAutoIndicatorsCheck if has_node("$GarageUI/ClockMenu/SettingsPanel/Margin/VBox/NavAutoIndicatorsCheck") else null
+@onready var _clock_nav_destination_arrow: CheckBox = $GarageUI/ClockMenu/SettingsPanel/Margin/VBox/NavDestinationArrowCheck if has_node("$GarageUI/ClockMenu/SettingsPanel/Margin/VBox/NavDestinationArrowCheck") else null
 @onready var _stats_panel: Control = $GarageUI/StatsPanel
 @onready var _spray_menu: Control = $GarageUI/ColorPickerMenu
 @onready var _spray_color_picker: ColorPicker = $GarageUI/ColorPickerMenu/Panel/Margin/Body/ColorPicker
@@ -1209,7 +1212,7 @@ func _sync_menu_nav() -> void:
 	if _bumper_panel != null and _bumper_panel.visible:
 		_nav.setup([_bumper_do, _bumper_forget] if _bumper_do.visible else [_bumper_forget])
 	elif _clock_menu.visible and _clock_settings.visible:
-		_nav.setup([
+		var clock_nav_items: Array[Control] = [
 			$GarageUI/ClockMenu/SettingsPanel/Margin/VBox/GraphicsBtn,
 			_clock_retro,
 			_clock_master,
@@ -1219,9 +1222,17 @@ func _sync_menu_nav() -> void:
 			_clock_auto_clutch,
 			_clock_imperial,
 			_clock_skip_cruise,
-			$GarageUI/ClockMenu/SettingsPanel/Margin/VBox/ControlsBtn,
-			$GarageUI/ClockMenu/SettingsPanel/Margin/VBox/BackBtn,
-		])
+		]
+		var vbox := $GarageUI/ClockMenu/SettingsPanel/Margin/VBox
+		if vbox.has_node("NavDrawRouteCheck"):
+			clock_nav_items.append(vbox.get_node("NavDrawRouteCheck") as Control)
+		if vbox.has_node("NavAutoIndicatorsCheck"):
+			clock_nav_items.append(vbox.get_node("NavAutoIndicatorsCheck") as Control)
+		if vbox.has_node("NavDestinationArrowCheck"):
+			clock_nav_items.append(vbox.get_node("NavDestinationArrowCheck") as Control)
+		clock_nav_items.append($GarageUI/ClockMenu/SettingsPanel/Margin/VBox/ControlsBtn)
+		clock_nav_items.append($GarageUI/ClockMenu/SettingsPanel/Margin/VBox/BackBtn)
+		_nav.setup(clock_nav_items)
 	elif _clock_menu.visible:
 		_nav.setup([
 			$GarageUI/ClockMenu/Panel/Margin/VBox/SaveBtn,
@@ -3944,6 +3955,13 @@ func _refresh_clock_settings() -> void:
 	_show_retro_switch()
 	_clock_imperial.set_pressed_no_signal(GameState.imperial_units)
 	_clock_skip_cruise.set_pressed_no_signal(GameState.skip_cruise)
+	var vbox := $GarageUI/ClockMenu/SettingsPanel/Margin/VBox
+	if vbox.has_node("NavDrawRouteCheck"):
+		(vbox.get_node("NavDrawRouteCheck") as CheckBox).set_pressed_no_signal(GameState.nav_draw_route)
+	if vbox.has_node("NavAutoIndicatorsCheck"):
+		(vbox.get_node("NavAutoIndicatorsCheck") as CheckBox).set_pressed_no_signal(GameState.nav_auto_indicators)
+	if vbox.has_node("NavDestinationArrowCheck"):
+		(vbox.get_node("NavDestinationArrowCheck") as CheckBox).set_pressed_no_signal(GameState.nav_destination_arrow)
 
 
 func _on_clock_graphics_pressed() -> void:
@@ -3987,6 +4005,18 @@ func _on_clock_imperial_toggled(pressed: bool) -> void:
 
 func _on_clock_skip_cruise_toggled(pressed: bool) -> void:
 	GameState.set_skip_cruise(pressed)
+
+
+func _on_clock_nav_draw_route_toggled(pressed: bool) -> void:
+	GameState.set_nav_draw_route(pressed)
+
+
+func _on_clock_nav_auto_indicators_toggled(pressed: bool) -> void:
+	GameState.set_nav_auto_indicators(pressed)
+
+
+func _on_clock_nav_destination_arrow_toggled(pressed: bool) -> void:
+	GameState.set_nav_destination_arrow(pressed)
 
 
 func _start_wheel_change(wheel_id: String) -> void:

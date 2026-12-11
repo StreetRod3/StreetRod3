@@ -16,9 +16,15 @@ func _ready() -> void:
 	_show_retro_switch()
 	%ImperialCheck.set_pressed_no_signal(GameState.imperial_units)
 	%SkipCruiseCheck.set_pressed_no_signal(GameState.skip_cruise)
+	if has_node("%NavDrawRouteCheck"):
+		%NavDrawRouteCheck.set_pressed_no_signal(GameState.nav_draw_route)
+	if has_node("%NavAutoIndicatorsCheck"):
+		%NavAutoIndicatorsCheck.set_pressed_no_signal(GameState.nav_auto_indicators)
+	if has_node("%NavDestinationArrowCheck"):
+		%NavDestinationArrowCheck.set_pressed_no_signal(GameState.nav_destination_arrow)
 	GameState.update_music()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_nav.setup([
+	var nav_items: Array[Control] = [
 		%GraphicsBtn,
 		%RetroSwitch,
 		%MasterSlider,
@@ -28,9 +34,16 @@ func _ready() -> void:
 		%AutoClutchCheck,
 		%ImperialCheck,
 		%SkipCruiseCheck,
-		%ControlsBtn,
-		$Margin/VBox/BackButton,
-	])
+	]
+	if has_node("%NavDrawRouteCheck"):
+		nav_items.append(%NavDrawRouteCheck)
+	if has_node("%NavAutoIndicatorsCheck"):
+		nav_items.append(%NavAutoIndicatorsCheck)
+	if has_node("%NavDestinationArrowCheck"):
+		nav_items.append(%NavDestinationArrowCheck)
+	nav_items.append(%ControlsBtn)
+	nav_items.append($Margin/VBox/BackButton)
+	_nav.setup(nav_items)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -84,6 +97,18 @@ func _on_imperial_toggled(pressed: bool) -> void:
 
 func _on_skip_cruise_toggled(pressed: bool) -> void:
 	GameState.set_skip_cruise(pressed)
+
+
+func _on_nav_draw_route_toggled(pressed: bool) -> void:
+	GameState.set_nav_draw_route(pressed)
+
+
+func _on_nav_auto_indicators_toggled(pressed: bool) -> void:
+	GameState.set_nav_auto_indicators(pressed)
+
+
+func _on_nav_destination_arrow_toggled(pressed: bool) -> void:
+	GameState.set_nav_destination_arrow(pressed)
 
 
 func _on_controls_pressed() -> void:

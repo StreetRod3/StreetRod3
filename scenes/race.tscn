@@ -481,6 +481,18 @@ text = "Imperial units (mph, gallons, pounds)"
 layout_mode = 2
 text = "Skip the drive between places"
 
+[node name="NavDrawRouteCheck" type="CheckBox" parent="RaceUI/PauseMenu/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+text = "Draw route on minimap"
+
+[node name="NavAutoIndicatorsCheck" type="CheckBox" parent="RaceUI/PauseMenu/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+text = "Automatic turn indicators"
+
+[node name="NavDestinationArrowCheck" type="CheckBox" parent="RaceUI/PauseMenu/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+text = "Arrow pointing to destination"
+
 [node name="ControlsBtn" type="Button" parent="RaceUI/PauseMenu/SettingsPanel/Margin/VBox"]
 layout_mode = 2
 text = "Controls"
@@ -547,6 +559,9 @@ text = "Leave race"
 [connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/AutoClutchCheck" to="." method="_on_pause_auto_clutch_toggled"]
 [connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ImperialCheck" to="." method="_on_pause_imperial_toggled"]
 [connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/SkipCruiseCheck" to="." method="_on_pause_skip_cruise_toggled"]
+[connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/NavDrawRouteCheck" to="." method="_on_pause_nav_draw_route_toggled"]
+[connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/NavAutoIndicatorsCheck" to="." method="_on_pause_nav_auto_indicators_toggled"]
+[connection signal="toggled" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/NavDestinationArrowCheck" to="." method="_on_pause_nav_destination_arrow_toggled"]
 [connection signal="pressed" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ControlsBtn" to="." method="_on_pause_controls_pressed"]
 [connection signal="pressed" from="RaceUI/PauseMenu/SettingsPanel/Margin/VBox/BackBtn" to="." method="_on_pause_settings_back_pressed"]
 [connection signal="pressed" from="RaceUI/PauseMenu/ConfirmPanel/Margin/VBox/CancelBtn" to="." method="_on_pause_confirm_cancel_pressed"]

@@ -74,6 +74,9 @@ var _race_started: bool = false
 @onready var _pause_retro: Button = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/RetroSwitch
 @onready var _pause_imperial: CheckBox = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ImperialCheck
 @onready var _pause_skip_cruise: CheckBox = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/SkipCruiseCheck
+@onready var _pause_nav_draw_route: CheckBox = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/NavDrawRouteCheck if has_node("$RaceUI/PauseMenu/SettingsPanel/Margin/VBox/NavDrawRouteCheck") else null
+@onready var _pause_nav_auto_indicators: CheckBox = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/NavAutoIndicatorsCheck if has_node("$RaceUI/PauseMenu/SettingsPanel/Margin/VBox/NavAutoIndicatorsCheck") else null
+@onready var _pause_nav_destination_arrow: CheckBox = $RaceUI/PauseMenu/SettingsPanel/Margin/VBox/NavDestinationArrowCheck if has_node("$RaceUI/PauseMenu/SettingsPanel/Margin/VBox/NavDestinationArrowCheck") else null
 
 var _race_over: bool = false
 var _result_shown_ms: int = 0
@@ -1069,7 +1072,7 @@ func _sync_pause_nav() -> void:
 			$RaceUI/PauseMenu/ConfirmPanel/Margin/VBox/LeaveBtn,
 		])
 	elif _pause_settings.visible:
-		_nav.setup([
+		var pause_nav_items: Array[Control] = [
 			$RaceUI/PauseMenu/SettingsPanel/Margin/VBox/GraphicsBtn,
 			_pause_retro,
 			_pause_master,
@@ -1079,9 +1082,17 @@ func _sync_pause_nav() -> void:
 			_pause_auto_clutch,
 			_pause_imperial,
 			_pause_skip_cruise,
-			$RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ControlsBtn,
-			$RaceUI/PauseMenu/SettingsPanel/Margin/VBox/BackBtn,
-		])
+		]
+		var vbox := $RaceUI/PauseMenu/SettingsPanel/Margin/VBox
+		if vbox.has_node("NavDrawRouteCheck"):
+			pause_nav_items.append(vbox.get_node("NavDrawRouteCheck") as Control)
+		if vbox.has_node("NavAutoIndicatorsCheck"):
+			pause_nav_items.append(vbox.get_node("NavAutoIndicatorsCheck") as Control)
+		if vbox.has_node("NavDestinationArrowCheck"):
+			pause_nav_items.append(vbox.get_node("NavDestinationArrowCheck") as Control)
+		pause_nav_items.append($RaceUI/PauseMenu/SettingsPanel/Margin/VBox/ControlsBtn)
+		pause_nav_items.append($RaceUI/PauseMenu/SettingsPanel/Margin/VBox/BackBtn)
+		_nav.setup(pause_nav_items)
 	elif _pause_menu.visible:
 		_nav.setup([
 			$RaceUI/PauseMenu/Panel/Margin/VBox/ResumeBtn,
@@ -1124,6 +1135,13 @@ func _refresh_pause_settings() -> void:
 	_show_retro_switch()
 	_pause_imperial.set_pressed_no_signal(GameState.imperial_units)
 	_pause_skip_cruise.set_pressed_no_signal(GameState.skip_cruise)
+	var vbox := $RaceUI/PauseMenu/SettingsPanel/Margin/VBox
+	if vbox.has_node("NavDrawRouteCheck"):
+		(vbox.get_node("NavDrawRouteCheck") as CheckBox).set_pressed_no_signal(GameState.nav_draw_route)
+	if vbox.has_node("NavAutoIndicatorsCheck"):
+		(vbox.get_node("NavAutoIndicatorsCheck") as CheckBox).set_pressed_no_signal(GameState.nav_auto_indicators)
+	if vbox.has_node("NavDestinationArrowCheck"):
+		(vbox.get_node("NavDestinationArrowCheck") as CheckBox).set_pressed_no_signal(GameState.nav_destination_arrow)
 
 
 func _on_pause_graphics_pressed() -> void:
@@ -1181,6 +1199,18 @@ func _on_pause_imperial_toggled(pressed: bool) -> void:
 
 func _on_pause_skip_cruise_toggled(pressed: bool) -> void:
 	GameState.set_skip_cruise(pressed)
+
+
+func _on_pause_nav_draw_route_toggled(pressed: bool) -> void:
+	GameState.set_nav_draw_route(pressed)
+
+
+func _on_pause_nav_auto_indicators_toggled(pressed: bool) -> void:
+	GameState.set_nav_auto_indicators(pressed)
+
+
+func _on_pause_nav_destination_arrow_toggled(pressed: bool) -> void:
+	GameState.set_nav_destination_arrow(pressed)
 
 
 ## Also called when the controls page closes.

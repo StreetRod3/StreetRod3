@@ -13,6 +13,8 @@ func _run() -> void:
 	_test_tab_input_toggles_roam_only()
 	_test_destination_selection_and_minimap()
 	_test_destination_input_and_hotkey()
+	_test_minimap_route_navigation()
+	_test_destination_toast()
 	print("--- All Cruise Minimap Tests Passed! ---")
 	quit(0)
 
@@ -119,6 +121,7 @@ func _test_minimap_toggle() -> void:
 	cruise.free()
 
 
+
 func _test_tab_input_toggles_roam_only() -> void:
 	print("Testing Tab key input during free roam...")
 	var cruise_script: Script = load("res://scripts/cruise.gd")
@@ -162,6 +165,7 @@ func _test_tab_input_toggles_roam_only() -> void:
 	
 	minimap.free()
 	cruise.free()
+
 
 
 func _test_destination_selection_and_minimap() -> void:
@@ -230,6 +234,7 @@ func _test_destination_selection_and_minimap() -> void:
 	
 	minimap.free()
 	cruise.free()
+
 
 
 func _test_destination_input_and_hotkey() -> void:
@@ -377,3 +382,131 @@ func _test_destination_input_and_hotkey() -> void:
 	
 	minimap.free()
 	cruise.free()
+
+
+func _test_minimap_route_navigation() -> void:
+	print("Testing minimap route navigation from car to destination...")
+	var trk: Dictionary = TrackFile.load_path("res://assets/maps/california.trk")
+	assert(trk.get("errors", []).is_empty(), "california.trk loads with no errors")
+
+	var minimap_script: Script = load("res://scripts/cruise_minimap.gd")
+	var minimap := Control.new()
+	minimap.set_script(minimap_script)
+	minimap.size = Vector2(160.0, 160.0)
+	minimap.call("set_track", trk)
+
+	# When no destination is set, route points must be empty
+	var empty_pts: PackedVector2Array = minimap.call("get_route_world_points")
+	assert(empty_pts.is_empty(), "No route when destination is empty")
+
+	# Position car at garage driveway
+	var garage_pos: Vector2 = Vector2(-32.0, 0.0)
+	minimap.call("set_view", Vector3(garage_pos.x, 0.0, garage_pos.y), 0.0)
+	minimap.call("set_destination_poi", "drive-in")
+
+	var route_pts: PackedVector2Array = minimap.call("get_route_world_points")
+	assert(route_pts.size() >= 2, "Route computed with at least start and end points")
+	assert(route_pts[0].distance_to(garage_pos) < 1.0, "Route begins at car position")
+
+	var pois: Dictionary = trk.get("pois", {})
+	var drive_in_pos := Vector2(float(pois["drive-in"]["x"]), float(pois["drive-in"]["y"]))
+	assert(route_pts[route_pts.size() - 1].distance_to(drive_in_pos) < 1.0, "Route ends at destination POI position")
+
+	# Verify route connects through road graph intermediate points
+	for i in range(route_pts.size() - 1):
+		var p1 := route_pts[i]
+		var p2 := route_pts[i + 1]
+		assert(p1.distance_to(p2) > 0.0, "Successive route points are distinct")
+
+	# Test dynamic route recalculation when car moves far enough
+	var new_car_pos := Vector2(40.0, 0.0)
+	minimap.call("set_view", Vector3(new_car_pos.x, 0.0, new_car_pos.y), 0.0)
+	var updated_pts: PackedVector2Array = minimap.call("get_route_world_points")
+	assert(updated_pts[0].distance_to(new_car_pos) < 1.0, "Route recalculated from new car position")
+
+	# Test clearing destination clears the route
+	minimap.call("set_destination_poi", "")
+	var cleared_pts: PackedVector2Array = minimap.call("get_route_world_points")
+	assert(cleared_pts.is_empty(), "Route cleared when destination POI is cleared")
+
+	minimap.free()
+
+
+func _test_destination_toast() -> void:
+	print("Testing destination toast above minimap...")
+	var cruise_script: Script = load("res://scripts/cruise.gd")
+	var minimap_script: Script = load("res://scripts/cruise_minimap.gd")
+	var cruise := cruise_script.new() as Node3D
+	var ui_layer := CanvasLayer.new()
+	root.add_child(ui_layer)
+	cruise.set("_ui_layer", ui_layer)
+
+	var minimap := Control.new()
+	minimap.set_script(minimap_script)
+	minimap.name = "Minimap"
+	cruise.set("_minimap", minimap)
+	ui_layer.add_child(minimap)
+	cruise.call("_layout_minimap")
+
+	# Initial state: no toast shown
+	var initial_toast: Control = cruise.call("get_destination_toast")
+	assert(initial_toast == null or not initial_toast.visible, "Toast starts hidden")
+
+	# Set destination to 'drive-in'
+	cruise.call("set_destination", "drive-in")
+	var toast: Control = cruise.call("get_destination_toast")
+	var label: Label = cruise.call("get_destination_toast_label")
+	assert(toast != null, "Toast created upon setting destination")
+	assert(toast.visible, "Toast is visible after setting destination")
+	assert(is_equal_approx(toast.modulate.a, 1.0), "Toast is fully visible (modulate.a == 1.0)")
+	assert(label != null and label.text == "Drive-in", "Toast displays destination name 'Drive-in'")
+
+	# Check positioning above minimap
+	assert(toast.offset_bottom <= minimap.offset_top, "Toast bottom is above minimap top")
+	assert(is_equal_approx(toast.offset_bottom, minimap.offset_top - 8.0), "Toast bottom has 8px gap above minimap")
+	var minimap_center_x: float = (minimap.offset_left + minimap.offset_right) * 0.5
+	var toast_center_x: float = (toast.offset_left + toast.offset_right) * 0.5
+	assert(is_equal_approx(toast_center_x, minimap_center_x), "Toast is centered horizontally above minimap")
+
+	# Check positioning updates when minimap is enlarged
+	var prev_minimap_top: float = minimap.offset_top
+	cruise.call("toggle_minimap_enlarged")
+	assert(minimap.offset_top < prev_minimap_top, "Enlarged minimap is taller")
+	assert(is_equal_approx(toast.offset_bottom, minimap.offset_top - 8.0), "Toast remains 8px above enlarged minimap")
+	minimap_center_x = (minimap.offset_left + minimap.offset_right) * 0.5
+	toast_center_x = (toast.offset_left + toast.offset_right) * 0.5
+	assert(is_equal_approx(toast_center_x, minimap_center_x), "Toast remains centered horizontally above enlarged minimap")
+
+	# Test 3-second hold and fade out via tween
+	var tween: Tween = cruise.call("get_destination_toast_tween")
+	assert(tween != null and tween.is_valid(), "Destination toast has an active tween")
+
+	# Step forward 2.0s: still in 3s hold period -> full opacity
+	tween.custom_step(2.0)
+	assert(toast.visible, "Toast remains visible during 3-second hold")
+	assert(is_equal_approx(toast.modulate.a, 1.0), "Toast opacity remains 1.0 during 3-second hold")
+
+	# Step forward another 1.3s (total 3.3s): past 3s hold, fade-out in progress
+	tween.custom_step(1.3)
+	assert(toast.visible, "Toast is visible during fade-out")
+	assert(toast.modulate.a < 1.0 and toast.modulate.a > 0.0, "Toast opacity is fading out (0 < a < 1)")
+
+	# Step forward another 0.5s (total 3.8s): fade complete, toast hides
+	tween.custom_step(0.5)
+	assert(not toast.visible, "Toast is hidden after fade completes")
+
+	# Test setting another destination resets toast immediately
+	cruise.call("set_destination", "gas-station")
+	assert(toast.visible, "Toast becomes visible again on new destination")
+	assert(is_equal_approx(toast.modulate.a, 1.0), "Toast opacity resets to 1.0")
+	assert(label.text == "Gas Station", "Toast displays new destination name 'Gas Station'")
+
+	# Test clearing destination hides toast immediately
+	cruise.call("set_destination", "")
+	assert(not toast.visible, "Toast is hidden immediately when destination is cleared")
+
+	root.remove_child(ui_layer)
+	ui_layer.free()
+	cruise.free()
+	print("Destination toast tests passed!")
+

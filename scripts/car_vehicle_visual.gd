@@ -18,6 +18,26 @@ static var _white_texture: ImageTexture
 ## tire part names its own `model`.
 const _TIRE_MODEL := "res://assets/parts/tire-225-60r15.glb"
 
+const TURN_SIGNAL_OFF_COLOR := Color(0.25, 0.15, 0.02, 1.0)
+const TURN_SIGNAL_ON_COLOR := Color(1.0, 0.7, 0.05, 1.0)
+const TURN_SIGNAL_EMISSION := Color(1.0, 0.65, 0.05, 1.0)
+
+const INDICATOR_NODE_MAP: Dictionary = {
+	"FrontLeft": "indicator_front_left",
+	"FrontRight": "indicator_front_right",
+	"RearLeft": "indicator_rear_left",
+	"RearRight": "indicator_rear_right",
+}
+
+var _turn_left_active: bool = false
+var _turn_right_active: bool = false
+var _turn_blink_timer: float = 0.0
+var _turn_lights: Dictionary = {}
+var _turn_mat_left: StandardMaterial3D
+var _turn_mat_right: StandardMaterial3D
+
+
+
 var _waiting_for_stl: bool = false
 var _previewing: bool = false
 var _preview_spec: Dictionary = {}
@@ -88,6 +108,7 @@ func reload_player_car() -> void:
 		_hide_baked_wheels(loaded_body)
 	apply_bumpers()
 	set_car_body_color(_active_paint_color())
+	_setup_turn_signals()
 
 
 func _active_spec() -> Dictionary:
@@ -196,6 +217,7 @@ func _ready() -> void:
 			loaded_body.connect(&"stl_loaded", Callable(self, "_on_body_hide_wheels"))
 	apply_bumpers()
 	set_car_body_color(_active_paint_color())
+	_setup_turn_signals()
 	var car_body := get_node_or_null("body") as MeshInstance3D
 	if car_body != null and body_paint != null:
 		# CarBody `_ready` runs before this node, so the STL may already be loaded.
@@ -211,6 +233,7 @@ func _on_body_hide_wheels(_mesh: Variant) -> void:
 		_hide_baked_wheels(loaded_body)
 	apply_bumpers()
 	set_car_body_color(_active_paint_color())
+	_setup_turn_signals()
 
 
 func _hide_baked_wheels(node: Node) -> void:
@@ -701,6 +724,7 @@ func _paint_masked_mesh(mesh_instance: MeshInstance3D, color: Color) -> void:
 func align_wheels_to_floor(floor_mesh_instance: MeshInstance3D) -> void:
 	if floor_mesh_instance == null or floor_mesh_instance.mesh == null:
 		fit_parent_collision()
+		_update_turn_signal_positions()
 		return
 
 	var faabb := floor_mesh_instance.get_aabb()
@@ -719,6 +743,170 @@ func align_wheels_to_floor(floor_mesh_instance: MeshInstance3D) -> void:
 		_snap_node_bottom_to_y(get_node_or_null(wname) as Node3D, floor_top_y)
 	_snap_node_bottom_to_y(get_node_or_null("CarBody") as Node3D, floor_top_y + _ground_clearance())
 	fit_parent_collision()
+	_update_turn_signal_positions()
+
+
+func set_turn_indicators(left_on: bool, right_on: bool) -> void:
+	_turn_left_active = left_on
+	_turn_right_active = right_on
+	if not left_on and not right_on:
+		_turn_blink_timer = 0.0
+	_update_turn_signal_materials()
+
+
+func _process(delta: float) -> void:
+	if _turn_left_active or _turn_right_active:
+		_turn_blink_timer += delta
+		_update_turn_signal_materials()
+	elif _turn_blink_timer != 0.0:
+		_turn_blink_timer = 0.0
+		_update_turn_signal_materials()
+
+
+func _setup_turn_signals() -> void:
+	if _turn_mat_left == null:
+		_turn_mat_left = StandardMaterial3D.new()
+		_turn_mat_left.albedo_color = TURN_SIGNAL_OFF_COLOR
+		_turn_mat_left.emission_enabled = false
+		_turn_mat_left.emission = TURN_SIGNAL_EMISSION
+		_turn_mat_left.roughness = 0.2
+	if _turn_mat_right == null:
+		_turn_mat_right = StandardMaterial3D.new()
+		_turn_mat_right.albedo_color = TURN_SIGNAL_OFF_COLOR
+		_turn_mat_right.emission_enabled = false
+		_turn_mat_right.emission = TURN_SIGNAL_EMISSION
+		_turn_mat_right.roughness = 0.2
+
+	# Remove any old unused indicators that are not part of the model
+	var old_signals: Node = get_node_or_null("TurnSignals")
+	if old_signals != null:
+		old_signals.free()
+
+	_turn_lights.clear()
+	var body: Node = get_node_or_null("CarBody")
+	var markers_used: int = 0
+
+	# Bind to modeled indicator meshes:
+	# "indicator_front_left", "indicator_front_right", "indicator_rear_left", "indicator_rear_right"
+	if body != null:
+		for sname: String in INDICATOR_NODE_MAP.keys():
+			var marker_name: String = str(INDICATOR_NODE_MAP[sname])
+			var marker_node: Node = body.find_child(marker_name, true, false)
+			if marker_node != null:
+				var is_left: bool = sname.ends_with("Left")
+				var target_mat: StandardMaterial3D = _turn_mat_left if is_left else _turn_mat_right
+				_apply_indicator_material(marker_node, target_mat)
+				_turn_lights[sname] = marker_node
+				markers_used += 1
+
+	# Fallback: only if the model has no modeled indicator nodes at all
+	if markers_used == 0 and body != null:
+		_setup_fallback_turn_signals()
+
+	_update_turn_signal_materials()
+
+
+func _apply_indicator_material(node: Node, mat: StandardMaterial3D) -> void:
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_override = mat
+	for child: Node in node.get_children():
+		if child is MeshInstance3D:
+			(child as MeshInstance3D).material_override = mat
+
+
+func _setup_fallback_turn_signals() -> void:
+	var root_signals := Node3D.new()
+	root_signals.name = "TurnSignals"
+	add_child(root_signals)
+
+	var signal_names := ["FrontLeft", "FrontRight", "RearLeft", "RearRight"]
+	var box := BoxMesh.new()
+	box.size = Vector3(0.09, 0.05, 0.03)
+
+	for sname: String in signal_names:
+		var mi := MeshInstance3D.new()
+		mi.name = sname
+		mi.mesh = box
+		var is_left: bool = sname.ends_with("Left")
+		mi.material_override = _turn_mat_left if is_left else _turn_mat_right
+		root_signals.add_child(mi)
+		_turn_lights[sname] = mi
+
+	_update_turn_signal_positions()
+
+
+func _update_turn_signal_positions() -> void:
+	var root_signals := get_node_or_null("TurnSignals") as Node3D
+	if root_signals == null:
+		return
+
+	# Fallback: calculate positions based on wheel mounts or plates/body bounds
+	var fl := get_node_or_null("WheelFrontLeft") as Node3D
+	var fr := get_node_or_null("WheelFrontRight") as Node3D
+	var rl := get_node_or_null("WheelBackLeft") as Node3D
+	var rr := get_node_or_null("WheelBackRight") as Node3D
+
+	var front_z: float = 2.45
+	var rear_z: float = -2.35
+	var left_x: float = -0.78
+	var right_x: float = 0.78
+	var front_y: float = 0.52
+	var rear_y: float = 0.56
+
+	var spec: Dictionary = _active_spec()
+	var plates: Variant = spec.get("plates", {})
+	if typeof(plates) == TYPE_DICTIONARY:
+		var pdict: Dictionary = plates
+		if pdict.has("front") and typeof(pdict["front"]) == TYPE_DICTIONARY:
+			var fpos: Variant = (pdict["front"] as Dictionary).get("position", null)
+			if fpos is Vector3:
+				front_z = (fpos as Vector3).z + 0.05
+				front_y = (fpos as Vector3).y + 0.05
+		if pdict.has("rear") and typeof(pdict["rear"]) == TYPE_DICTIONARY:
+			var rpos: Variant = (pdict["rear"] as Dictionary).get("position", null)
+			if rpos is Vector3:
+				rear_z = (rpos as Vector3).z - 0.05
+				rear_y = (rpos as Vector3).y + 0.05
+
+	if fl != null and fr != null:
+		var w_span: float = (fr.position.x - fl.position.x) * 0.5
+		left_x = -absf(w_span) - 0.06
+		right_x = absf(w_span) + 0.06
+		if not plates.has("front"):
+			front_z = fl.position.z + 0.75
+			front_y = fl.position.y + 0.15
+	if rl != null and rr != null and not plates.has("rear"):
+		rear_z = rl.position.z - 0.85
+		rear_y = rl.position.y + 0.2
+
+	var fallback_positions: Dictionary = {
+		"FrontLeft": Vector3(right_x, front_y, front_z),
+		"FrontRight": Vector3(left_x, front_y, front_z),
+		"RearLeft": Vector3(right_x, rear_y, rear_z),
+		"RearRight": Vector3(left_x, rear_y, rear_z),
+	}
+
+	for sname: String in fallback_positions.keys():
+		var mi := root_signals.get_node_or_null(sname) as MeshInstance3D
+		if mi != null:
+			mi.position = fallback_positions[sname]
+
+
+func _update_turn_signal_materials() -> void:
+	if _turn_mat_left == null or _turn_mat_right == null:
+		return
+	var blink_phase: bool = fmod(_turn_blink_timer, 0.5) < 0.28
+	var left_lit: bool = _turn_left_active and blink_phase
+	var right_lit: bool = _turn_right_active and blink_phase
+
+	_turn_mat_left.albedo_color = TURN_SIGNAL_ON_COLOR if left_lit else TURN_SIGNAL_OFF_COLOR
+	_turn_mat_left.emission_enabled = left_lit
+	_turn_mat_left.emission_energy_multiplier = 3.5 if left_lit else 0.0
+
+	_turn_mat_right.albedo_color = TURN_SIGNAL_ON_COLOR if right_lit else TURN_SIGNAL_OFF_COLOR
+	_turn_mat_right.emission_enabled = right_lit
+	_turn_mat_right.emission_energy_multiplier = 3.5 if right_lit else 0.0
+
 
 
 func _ground_clearance() -> float:

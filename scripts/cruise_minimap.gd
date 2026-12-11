@@ -27,17 +27,26 @@ const _POI_COLORS := {
 	"royal-rods": Color(0.54, 0.9, 0.48, 1.0),
 	"highway": Color(0.85, 0.85, 0.9, 1.0),
 }
+const _ROUTE_CASING_COLOR := Color(0.04, 0.05, 0.07, 0.95)
+const _ROUTE_COLOR := Color(0.18, 0.88, 1.0, 0.95)
+const _ROUTE_RECALC_DIST_SQ := 16.0 ## Recalculate route if car moves > 4 meters from last route start
 
 var _streets: Array[Dictionary] = []
 var _buildings: Array = []
 var _landmarks: Array = []
 var _pois: Dictionary = {}
+var _nodes: Dictionary = {}
+var _roads: Array = []
+var _adj: Dictionary = {}
 var _center := Vector2.ZERO
 var _heading := 0.0
 var _scale := 1.0
 var _map_center := Vector2.ZERO
 var _map_radius := 0.0
 var _destination_poi: String = ""
+var _route_world_points: PackedVector2Array = PackedVector2Array()
+var _last_routed_pos := Vector2(1e9, 1e9)
+var _last_routed_poi := ""
 var _initialized := false
 
 
@@ -51,8 +60,33 @@ func set_track(track: Dictionary) -> void:
 	_buildings = track.get("buildings", [])
 	_landmarks = track.get("landmarks", [])
 	_pois = track.get("pois", {})
+	_nodes = track.get("nodes", {})
+	_roads = track.get("roads", [])
+	_build_adjacency()
+	_route_world_points = PackedVector2Array()
+	_last_routed_pos = Vector2(1e9, 1e9)
+	_last_routed_poi = ""
 	_initialized = true
+	_update_route()
 	queue_redraw()
+
+
+func _build_adjacency() -> void:
+	_adj.clear()
+	for nid_var: Variant in _nodes.keys():
+		_adj[int(nid_var)] = []
+	for r_var: Variant in _roads:
+		var r: Dictionary = r_var
+		var u := int(r["from"])
+		var v := int(r["to"])
+		if not _nodes.has(u) or not _nodes.has(v):
+			continue
+		var pu := Vector2(float(_nodes[u]["x"]), float(_nodes[u]["y"]))
+		var pv := Vector2(float(_nodes[v]["x"]), float(_nodes[v]["y"]))
+		var d := pu.distance_to(pv)
+		if not _adj.has(u):
+			_adj[u] = []
+		(_adj[u] as Array).append({"to": v, "dist": d})
 
 
 func _collect_streets(track: Dictionary) -> Array[Dictionary]:
@@ -91,6 +125,8 @@ func set_view(position: Vector3, yaw: float) -> void:
 		return
 	_center = new_center
 	_heading = yaw
+	if not _destination_poi.is_empty() and _center.distance_squared_to(_last_routed_pos) > _ROUTE_RECALC_DIST_SQ:
+		_update_route()
 	queue_redraw()
 
 
@@ -108,6 +144,7 @@ func _draw() -> void:
 	if _initialized:
 		_draw_grounds()
 		_draw_roads()
+		_draw_route()
 		_draw_buildings()
 		_draw_landmarks()
 	draw_set_transform(Vector2.ZERO)
@@ -215,11 +252,176 @@ func set_destination_poi(poi_id: String) -> void:
 	if _destination_poi == poi_id:
 		return
 	_destination_poi = poi_id
+	_update_route()
 	queue_redraw()
 
 
 func get_destination_poi() -> String:
 	return _destination_poi
+
+
+func get_route_world_points() -> PackedVector2Array:
+	return _route_world_points
+
+
+func _update_route() -> void:
+	_last_routed_pos = _center
+	_last_routed_poi = _destination_poi
+	if _destination_poi.is_empty() or not _pois.has(_destination_poi) or _nodes.is_empty():
+		_route_world_points = PackedVector2Array()
+		return
+
+	var dest_poi: Dictionary = _pois[_destination_poi]
+	var dest_pos := Vector2(float(dest_poi["x"]), float(dest_poi["y"]))
+	var dest_at := int(dest_poi.get("at", -1))
+	if not _nodes.has(dest_at):
+		_route_world_points = PackedVector2Array([_center, dest_pos])
+		return
+
+	_route_world_points = _compute_route(_center, dest_pos, dest_at)
+
+
+func _compute_route(from_pos: Vector2, to_pos: Vector2, to_at: int) -> PackedVector2Array:
+	var res := PackedVector2Array()
+	if from_pos.distance_to(to_pos) < 2.0:
+		res.append(from_pos)
+		res.append(to_pos)
+		return res
+
+	res.append(from_pos)
+
+	# Find closest point on road network or POI driveways to connect from_pos
+	var best_dist := 1e9
+	var cand_u := -1
+	var cand_v := -1
+	var cand_proj := Vector2.ZERO
+
+	for r_var: Variant in _roads:
+		var r: Dictionary = r_var
+		var u := int(r["from"])
+		var v := int(r["to"])
+		if not _nodes.has(u) or not _nodes.has(v):
+			continue
+		var pu := Vector2(float(_nodes[u]["x"]), float(_nodes[u]["y"]))
+		var pv := Vector2(float(_nodes[v]["x"]), float(_nodes[v]["y"]))
+		var p := Geometry2D.get_closest_point_to_segment(from_pos, pu, pv)
+		var d := from_pos.distance_to(p)
+		if d < best_dist:
+			best_dist = d
+			cand_u = u
+			cand_v = v
+			cand_proj = p
+
+	for pid_var: Variant in _pois.keys():
+		var p_info: Dictionary = _pois[str(pid_var)]
+		var p_at := int(p_info.get("at", -1))
+		if not _nodes.has(p_at):
+			continue
+		var p_pos := Vector2(float(p_info["x"]), float(p_info["y"]))
+		var p_join := Vector2(float(_nodes[p_at]["x"]), float(_nodes[p_at]["y"]))
+		var p := Geometry2D.get_closest_point_to_segment(from_pos, p_pos, p_join)
+		var d := from_pos.distance_to(p)
+		if d < best_dist:
+			best_dist = d
+			cand_u = -1
+			cand_v = p_at
+			cand_proj = p
+
+	if cand_v == -1:
+		res.append(to_pos)
+		return res
+
+	if cand_proj.distance_to(from_pos) > 1.0:
+		res.append(cand_proj)
+
+	# Dijkstra search from candidate entry nodes to destination road node (to_at)
+	var start_nodes: Array[int] = []
+	var start_costs: Array[float] = []
+	if cand_u == -1:
+		start_nodes.append(cand_v)
+		start_costs.append(cand_proj.distance_to(Vector2(float(_nodes[cand_v]["x"]), float(_nodes[cand_v]["y"]))))
+	else:
+		start_nodes.append(cand_u)
+		start_costs.append(cand_proj.distance_to(Vector2(float(_nodes[cand_u]["x"]), float(_nodes[cand_u]["y"]))))
+		start_nodes.append(cand_v)
+		start_costs.append(cand_proj.distance_to(Vector2(float(_nodes[cand_v]["x"]), float(_nodes[cand_v]["y"]))))
+
+	var dist := {}
+	var prev := {}
+	var open_set := {}
+	for i in start_nodes.size():
+		var sn := start_nodes[i]
+		var sc := start_costs[i]
+		if not dist.has(sn) or sc < float(dist[sn]):
+			dist[sn] = sc
+			prev[sn] = -1
+			open_set[sn] = sc
+
+	while not open_set.is_empty():
+		var min_node := -1
+		var min_d := 1e18
+		for n_candidate: Variant in open_set.keys():
+			var nid := int(n_candidate)
+			var d := float(open_set[nid])
+			if d < min_d:
+				min_d = d
+				min_node = nid
+		open_set.erase(min_node)
+		if min_node == to_at:
+			break
+		for edge_var: Variant in _adj.get(min_node, []):
+			var edge: Dictionary = edge_var
+			var nxt := int(edge["to"])
+			var new_d: float = min_d + float(edge["dist"])
+			if not dist.has(nxt) or new_d < float(dist[nxt]):
+				dist[nxt] = new_d
+				prev[nxt] = min_node
+				open_set[nxt] = new_d
+
+	if not prev.has(to_at):
+		res.append(to_pos)
+		return res
+
+	var path_nodes: Array[int] = []
+	var curr := to_at
+	while curr != -1:
+		path_nodes.append(curr)
+		curr = int(prev[curr])
+	path_nodes.reverse()
+
+	for nid: int in path_nodes:
+		var n_pos := Vector2(float(_nodes[nid]["x"]), float(_nodes[nid]["y"]))
+		if res.is_empty() or res[res.size() - 1].distance_to(n_pos) > 0.5:
+			res.append(n_pos)
+
+	if res.is_empty() or res[res.size() - 1].distance_to(to_pos) > 0.5:
+		res.append(to_pos)
+
+	return res
+
+
+func _draw_route() -> void:
+	if not GameState.nav_draw_route:
+		return
+	if _route_world_points.size() < 2:
+		return
+	var ui_scale := maxf(minf(size.x, size.y) / 156.0, 0.5)
+	var casing_width := 6.0 * ui_scale
+	var core_width := 3.6 * ui_scale
+
+	# Transform world route points to local minimap coordinates
+	var local_points := PackedVector2Array()
+	for pt: Vector2 in _route_world_points:
+		local_points.append(_local_position(pt.x, pt.y))
+
+	var dial := _dial_polygon(_map_radius - 1.0, 64)
+	var clipped_segments := Geometry2D.intersect_polyline_with_polygon(local_points, dial)
+
+	for segment: PackedVector2Array in clipped_segments:
+		if segment.size() < 2:
+			continue
+		draw_polyline(segment, _ROUTE_CASING_COLOR, casing_width, true)
+		draw_polyline(segment, _ROUTE_COLOR, core_width, true)
 
 
 func get_poi_color(poi_id: String) -> Color:

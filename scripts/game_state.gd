@@ -272,6 +272,8 @@ var legacy_save_path: String = LEGACY_SAVE_PATH
 var save_slot: int = 0
 ## Driving camera mode (`0` far, `1` close, `2` cockpit, `3` bumper). Preserved across drives and saves.
 var driving_camera: int = 0
+## Minimap size step (`0` normal, `1` x2, `2` x3). Preserved across drives and saves.
+var minimap_scale_step: int = 0
 var car_name: String = "Corvette 1956"
 ## Current paint color for the active car.
 var car_color: Color = Color(0.78, 0.14, 0.14, 1.0)
@@ -340,6 +342,11 @@ var cruise_to_poi: String = ""
 var cruise_scene: String = ""
 ## Free drive on the city, starting in front of this place. Not saved.
 var roam_from_poi: String = ""
+## Motion handover when traveling between cities in free roam. Not saved.
+var roam_travel_speed: float = 0.0
+var roam_travel_lane_offset: float = 0.0
+var roam_travel_rel_yaw: float = 0.0
+var roam_travel_gear: int = 0
 ## A rival's engine on the hood screen. Empty when the bay is the player's car.
 ## Not saved. Keys: engine_id, hp, parts (hood slot to part id), car_name, color.
 var hood_peek: Dictionary = {}
@@ -359,6 +366,13 @@ var auto_clutch: bool = true
 var imperial_units: bool = false
 ## Go straight to the place picked instead of watching the car drive there through town.
 var skip_cruise: bool = false
+## Navigation settings for free roam:
+## Drawing path/route on the minimap to selected destination.
+var nav_draw_route: bool = true
+## Automatic turn indicators signaling upcoming turns along destination route.
+var nav_auto_indicators: bool = true
+## 3D arrow pointing toward destination.
+var nav_destination_arrow: bool = true
 ## Whether it is night, read when the city loads: night has the starry sky and the street lamps
 ## lit, day the day sky with them off. Nothing keeps time yet, so it is always day.
 var night: bool = false
@@ -1309,6 +1323,7 @@ func get_stock_transmission() -> Dictionary:
 func new_game() -> void:
 	save_slot = 0
 	driving_camera = 0
+	minimap_scale_step = 0
 	driver_name = ""
 	driver_traits = DRIVER_TRAITS_DEFAULT.duplicate()
 	car_name = "Corvette 1956"
@@ -1338,6 +1353,10 @@ func new_game() -> void:
 	cruise_to_poi = ""
 	cruise_scene = ""
 	roam_from_poi = ""
+	roam_travel_speed = 0.0
+	roam_travel_lane_offset = 0.0
+	roam_travel_rel_yaw = 0.0
+	roam_travel_gear = 0
 	hood_peek.clear()
 	drive_in_rival_index = -1
 	drive_in_hood_seen = false
@@ -1433,6 +1452,7 @@ func save_game(slot: int) -> bool:
 		"version": 2,
 		"saved_at": int(Time.get_unix_time_from_system()),
 		"driving_camera": driving_camera,
+		"minimap_scale_step": minimap_scale_step,
 		"car_name": car_name,
 		"car_color": [car_color.r, car_color.g, car_color.b, car_color.a],
 		"fuel": fuel,
@@ -1493,6 +1513,7 @@ func load_game(slot: int) -> bool:
 		return false
 	var d: Dictionary = parsed
 	driving_camera = posmod(int(d.get("driving_camera", 0)), 4)
+	minimap_scale_step = posmod(int(d.get("minimap_scale_step", 0)), 3)
 	car_name = str(d.get("car_name", car_name))
 	var loaded_color: Variant = d.get("car_color", null)
 	if typeof(loaded_color) == TYPE_ARRAY and loaded_color.size() >= 3:
@@ -1525,6 +1546,10 @@ func load_game(slot: int) -> bool:
 	cruise_to_poi = ""
 	cruise_scene = ""
 	roam_from_poi = ""
+	roam_travel_speed = 0.0
+	roam_travel_lane_offset = 0.0
+	roam_travel_rel_yaw = 0.0
+	roam_travel_gear = 0
 	hood_peek.clear()
 	drive_in_rival_index = -1
 	drive_in_hood_seen = false
@@ -4928,6 +4953,10 @@ func _migrate_scene_path(path: String) -> String:
 func begin_cruise(from_poi: String, to_poi: String, destination_scene: String) -> void:
 	travel_to = ""
 	roam_from_poi = ""
+	roam_travel_speed = 0.0
+	roam_travel_lane_offset = 0.0
+	roam_travel_rel_yaw = 0.0
+	roam_travel_gear = 0
 	current_scene_path = destination_scene
 	var tree := get_tree()
 	if skip_cruise:
@@ -4952,6 +4981,10 @@ func begin_travel() -> void:
 		return
 	travel_to = dest
 	roam_from_poi = ""
+	roam_travel_speed = 0.0
+	roam_travel_lane_offset = 0.0
+	roam_travel_rel_yaw = 0.0
+	roam_travel_gear = 0
 	var tree := get_tree()
 	if skip_cruise:
 		arrive_travel()
@@ -5010,6 +5043,9 @@ func save_settings() -> void:
 	cfg.set_value("game", "auto_clutch", auto_clutch)
 	cfg.set_value("game", "imperial_units", imperial_units)
 	cfg.set_value("game", "skip_cruise", skip_cruise)
+	cfg.set_value("navigation", "draw_route", nav_draw_route)
+	cfg.set_value("navigation", "auto_indicators", nav_auto_indicators)
+	cfg.set_value("navigation", "destination_arrow", nav_destination_arrow)
 	cfg.set_value("input", "controller", controller_bindings)
 	cfg.set_value("input", "steer_sensitivity", steer_sensitivity)
 	cfg.set_value("input", "mouse_steering_enabled", mouse_steering_enabled)
@@ -5050,6 +5086,9 @@ func load_settings() -> void:
 	if cfg.has_section_key("game", "imperial_units"):
 		imperial_units = bool(cfg.get_value("game", "imperial_units"))
 	skip_cruise = bool(cfg.get_value("game", "skip_cruise", false))
+	nav_draw_route = bool(cfg.get_value("navigation", "draw_route", true))
+	nav_auto_indicators = bool(cfg.get_value("navigation", "auto_indicators", true))
+	nav_destination_arrow = bool(cfg.get_value("navigation", "destination_arrow", true))
 	if cfg.get_value("input", "controller", {}) is Dictionary:
 		controller_bindings = cfg.get_value("input", "controller", {})
 	steer_sensitivity = float(cfg.get_value("input", "steer_sensitivity", steer_sensitivity))
@@ -5108,6 +5147,21 @@ func set_imperial_units(enabled: bool) -> void:
 
 func set_skip_cruise(enabled: bool) -> void:
 	skip_cruise = enabled
+	save_settings()
+
+
+func set_nav_draw_route(enabled: bool) -> void:
+	nav_draw_route = enabled
+	save_settings()
+
+
+func set_nav_auto_indicators(enabled: bool) -> void:
+	nav_auto_indicators = enabled
+	save_settings()
+
+
+func set_nav_destination_arrow(enabled: bool) -> void:
+	nav_destination_arrow = enabled
 	save_settings()
 
 
