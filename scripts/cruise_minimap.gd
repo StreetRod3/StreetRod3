@@ -401,6 +401,8 @@ func _compute_route(from_pos: Vector2, to_pos: Vector2, to_at: int) -> PackedVec
 
 
 func _draw_route() -> void:
+	if not GameState.nav_draw_route:
+		return
 	if _route_world_points.size() < 2:
 		return
 	var ui_scale := maxf(minf(size.x, size.y) / 156.0, 0.5)

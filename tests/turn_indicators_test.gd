@@ -124,19 +124,10 @@ func _test_car_visual_3d_turn_indicators() -> void:
 	var visual: Node3D = car_scene.instantiate() as Node3D
 	root.add_child(visual)
 
-	var signals := visual.get_node_or_null("TurnSignals") as Node3D
-	assert(signals != null, "TurnSignals container node created on CarPivot")
-	assert(signals.get_node_or_null("FrontLeft") != null, "FrontLeft turn signal mesh exists")
-	assert(signals.get_node_or_null("FrontRight") != null, "FrontRight turn signal mesh exists")
-	assert(signals.get_node_or_null("RearLeft") != null, "RearLeft turn signal mesh exists")
-	assert(signals.get_node_or_null("RearRight") != null, "RearRight turn signal mesh exists")
+	# Verify that NO unused TurnSignals node is left on the car
+	assert(visual.get_node_or_null("TurnSignals") == null, "No unused TurnSignals node left on car when model has indicators")
 
-	var fl := signals.get_node("FrontLeft") as MeshInstance3D
-	var fr := signals.get_node("FrontRight") as MeshInstance3D
-	var rl := signals.get_node("RearLeft") as MeshInstance3D
-	var rr := signals.get_node("RearRight") as MeshInstance3D
-
-	# Check positioning matches marker locations
+	# Modeled indicators on the car body
 	var body := visual.get_node_or_null("CarBody")
 	assert(body != null, "CarBody exists on car visual")
 	var m_fl := body.find_child("indicator_front_left", true, false) as MeshInstance3D
@@ -145,30 +136,12 @@ func _test_car_visual_3d_turn_indicators() -> void:
 	var m_rr := body.find_child("indicator_rear_right", true, false) as MeshInstance3D
 	assert(m_fl != null and m_fr != null and m_rl != null and m_rr != null, "All 4 indicator marker nodes found in CarBody")
 
-	var fl_expected := visual.to_local(m_fl.global_transform * m_fl.get_aabb().get_center())
-	var fr_expected := visual.to_local(m_fr.global_transform * m_fr.get_aabb().get_center())
-	var rl_expected := visual.to_local(m_rl.global_transform * m_rl.get_aabb().get_center())
-	var rr_expected := visual.to_local(m_rr.global_transform * m_rr.get_aabb().get_center())
-
-	assert(fl.position.distance_to(fl_expected) < 0.001, "FrontLeft light placed at indicator_front_left")
-	assert(fr.position.distance_to(fr_expected) < 0.001, "FrontRight light placed at indicator_front_right")
-	assert(rl.position.distance_to(rl_expected) < 0.001, "RearLeft light placed at indicator_rear_left")
-	assert(rr.position.distance_to(rr_expected) < 0.001, "RearRight light placed at indicator_rear_right")
-
-	assert(m_fl.material_override == fl.material_override, "indicator_front_left shares Left turn material")
-	assert(m_fr.material_override == fr.material_override, "indicator_front_right shares Right turn material")
-	assert(m_rl.material_override == rl.material_override, "indicator_rear_left shares Left turn material")
-	assert(m_rr.material_override == rr.material_override, "indicator_rear_right shares Right turn material")
-
-	assert(fl.position.x > 0.0, "FrontLeft light matches user-viewed driver side (+X)")
-	assert(fr.position.x < 0.0, "FrontRight light matches user-viewed passenger side (-X)")
-	assert(fl.position.z > 0.0, "Front signals are ahead (+Z)")
-	assert(rl.position.z < 0.0, "Rear signals are behind (-Z)")
-
-	var mat_left := fl.material_override as StandardMaterial3D
-	var mat_right := fr.material_override as StandardMaterial3D
-	assert(mat_left != null, "Left material override assigned")
-	assert(mat_right != null, "Right material override assigned")
+	var mat_left := m_fl.material_override as StandardMaterial3D
+	var mat_right := m_fr.material_override as StandardMaterial3D
+	assert(mat_left != null, "Left material override assigned to indicator_front_left")
+	assert(mat_right != null, "Right material override assigned to indicator_front_right")
+	assert(m_rl.material_override == mat_left, "indicator_rear_left shares Left turn material")
+	assert(m_rr.material_override == mat_right, "indicator_rear_right shares Right turn material")
 	assert(not mat_left.emission_enabled, "Initially left emission is disabled")
 	assert(not mat_right.emission_enabled, "Initially right emission is disabled")
 

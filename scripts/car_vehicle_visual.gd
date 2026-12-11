@@ -777,65 +777,67 @@ func _setup_turn_signals() -> void:
 		_turn_mat_right.emission = TURN_SIGNAL_EMISSION
 		_turn_mat_right.roughness = 0.2
 
-	var root_signals := get_node_or_null("TurnSignals") as Node3D
-	if root_signals == null:
-		root_signals = Node3D.new()
-		root_signals.name = "TurnSignals"
-		add_child(root_signals)
+	# Remove any old unused indicators that are not part of the model
+	var old_signals: Node = get_node_or_null("TurnSignals")
+	if old_signals != null:
+		old_signals.free()
+
+	_turn_lights.clear()
+	var body: Node = get_node_or_null("CarBody")
+	var markers_used: int = 0
+
+	# Bind to modeled indicator meshes:
+	# "indicator_front_left", "indicator_front_right", "indicator_rear_left", "indicator_rear_right"
+	if body != null:
+		for sname: String in INDICATOR_NODE_MAP.keys():
+			var marker_name: String = str(INDICATOR_NODE_MAP[sname])
+			var marker_node: Node = body.find_child(marker_name, true, false)
+			if marker_node != null:
+				var is_left: bool = sname.ends_with("Left")
+				var target_mat: StandardMaterial3D = _turn_mat_left if is_left else _turn_mat_right
+				_apply_indicator_material(marker_node, target_mat)
+				_turn_lights[sname] = marker_node
+				markers_used += 1
+
+	# Fallback: only if the model has no modeled indicator nodes at all
+	if markers_used == 0 and body != null:
+		_setup_fallback_turn_signals()
+
+	_update_turn_signal_materials()
+
+
+func _apply_indicator_material(node: Node, mat: StandardMaterial3D) -> void:
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_override = mat
+	for child: Node in node.get_children():
+		if child is MeshInstance3D:
+			(child as MeshInstance3D).material_override = mat
+
+
+func _setup_fallback_turn_signals() -> void:
+	var root_signals := Node3D.new()
+	root_signals.name = "TurnSignals"
+	add_child(root_signals)
 
 	var signal_names := ["FrontLeft", "FrontRight", "RearLeft", "RearRight"]
 	var box := BoxMesh.new()
 	box.size = Vector3(0.09, 0.05, 0.03)
 
 	for sname: String in signal_names:
-		var mi := root_signals.get_node_or_null(sname) as MeshInstance3D
-		if mi == null:
-			mi = MeshInstance3D.new()
-			mi.name = sname
-			mi.mesh = box
-			var is_left: bool = sname.ends_with("Left")
-			mi.material_override = _turn_mat_left if is_left else _turn_mat_right
-			root_signals.add_child(mi)
+		var mi := MeshInstance3D.new()
+		mi.name = sname
+		mi.mesh = box
+		var is_left: bool = sname.ends_with("Left")
+		mi.material_override = _turn_mat_left if is_left else _turn_mat_right
+		root_signals.add_child(mi)
 		_turn_lights[sname] = mi
 
 	_update_turn_signal_positions()
-	_update_turn_signal_materials()
 
 
 func _update_turn_signal_positions() -> void:
 	var root_signals := get_node_or_null("TurnSignals") as Node3D
 	if root_signals == null:
-		return
-
-	var body := get_node_or_null("CarBody")
-	var markers_used: int = 0
-
-	# 1. Try to find modeled indicator markers:
-	# "indicator_front_left", "indicator_front_right", "indicator_rear_left", "indicator_rear_right"
-	if body != null:
-		for sname: String in INDICATOR_NODE_MAP.keys():
-			var marker_name: String = str(INDICATOR_NODE_MAP[sname])
-			var marker_node := body.find_child(marker_name, true, false) as Node3D
-			if marker_node != null:
-				var is_left: bool = sname.ends_with("Left")
-				var target_mat: StandardMaterial3D = _turn_mat_left if is_left else _turn_mat_right
-				if marker_node is MeshInstance3D:
-					var marker_mesh := marker_node as MeshInstance3D
-					marker_mesh.material_override = target_mat
-					var aabb := marker_mesh.get_aabb()
-					var marker_pos_vis := to_local(marker_mesh.global_transform * aabb.get_center())
-					var mi := root_signals.get_node_or_null(sname) as MeshInstance3D
-					if mi != null:
-						mi.position = marker_pos_vis
-					markers_used += 1
-				else:
-					var marker_pos_vis := to_local(marker_node.global_position)
-					var mi := root_signals.get_node_or_null(sname) as MeshInstance3D
-					if mi != null:
-						mi.position = marker_pos_vis
-					markers_used += 1
-
-	if markers_used == INDICATOR_NODE_MAP.size():
 		return
 
 	# Fallback: calculate positions based on wheel mounts or plates/body bounds
@@ -885,11 +887,9 @@ func _update_turn_signal_positions() -> void:
 	}
 
 	for sname: String in fallback_positions.keys():
-		var marker_name: String = str(INDICATOR_NODE_MAP.get(sname, ""))
-		if body == null or body.find_child(marker_name, true, false) == null:
-			var mi := root_signals.get_node_or_null(sname) as MeshInstance3D
-			if mi != null:
-				mi.position = fallback_positions[sname]
+		var mi := root_signals.get_node_or_null(sname) as MeshInstance3D
+		if mi != null:
+			mi.position = fallback_positions[sname]
 
 
 func _update_turn_signal_materials() -> void:

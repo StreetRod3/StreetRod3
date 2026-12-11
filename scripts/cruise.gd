@@ -276,6 +276,9 @@ var _dest_menu_btn: Button
 var _dest_selector: PanelContainer
 var _dest_selector_open := false
 var _dest_anim_tween: Tween
+var _dest_toast: PanelContainer
+var _dest_toast_label: Label
+var _dest_toast_tween: Tween
 var _destination_poi := ""
 var _direction_arrow: Control
 var _rear_mirror: Control
@@ -1212,6 +1215,7 @@ func _layout_minimap() -> void:
 	_minimap.offset_bottom = -bottom_margin
 	_minimap.size = Vector2(map_size, map_size)
 	_minimap.queue_redraw()
+	_layout_destination_toast()
 
 
 func is_minimap_enlarged() -> bool:
@@ -1236,6 +1240,7 @@ const _DEST_SLIDE_DURATION := 0.22
 
 
 func _build_destination_ui(layer: CanvasLayer) -> void:
+	_build_destination_toast(layer)
 	if _dest_menu_btn != null:
 		return
 
@@ -1546,6 +1551,170 @@ func is_destination_selector_open() -> bool:
 	return _dest_selector_open
 
 
+func get_destination_display_name(poi_id: String) -> String:
+	if poi_id.is_empty():
+		return ""
+	if _track_pois.has(poi_id):
+		var poi: Dictionary = _track_pois[poi_id]
+		if poi.has("name"):
+			return str(poi["name"])
+		if poi.has("label"):
+			return str(poi["label"])
+	match poi_id:
+		GameState.POI_GARAGE:
+			return "Garage"
+		GameState.POI_DRIVE_IN:
+			return "Drive-in"
+		GameState.POI_GAS_STATION:
+			return "Gas Station"
+		GameState.POI_ROYAL_RODS:
+			return "Royal Rods"
+		GameState.POI_HIGHWAY:
+			return "Highway"
+	return poi_id.capitalize()
+
+
+func _build_destination_toast(layer: CanvasLayer = null) -> void:
+	if _dest_toast != null and is_instance_valid(_dest_toast):
+		return
+	var target_layer: CanvasLayer = layer if layer != null else _ensure_ui_layer()
+	if target_layer == null:
+		return
+
+	var toast := PanelContainer.new()
+	toast.name = "DestinationToast"
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.z_index = 3
+	toast.visible = false
+	toast.modulate.a = 0.0
+
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	style.border_color = Color(0.0, 0.0, 0.0, 0.0)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 12.0
+	style.content_margin_right = 12.0
+	style.content_margin_top = 4.0
+	style.content_margin_bottom = 4.0
+	toast.add_theme_stylebox_override(&"panel", style)
+
+	var vbox := VBoxContainer.new()
+	vbox.name = "VBox"
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_theme_constant_override(&"separation", 1)
+
+	var name_label := Label.new()
+	name_label.name = "DestLabel"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_font_size_override(&"font_size", 30)
+	name_label.add_theme_color_override(&"font_color", Color(1.0, 1.0, 1.0, 1.0))
+	vbox.add_child(name_label)
+
+	toast.add_child(vbox)
+	target_layer.add_child(toast)
+
+	_dest_toast = toast
+	_dest_toast_label = name_label
+	_layout_destination_toast()
+
+
+func _layout_destination_toast() -> void:
+	if _dest_toast == null or not is_instance_valid(_dest_toast):
+		return
+	var vp := get_viewport()
+	var viewport_size: Vector2 = vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
+	var mobile: bool = OS.has_feature("mobile") or viewport_size.x <= 900.0 or viewport_size.x < viewport_size.y
+	var base_map_size: float = 128.0 if mobile else 156.0
+	var bottom_margin: float = 212.0 if mobile else 16.0
+	var multiplier: float = 1.0
+	match _minimap_scale_step:
+		1:
+			multiplier = 2.0
+		2:
+			multiplier = 3.0
+	var map_size: float = base_map_size * multiplier
+
+	var map_top_y: float
+	var map_center_x: float
+	if _minimap != null and is_instance_valid(_minimap):
+		map_top_y = _minimap.offset_top
+		map_center_x = (_minimap.offset_left + _minimap.offset_right) * 0.5
+	else:
+		map_top_y = -bottom_margin - map_size
+		map_center_x = -16.0 - map_size * 0.5
+
+	var text_w: float = 0.0
+	if _dest_toast_label != null and is_instance_valid(_dest_toast_label):
+		text_w = _dest_toast_label.get_minimum_size().x
+	var toast_min: Vector2 = _dest_toast.get_combined_minimum_size()
+	var toast_w: float = maxf(maxf(120.0, toast_min.x), text_w + 28.0)
+	var toast_h: float = maxf(32.0, toast_min.y)
+
+	_dest_toast.anchor_left = 1.0
+	_dest_toast.anchor_right = 1.0
+	_dest_toast.anchor_top = 1.0
+	_dest_toast.anchor_bottom = 1.0
+	_dest_toast.offset_left = map_center_x - toast_w * 0.5
+	_dest_toast.offset_right = map_center_x + toast_w * 0.5
+	_dest_toast.offset_top = map_top_y - 8.0 - toast_h
+	_dest_toast.offset_bottom = map_top_y - 8.0
+
+
+func _show_destination_toast(poi_id: String) -> void:
+	if _dest_toast_tween != null and _dest_toast_tween.is_valid():
+		_dest_toast_tween.kill()
+		_dest_toast_tween = null
+
+	if poi_id.is_empty():
+		if _dest_toast != null and is_instance_valid(_dest_toast):
+			_dest_toast.visible = false
+			_dest_toast.modulate.a = 0.0
+		return
+
+	if _dest_toast == null or not is_instance_valid(_dest_toast):
+		_build_destination_toast()
+
+	if _dest_toast == null or not is_instance_valid(_dest_toast):
+		return
+
+	var display_name := get_destination_display_name(poi_id)
+	if _dest_toast_label != null and is_instance_valid(_dest_toast_label):
+		_dest_toast_label.text = display_name
+
+	_layout_destination_toast()
+	_dest_toast.modulate.a = 1.0
+	_dest_toast.visible = true
+
+	var tween_node: Node = null
+	if is_inside_tree():
+		tween_node = self
+	elif _dest_toast.is_inside_tree():
+		tween_node = _dest_toast
+
+	if tween_node != null:
+		var tween := tween_node.create_tween()
+		tween.tween_interval(3.0)
+		tween.tween_property(_dest_toast, "modulate:a", 0.0, 0.6)
+		tween.tween_callback(func() -> void:
+			if is_instance_valid(_dest_toast):
+				_dest_toast.visible = false
+		)
+		_dest_toast_tween = tween
+
+
+func get_destination_toast() -> Control:
+	return _dest_toast
+
+
+func get_destination_toast_label() -> Label:
+	return _dest_toast_label
+
+
+func get_destination_toast_tween() -> Tween:
+	return _dest_toast_tween
+
+
 func set_destination(poi_id: String) -> void:
 	_destination_poi = poi_id
 	if _minimap != null:
@@ -1562,6 +1731,7 @@ func set_destination(poi_id: String) -> void:
 		_set_turn_indicators(false, false)
 	else:
 		_update_turn_indicators()
+	_show_destination_toast(_destination_poi)
 
 
 func get_direction_arrow() -> Control:
@@ -1588,7 +1758,8 @@ func _destination_target_position() -> Vector3:
 func _update_direction_arrow(delta: float) -> void:
 	if _direction_arrow == null or not is_instance_valid(_direction_arrow):
 		return
-	if _destination_poi.is_empty():
+	if not GameState.nav_destination_arrow or _destination_poi.is_empty():
+		_direction_arrow.visible = false
 		return
 	var target_pos := _destination_target_position()
 	var car_pos: Vector3 = _roam_center()
@@ -1624,7 +1795,7 @@ func _set_turn_indicators(left_on: bool, right_on: bool) -> void:
 
 
 func _update_turn_indicators() -> void:
-	if _destination_poi.is_empty() or _roam_car == null or _minimap == null:
+	if not GameState.nav_auto_indicators or _destination_poi.is_empty() or _roam_car == null or _minimap == null:
 		_set_turn_indicators(false, false)
 		return
 

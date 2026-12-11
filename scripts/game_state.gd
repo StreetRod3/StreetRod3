@@ -366,6 +366,13 @@ var auto_clutch: bool = true
 var imperial_units: bool = false
 ## Go straight to the place picked instead of watching the car drive there through town.
 var skip_cruise: bool = false
+## Navigation settings for free roam:
+## Drawing path/route on the minimap to selected destination.
+var nav_draw_route: bool = true
+## Automatic turn indicators signaling upcoming turns along destination route.
+var nav_auto_indicators: bool = true
+## 3D arrow pointing toward destination.
+var nav_destination_arrow: bool = true
 ## Whether it is night, read when the city loads: night has the starry sky and the street lamps
 ## lit, day the day sky with them off. Nothing keeps time yet, so it is always day.
 var night: bool = false
@@ -5036,6 +5043,9 @@ func save_settings() -> void:
 	cfg.set_value("game", "auto_clutch", auto_clutch)
 	cfg.set_value("game", "imperial_units", imperial_units)
 	cfg.set_value("game", "skip_cruise", skip_cruise)
+	cfg.set_value("navigation", "draw_route", nav_draw_route)
+	cfg.set_value("navigation", "auto_indicators", nav_auto_indicators)
+	cfg.set_value("navigation", "destination_arrow", nav_destination_arrow)
 	cfg.set_value("input", "controller", controller_bindings)
 	cfg.set_value("input", "steer_sensitivity", steer_sensitivity)
 	cfg.set_value("input", "mouse_steering_enabled", mouse_steering_enabled)
@@ -5076,6 +5086,9 @@ func load_settings() -> void:
 	if cfg.has_section_key("game", "imperial_units"):
 		imperial_units = bool(cfg.get_value("game", "imperial_units"))
 	skip_cruise = bool(cfg.get_value("game", "skip_cruise", false))
+	nav_draw_route = bool(cfg.get_value("navigation", "draw_route", true))
+	nav_auto_indicators = bool(cfg.get_value("navigation", "auto_indicators", true))
+	nav_destination_arrow = bool(cfg.get_value("navigation", "destination_arrow", true))
 	if cfg.get_value("input", "controller", {}) is Dictionary:
 		controller_bindings = cfg.get_value("input", "controller", {})
 	steer_sensitivity = float(cfg.get_value("input", "steer_sensitivity", steer_sensitivity))
@@ -5134,6 +5147,21 @@ func set_imperial_units(enabled: bool) -> void:
 
 func set_skip_cruise(enabled: bool) -> void:
 	skip_cruise = enabled
+	save_settings()
+
+
+func set_nav_draw_route(enabled: bool) -> void:
+	nav_draw_route = enabled
+	save_settings()
+
+
+func set_nav_auto_indicators(enabled: bool) -> void:
+	nav_auto_indicators = enabled
+	save_settings()
+
+
+func set_nav_destination_arrow(enabled: bool) -> void:
+	nav_destination_arrow = enabled
 	save_settings()
 
 

@@ -93,10 +93,27 @@ func _build_viewport() -> void:
 	_fit_model(arrow_inst)
 
 
-## Sets the destination POI ID. If empty, the arrow is hidden; otherwise, made visible.
+func _is_arrow_enabled() -> bool:
+	var loop: MainLoop = Engine.get_main_loop()
+	if loop is SceneTree:
+		var gs: Node = (loop as SceneTree).root.get_node_or_null("GameState")
+		if gs != null:
+			return bool(gs.get("nav_destination_arrow"))
+	return true
+
+
+## Sets the destination POI ID. If empty or disabled in settings, the arrow is hidden; otherwise, made visible.
 func set_destination(poi_id: String) -> void:
 	_destination_poi = poi_id
-	if poi_id.is_empty():
+	if poi_id.is_empty() or not _is_arrow_enabled():
+		visible = false
+		_has_target = false
+	else:
+		visible = true
+
+
+func refresh_visibility() -> void:
+	if _destination_poi.is_empty() or not _is_arrow_enabled():
 		visible = false
 		_has_target = false
 	else:
