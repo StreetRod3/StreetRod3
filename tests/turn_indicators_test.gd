@@ -124,12 +124,12 @@ func _test_car_visual_3d_turn_indicators() -> void:
 	var visual: Node3D = car_scene.instantiate() as Node3D
 	root.add_child(visual)
 
-	# Verify that NO unused TurnSignals node is left on the car
-	assert(visual.get_node_or_null("TurnSignals") == null, "No unused TurnSignals node left on car when model has indicators")
-
 	# Modeled indicators on the car body
 	var body := visual.get_node_or_null("CarBody")
 	assert(body != null, "CarBody exists on car visual")
+
+	# Verify that NO unused TurnSignals node is left on the car
+	assert(body.get_node_or_null("TurnSignals") == null, "No unused TurnSignals node left on car when model has indicators")
 	var m_fl := body.find_child("indicator_front_left", true, false) as MeshInstance3D
 	var m_fr := body.find_child("indicator_front_right", true, false) as MeshInstance3D
 	var m_rl := body.find_child("indicator_rear_left", true, false) as MeshInstance3D

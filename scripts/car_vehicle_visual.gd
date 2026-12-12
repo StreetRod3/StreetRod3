@@ -777,13 +777,12 @@ func _setup_turn_signals() -> void:
 		_turn_mat_right.emission = TURN_SIGNAL_EMISSION
 		_turn_mat_right.roughness = 0.2
 
-	# Remove any old unused indicators that are not part of the model
-	var old_signals: Node = get_node_or_null("TurnSignals")
-	if old_signals != null:
-		old_signals.free()
-
 	_turn_lights.clear()
 	var body: Node = get_node_or_null("CarBody")
+	# Remove any old unused indicators that are not part of the model
+	var old_signals: Node = body.get_node_or_null("TurnSignals") if body != null else null
+	if old_signals != null:
+		old_signals.free()
 	var markers_used: int = 0
 
 	# Bind to modeled indicator meshes:
@@ -801,7 +800,7 @@ func _setup_turn_signals() -> void:
 
 	# Fallback: only if the model has no modeled indicator nodes at all
 	if markers_used == 0 and body != null:
-		_setup_fallback_turn_signals()
+		_setup_fallback_turn_signals(body as Node3D)
 
 	_update_turn_signal_materials()
 
@@ -814,10 +813,12 @@ func _apply_indicator_material(node: Node, mat: StandardMaterial3D) -> void:
 			(child as MeshInstance3D).material_override = mat
 
 
-func _setup_fallback_turn_signals() -> void:
+## The boxes go under `CarBody`, in the body's space like the car file's plates, so the
+## car file's `turn_signals` and `plates` positions mean the same there.
+func _setup_fallback_turn_signals(body: Node3D) -> void:
 	var root_signals := Node3D.new()
 	root_signals.name = "TurnSignals"
-	add_child(root_signals)
+	body.add_child(root_signals)
 
 	var signal_names := ["FrontLeft", "FrontRight", "RearLeft", "RearRight"]
 	var box := BoxMesh.new()
@@ -836,60 +837,80 @@ func _setup_fallback_turn_signals() -> void:
 
 
 func _update_turn_signal_positions() -> void:
-	var root_signals := get_node_or_null("TurnSignals") as Node3D
+	var body := get_node_or_null("CarBody") as Node3D
+	if body == null:
+		return
+	var root_signals := body.get_node_or_null("TurnSignals") as Node3D
 	if root_signals == null:
 		return
+	var spec: Dictionary = _active_spec()
+	var lamps: Dictionary = _fallback_lamp_positions(body, spec)
+	for sname: String in lamps.keys():
+		var mi := root_signals.get_node_or_null(sname) as MeshInstance3D
+		if mi != null:
+			mi.position = lamps[sname]
 
-	# Fallback: calculate positions based on wheel mounts or plates/body bounds
+
+## Each lamp's place in the body's space, +X being the car's left: the car file's
+## `turn_signals` where it gives one, otherwise a guess from the plates and wheels.
+func _fallback_lamp_positions(body: Node3D, spec: Dictionary) -> Dictionary:
+	var to_body: Transform3D = body.transform.affine_inverse()
 	var fl := get_node_or_null("WheelFrontLeft") as Node3D
 	var fr := get_node_or_null("WheelFrontRight") as Node3D
 	var rl := get_node_or_null("WheelBackLeft") as Node3D
-	var rr := get_node_or_null("WheelBackRight") as Node3D
 
-	var front_z: float = 2.45
-	var rear_z: float = -2.35
-	var left_x: float = -0.78
-	var right_x: float = 0.78
-	var front_y: float = 0.52
-	var rear_y: float = 0.56
-
-	var spec: Dictionary = _active_spec()
-	var plates: Variant = spec.get("plates", {})
-	if typeof(plates) == TYPE_DICTIONARY:
-		var pdict: Dictionary = plates
-		if pdict.has("front") and typeof(pdict["front"]) == TYPE_DICTIONARY:
-			var fpos: Variant = (pdict["front"] as Dictionary).get("position", null)
-			if fpos is Vector3:
-				front_z = (fpos as Vector3).z + 0.05
-				front_y = (fpos as Vector3).y + 0.05
-		if pdict.has("rear") and typeof(pdict["rear"]) == TYPE_DICTIONARY:
-			var rpos: Variant = (pdict["rear"] as Dictionary).get("position", null)
-			if rpos is Vector3:
-				rear_z = (rpos as Vector3).z - 0.05
-				rear_y = (rpos as Vector3).y + 0.05
-
+	var front := Vector3(0.78, 0.52, 2.45)
+	var rear := Vector3(0.78, 0.56, -2.35)
+	var front_plate: Variant = _spec_end_position(spec, "plates", "front")
+	var rear_plate: Variant = _spec_end_position(spec, "plates", "rear")
+	if front_plate is Vector3:
+		front.y = (front_plate as Vector3).y + 0.05
+		front.z = (front_plate as Vector3).z + 0.05
+	if rear_plate is Vector3:
+		rear.y = (rear_plate as Vector3).y + 0.05
+		rear.z = (rear_plate as Vector3).z - 0.05
 	if fl != null and fr != null:
-		var w_span: float = (fr.position.x - fl.position.x) * 0.5
-		left_x = -absf(w_span) - 0.06
-		right_x = absf(w_span) + 0.06
-		if not plates.has("front"):
-			front_z = fl.position.z + 0.75
-			front_y = fl.position.y + 0.15
-	if rl != null and rr != null and not plates.has("rear"):
-		rear_z = rl.position.z - 0.85
-		rear_y = rl.position.y + 0.2
+		var fl_body: Vector3 = to_body * fl.position
+		var fr_body: Vector3 = to_body * fr.position
+		var half_track: float = absf(fl_body.x - fr_body.x) * 0.5 + 0.06
+		front.x = half_track
+		rear.x = half_track
+		if not front_plate is Vector3:
+			front.z = fl_body.z + 0.75
+			front.y = fl_body.y + 0.15
+	if rl != null and not rear_plate is Vector3:
+		var rl_body: Vector3 = to_body * rl.position
+		rear.z = rl_body.z - 0.85
+		rear.y = rl_body.y + 0.2
 
-	var fallback_positions: Dictionary = {
-		"FrontLeft": Vector3(right_x, front_y, front_z),
-		"FrontRight": Vector3(left_x, front_y, front_z),
-		"RearLeft": Vector3(right_x, rear_y, rear_z),
-		"RearRight": Vector3(left_x, rear_y, rear_z),
+	var mirror := Vector3(-1.0, 1.0, 1.0)
+	var lamps: Dictionary = {
+		"FrontLeft": front,
+		"FrontRight": front * mirror,
+		"RearLeft": rear,
+		"RearRight": rear * mirror,
 	}
+	var signals: Variant = spec.get("turn_signals", {})
+	if typeof(signals) == TYPE_DICTIONARY:
+		for end: String in ["front", "rear"]:
+			var given: Variant = (signals as Dictionary).get(end, null)
+			if typeof(given) != TYPE_DICTIONARY:
+				continue
+			var prefix := "Front" if end == "front" else "Rear"
+			lamps[prefix + "Left"] = (given as Dictionary).get("position", lamps[prefix + "Left"])
+			lamps[prefix + "Right"] = (given as Dictionary).get("right", lamps[prefix + "Right"])
+	return lamps
 
-	for sname: String in fallback_positions.keys():
-		var mi := root_signals.get_node_or_null(sname) as MeshInstance3D
-		if mi != null:
-			mi.position = fallback_positions[sname]
+
+## The `position` the spec's `block` gives for `end` (front or rear), or null.
+func _spec_end_position(spec: Dictionary, block: String, end: String) -> Variant:
+	var ends: Variant = spec.get(block, {})
+	if typeof(ends) != TYPE_DICTIONARY:
+		return null
+	var item: Variant = (ends as Dictionary).get(end, null)
+	if typeof(item) != TYPE_DICTIONARY:
+		return null
+	return (item as Dictionary).get("position", null)
 
 
 func _update_turn_signal_materials() -> void:

@@ -162,6 +162,27 @@ A car gets its plates in one of two ways. Use one or the other: a car with both 
 
 An end left out has no plate. A change shows the next time the car loads; nothing needs importing. The car file's plate does not move a model's own plate. The police Fairlane has none.
 
+### Turn signals
+
+A car's turn signals blink with `set_turn_indicators()` on `car_vehicle_visual.gd`. They come from one of two places.
+
+- **In the model.** Meshes named `indicator_front_left`, `indicator_front_right`, `indicator_rear_left` and `indicator_rear_right` are the lamps, and the game gives them the turn signal material. `tools/turn-indicator-tool/mark_turn_indicators.py` finds and marks them, but check its result: on a model with a turned root node it put the lamps outside that turn, and it can pick glass or panel faces that are no lamp.
+- **Stand-in lamps.** A model with none of those meshes gets four small boxes under its `CarBody`, in the body's space. The car file's `turn_signals` block places them; without it they are guessed from the plates and wheels.
+
+```json
+"turn_signals": {
+  "front": {"position": [0.489, 0.238, 2.368], "right": [-0.544, 0.238, 2.367]},
+  "rear": {"position": [0.6, 0.39, -2.802]}
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `position` | Required. The middle of the left lamp (+X, the driver's side), in meters, in the body's space as for a plate. Put it on the panel's face: the box is 3 cm deep and sits half in. |
+| `right` | Optional. The right lamp, for a model that is not centered on X. The mirror of `position` across the car's middle if left out. |
+
+The 1960 Corvette and the 1970 Superbird use the block.
+
 ### Transmission
 
 `transmission.gd` shows the underside of the car on a lift: the equipped engine model at real scale, a gearbox built from primitives (iron with a pan for automatics, aluminum with a rib per gear for manuals, black and red for racing boxes), two bellhousing bolts, and a transmission jack. Bolt state lives on `GameState.gearbox_bolts` (0 out to `GEARBOX_BOLT_TIGHT`) and is saved per car.
