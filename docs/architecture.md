@@ -181,7 +181,7 @@ A car's turn signals blink with `set_turn_indicators()` on `car_vehicle_visual.g
 | `position` | Required. The middle of the left lamp (+X, the driver's side), in meters, in the body's space as for a plate. Put it on the panel's face: the box is 3 cm deep and sits half in. |
 | `right` | Optional. The right lamp, for a model that is not centered on X. The mirror of `position` across the car's middle if left out. |
 
-The 1960 Corvette and the 1970 Superbird use the block.
+The 1954 Bel Air, 1960 Corvette, 1963 C10, 1965 Cobra, 1967 Impala and 1970 Superbird use the block, their models' marked lamps having been taken out.
 
 ### Transmission
 

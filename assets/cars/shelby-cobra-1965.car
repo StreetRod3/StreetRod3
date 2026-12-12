@@ -71,5 +71,9 @@
     "cg_height": 0.42,
     "front_axle_fraction": 0.48,
     "max_steer_deg": 30
+  },
+  "turn_signals": {
+    "front": {"position": [0.615, 0.249, 1.888]},
+    "rear": {"position": [0.548, 0.418, -1.944]}
   }
 }
