@@ -59,6 +59,11 @@ extends RefCounted
 ## middle of the plate's face in the body's space as for a cove, the `normal` it faces out
 ## along (straight ahead or behind if left out), and `bumper` true when it is on the
 ## bumper and goes with it when that bumper is stripped.
+##
+## `turn_signals` places the turn signal lamps on a model that has no `indicator_*` meshes
+## of its own: `front` and `rear`, each the `position` of the left lamp in the body's space
+## as for a plate, and `right` the right lamp's when the model is not centered (the mirror
+## of the left across the car's middle if left out).
 
 const _PartsRegister := preload("res://scripts/parts_register.gd")
 ## Most points a cove outline may have (car_paint_mask.gdshader's cove_outline).
@@ -140,6 +145,7 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	_parse_chassis(root, result)
 	_parse_bumpers(root, result)
 	_parse_plates(root, result)
+	_parse_turn_signals(root, result)
 	_parse_driver(root, result)
 	_parse_cameras(root, result)
 	return result
@@ -356,6 +362,27 @@ static func _parse_plates(root: Dictionary, result: Dictionary) -> void:
 		}
 
 
+static func _parse_turn_signals(root: Dictionary, result: Dictionary) -> void:
+	var signals: Variant = root.get("turn_signals", {})
+	if typeof(signals) != TYPE_DICTIONARY:
+		result.errors.append("Car turn_signals must be an object.")
+		return
+	for end: String in (signals as Dictionary).keys():
+		var item: Variant = (signals as Dictionary)[end]
+		if end not in BUMPER_ENDS:
+			result.errors.append("Car turn signal end must be front or rear, not %s." % end)
+			continue
+		if typeof(item) != TYPE_DICTIONARY or not (item as Dictionary).has("position"):
+			result.errors.append("Car %s turn signal needs a position." % end)
+			continue
+		var block: Dictionary = item
+		var left := _vec3(block["position"])
+		var right := left * Vector3(-1.0, 1.0, 1.0)
+		if block.has("right"):
+			right = _vec3(block["right"])
+		result.turn_signals[end] = {"position": left, "right": right}
+
+
 static func _parse_driver(root: Dictionary, result: Dictionary) -> void:
 	var fallback := Vector3(-0.35, 1.05, 0.2)
 	var driver: Variant = root.get("driver", null)
@@ -449,6 +476,7 @@ static func _empty_result() -> Dictionary:
 		"chassis": {},
 		"bumpers": {},
 		"plates": {},
+		"turn_signals": {},
 		"driver": {},
 		"cameras": _default_cameras_copy(),
 		"errors": [],

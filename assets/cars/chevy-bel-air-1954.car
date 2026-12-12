@@ -80,5 +80,9 @@
   "plates": {
     "front": {"position": [0.0, 0.28, 2.46], "bumper": true},
     "rear": {"position": [0.0, 0.28, -2.47], "bumper": true}
+  },
+  "turn_signals": {
+    "front": {"position": [0.7, 0.404, 2.27]},
+    "rear": {"position": [0.756, 0.667, -2.374]}
   }
 }
