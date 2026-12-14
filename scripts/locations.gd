@@ -1,15 +1,18 @@
 class_name Locations
 extends RefCounted
 
-## The two towns. Place scenes, maps, and place assets live under the id.
+## The towns. Place scenes, maps, and place assets live under the id.
 ## The radio and the dumpster stay in assets/locations/common.
+## Detroit is reserved for a future town; car popularity already keys off it.
 
 const CALIFORNIA := "california"
 const ST_LOUIS := "st-louis"
+const DETROIT := "detroit"
 
 const _NAME := {
 	CALIFORNIA: "California",
 	ST_LOUIS: "St. Louis",
+	DETROIT: "Detroit",
 }
 
 

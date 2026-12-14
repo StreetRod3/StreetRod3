@@ -43,9 +43,12 @@ func _run() -> void:
 	assert(found_order, "Should find ORDER Label3D")
 	print("St. Louis drive-in labels verified: VAELOR'S EATS, DRIVE - IN, ORDER")
 
-	# Verify parked cars in St. Louis (four stalls, drawn from a larger pool each visit)
+	# Verify parked cars in St. Louis (four stalls, weighted from a larger pool each visit)
 	var stl_pool: Array = stl_scene.call("_park_pool")
 	assert(stl_pool.size() > 4, "St. Louis park pool should be larger than the four stalls")
+	assert(stl_scene.call("_location_id") == "st-louis", "St. Louis drive-in location id")
+	assert(CarPopularity.weight("st-louis", "ford-f100-1970")
+		> CarPopularity.weight("st-louis", "shelby-cobra-1965"))
 	var car_visuals: Array[Node] = []
 	_find_by_type(stl_scene, "CarVehicleVisual", car_visuals)
 	print("St. Louis car visual count: ", car_visuals.size())
@@ -76,6 +79,9 @@ func _run() -> void:
 
 	var cal_pool: Array = cal_scene.call("_park_pool")
 	assert(cal_pool.size() > 4, "California park pool should be larger than the four stalls")
+	assert(cal_scene.call("_location_id") == "california", "California drive-in location id")
+	assert(CarPopularity.weight("california", "ford-coupe-1932")
+		> CarPopularity.weight("california", "ford-f100-panel-1956"))
 	car_visuals.clear()
 	_find_by_type(cal_scene, "CarVehicleVisual", car_visuals)
 	print("California car visual count: ", car_visuals.size())
