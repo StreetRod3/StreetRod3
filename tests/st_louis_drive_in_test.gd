@@ -43,7 +43,9 @@ func _run() -> void:
 	assert(found_order, "Should find ORDER Label3D")
 	print("St. Louis drive-in labels verified: VAELOR'S EATS, DRIVE - IN, ORDER")
 
-	# Verify parked cars in St. Louis
+	# Verify parked cars in St. Louis (four stalls, drawn from a larger pool each visit)
+	var stl_pool: Array = stl_scene.call("_park_pool")
+	assert(stl_pool.size() > 4, "St. Louis park pool should be larger than the four stalls")
 	var car_visuals: Array[Node] = []
 	_find_by_type(stl_scene, "CarVehicleVisual", car_visuals)
 	print("St. Louis car visual count: ", car_visuals.size())
@@ -71,6 +73,13 @@ func _run() -> void:
 			found_chris = true
 	assert(found_chris, "Should find CHRIS'S DRIVE-IN Label3D")
 	print("California drive-in label verified: CHRIS'S DRIVE-IN")
+
+	var cal_pool: Array = cal_scene.call("_park_pool")
+	assert(cal_pool.size() > 4, "California park pool should be larger than the four stalls")
+	car_visuals.clear()
+	_find_by_type(cal_scene, "CarVehicleVisual", car_visuals)
+	print("California car visual count: ", car_visuals.size())
+	assert(car_visuals.size() == 4, "Should spawn 4 parked cars")
 
 	print("st_louis_drive_in_test: ALL PASSED")
 	quit(0)
