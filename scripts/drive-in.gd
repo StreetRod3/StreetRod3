@@ -58,18 +58,63 @@ const _LINE_NONE := 0
 const _LINE_GARAGE := 1
 const _LINE_CHICKEN := 2
 
-const _PARKED: Array[Dictionary] = [
-	{"file": "res://assets/cars/sr1-corvette-1956.car", "paint": Color(0.72, 0.08, 0.08), "x": -7.2, "yaw": PI},
-	{"file": "res://assets/cars/fairlane-1957.car", "paint": Color(0.93, 0.9, 0.82), "x": -2.4, "yaw": PI},
-	{"file": "res://assets/cars/ford-coupe-1932.car", "paint": Color(0.08, 0.22, 0.55), "x": 2.4, "yaw": PI},
-	{"file": "res://assets/cars/corvette-1960.car", "paint": Color(0.82, 0.68, 0.12), "x": 7.2, "yaw": PI},
+## Four stalls in front of the diner. Cars face the building.
+const _PARK_SPOTS: Array[Dictionary] = [
+	{"x": -7.2, "yaw": PI},
+	{"x": -2.4, "yaw": PI},
+	{"x": 2.4, "yaw": PI},
+	{"x": 7.2, "yaw": PI},
 ]
 
-const _PARKED_STL: Array[Dictionary] = [
-	{"file": "res://assets/cars/dodge-challenger-1970.car", "paint": Color(0.85, 0.35, 0.08), "x": -7.2, "yaw": PI},
-	{"file": "res://assets/cars/chevy-impala-1967.car", "paint": Color(0.12, 0.18, 0.26), "x": -2.4, "yaw": PI},
-	{"file": "res://assets/cars/ford-f100-1970.car", "paint": Color(0.22, 0.38, 0.28), "x": 2.4, "yaw": PI},
-	{"file": "res://assets/cars/corvette-1960.car", "paint": Color(0.85, 0.82, 0.78), "x": 7.2, "yaw": PI},
+## California lot pool: Street Rod-era cars. A shuffled pick fills the stalls each visit.
+const _PARKED: Array[String] = [
+	"res://assets/cars/sr1-corvette-1956.car",
+	"res://assets/cars/fairlane-1957.car",
+	"res://assets/cars/ford-coupe-1932.car",
+	"res://assets/cars/corvette-1960.car",
+	"res://assets/cars/chevy-styleline-1950.car",
+	"res://assets/cars/studebaker-champion-1950.car",
+	"res://assets/cars/hudson-hornet-1951.car",
+	"res://assets/cars/buick-special-1952.car",
+	"res://assets/cars/ford-custom-1950.car",
+	"res://assets/cars/packard-clipper-1955.car",
+	"res://assets/cars/chevy-bel-air-1954.car",
+	"res://assets/cars/chevy-nomad-1956.car",
+	"res://assets/cars/cadillac-series-62-1949.car",
+	"res://assets/cars/ford-f100-panel-1956.car",
+	"res://assets/cars/buick-super-convertible-1952.car",
+	"res://assets/cars/packard-caribbean-1955.car",
+]
+
+## St. Louis lot pool: cars that fit the 1972 scene.
+const _PARKED_STL: Array[String] = [
+	"res://assets/cars/dodge-challenger-1970.car",
+	"res://assets/cars/chevy-impala-1967.car",
+	"res://assets/cars/ford-f100-1970.car",
+	"res://assets/cars/corvette-1960.car",
+	"res://assets/cars/chevy-c10-1963.car",
+	"res://assets/cars/jeep-dispatcher-1965.car",
+	"res://assets/cars/plymouth-superbird-1970.car",
+	"res://assets/cars/shelby-cobra-1965.car",
+	"res://assets/cars/fairlane-1957.car",
+	"res://assets/cars/chevy-bel-air-1954.car",
+	"res://assets/cars/ford-coupe-1932.car",
+	"res://assets/cars/sr1-corvette-1956.car",
+]
+
+const _PARK_PAINTS: Array[Color] = [
+	Color(0.74, 0.1, 0.08),
+	Color(0.9, 0.87, 0.78),
+	Color(0.07, 0.07, 0.08),
+	Color(0.14, 0.28, 0.58),
+	Color(0.16, 0.36, 0.18),
+	Color(0.82, 0.68, 0.16),
+	Color(0.42, 0.12, 0.16),
+	Color(0.55, 0.58, 0.62),
+	Color(0.85, 0.35, 0.08),
+	Color(0.12, 0.18, 0.26),
+	Color(0.72, 0.08, 0.08),
+	Color(0.08, 0.22, 0.55),
 ]
 
 @export var venue_name: String = ""
@@ -703,24 +748,33 @@ func _place_figure(parent: Node3D, figure: Node3D, pos: Vector3, yaw: float) -> 
 	parent.add_child(figure)
 
 
+## A different set from the location's pool in the front stalls each visit.
 func _build_cars(parent: Node3D) -> void:
-	var car_list: Array[Dictionary] = _PARKED_STL if _is_st_louis() else _PARKED
-	for spec in car_list:
+	var pool := _park_pool()
+	pool.shuffle()
+	var paints := _PARK_PAINTS.duplicate()
+	paints.shuffle()
+	for i in _PARK_SPOTS.size():
+		var spot: Dictionary = _PARK_SPOTS[i]
+		var path := pool[i % pool.size()]
+		var paint: Color = paints[i % paints.size()]
 		var car := _CAR_SCENE.instantiate() as Node3D
-		var path := str(spec["file"])
-		var paint: Color = spec["paint"]
 		if not bool(car.call(&"prepare_preview", path, paint)):
 			push_warning("Drive-in car failed to load: %s" % path)
 			car.free()
 			continue
 		car.name = path.get_file().get_basename()
-		car.position = Vector3(float(spec["x"]), 0.0, 6.4)
-		car.rotation.y = float(spec["yaw"])
+		car.position = Vector3(float(spot["x"]), 0.0, 6.4)
+		car.rotation.y = float(spot["yaw"])
 		parent.add_child(car)
 		var bounds := _node_aabb(car)
 		if bounds.size.y > 0.05 and bounds.position.y > 0.02:
 			car.position.y -= bounds.position.y
 		_plant_wheels(car)
+
+
+func _park_pool() -> Array[String]:
+	return (_PARKED_STL if _is_st_louis() else _PARKED).duplicate()
 
 
 ## The race organizer, a MakeHuman figure baked by tools/make_drive_in_organizer.py: feet at the origin,
@@ -1351,12 +1405,13 @@ func _jail_passer() -> Dictionary:
 			running.append(i)
 	if not running.is_empty():
 		return GameState.opponents[running[randi() % running.size()]]
-	var parked: Dictionary = _PARKED[randi() % _PARKED.size()]
+	var pool := _park_pool()
+	var path := pool[randi() % pool.size()]
 	return {
 		"name": "Driver",
 		"car_name": "Car",
-		"car_file": str(parked["file"]),
-		"color": parked["paint"],
+		"car_file": path,
+		"color": _PARK_PAINTS[randi() % _PARK_PAINTS.size()],
 		"bumpers_off": [],
 	}
 
