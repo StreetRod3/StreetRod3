@@ -22,6 +22,8 @@ func _ready() -> void:
 		%NavAutoIndicatorsCheck.set_pressed_no_signal(GameState.nav_auto_indicators)
 	if has_node("%NavDestinationArrowCheck"):
 		%NavDestinationArrowCheck.set_pressed_no_signal(GameState.nav_destination_arrow)
+	if has_node("%MinimapPoliceCheck"):
+		%MinimapPoliceCheck.set_pressed_no_signal(GameState.minimap_police)
 	GameState.update_music()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var nav_items: Array[Control] = [
@@ -41,6 +43,8 @@ func _ready() -> void:
 		nav_items.append(%NavAutoIndicatorsCheck)
 	if has_node("%NavDestinationArrowCheck"):
 		nav_items.append(%NavDestinationArrowCheck)
+	if has_node("%MinimapPoliceCheck"):
+		nav_items.append(%MinimapPoliceCheck)
 	nav_items.append(%ControlsBtn)
 	nav_items.append($Margin/VBox/BackButton)
 	_nav.setup(nav_items)
@@ -109,6 +113,10 @@ func _on_nav_auto_indicators_toggled(pressed: bool) -> void:
 
 func _on_nav_destination_arrow_toggled(pressed: bool) -> void:
 	GameState.set_nav_destination_arrow(pressed)
+
+
+func _on_minimap_police_toggled(pressed: bool) -> void:
+	GameState.set_minimap_police(pressed)
 
 
 func _on_controls_pressed() -> void:

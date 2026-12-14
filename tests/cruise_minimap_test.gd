@@ -1,5 +1,7 @@
 extends SceneTree
 
+const _Police := preload("res://scripts/cruise_police.gd")
+
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -15,6 +17,7 @@ func _run() -> void:
 	_test_destination_input_and_hotkey()
 	_test_minimap_route_navigation()
 	_test_destination_toast()
+	_test_police_markers()
 	print("--- All Cruise Minimap Tests Passed! ---")
 	quit(0)
 
@@ -509,4 +512,70 @@ func _test_destination_toast() -> void:
 	ui_layer.free()
 	cruise.free()
 	print("Destination toast tests passed!")
+
+
+func _test_police_markers() -> void:
+	print("Testing police markers on the minimap...")
+	var minimap_script: Script = load("res://scripts/cruise_minimap.gd")
+	var traffic_script: Script = load("res://scripts/cruise_traffic.gd")
+	var car_script: Script = load("res://scripts/traffic_car.gd")
+	var minimap := Control.new()
+	minimap.set_script(minimap_script)
+	root.add_child(minimap)
+	assert(minimap.call("police_marker_color", false) == Color(0.96, 0.96, 0.98, 1.0), "Idle police markers are white")
+	var red: Color = minimap.call("police_marker_color", true, 0.0)
+	var blue: Color = minimap.call("police_marker_color", true, 0.25)
+	assert(red.r > 0.8 and red.b < 0.3, "Pursuit markers start on red")
+	assert(blue.b > 0.8 and blue.r < 0.3, "Pursuit markers blink to blue")
+	minimap.call("set_police_markers", [
+		{"x": 10.0, "z": -4.0, "chase": false},
+		{"x": -8.0, "z": 12.0, "chase": true},
+	])
+	var rows: Array = minimap.get("_police")
+	assert(rows.size() == 2, "Minimap keeps both police markers")
+	assert(bool(minimap.get("_police_chase")), "A chase marker turns blink redraw on")
+	assert(minimap.is_processing(), "Chase markers keep the minimap processing")
+	minimap.call("set_police_markers", [{"x": 1.0, "z": 1.0, "chase": false}])
+	assert(not bool(minimap.get("_police_chase")), "Only idle markers turn blink redraw off")
+	assert(not minimap.is_processing(), "Idle markers stop the blink process")
+
+	var traffic := traffic_script.new() as Node3D
+	root.add_child(traffic)
+	traffic.set("_police_on", true)
+	var patrol := car_script.new() as CharacterBody3D
+	root.add_child(patrol)
+	patrol.call("setup", "res://assets/cars/police-fairlane-1957.car", Color.WHITE, 0, 0.0, 11.0, 0.0)
+	patrol.global_position = Vector3(5.0, 0.35, -2.0)
+	patrol.set("cop", true)
+	patrol.set("on_duty", true)
+	patrol.set("duty", _Police.PATROL)
+	var chase := car_script.new() as CharacterBody3D
+	root.add_child(chase)
+	chase.call("setup", "res://assets/cars/police-fairlane-1957.car", Color.WHITE, 0, 0.0, 11.0, 0.0)
+	chase.global_position = Vector3(-6.0, 0.35, 3.0)
+	chase.set("cop", true)
+	chase.set("on_duty", true)
+	chase.set("duty", _Police.PURSUE)
+	var off := car_script.new() as CharacterBody3D
+	root.add_child(off)
+	off.call("setup", "res://assets/cars/police-fairlane-1957.car", Color.WHITE, 0, 0.0, 11.0, 0.0)
+	off.set("cop", true)
+	off.set("on_duty", false)
+	off.set("duty", _Police.PATROL)
+	var cars: Array = traffic.get("_cars")
+	cars.append(patrol)
+	cars.append(chase)
+	cars.append(off)
+	var markers: Array = traffic.call("police_markers")
+	assert(markers.size() == 2, "Only on-duty police become minimap markers")
+	var chase_n := 0
+	for row: Dictionary in markers:
+		if bool(row["chase"]):
+			chase_n += 1
+	assert(chase_n == 1, "Pursuit duty marks the chase flag")
+	patrol.queue_free()
+	chase.queue_free()
+	off.queue_free()
+	traffic.queue_free()
+	minimap.queue_free()
 

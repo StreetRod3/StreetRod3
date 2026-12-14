@@ -30,6 +30,11 @@ const _POI_COLORS := {
 const _ROUTE_CASING_COLOR := Color(0.04, 0.05, 0.07, 0.95)
 const _ROUTE_COLOR := Color(0.18, 0.88, 1.0, 0.95)
 const _ROUTE_RECALC_DIST_SQ := 16.0 ## Recalculate route if car moves > 4 meters from last route start
+const _POLICE_IDLE := Color(0.96, 0.96, 0.98, 1.0)
+const _POLICE_RED := Color(0.95, 0.12, 0.14, 1.0)
+const _POLICE_BLUE := Color(0.16, 0.42, 1.0, 1.0)
+## Matches the roof beacons: one full red-then-blue blink per this many Hz.
+const _POLICE_BLINK_HZ := 2.5
 
 var _streets: Array[Dictionary] = []
 var _buildings: Array = []
@@ -48,11 +53,22 @@ var _route_world_points: PackedVector2Array = PackedVector2Array()
 var _last_routed_pos := Vector2(1e9, 1e9)
 var _last_routed_poi := ""
 var _initialized := false
+## On-duty cops. Each row is `{x, z, chase}`.
+var _police: Array[Dictionary] = []
+var _police_chase := false
 
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	resized.connect(queue_redraw)
+	set_process(false)
+
+
+func _process(_delta: float) -> void:
+	if _police_chase and GameState.minimap_police:
+		queue_redraw()
+	elif not GameState.minimap_police:
+		set_process(false)
 
 
 func set_track(track: Dictionary) -> void:
@@ -130,6 +146,36 @@ func set_view(position: Vector3, yaw: float) -> void:
 	queue_redraw()
 
 
+## `markers` rows are `{x, z, chase}`. Chase cops blink red/blue; the rest stay white.
+func set_police_markers(markers: Array) -> void:
+	_police.clear()
+	_police_chase = false
+	for raw: Variant in markers:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = raw
+		var chase := bool(row.get("chase", false))
+		if chase:
+			_police_chase = true
+		_police.append({
+			"x": float(row.get("x", 0.0)),
+			"z": float(row.get("z", 0.0)),
+			"chase": chase,
+		})
+	set_process(_police_chase and GameState.minimap_police)
+	queue_redraw()
+
+
+func police_marker_color(chase: bool, time_s: float = -1.0) -> Color:
+	if not chase:
+		return _POLICE_IDLE
+	var t := time_s
+	if t < 0.0:
+		t = Time.get_ticks_msec() * 0.001
+	var phase := int(floor(t * _POLICE_BLINK_HZ * 2.0))
+	return _POLICE_RED if phase % 2 == 0 else _POLICE_BLUE
+
+
 func _draw() -> void:
 	var diameter := minf(size.x, size.y)
 	if diameter <= 0.0:
@@ -147,6 +193,7 @@ func _draw() -> void:
 		_draw_route()
 		_draw_buildings()
 		_draw_landmarks()
+		_draw_police()
 	draw_set_transform(Vector2.ZERO)
 
 	_draw_player()
@@ -446,6 +493,23 @@ func _draw_pois() -> void:
 			draw_rect(border.grow(1.0 * ui_scale), Color(0.04, 0.05, 0.06, 0.95), false, 1.0 * ui_scale)
 			draw_rect(border, Color(1.0, 0.92, 0.25, 1.0), false, 2.0 * ui_scale)
 			draw_rect(marker.grow(0.5 * ui_scale), Color(0.04, 0.05, 0.06, 0.95), false, 1.0 * ui_scale)
+
+
+func _draw_police() -> void:
+	if not GameState.minimap_police or _police.is_empty():
+		return
+	var ui_scale := maxf(minf(size.x, size.y) / 156.0, 0.5)
+	var radius := 3.2 * ui_scale
+	var edge_distance := _map_radius - 1.0
+	var now := Time.get_ticks_msec() * 0.001
+	for row: Dictionary in _police:
+		var relative := _local_position(float(row["x"]), float(row["z"]))
+		var at := relative
+		if relative.length() > edge_distance:
+			at = relative.normalized() * edge_distance
+		var fill := police_marker_color(bool(row["chase"]), now)
+		draw_circle(at, radius + 1.2 * ui_scale, Color(0.04, 0.05, 0.06, 1.0))
+		draw_circle(at, radius, fill)
 
 
 func _draw_player() -> void:
