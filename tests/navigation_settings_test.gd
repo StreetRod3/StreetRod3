@@ -11,43 +11,46 @@ func _run() -> void:
 	_test_minimap_draw_route_toggle(state)
 	_test_auto_indicators_toggle(state)
 	_test_destination_arrow_toggle(state)
+	_test_minimap_police_toggle(state)
 	print("--- All Navigation Settings Toggles Tests Passed! ---")
 	quit(0)
 
 
 func _test_gamestate_persistence(state: Node) -> void:
 	print("Testing GameState navigation properties and persistence...")
-	var initial_draw: bool = bool(state.get("nav_draw_route"))
-	var initial_ind: bool = bool(state.get("nav_auto_indicators"))
-	var initial_arrow: bool = bool(state.get("nav_destination_arrow"))
-
 	state.call("set_nav_draw_route", false)
 	state.call("set_nav_auto_indicators", false)
 	state.call("set_nav_destination_arrow", false)
+	state.call("set_minimap_police", false)
 
 	assert(not bool(state.get("nav_draw_route")), "nav_draw_route set to false")
 	assert(not bool(state.get("nav_auto_indicators")), "nav_auto_indicators set to false")
 	assert(not bool(state.get("nav_destination_arrow")), "nav_destination_arrow set to false")
+	assert(not bool(state.get("minimap_police")), "minimap_police set to false")
 
 	# Re-read via load_settings
 	state.call("load_settings")
 	assert(not bool(state.get("nav_draw_route")), "nav_draw_route persisted as false")
 	assert(not bool(state.get("nav_auto_indicators")), "nav_auto_indicators persisted as false")
 	assert(not bool(state.get("nav_destination_arrow")), "nav_destination_arrow persisted as false")
+	assert(not bool(state.get("minimap_police")), "minimap_police persisted as false")
 
 	# Restore to true
 	state.call("set_nav_draw_route", true)
 	state.call("set_nav_auto_indicators", true)
 	state.call("set_nav_destination_arrow", true)
+	state.call("set_minimap_police", true)
 
 	assert(bool(state.get("nav_draw_route")), "nav_draw_route reset to true")
 	assert(bool(state.get("nav_auto_indicators")), "nav_auto_indicators reset to true")
 	assert(bool(state.get("nav_destination_arrow")), "nav_destination_arrow reset to true")
+	assert(bool(state.get("minimap_police")), "minimap_police reset to true")
 
 	state.call("load_settings")
 	assert(bool(state.get("nav_draw_route")), "nav_draw_route persisted as true")
 	assert(bool(state.get("nav_auto_indicators")), "nav_auto_indicators persisted as true")
 	assert(bool(state.get("nav_destination_arrow")), "nav_destination_arrow persisted as true")
+	assert(bool(state.get("minimap_police")), "minimap_police persisted as true")
 
 
 func _test_settings_ui(state: Node) -> void:
@@ -59,14 +62,17 @@ func _test_settings_ui(state: Node) -> void:
 	var draw_check := settings_ui.get_node("%NavDrawRouteCheck") as CheckBox
 	var ind_check := settings_ui.get_node("%NavAutoIndicatorsCheck") as CheckBox
 	var arrow_check := settings_ui.get_node("%NavDestinationArrowCheck") as CheckBox
+	var police_check := settings_ui.get_node("%MinimapPoliceCheck") as CheckBox
 
 	assert(draw_check != null, "NavDrawRouteCheck node exists in settings scene")
 	assert(ind_check != null, "NavAutoIndicatorsCheck node exists in settings scene")
 	assert(arrow_check != null, "NavDestinationArrowCheck node exists in settings scene")
+	assert(police_check != null, "MinimapPoliceCheck node exists in settings scene")
 
 	assert(draw_check.button_pressed == bool(state.get("nav_draw_route")), "Initial UI matches GameState.nav_draw_route")
 	assert(ind_check.button_pressed == bool(state.get("nav_auto_indicators")), "Initial UI matches GameState.nav_auto_indicators")
 	assert(arrow_check.button_pressed == bool(state.get("nav_destination_arrow")), "Initial UI matches GameState.nav_destination_arrow")
+	assert(police_check.button_pressed == bool(state.get("minimap_police")), "Initial UI matches GameState.minimap_police")
 
 	# Emulate user clicking checkboxes
 	draw_check.button_pressed = false
@@ -81,6 +87,10 @@ func _test_settings_ui(state: Node) -> void:
 	arrow_check.toggled.emit(false)
 	assert(not bool(state.get("nav_destination_arrow")), "Toggling arrow_check sets GameState.nav_destination_arrow false")
 
+	police_check.button_pressed = false
+	police_check.toggled.emit(false)
+	assert(not bool(state.get("minimap_police")), "Toggling police_check sets GameState.minimap_police false")
+
 	# Re-enable
 	draw_check.button_pressed = true
 	draw_check.toggled.emit(true)
@@ -93,6 +103,10 @@ func _test_settings_ui(state: Node) -> void:
 	arrow_check.button_pressed = true
 	arrow_check.toggled.emit(true)
 	assert(bool(state.get("nav_destination_arrow")), "Toggling arrow_check sets GameState.nav_destination_arrow true")
+
+	police_check.button_pressed = true
+	police_check.toggled.emit(true)
+	assert(bool(state.get("minimap_police")), "Toggling police_check sets GameState.minimap_police true")
 
 	settings_ui.free()
 
@@ -192,3 +206,20 @@ func _test_destination_arrow_toggle(state: Node) -> void:
 	assert(arrow.visible, "Arrow restored to visible when nav_destination_arrow set back to true")
 
 	arrow.free()
+
+
+func _test_minimap_police_toggle(state: Node) -> void:
+	print("Testing minimap police visibility toggle...")
+	var minimap_script: Script = load("res://scripts/cruise_minimap.gd")
+	var minimap := Control.new()
+	minimap.set_script(minimap_script)
+	root.add_child(minimap)
+	state.set("minimap_police", true)
+	minimap.call("set_police_markers", [{"x": 4.0, "z": -2.0, "chase": true}])
+	assert(minimap.is_processing(), "Chase police keep blink process on when visible")
+	state.set("minimap_police", false)
+	minimap.call("set_police_markers", [{"x": 4.0, "z": -2.0, "chase": true}])
+	assert(not minimap.is_processing(), "Hidden police stop the blink process")
+	minimap.call("_draw_police")
+	state.set("minimap_police", true)
+	minimap.queue_free()

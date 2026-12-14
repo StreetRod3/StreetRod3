@@ -373,6 +373,8 @@ var nav_draw_route: bool = true
 var nav_auto_indicators: bool = true
 ## 3D arrow pointing toward destination.
 var nav_destination_arrow: bool = true
+## On-duty police cars drawn on the free-roam minimap.
+var minimap_police: bool = true
 ## Whether it is night, read when the city loads: night has the starry sky and the street lamps
 ## lit, day the day sky with them off. Nothing keeps time yet, so it is always day.
 var night: bool = false
@@ -5046,6 +5048,7 @@ func save_settings() -> void:
 	cfg.set_value("navigation", "draw_route", nav_draw_route)
 	cfg.set_value("navigation", "auto_indicators", nav_auto_indicators)
 	cfg.set_value("navigation", "destination_arrow", nav_destination_arrow)
+	cfg.set_value("navigation", "minimap_police", minimap_police)
 	cfg.set_value("input", "controller", controller_bindings)
 	cfg.set_value("input", "steer_sensitivity", steer_sensitivity)
 	cfg.set_value("input", "mouse_steering_enabled", mouse_steering_enabled)
@@ -5089,6 +5092,7 @@ func load_settings() -> void:
 	nav_draw_route = bool(cfg.get_value("navigation", "draw_route", true))
 	nav_auto_indicators = bool(cfg.get_value("navigation", "auto_indicators", true))
 	nav_destination_arrow = bool(cfg.get_value("navigation", "destination_arrow", true))
+	minimap_police = bool(cfg.get_value("navigation", "minimap_police", true))
 	if cfg.get_value("input", "controller", {}) is Dictionary:
 		controller_bindings = cfg.get_value("input", "controller", {})
 	steer_sensitivity = float(cfg.get_value("input", "steer_sensitivity", steer_sensitivity))
@@ -5162,6 +5166,11 @@ func set_nav_auto_indicators(enabled: bool) -> void:
 
 func set_nav_destination_arrow(enabled: bool) -> void:
 	nav_destination_arrow = enabled
+	save_settings()
+
+
+func set_minimap_police(enabled: bool) -> void:
+	minimap_police = enabled
 	save_settings()
 
 

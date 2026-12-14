@@ -549,6 +549,7 @@ func _process(delta: float) -> void:
 	_update_hud()
 	if _minimap != null and _roam_car != null:
 		_minimap.call(&"set_view", _roam_car.global_position, _roam_car.rotation.y)
+		_update_minimap_police()
 	if _direction_arrow != null and _roaming and _roam_car != null:
 		_update_direction_arrow(delta)
 	if _roaming:
@@ -1188,6 +1189,16 @@ func _build_hud(track: Dictionary) -> void:
 		_direction_arrow = _DirectionArrow.new()
 		layer.add_child(_direction_arrow)
 		_direction_arrow.call(&"set_destination", _destination_poi)
+
+
+func _update_minimap_police() -> void:
+	if _minimap == null or not _minimap.has_method(&"set_police_markers"):
+		return
+	var traffic := get_node_or_null("Traffic")
+	var markers: Array = []
+	if traffic != null and traffic.has_method(&"police_markers"):
+		markers = traffic.call(&"police_markers")
+	_minimap.call(&"set_police_markers", markers)
 
 
 func _layout_minimap() -> void:

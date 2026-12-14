@@ -172,6 +172,24 @@ func nearest_cop() -> Node3D:
 	return best
 
 
+## On-duty police for the minimap. Each row is `{x, z, chase}`. Chase is a pull-over or hard pursuit.
+func police_markers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not _police_on:
+		return out
+	for body: CharacterBody3D in _cars:
+		var car := body as _TrafficCar
+		if car == null or not _working(car):
+			continue
+		var at := car.center()
+		out.append({
+			"x": at.x,
+			"z": at.z,
+			"chase": car.duty == _Police.PURSUE or car.duty == _Police.STOP,
+		})
+	return out
+
+
 func heat_text() -> String:
 	if not _police_on:
 		return ""
