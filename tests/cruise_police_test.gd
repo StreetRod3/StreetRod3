@@ -39,6 +39,8 @@ func _run() -> void:
 	_test_zones()
 	_test_sign_damage()
 	_test_bend_edges()
+	_test_leave_after_ticket()
+	_test_chase_about_face()
 	print("--- All Cruise Police Tests Passed! ---")
 	quit()
 
@@ -631,6 +633,140 @@ func _sign_pieces(sign: Node) -> int:
 		if child is MeshInstance3D:
 			bits += 1
 	return bits
+
+
+func _test_leave_after_ticket() -> void:
+	print("Testing police leave the player after a ticket...")
+	var traffic_script: Script = load("res://scripts/cruise_traffic.gd")
+	var traffic := traffic_script.new() as Node3D
+	root.add_child(traffic)
+	# Cross at the origin. Edge 0 runs north into the junction; east and west leave it.
+	var edges: Array[Dictionary] = [
+		{
+			"from": 1, "to": 2,
+			"a": Vector3(0.0, 0.0, -40.0), "b": Vector3(0.0, 0.0, 0.0),
+			"dir": Vector3(0.0, 0.0, 1.0), "length": 40.0,
+		},
+		{
+			"from": 2, "to": 3,
+			"a": Vector3(0.0, 0.0, 0.0), "b": Vector3(40.0, 0.0, 0.0),
+			"dir": Vector3(1.0, 0.0, 0.0), "length": 40.0,
+		},
+		{
+			"from": 2, "to": 4,
+			"a": Vector3(0.0, 0.0, 0.0), "b": Vector3(-40.0, 0.0, 0.0),
+			"dir": Vector3(-1.0, 0.0, 0.0), "length": 40.0,
+		},
+	]
+	traffic._edges = edges
+	var outs: Array[int] = [1, 2]
+	traffic._out = {2: outs}
+	traffic._node_pos = {
+		1: Vector3(0.0, 0.0, -40.0),
+		2: Vector3(0.0, 0.0, 0.0),
+		3: Vector3(40.0, 0.0, 0.0),
+		4: Vector3(-40.0, 0.0, 0.0),
+	}
+	var stops: Array[int] = [3, 4]
+	traffic._stops = stops
+	var stale := root.get_node_or_null("PlayerCar")
+	if stale != null:
+		stale.free()
+	var prey := Node3D.new()
+	prey.name = "PlayerCar"
+	# Player sits east of the junction, so leaving them means taking the west road.
+	prey.position = Vector3(20.0, 0.0, 0.0)
+	root.add_child(prey)
+	var east: int = traffic.call(&"_choose_next", 0, Vector3(20.0, 0.0, 0.0))
+	assert(east == 2, "A free turn after a stop picks the road away from the player")
+	var cop := _traffic_car(Vector3(0.0, 0.35, -10.0))
+	cop.set(&"cop", true)
+	cop.set(&"on_duty", true)
+	cop.set(&"duty", _Police.PATROL)
+	cop.set(&"edge_i", 0)
+	cop.set(&"along", 30.0)
+	cop.set(&"next_i", 1)
+	cop.set(&"destination", 3)
+	var route: Array[int] = [1]
+	cop.set(&"route", route)
+	var cars: Array = traffic._cars
+	cars.append(cop)
+	traffic.call(&"halt_police", true)
+	traffic.call(&"halt_police", false)
+	assert(int(cop.get(&"next_i")) < 0, "Letting the cops go drops the chase road")
+	assert((cop.get(&"route") as Array).is_empty(), "Letting the cops go clears the old trip")
+	var away: Vector3 = traffic.call(&"_patrol_away", cop)
+	assert(not is_inf(away.x), "A patrol after the ticket still sees the player")
+	traffic.call(&"_plan_patrol", cop)
+	var dest := int(cop.get(&"destination"))
+	var path: Array = cop.get(&"route")
+	assert(dest == 4, "The new patrol heads to the stop away from the player (got %d, route %s, away %s)" % [dest, str(path), str(away)])
+	assert(not path.is_empty() and int(path[0]) == 2, "The first road of that trip leaves the player behind")
+	cop.queue_free()
+	prey.queue_free()
+	traffic.queue_free()
+
+
+func _test_chase_about_face() -> void:
+	print("Testing a chase turns around mid-segment...")
+	var traffic_script: Script = load("res://scripts/cruise_traffic.gd")
+	var traffic := traffic_script.new() as Node3D
+	root.add_child(traffic)
+	# Two-way street along Z. Edge 0 runs north; edge 1 is the same road south.
+	var edges: Array[Dictionary] = [
+		{
+			"from": 1, "to": 2,
+			"a": Vector3(0.0, 0.0, -40.0), "b": Vector3(0.0, 0.0, 40.0),
+			"dir": Vector3(0.0, 0.0, 1.0), "length": 80.0,
+			"right": Vector3(1.0, 0.0, 0.0), "half": 8.0, "lane": 3.5,
+		},
+		{
+			"from": 2, "to": 1,
+			"a": Vector3(0.0, 0.0, 40.0), "b": Vector3(0.0, 0.0, -40.0),
+			"dir": Vector3(0.0, 0.0, -1.0), "length": 80.0,
+			"right": Vector3(-1.0, 0.0, 0.0), "half": 8.0, "lane": 3.5,
+		},
+	]
+	traffic._edges = edges
+	var north: Array[int] = [0]
+	var south: Array[int] = [1]
+	traffic._out = {1: north, 2: south}
+	var stale := root.get_node_or_null("PlayerCar")
+	if stale != null:
+		stale.free()
+	var prey := Node3D.new()
+	prey.name = "PlayerCar"
+	# Player sits behind the cop, a little to the left.
+	prey.position = Vector3(-3.0, 0.0, -12.0)
+	root.add_child(prey)
+	var cop := _traffic_car(Vector3(0.0, 0.35, 0.0))
+	cop.rotation.y = 0.0
+	cop.set(&"cop", true)
+	cop.set(&"on_duty", true)
+	cop.set(&"duty", _Police.PURSUE)
+	cop.set(&"edge_i", 0)
+	cop.set(&"along", 40.0)
+	cop.set(&"next_i", 0)
+	var route: Array[int] = [0]
+	cop.set(&"route", route)
+	var cars: Array = traffic._cars
+	cars.append(cop)
+	assert(bool(traffic.call(&"_nose_away", cop, Vector3(-3.0, 0.0, -12.0))), "The player behind the nose counts as facing away")
+	assert(int(traffic.call(&"_opposite_edge", 0)) == 1, "The southbound road is the opposite edge")
+	assert(bool(traffic.call(&"_about_face", cop)), "A chase flips onto the opposite road mid-segment")
+	assert(int(cop.get(&"edge_i")) == 1, "The cop is now on the road toward the player")
+	assert(is_equal_approx(float(cop.get(&"along")), 40.0), "The flip keeps the same spot on the street")
+	assert(int(cop.get(&"next_i")) < 0, "The old forward trip is dropped")
+	assert(not bool(traffic.call(&"_about_face", cop)), "Already facing the right way, it does not flip again")
+	cop.set(&"duty", _Police.STOP)
+	cop.set(&"edge_i", 0)
+	cop.set(&"along", 40.0)
+	cop.rotation.y = 0.0
+	assert(bool(traffic.call(&"_about_face", cop)), "A pull-over chase also turns around mid-segment")
+	assert(int(cop.get(&"edge_i")) == 1, "The pull-over car takes the opposite road too")
+	cop.queue_free()
+	prey.queue_free()
+	traffic.queue_free()
 
 
 func _test_bend_edges() -> void:

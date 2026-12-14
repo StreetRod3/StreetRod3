@@ -128,9 +128,18 @@ func take_stop(money: int) -> Dictionary:
 
 
 ## Hold every police car, or let them drive again. The ones on a call drop the siren.
+## Letting them go clears the chase roads so the next move leaves the player behind.
 func halt_police(on: bool) -> void:
 	_cops_halted = on
 	if not on:
+		for body: CharacterBody3D in _cars:
+			var car := body as _TrafficCar
+			if car == null or not car.cop:
+				continue
+			car.route.clear()
+			car.next_i = -1
+			car.destination = -1
+			car.retarget = 0.0
 		return
 	_any_pursuit = false
 	for body: CharacterBody3D in _cars:
@@ -301,6 +310,8 @@ func _drive(car: _TrafficCar, delta: float, blockers: Array[Dictionary]) -> void
 	if _pursuing(car) and not _cops_halted:
 		_drive_pursuit(car, delta)
 		return
+	if _stopping(car) and not _cops_halted:
+		_about_face(car)
 	car.stuck_s = 0.0
 	car.unstick = 0.0
 	if _off_road(car):
@@ -408,6 +419,7 @@ func _drive(car: _TrafficCar, delta: float, blockers: Array[Dictionary]) -> void
 ## as fast as the tires can at this speed, and the car moves along that nose.
 ## Other cars and buildings stop that move. The bump afterwards is what shoves the cars.
 func _drive_pursuit(car: _TrafficCar, delta: float) -> void:
+	_about_face(car)
 	var reversing := false
 	var creeping := false
 	if car.pass_s > 0.0:
@@ -880,11 +892,71 @@ func _stopping(car: _TrafficCar) -> bool:
 
 
 ## Across an open street, aim at the car. Through a block, take the road instead.
+## Facing away always aims at the car so the chase can turn around mid-block.
 func _pursuit_aim(car: _TrafficCar, from: Vector3, prey: Vector3) -> Vector3:
+	if _nose_away(car, prey):
+		return prey
 	var gap := Vector2(prey.x - from.x, prey.z - from.z).length()
 	if gap < 22.0 or _line_on_roads(from, prey):
 		return prey
 	return _pursuit_road_point(car, 24.0)
+
+
+## True when the nose points more away from `prey` than toward it.
+func _nose_away(car: _TrafficCar, prey: Vector3) -> bool:
+	var center := car.center()
+	var to_prey := Vector2(prey.x - center.x, prey.z - center.z)
+	if to_prey.length_squared() < 1.0:
+		return false
+	var forward := Vector2(sin(car.rotation.y), cos(car.rotation.y))
+	return forward.dot(to_prey.normalized()) < -0.15
+
+
+## Edge that runs the same street the other way, or -1 if the road is one-way.
+func _opposite_edge(edge_i: int) -> int:
+	if edge_i < 0 or edge_i >= _edges.size():
+		return -1
+	var edge: Dictionary = _edges[edge_i]
+	var from_id := int(edge["from"])
+	var to_id := int(edge["to"])
+	var outs: Array = _out.get(to_id, [])
+	for item: Variant in outs:
+		var idx := int(item)
+		if int(_edges[idx]["to"]) == from_id:
+			return idx
+	return -1
+
+
+## Hunting and the player is behind: flip onto the opposite road mid-segment and drop the old trip.
+func _about_face(car: _TrafficCar) -> bool:
+	if not _hunting(car) or car.edge_i < 0 or car.edge_i >= _edges.size():
+		return false
+	var player := _player()
+	if player == null:
+		return false
+	var prey := _player_center(player)
+	if not _nose_away(car, prey):
+		return false
+	var back := _opposite_edge(car.edge_i)
+	if back < 0:
+		return false
+	var here: Dictionary = _edges[car.edge_i]
+	var want := Vector2(prey.x - car.center().x, prey.z - car.center().z)
+	if want.length_squared() < 1.0:
+		return false
+	want = want.normalized()
+	var cur: Vector3 = here["dir"]
+	var opp: Vector3 = _edges[back]["dir"]
+	if Vector2(cur.x, cur.z).dot(want) >= Vector2(opp.x, opp.z).dot(want):
+		return false
+	var length := float(here["length"])
+	car.along = clampf(length - car.along, 0.0, float(_edges[back]["length"]))
+	car.edge_i = back
+	car.route.clear()
+	car.next_i = -1
+	car.destination = -1
+	car.retarget = 0.0
+	return true
 
 
 func _line_on_roads(a: Vector3, b: Vector3) -> bool:
@@ -1013,7 +1085,7 @@ func _next_edge(car: _TrafficCar) -> int:
 	if car.route.is_empty():
 		_plan_trip(car)
 	if car.route.is_empty():
-		return _choose_next(car.edge_i)
+		return _choose_next(car.edge_i, _patrol_away(car))
 	return car.route.pop_front()
 
 
@@ -1095,7 +1167,9 @@ func _route(start_edge: int, goal: int) -> Array[int]:
 	return path
 
 
-func _choose_next(edge_i: int) -> int:
+## Next road out of the far end of `edge_i`. With `away_from` set, pick the turn that
+## leaves that point behind; otherwise any forward road, or a U-turn at a dead end.
+func _choose_next(edge_i: int, away_from: Vector3 = Vector3(INF, 0.0, INF)) -> int:
 	var edge: Dictionary = _edges[edge_i]
 	var from_id := int(edge["from"])
 	var to_id := int(edge["to"])
@@ -1110,10 +1184,30 @@ func _choose_next(edge_i: int) -> int:
 		else:
 			pool.append(idx)
 	if not pool.is_empty():
+		if not is_inf(away_from.x):
+			return _farthest_turn(pool, edge, away_from)
 		return pool[randi() % pool.size()]
 	if back >= 0:
 		return back
 	return edge_i
+
+
+## Among forward roads, the one whose nose points most away from `away_from`.
+func _farthest_turn(pool: Array[int], edge: Dictionary, away_from: Vector3) -> int:
+	var junction: Vector3 = edge["b"]
+	var leave := Vector2(junction.x - away_from.x, junction.z - away_from.z)
+	if leave.length_squared() < 0.01:
+		return pool[randi() % pool.size()]
+	leave = leave.normalized()
+	var best := pool[0]
+	var best_dot := -INF
+	for idx: int in pool:
+		var dir: Vector3 = _edges[idx]["dir"]
+		var score := Vector2(dir.x, dir.z).dot(leave)
+		if score > best_dot:
+			best_dot = score
+			best = idx
+	return best
 
 
 func _ahead(edge_i: int, along: float, next_i: int, dist: float, extra: float) -> Vector3:
@@ -1409,13 +1503,19 @@ func _recall(car: _TrafficCar) -> void:
 	car.destination = -1
 
 
+## Patrol trip. With the player around and no chase on, pick a stop that leaves them behind.
 func _plan_patrol(car: _TrafficCar) -> void:
 	car.route.clear()
 	car.destination = -1
-	if _stops.is_empty():
+	if _stops.is_empty() or car.edge_i < 0 or car.edge_i >= _edges.size():
 		return
 	var here: Dictionary = _edges[car.edge_i]
 	var count := _stops.size()
+	var away := _patrol_away(car)
+	var best_stop := -1
+	var best_path: Array[int] = []
+	var best_score := -INF
+	var best_step := 0
 	for step in count:
 		var stop: int = _stops[(car.patrol_i + step) % count]
 		if stop == int(here["to"]):
@@ -1423,10 +1523,48 @@ func _plan_patrol(car: _TrafficCar) -> void:
 		var path := _route(car.edge_i, stop)
 		if path.is_empty():
 			continue
-		car.patrol_i = (car.patrol_i + step + 1) % count
-		car.destination = stop
-		car.route = path
+		if is_inf(away.x):
+			car.patrol_i = (car.patrol_i + step + 1) % count
+			car.destination = stop
+			car.route = path
+			return
+		var score := _away_score(car, path, stop, away)
+		if score > best_score:
+			best_score = score
+			best_stop = stop
+			best_path = path
+			best_step = step
+	if best_stop < 0:
 		return
+	car.patrol_i = (car.patrol_i + best_step + 1) % count
+	car.destination = best_stop
+	car.route = best_path
+
+
+## Player position when a patrol car should leave them; INF when that does not apply.
+func _patrol_away(car: _TrafficCar) -> Vector3:
+	if not _working(car) or car.duty != _Police.PATROL:
+		return Vector3(INF, 0.0, INF)
+	var player := _player()
+	if player == null:
+		return Vector3(INF, 0.0, INF)
+	return _player_center(player)
+
+
+## Higher when the trip grows the gap to `away` and the first road turns from them.
+func _away_score(car: _TrafficCar, path: Array[int], stop: int, away: Vector3) -> float:
+	var target: Vector3 = _node_pos[stop]
+	var here_d := _flat_dist(car.center(), away)
+	var there_d := _flat_dist(target, away)
+	var score := there_d - here_d
+	if path.is_empty():
+		return score
+	var first: Dictionary = _edges[path[0]]
+	var leave := Vector2(car.center().x - away.x, car.center().z - away.z)
+	if leave.length_squared() > 0.01:
+		var dir: Vector3 = first["dir"]
+		score += Vector2(dir.x, dir.z).dot(leave.normalized()) * 40.0
+	return score
 
 
 func _fill_cops(avoid: Vector3) -> void:
