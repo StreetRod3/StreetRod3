@@ -336,6 +336,7 @@
     { "id": "garage", "name": "Garage", "at": 30, "x": -20, "y": -60 },
     { "id": "drive-in", "name": "Drive-in", "at": 19, "x": -12, "y": -170 },
     { "id": "gas-station", "name": "Gas station", "at": 11, "x": -72, "y": -110 },
+    { "id": "archway-speed", "name": "Archway Speed", "at": 26, "x": -48, "y": 200 },
     { "id": "highway", "name": "Highway", "at": 97, "x": -268, "y": 0 }
   ],
   "landmarks": [

@@ -633,6 +633,10 @@ The 1960 Corvette sits on its wheels again instead of driving around several fee
 
 The '54 Bel Air, the '63 C10, the '67 Impala and the '65 Cobra had brown patches from the same tool, on and around their headlights, on the Impala's grille chrome, and on the rear fenders. They are back to their models from before the tool too, with lamps from the car file: the Bel Air's on the oval parking lamps at the grille ends and its tail lenses, the C10's in the outer slots above the headlights and on its round tail lamps, the Impala's in the front bumper and on the outer tail lamps, and the Cobra's on the round lamps under the headlights and its tail lamps.
 
+## 2026-12-15
+
+St. Louis has a speed shop, Archway Speed, the counterpart to California's Royal Rods. It sits on the north edge of town, sells the same new parts catalog, and uses the shared speed-shop script with a 1970s parts-counter look: off-white walls, royal blue and red trim, AUTO PARTS counter face, brand boards, and no King murals or posters. The garage map's third place is that town's speed shop in both cities.
+
 ## 2026-12-13
 
 Street Rod 1's songs are being arranged for a band, as the start of SR3's own music. The radio's SR1 songs are one PC speaker voice that flicks between a bass line and a melody; `tools/arrange_sr1_music.py` splits that line into bass and lead by pitch, holds the lead's notes the speaker cut short, fills the bass where the lead took its place, reads a chord a bar off the bass, and writes parts over it, keeping the game's timing with the beat set so a DAW's bars line up. Song 2, the boogie in C, is the first: upright bass, tenor sax on the riff, rhythm guitar shuffling root-fifth-sixth-seventh, piano on the backbeat, organ in the second pass, lead guitar doubling the sax in the third, shuffle drums with fills into each chorus, and a band stop on the last note. It is in `reference/music/sr1/` as a multi-track MIDI and an .ogg rendered with the FluidR3 soundfont; the game's MIDI player plays every channel as a square wave, so the radio keeps the speaker versions for now. `.ogg` files now go in LFS.

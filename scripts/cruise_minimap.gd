@@ -25,6 +25,7 @@ const _POI_COLORS := {
 	"drive-in": Color(1.0, 0.38, 0.31, 1.0),
 	"gas-station": Color(1.0, 0.78, 0.25, 1.0),
 	"royal-rods": Color(0.54, 0.9, 0.48, 1.0),
+	"archway-speed": Color(0.28, 0.48, 0.86, 1.0),
 	"highway": Color(0.85, 0.85, 0.9, 1.0),
 }
 const _ROUTE_CASING_COLOR := Color(0.04, 0.05, 0.07, 0.95)

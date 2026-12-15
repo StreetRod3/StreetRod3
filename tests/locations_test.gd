@@ -1,8 +1,8 @@
 extends SceneTree
 
-## California keeps Royal Rods. St. Louis is the same town without it. California's
-## highway leaves from the east edge and St. Louis's from the west. Old scene paths
-## follow the loaded town.
+## Each town has a speed shop: Royal Rods in California, Archway Speed in St. Louis.
+## California's highway leaves from the east edge and St. Louis's from the west.
+## Old scene paths follow the loaded town.
 
 
 func _initialize() -> void:
@@ -18,8 +18,13 @@ func _run() -> void:
 	state.set("location", "st-louis")
 	assert(str(state.call("_migrate_scene_path", "res://scenes/gas_station.tscn")) == "res://scenes/st-louis/gas_station.tscn")
 	assert(str(state.call("_migrate_scene_path", "res://scenes/royal_rods.tscn")) == "res://scenes/california/royal_rods.tscn")
+	assert(str(state.call("_migrate_scene_path", "res://scenes/archway_speed.tscn")) == "res://scenes/st-louis/archway_speed.tscn")
 	assert(str(state.call("scene_garage")) == "res://scenes/st-louis/garage.tscn")
+	assert(str(state.call("scene_speed_shop")) == "res://scenes/st-louis/archway_speed.tscn")
+	assert(str(state.call("speed_shop_poi")) == "archway-speed")
 	state.set("location", "california")
+	assert(str(state.call("scene_speed_shop")) == "res://scenes/california/royal_rods.tscn")
+	assert(str(state.call("speed_shop_poi")) == "royal-rods")
 
 	var california: Dictionary = TrackFile.load_path("res://assets/maps/california.trk")
 	var st_louis: Dictionary = TrackFile.load_path("res://assets/maps/st-louis.trk")
@@ -30,6 +35,9 @@ func _run() -> void:
 		assert(st_louis["pois"].has(pid), "St. Louis has %s" % pid)
 	assert(california["pois"].has("royal-rods"), "Royal Rods stays in California")
 	assert(not st_louis["pois"].has("royal-rods"), "St. Louis has no Royal Rods")
+	assert(st_louis["pois"].has("archway-speed"), "Archway Speed is in St. Louis")
+	assert(not california["pois"].has("archway-speed"), "California has no Archway Speed")
+	assert(str(st_louis["pois"]["archway-speed"]["name"]) == "Archway Speed")
 	assert(float(california["pois"]["highway"]["x"]) > 232.0, "California's highway is off the east edge")
 	assert(float(st_louis["pois"]["highway"]["x"]) < -108.0, "St. Louis's highway is off the west edge")
 	assert(_highway_width(california) >= 24.0, "California's highway is wider than the streets")

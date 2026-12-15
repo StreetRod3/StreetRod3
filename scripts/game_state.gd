@@ -22,10 +22,11 @@ const POI_GARAGE := "garage"
 const POI_DRIVE_IN := "drive-in"
 const POI_GAS_STATION := "gas-station"
 const POI_ROYAL_RODS := "royal-rods"
+const POI_ARCHWAY_SPEED := "archway-speed"
 const POI_HIGHWAY := "highway"
 
 
-## The place scenes follow `location`. Royal Rods is only in California.
+## The place scenes follow `location`. Each town has its own speed shop.
 func scene_garage() -> String:
 	return Locations.scene(location, "garage")
 
@@ -44,6 +45,23 @@ func scene_cruise() -> String:
 
 func scene_royal_rods() -> String:
 	return Locations.scene(Locations.CALIFORNIA, "royal_rods")
+
+
+func scene_archway_speed() -> String:
+	return Locations.scene(Locations.ST_LOUIS, "archway_speed")
+
+
+## The speed shop for the town the player is in.
+func scene_speed_shop() -> String:
+	if location == Locations.ST_LOUIS:
+		return scene_archway_speed()
+	return scene_royal_rods()
+
+
+func speed_shop_poi() -> String:
+	if location == Locations.ST_LOUIS:
+		return POI_ARCHWAY_SPEED
+	return POI_ROYAL_RODS
 
 
 const MUSIC_GARAGE := "res://assets/music/garage.mp3"
@@ -4946,6 +4964,8 @@ func _migrate_scene_path(path: String) -> String:
 			return Locations.scene(location, scene_name)
 		"royal_rods":
 			return Locations.scene(Locations.CALIFORNIA, "royal_rods")
+		"archway_speed":
+			return Locations.scene(Locations.ST_LOUIS, "archway_speed")
 		_:
 			return path
 

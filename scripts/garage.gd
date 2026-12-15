@@ -329,6 +329,7 @@ const _MAP_POI_COLOR := {
 	"drive-in": Color(0.9, 0.1, 0.16),
 	"gas-station": Color(0.12, 0.38, 0.78),
 	"royal-rods": Color(0.82, 0.58, 0.1),
+	"archway-speed": Color(0.18, 0.36, 0.72),
 }
 ## The city's landmarks on the sheet, by kind. Water, parks and lots lie under the rest.
 const _MAP_LANDMARK_COLOR := {
@@ -349,6 +350,7 @@ const _MAP_LABEL_NUDGE := {
 	"drive-in": Vector2(-0.05, 0.042),
 	"gas-station": Vector2(0.0, 0.04),
 	"royal-rods": Vector2(0.07, -0.028),
+	"archway-speed": Vector2(0.08, -0.02),
 }
 const _WHEEL_NODES: Array[String] = [
 	"WheelFrontLeft", "WheelFrontRight", "WheelBackLeft", "WheelBackRight",
@@ -1531,6 +1533,8 @@ func _poi_for_scene(destination: String) -> String:
 		return GameState.POI_GAS_STATION
 	if destination == GameState.scene_royal_rods():
 		return GameState.POI_ROYAL_RODS
+	if destination == GameState.scene_archway_speed():
+		return GameState.POI_ARCHWAY_SPEED
 	return ""
 
 
@@ -1541,6 +1545,8 @@ func _scene_for_poi(poi: String) -> String:
 		return GameState.scene_gas_station()
 	if poi == GameState.POI_ROYAL_RODS:
 		return GameState.scene_royal_rods()
+	if poi == GameState.POI_ARCHWAY_SPEED:
+		return GameState.scene_archway_speed()
 	return ""
 
 

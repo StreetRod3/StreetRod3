@@ -3,6 +3,7 @@ extends Node3D
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _PlaceDeparture := preload("res://scripts/place_departure.gd")
 const _RoyalRodsSign := preload("res://scripts/royal_rods_sign.gd")
+const _ArchwaySpeedSign := preload("res://scripts/archway_speed_sign.gd")
 const _PartPreview := preload("res://scripts/part_preview.gd")
 const _KING_POSTER := preload("res://assets/locations/california/city/theking-poster.jpg")
 const _KING_SCENE_POSTER := preload("res://assets/locations/california/city/king-scene-poster.jpg")
@@ -23,6 +24,13 @@ const _CREAM := Color(0.78, 0.72, 0.59)
 const _WOOD := Color(0.37, 0.22, 0.13)
 const _BURGUNDY := Color(0.44, 0.07, 0.08)
 const _METAL := Color(0.57, 0.57, 0.53)
+## Archway Speed: 1970s parts counter — off-white, royal blue, red.
+const _ARCH_WALL := Color(0.9, 0.88, 0.82)
+const _ARCH_WALL_SIDE := Color(0.86, 0.84, 0.78)
+const _ARCH_BLUE := Color(0.12, 0.28, 0.62)
+const _ARCH_RED := Color(0.78, 0.12, 0.14)
+const _ARCH_FLOOR := Color(0.72, 0.73, 0.74)
+const _ARCH_WHITE := Color(0.96, 0.97, 0.98)
 ## Lowest point of each stock model relative to its drawing origin.
 const _STOCK_BOTTOM := {
 	"engine": 0.095, "transmission": 0.09, "carb": 0.13, "heads": 0.12,
@@ -67,13 +75,33 @@ var _selected_id := ""
 
 
 func _ready() -> void:
-	GameState.current_scene_path = GameState.scene_royal_rods()
+	GameState.current_scene_path = GameState.scene_speed_shop()
 	GameState.update_music()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_camera.position = Vector3(0.0, 3.0, 9.0)
 	_camera.look_at(Vector3(0.0, 1.65, -2.3), Vector3.UP)
 	_build_store()
 	_build_ui()
+
+
+func _is_archway() -> bool:
+	return GameState.location == Locations.ST_LOUIS
+
+
+func _wall_color() -> Color:
+	return _ARCH_WALL if _is_archway() else _CREAM
+
+
+func _wall_side_color() -> Color:
+	return _ARCH_WALL_SIDE if _is_archway() else _CREAM.darkened(0.1)
+
+
+func _accent_color() -> Color:
+	return _ARCH_BLUE if _is_archway() else _BURGUNDY
+
+
+func _label_color() -> Color:
+	return _ARCH_BLUE if _is_archway() else _CREAM
 
 
 func _process(delta: float) -> void:
@@ -149,29 +177,38 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _leave(home: bool) -> void:
+	var shop := GameState.speed_shop_poi()
 	if home:
 		GameState.drive_into_garage = true
-		GameState.begin_cruise(GameState.POI_ROYAL_RODS, GameState.POI_GARAGE, GameState.scene_garage())
+		GameState.begin_cruise(shop, GameState.POI_GARAGE, GameState.scene_garage())
 	else:
-		GameState.begin_roam(GameState.POI_ROYAL_RODS)
+		GameState.begin_roam(shop)
 
 
 func _build_store() -> void:
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.16, 0.12, 0.09)
+	env.background_color = Color(0.55, 0.58, 0.62) if _is_archway() else Color(0.16, 0.12, 0.09)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(1.0, 0.91, 0.76)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_color = Color(0.92, 0.94, 0.98) if _is_archway() else Color(1.0, 0.91, 0.76)
+	env.ambient_light_energy = 0.85 if _is_archway() else 0.7
 	environment.environment = env
 	add_child(environment)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-55, -25, 0)
-	light.light_color = Color(1.0, 0.9, 0.75)
-	light.light_energy = 0.8
+	light.light_color = Color(0.95, 0.97, 1.0) if _is_archway() else Color(1.0, 0.9, 0.75)
+	light.light_energy = 0.95 if _is_archway() else 0.8
 	add_child(light)
 
+	if _is_archway():
+		_build_archway_interior()
+	else:
+		_build_royal_interior()
+
+
+## California Royal Rods: cream walls, burgundy trim, King posters.
+func _build_royal_interior() -> void:
 	_box(Vector3(13.0, 0.2, 13.0), Vector3(0, -0.1, 0), Color(0.34, 0.31, 0.27))
 	_box(Vector3(13.0, 5.2, 0.25), Vector3(0, 2.6, -5.2), _CREAM)
 	_box(Vector3(0.25, 5.2, 10.0), Vector3(-6.5, 2.6, -0.2), _CREAM.darkened(0.1))
@@ -211,6 +248,67 @@ func _build_store() -> void:
 	_label_3d("NEW PARTS", Vector3(0, 0.82, -0.19), 40, 0.012, Color(0.95, 0.82, 0.55))
 
 
+## St. Louis shop after the period parts-counter look: blue/red trim, brand boards, Arch.
+func _build_archway_interior() -> void:
+	_box(Vector3(13.0, 0.2, 13.0), Vector3(0, -0.1, 0), _ARCH_FLOOR)
+	_box(Vector3(13.0, 5.2, 0.25), Vector3(0, 2.6, -5.2), _ARCH_WALL)
+	_box(Vector3(0.25, 5.2, 10.0), Vector3(-6.5, 2.6, -0.2), _ARCH_WALL_SIDE)
+	_box(Vector3(0.25, 5.2, 10.0), Vector3(6.5, 2.6, -0.2), _ARCH_WALL_SIDE)
+	# Red over blue stripe near the ceiling, wrapping the room.
+	_box(Vector3(12.5, 0.06, 0.04), Vector3(0, 4.55, -5.05), _ARCH_RED)
+	_box(Vector3(12.5, 0.22, 0.04), Vector3(0, 4.38, -5.05), _ARCH_BLUE)
+	_box(Vector3(0.04, 0.06, 9.6), Vector3(-6.36, 4.55, -0.2), _ARCH_RED)
+	_box(Vector3(0.04, 0.22, 9.6), Vector3(-6.36, 4.38, -0.2), _ARCH_BLUE)
+	_box(Vector3(0.04, 0.06, 9.6), Vector3(6.36, 4.55, -0.2), _ARCH_RED)
+	_box(Vector3(0.04, 0.22, 9.6), Vector3(6.36, 4.38, -0.2), _ARCH_BLUE)
+	# Left wall: oil / STP-style board.
+	_box(Vector3(0.04, 1.15, 2.4), Vector3(-6.35, 3.55, -1.8), _ARCH_BLUE)
+	_box(Vector3(0.05, 0.28, 2.4), Vector3(-6.34, 4.0, -1.8), _ARCH_RED)
+	_label_3d("STP", Vector3(-6.32, 3.72, -1.8), 48, 0.012, _ARCH_WHITE, PI / 2.0)
+	_label_3d("THE RACER'S EDGE", Vector3(-6.32, 3.32, -1.8), 24, 0.008, _ARCH_WHITE, PI / 2.0)
+	_box(Vector3(0.04, 0.7, 1.8), Vector3(-6.35, 3.35, 0.6), Color(0.9, 0.78, 0.18))
+	_label_3d("OIL & FILTERS", Vector3(-6.32, 3.35, 0.6), 28, 0.008, Color(0.12, 0.1, 0.08), PI / 2.0)
+	# Right wall: speed shop / Ford boards.
+	_box(Vector3(0.04, 1.2, 2.6), Vector3(6.35, 3.7, -1.6), _ARCH_BLUE)
+	_label_3d("SPEED SHOP", Vector3(6.32, 3.95, -1.6), 40, 0.011, _ARCH_WHITE, -PI / 2.0)
+	_label_3d("TUNE-UP TODAY", Vector3(6.32, 3.5, -1.6), 26, 0.008, _ARCH_WHITE, -PI / 2.0)
+	_box(Vector3(0.04, 0.7, 1.6), Vector3(6.35, 3.3, 0.7), _ARCH_RED)
+	_label_3d("FORD", Vector3(6.32, 3.45, 0.7), 36, 0.01, _ARCH_WHITE, -PI / 2.0)
+	_label_3d("PERFORMANCE", Vector3(6.32, 3.12, 0.7), 22, 0.007, _ARCH_WHITE, -PI / 2.0)
+	# Back wall: parts banner and Arch city board.
+	_box(Vector3(5.2, 0.85, 0.06), Vector3(0.6, 3.85, -5.05), _ARCH_BLUE)
+	_label_3d("ARCHWAY SPEED", Vector3(0.6, 4.05, -5.0), 36, 0.01, _ARCH_WHITE)
+	_label_3d("QUALITY PARTS  •  BETTER PERFORMANCE", Vector3(0.6, 3.65, -5.0), 22, 0.007, _ARCH_WHITE)
+	_box(Vector3(1.6, 1.1, 0.06), Vector3(-3.4, 3.7, -5.05), Color(0.55, 0.62, 0.72))
+	_box(Vector3(0.12, 0.95, 0.04), Vector3(-3.4, 3.55, -5.0), _ARCH_WHITE)
+	_box(Vector3(0.55, 0.08, 0.04), Vector3(-3.4, 4.05, -5.0), _ARCH_WHITE)
+	_label_3d("ST. LOUIS", Vector3(-3.4, 3.2, -5.0), 22, 0.007, _ARCH_BLUE)
+	_box(Vector3(1.4, 0.55, 0.05), Vector3(3.6, 3.55, -5.05), Color(0.15, 0.35, 0.55))
+	_label_3d("CHAMPION", Vector3(3.6, 3.65, -5.0), 28, 0.008, _ARCH_WHITE)
+	_label_3d("SPARK PLUGS", Vector3(3.6, 3.38, -5.0), 20, 0.006, _ARCH_WHITE)
+	var sign := _ArchwaySpeedSign.new()
+	sign.position = Vector3(0, 4.85, -4.98)
+	add_child(sign)
+	# Soft overhead tubes.
+	for x: float in [-3.5, 0.0, 3.5]:
+		_box(Vector3(2.4, 0.06, 0.35), Vector3(x, 5.05, -1.5), _ARCH_WHITE)
+		_box(Vector3(2.2, 0.04, 0.22), Vector3(x, 5.0, -1.5), Color(0.85, 0.9, 1.0))
+	_build_shelf(-4.55, ["engine", "transmission", "carb", "heads", "intake", "distributor", "air_cleaner"])
+	_build_shelf(4.55, ["cam", "manifold", "exhaust", "muffler", "differential", "springs", "shocks"])
+	_build_wheel_stand(-5.65, -1.0, "wheels")
+	_build_wheel_stand(-5.65, 1.4, "tires")
+	_build_clerk()
+	# Counter: wood body, white laminate, blue AUTO PARTS face.
+	_box(Vector3(5.5, 1.2, 1.1), Vector3(0, 0.6, -0.8), _WOOD)
+	_box(Vector3(5.7, 0.13, 1.3), Vector3(0, 1.27, -0.8), _ARCH_WHITE)
+	_box(Vector3(4.6, 0.7, 0.06), Vector3(0, 0.7, -0.22), _ARCH_BLUE)
+	_label_3d("AUTO PARTS", Vector3(0, 0.86, -0.17), 42, 0.011, _ARCH_WHITE)
+	_label_3d("St. Louis", Vector3(0, 0.52, -0.17), 28, 0.008, _ARCH_WHITE)
+	_box(Vector3(0.58, 0.42, 0.42), Vector3(1.75, 1.55, -0.8), Color(0.45, 0.47, 0.48))
+	_box(Vector3(0.44, 0.1, 0.25), Vector3(1.75, 1.79, -0.77), _METAL)
+	_build_catalog_folder()
+
+
 func _build_poster(poster_name: String, texture: Texture2D, center: Vector3, width: float = 1.8, angle: float = 0.0) -> void:
 	var height := width * float(texture.get_height()) / float(texture.get_width())
 	_box(Vector3(width + 0.12, height + 0.12, 0.06), center, _WOOD, Vector3(0, angle, 0))
@@ -238,14 +336,16 @@ func _build_poster(poster_name: String, texture: Texture2D, center: Vector3, wid
 
 func _build_catalog_folder() -> void:
 	var center := Vector3(-0.9, 1.36, -0.72)
-	_box(Vector3(0.92, 0.05, 0.68), center, _BURGUNDY)
-	_box(Vector3(0.78, 0.015, 0.54), center + Vector3(0.0, 0.033, 0.0), _CREAM)
-	_box(Vector3(0.26, 0.05, 0.09), center + Vector3(-0.28, 0.0, -0.38), _BURGUNDY)
+	var cover := _ARCH_BLUE if _is_archway() else _BURGUNDY
+	var paper := _ARCH_WHITE if _is_archway() else _CREAM
+	_box(Vector3(0.92, 0.05, 0.68), center, cover)
+	_box(Vector3(0.78, 0.015, 0.54), center + Vector3(0.0, 0.033, 0.0), paper)
+	_box(Vector3(0.26, 0.05, 0.09), center + Vector3(-0.28, 0.0, -0.38), cover)
 	var label := Label3D.new()
 	label.text = "PARTS"
 	label.font_size = 40
 	label.pixel_size = 0.005
-	label.modulate = Color(0.25, 0.12, 0.09)
+	label.modulate = _ARCH_BLUE if _is_archway() else Color(0.25, 0.12, 0.09)
 	label.shaded = false
 	label.position = center + Vector3(0.0, 0.043, 0.0)
 	label.rotation.x = -PI / 2.0
@@ -286,7 +386,7 @@ func _build_shelf(x: float, types: Array) -> void:
 		var center_x := x + (-0.68 if i % 2 == 0 else 0.68)
 		var base := 3.5 - float(i / 2) * 0.72
 		_shelf_stock(center_x, base, kind)
-		_label_3d(_filter_name(kind).to_upper(), Vector3(center_x, base + 0.04, -3.87), 30, 0.0038, _CREAM)
+		_label_3d(_filter_name(kind).to_upper(), Vector3(center_x, base + 0.04, -3.87), 30, 0.0038, _label_color())
 		_add_display(kind, Vector3(center_x, base + 0.32, -4.12), Vector3(1.3, 0.68, 0.65))
 
 
@@ -316,7 +416,7 @@ func _build_wheel_stand(x: float, z: float, kind: String) -> void:
 		_cylinder(0.34, 0.24, Vector3(x, y, z + 0.08), Color(0.08, 0.08, 0.08), Vector3(PI / 2.0, 0, 0))
 		if kind == "wheels":
 			_cylinder(0.21, 0.25, Vector3(x, y, z + 0.09), _METAL, Vector3(PI / 2.0, 0, 0))
-	_label_3d(_filter_name(kind).to_upper(), Vector3(x, 2.78, z + 0.3), 34, 0.008, _CREAM)
+	_label_3d(_filter_name(kind).to_upper(), Vector3(x, 2.78, z + 0.3), 34, 0.008, _label_color())
 	_add_display(kind, Vector3(x, 1.72, z + 0.15), Vector3(1.3, 2.05, 0.5))
 	var stand := Node3D.new()
 	stand.name = "Stand_" + kind
@@ -354,7 +454,8 @@ func _shelf_stock(x: float, y: float, kind: String) -> void:
 				for offset: float in [-0.13, 0.0, 0.13]:
 					_cylinder(0.045, 0.22, at + Vector3(offset, 0.34, 0), _METAL)
 			"distributor", "air_cleaner":
-				_cylinder(0.15 if kind == "air_cleaner" else 0.09, 0.1 if kind == "air_cleaner" else 0.3, at + Vector3(0, 0.28, 0), _BURGUNDY if kind == "distributor" else _METAL)
+				var cap := _accent_color() if kind == "distributor" else _METAL
+				_cylinder(0.15 if kind == "air_cleaner" else 0.09, 0.1 if kind == "air_cleaner" else 0.3, at + Vector3(0, 0.28, 0), cap)
 			"cam", "exhaust", "muffler", "shocks":
 				_cylinder(0.1 if kind == "muffler" else 0.045, 0.4, at + Vector3(0, 0.25, 0), _METAL, Vector3(0, 0, PI / 2.0))
 			"differential":
@@ -403,7 +504,7 @@ func _filter_name(kind: String) -> String:
 
 
 func _build_clerk() -> void:
-	var jacket := Color(0.13, 0.18, 0.29)
+	var jacket := Color(0.18, 0.32, 0.55) if _is_archway() else Color(0.13, 0.18, 0.29)
 	var skin := Color(0.77, 0.55, 0.39)
 	var hair := Color(0.25, 0.16, 0.11)
 	var frame := Color(0.34, 0.27, 0.2)
@@ -411,10 +512,16 @@ func _build_clerk() -> void:
 	_box(Vector3(0.2, 0.68, 0.2), Vector3(-0.49, 1.48, -1.95), jacket, Vector3(0, 0, -0.2))
 	_box(Vector3(0.2, 0.68, 0.2), Vector3(0.49, 1.48, -1.95), jacket, Vector3(0, 0, 0.2))
 	_box(Vector3(0.25, 0.18, 0.2), Vector3(0, 2.03, -1.98), skin)
-	_box(Vector3(0.22, 0.23, 0.02), Vector3(0, 1.91, -1.8), _CREAM)
-	_box(Vector3(0.04, 0.23, 0.025), Vector3(0, 1.91, -1.78), _BURGUNDY)
-	_box(Vector3(0.29, 0.16, 0.03), Vector3(-0.22, 1.7, -1.8), _CREAM)
-	_label_3d("the King", Vector3(-0.22, 1.7, -1.77), 25, 0.0024, _BURGUNDY, 0.0, 0)
+	if _is_archway():
+		_box(Vector3(0.22, 0.23, 0.02), Vector3(0, 1.91, -1.8), _ARCH_WHITE)
+		_box(Vector3(0.04, 0.23, 0.025), Vector3(0, 1.91, -1.78), _ARCH_RED)
+		_box(Vector3(0.29, 0.16, 0.03), Vector3(-0.22, 1.7, -1.8), _ARCH_BLUE)
+		_label_3d("PARTS", Vector3(-0.22, 1.7, -1.77), 25, 0.0024, _ARCH_WHITE, 0.0, 0)
+	else:
+		_box(Vector3(0.22, 0.23, 0.02), Vector3(0, 1.91, -1.8), _CREAM)
+		_box(Vector3(0.04, 0.23, 0.025), Vector3(0, 1.91, -1.78), _BURGUNDY)
+		_box(Vector3(0.29, 0.16, 0.03), Vector3(-0.22, 1.7, -1.8), _CREAM)
+		_label_3d("the King", Vector3(-0.22, 1.7, -1.77), 25, 0.0024, _BURGUNDY, 0.0, 0)
 	_sphere(0.25, Vector3(0, 2.29, -1.98), skin)
 	_sphere(0.025, Vector3(-0.09, 2.32, -1.747), Color(0.12, 0.09, 0.07))
 	_sphere(0.025, Vector3(0.09, 2.32, -1.747), Color(0.12, 0.09, 0.07))

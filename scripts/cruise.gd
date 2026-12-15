@@ -12,6 +12,7 @@ extends Node3D
 const _KING_CAR_TEXTURE := preload("res://assets/locations/california/city/king.png")
 const _KING2_CAR_TEXTURE := preload("res://assets/locations/california/city/king2.png")
 const _RoyalRodsSign := preload("res://scripts/royal_rods_sign.gd")
+const _ArchwaySpeedSign := preload("res://scripts/archway_speed_sign.gd")
 const _StreetScenery := preload("res://scripts/street_scenery.gd")
 const _CAR_SCENE := preload("res://scenes/car_vehicle_visual.tscn")
 const _EngineSound := preload("res://scripts/engine_sound.gd")
@@ -1088,6 +1089,8 @@ func _scene_for_roam(place_id: String) -> String:
 		return GameState.scene_gas_station()
 	if place_id == GameState.POI_ROYAL_RODS:
 		return GameState.scene_royal_rods()
+	if place_id == GameState.POI_ARCHWAY_SPEED:
+		return GameState.scene_archway_speed()
 	return ""
 
 
@@ -1466,6 +1469,7 @@ func _get_map_places() -> Array[Dictionary]:
 		"drive-in": Color(1.0, 0.38, 0.31, 1.0),
 		"gas-station": Color(1.0, 0.78, 0.25, 1.0),
 		"royal-rods": Color(0.54, 0.9, 0.48, 1.0),
+		"archway-speed": Color(0.28, 0.48, 0.86, 1.0),
 		"highway": Color(0.85, 0.85, 0.9, 1.0),
 	}
 	for pid: Variant in _track_poi_order:
@@ -1580,6 +1584,8 @@ func get_destination_display_name(poi_id: String) -> String:
 			return "Gas Station"
 		GameState.POI_ROYAL_RODS:
 			return "Royal Rods"
+		GameState.POI_ARCHWAY_SPEED:
+			return "Archway Speed"
 		GameState.POI_HIGHWAY:
 			return "Highway"
 	return poi_id.capitalize()
@@ -3172,6 +3178,9 @@ func _build_places(track: Dictionary) -> void:
 				_build_royal_rods(root)
 				# Its murals are on the sides.
 				_add_lot(root, Vector3(0.0, 0.0, 4.2), Vector2(11.6, 8.2), [2])
+			GameState.POI_ARCHWAY_SPEED:
+				_build_archway_speed(root)
+				_add_lot(root, Vector3(0.0, 0.0, 4.2), Vector2(11.6, 8.2), [2])
 			_:
 				_add_box(root, Vector3(9.0, 4.2, 7.0), Vector3(0.0, 2.1, 3.5), Color(0.35, 0.35, 0.38))
 				_add_lot(root, Vector3(0.0, 0.0, 3.5), Vector2(9.0, 7.0), [])
@@ -3210,6 +3219,42 @@ func _build_royal_rods(root: Node3D) -> void:
 	sign.scale = Vector3.ONE * 1.35
 	root.add_child(sign)
 	_add_light(root, Vector3(0.0, 4.5, -1.6), Color(1.0, 0.78, 0.4), 0.85, 12.0)
+
+
+## Midwest parts counter storefront: off-white, royal blue fascia, red stripe.
+func _build_archway_speed(root: Node3D) -> void:
+	_add_solid(root, Vector3(11.6, 4.6, 8.2), Vector3(0.0, 2.3, 4.2), true)
+	var wall := Color(0.9, 0.88, 0.82)
+	var blue := Color(0.12, 0.28, 0.62)
+	var red := Color(0.78, 0.12, 0.14)
+	var bay := Color(0.4, 0.42, 0.46)
+	_add_apron(root, Vector3(11.6, 0.06, 5.2), Vector3(0.0, 0.03, -2.3), Color(0.55, 0.55, 0.54), 0.92)
+	_add_box(root, Vector3(11.6, 4.3, 8.0), Vector3(0.0, 2.15, 4.2), wall, 0.88)
+	_add_box(root, Vector3(12.1, 0.2, 8.5), Vector3(0.0, 4.4, 4.2), blue, 0.86)
+	_add_box(root, Vector3(11.6, 0.12, 0.06), Vector3(0.0, 4.05, 0.16), red, 0.45)
+	_add_box(root, Vector3(11.6, 0.28, 0.06), Vector3(0.0, 3.82, 0.16), blue, 0.45)
+	_add_box(root, Vector3(3.8, 3.05, 0.1), Vector3(-3.15, 1.58, 0.16), bay, 0.5, 0.22)
+	for i in 5:
+		var rib_y := 0.45 + float(i) * 0.52
+		_add_box(root, Vector3(3.5, 0.06, 0.04), Vector3(-3.15, rib_y, 0.1), Color(0.62, 0.64, 0.68), 0.4, 0.45)
+	_add_box(root, Vector3(0.1, 3.6, 7.6), Vector3(-5.82, 2.2, 4.2), blue, 0.55)
+	_add_box(root, Vector3(0.1, 3.6, 7.6), Vector3(5.82, 2.2, 4.2), blue, 0.55)
+	_add_box(root, Vector3(0.04, 0.12, 7.2), Vector3(-5.76, 3.85, 4.2), red, 0.4)
+	_add_box(root, Vector3(0.04, 0.12, 7.2), Vector3(5.76, 3.85, 4.2), red, 0.4)
+	_add_box(root, Vector3(1.1, 2.15, 0.1), Vector3(-0.15, 1.12, 0.16), Color(0.2, 0.22, 0.28), 0.5)
+	_add_box(root, Vector3(0.08, 0.22, 0.04), Vector3(0.22, 1.08, 0.09), Color(0.85, 0.75, 0.25), 0.35, 0.65)
+	_add_box(root, Vector3(4.2, 2.3, 0.08), Vector3(3.15, 1.85, 0.16), Color(0.72, 0.74, 0.76), 0.32, 0.55)
+	_add_box(root, Vector3(3.9, 2.0, 0.04), Vector3(3.15, 1.85, 0.1), Color(0.45, 0.62, 0.78), 0.08, 0.1)
+	var metal := Color(0.2, 0.2, 0.22)
+	_add_box(root, Vector3(0.1, 1.2, 0.1), Vector3(-3.5, 5.05, 0.25), metal, 0.4, 0.65)
+	_add_box(root, Vector3(0.1, 1.2, 0.1), Vector3(3.5, 5.05, 0.25), metal, 0.4, 0.65)
+	_add_box(root, Vector3(9.2, 2.6, 0.12), Vector3(0.0, 5.85, 0.2), wall)
+	var sign := _ArchwaySpeedSign.new()
+	sign.position = Vector3(0.0, 5.7, 0.1)
+	sign.rotation.y = PI
+	sign.scale = Vector3.ONE * 1.35
+	root.add_child(sign)
+	_add_light(root, Vector3(0.0, 4.5, -1.6), Color(0.95, 0.96, 1.0), 0.9, 12.0)
 
 
 func _add_royal_rods_mural(root: Node3D, texture: Texture2D, side: float, pixel_size: float) -> void:
