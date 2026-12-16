@@ -1,17 +1,32 @@
 extends RefCounted
 
 ## License plates: the 1972 California plate (blue, yellow characters, a 1973 year sticker
-## on the rear one) printed with a car's number and laid over every surface of the car's
+## on the rear one) and the 1972 Missouri plate (maroon on white, MISSOURI and 73 along
+## the bottom), printed with a car's number and laid over every surface of the car's
 ## model whose material is named `plate` (tools/make_blank_plate.py).
 ##
-## The plate and its characters are images drawn by tools/make_plates_1972.py; this script
-## copies the characters onto the plate, so the cell sizes and the layout below are that
-## tool's numbers too.
+## Which plate a car wears follows where it was bought (California vs St. Louis). The
+## plate and its characters are images drawn by tools/make_plates_1972.py and
+## tools/make_plates_mo_1972.py; this script copies the characters onto the plate, so the
+## cell sizes and the layout below are those tools' numbers too.
 
 const PLATE_MATERIAL := "plate"
-const _FRONT := "res://assets/cars/plates/ca-1972-front.png"
-const _REAR := "res://assets/cars/plates/ca-1972-rear.png"
-const _GLYPH_SHEET := "res://assets/cars/plates/ca-1972-glyphs.png"
+## Plate looks keyed by town: California and St. Louis (Missouri). Detroit falls back to
+## California until it has plates of its own.
+const STYLE_CA := "ca-1972"
+const STYLE_MO := "mo-1972"
+const _STYLES := {
+	STYLE_CA: {
+		"front": "res://assets/cars/plates/ca-1972-front.png",
+		"rear": "res://assets/cars/plates/ca-1972-rear.png",
+		"glyphs": "res://assets/cars/plates/ca-1972-glyphs.png",
+	},
+	STYLE_MO: {
+		"front": "res://assets/cars/plates/mo-1972-front.png",
+		"rear": "res://assets/cars/plates/mo-1972-rear.png",
+		"glyphs": "res://assets/cars/plates/mo-1972-glyphs.png",
+	},
+}
 const _Shader := preload("res://shaders/license_plate.gdshader")
 
 ## The characters in the glyph sheet, in order (make_plates_1972.py GLYPHS).
@@ -35,9 +50,23 @@ const VANITY_PLACES := 7
 ## Sequential plates of the time skip I, O and Q, which read as 1 and 0.
 const _SERIAL_LETTERS := "ABCDEFGHJKLMNPRSTUVWXYZ"
 
-## Plate materials already made, by number, so cars with the same number share one.
+## Plate materials already made, by "style:number", so cars with the same plate share one.
 static var _materials: Dictionary[String, ShaderMaterial] = {}
-static var _glyph_image: Image = null
+static var _glyph_images: Dictionary[String, Image] = {}
+
+
+## The plate style for a town id (`Locations`): Missouri in St. Louis, California elsewhere.
+static func style_for_location(location: String) -> String:
+	if location == Locations.ST_LOUIS:
+		return STYLE_MO
+	return STYLE_CA
+
+
+## A known style, or California when `style` is empty or unknown (old saves, Detroit).
+static func normalize_style(style: String) -> String:
+	if _STYLES.has(style):
+		return style
+	return STYLE_CA
 
 
 ## A sequential plate of the time, "123 ABC", the same every time for the same `key`.
@@ -114,13 +143,13 @@ static func is_plate_surface(mesh_instance: MeshInstance3D, index: int) -> bool:
 	return mat != null and String(mat.resource_name).to_lower() == PLATE_MATERIAL
 
 
-## Puts plates reading `number` on every plate surface under `root`. With `keep` false
-## the plate is not kept for the next car with that number (the garage's plate shown
-## while it is typed).
-static func apply(root: Node, number: String, keep: bool = true) -> void:
+## Puts plates reading `number` on every plate surface under `root`. `style` is a STYLE_*
+## id (or empty for California). With `keep` false the plate is not kept for the next car
+## with that number (the garage's plate shown while it is typed).
+static func apply(root: Node, number: String, keep: bool = true, style: String = STYLE_CA) -> void:
 	if root == null:
 		return
-	var mat := material(number, keep)
+	var mat := material(number, keep, style)
 	if mat == null:
 		return
 	_apply_under(root, mat, root as Node3D)
@@ -183,14 +212,17 @@ static func _collect_boxes(node: Node, boxes: Array[AABB]) -> void:
 		_collect_boxes(child, boxes)
 
 
-## The plate material for `number`: the front and rear plates printed with it, kept for
-## the next car with that number when `keep` is set. Null when the plate images fail to
-## load.
-static func material(number: String, keep: bool = true) -> ShaderMaterial:
-	if _materials.has(number):
-		return _materials[number]
-	var front := _printed(_FRONT, number)
-	var rear := _printed(_REAR, number)
+## The plate material for `number` in `style`: the front and rear plates printed with it,
+## kept for the next car with that number when `keep` is set. Null when the plate images
+## fail to load.
+static func material(number: String, keep: bool = true, style: String = STYLE_CA) -> ShaderMaterial:
+	style = normalize_style(style)
+	var key := "%s:%s" % [style, number]
+	if _materials.has(key):
+		return _materials[key]
+	var paths: Dictionary = _STYLES[style]
+	var front := _printed(str(paths["front"]), str(paths["glyphs"]), number)
+	var rear := _printed(str(paths["rear"]), str(paths["glyphs"]), number)
 	if front == null or rear == null:
 		return null
 	var mat := ShaderMaterial.new()
@@ -198,14 +230,15 @@ static func material(number: String, keep: bool = true) -> ShaderMaterial:
 	mat.set_shader_parameter("front_tex", front)
 	mat.set_shader_parameter("rear_tex", rear)
 	if keep:
-		_materials[number] = mat
+		_materials[key] = mat
 	return mat
 
 
-## The plate image at `path` with `number` pressed into it, as a texture.
-static func _printed(path: String, number: String) -> ImageTexture:
-	var plate := _image(path)
-	var glyphs := _glyphs()
+## The plate image at `plate_path` with `number` pressed into it from `glyph_path`, as a
+## texture.
+static func _printed(plate_path: String, glyph_path: String, number: String) -> ImageTexture:
+	var plate := _image(plate_path)
+	var glyphs := _glyphs(glyph_path)
 	if plate == null or glyphs == null:
 		return null
 	var width := -(_PITCH - _DIE_W)
@@ -225,10 +258,13 @@ static func _printed(path: String, number: String) -> ImageTexture:
 	return ImageTexture.create_from_image(plate)
 
 
-static func _glyphs() -> Image:
-	if _glyph_image == null:
-		_glyph_image = _image(_GLYPH_SHEET)
-	return _glyph_image
+static func _glyphs(path: String) -> Image:
+	if _glyph_images.has(path):
+		return _glyph_images[path]
+	var img := _image(path)
+	if img != null:
+		_glyph_images[path] = img
+	return img
 
 
 ## A copy of the image at `path` as plain RGBA8, or null.

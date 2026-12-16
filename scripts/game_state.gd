@@ -297,6 +297,8 @@ var bumpers_off: Array[String] = []
 ## The active car's plate number (scripts/license_plate.gd): a sequential one, the same
 ## for a car each time, until a vanity plate is ordered for it in the garage.
 var car_plate: String = ""
+## Town where the active car was bought (`Locations`); picks California vs Missouri plates.
+var car_bought_at: String = Locations.CALIFORNIA
 ## What a vanity plate costs in the garage.
 const VANITY_PLATE_PRICE := 25
 ## Fuel in the active car's tank, in liters.
@@ -1336,6 +1338,7 @@ func new_game() -> void:
 	car_roof_chopped = false
 	bumpers_off = []
 	car_plate = ""
+	car_bought_at = Locations.CALIFORNIA
 	fuel = DEFAULT_TANK_L
 	vmax_kmh = 220.0
 	engine_power_hp = 280.0
@@ -3779,9 +3782,21 @@ static func _plate_of(rec: Dictionary, instance_id: String) -> String:
 	return plate if not plate.is_empty() else _LicensePlate.serial(instance_id)
 
 
+## Town a car was bought in: its record's `bought_at`, else California (saves from before
+## towns or before plates remembered where).
+static func _bought_at_of(rec: Dictionary) -> String:
+	var city := str(rec.get("bought_at", Locations.CALIFORNIA))
+	return city if Locations.is_known(city) else Locations.CALIFORNIA
+
+
 ## The plate number the active car wears.
 func active_plate() -> String:
 	return car_plate if not car_plate.is_empty() else _LicensePlate.serial(current_car_id)
+
+
+## The plate style the active car wears (California or Missouri), from where it was bought.
+func active_plate_style() -> String:
+	return _LicensePlate.style_for_location(car_bought_at)
 
 
 ## A rival's plate number, the same for them each time.
@@ -4482,6 +4497,8 @@ func _mounts_price(mounts: Array) -> int:
 
 ## A new car brings its own copy of everything on it, so spares stay spares.
 ## A new car in the garage, as it came unless a tire set, engine, or gearbox is named.
+## Bought in the current town unless `bought_at` is already set (a pink-slip car that
+## kept where it was bought).
 func _build_car_record(model_id: String, paint: Color, tires: String = "", engine: String = "", gearbox: String = "", hood: Dictionary = {}) -> Dictionary:
 	var rec := _make_car_record(model_id, paint)
 	if not tires.is_empty():
@@ -4493,6 +4510,8 @@ func _build_car_record(model_id: String, paint: Color, tires: String = "", engin
 		_grant_swap_mounts(rec, false)
 	if not listing_by_id(GEARBOXES, gearbox).is_empty():
 		rec["gearbox_id"] = gearbox
+	if str(rec.get("bought_at", "")).is_empty():
+		rec["bought_at"] = location if Locations.is_known(location) else Locations.CALIFORNIA
 	return rec
 
 
@@ -4503,6 +4522,8 @@ func _add_owned_car(model_id: String, paint: Color, tires: String = "", engine: 
 ## Adds a car as `rec` has it. Everything on it is owned from now on.
 func _add_owned_record(rec: Dictionary) -> String:
 	_own_fitted_parts()
+	if str(rec.get("bought_at", "")).is_empty():
+		rec["bought_at"] = location if Locations.is_known(location) else Locations.CALIFORNIA
 	var instance_id := "car-%d" % _next_car_serial
 	_next_car_serial += 1
 	owned_car_ids.append(instance_id)
@@ -4534,6 +4555,7 @@ func _make_car_record(model_id: String, paint: Color) -> Dictionary:
 		"model_id": model_id,
 		"color": paint,
 		"bumpers_off": stripped,
+		"bought_at": location if Locations.is_known(location) else Locations.CALIFORNIA,
 		"fuel": DEFAULT_TANK_L,
 		"engine_id": engine_id,
 		"gearbox_id": gearbox_id,
@@ -4691,6 +4713,7 @@ func _sync_record_from_active() -> void:
 	rec["roof_chopped"] = car_roof_chopped
 	rec["bumpers_off"] = bumpers_off.duplicate()
 	rec["plate"] = car_plate
+	rec["bought_at"] = car_bought_at if Locations.is_known(car_bought_at) else Locations.CALIFORNIA
 	rec["fuel"] = fuel
 	rec["engine_id"] = equipped_engine_id
 	rec["gearbox_id"] = equipped_gearbox_id
@@ -4726,6 +4749,7 @@ func _apply_fields_from_record(instance_id: String) -> void:
 	car_roof_chopped = bool(rec.get("roof_chopped", false))
 	bumpers_off = bumper_ends(rec.get("bumpers_off", []))
 	car_plate = _plate_of(rec, instance_id)
+	car_bought_at = _bought_at_of(rec)
 	fuel = float(rec.get("fuel", DEFAULT_TANK_L))
 	equipped_engine_id = str(rec.get("engine_id", equipped_engine_id))
 	equipped_gearbox_id = str(rec.get("gearbox_id", equipped_gearbox_id))
@@ -4772,6 +4796,7 @@ func _record_to_save(rec: Dictionary, model_id: String) -> Dictionary:
 		"roof_chopped": bool(rec.get("roof_chopped", false)),
 		"bumpers_off": bumper_ends(rec.get("bumpers_off", [])),
 		"plate": str(rec.get("plate", "")),
+		"bought_at": _bought_at_of(rec),
 		"fuel": float(rec.get("fuel", fuel)),
 		"engine_id": str(rec.get("engine_id", "")),
 		"gearbox_id": str(rec.get("gearbox_id", "")),
@@ -4855,6 +4880,7 @@ func _record_from_save(row: Dictionary, model_id: String) -> Dictionary:
 		"roof_chopped": bool(row.get("roof_chopped", false)),
 		"bumpers_off": bumper_ends(row.get("bumpers_off", [])),
 		"plate": _LicensePlate.normalize(str(row.get("plate", ""))),
+		"bought_at": _bought_at_of(row),
 		"fuel": float(row.get("fuel", DEFAULT_TANK_L)),
 		"engine_id": str(row.get("engine_id", "")),
 		"gearbox_id": str(row.get("gearbox_id", "")),

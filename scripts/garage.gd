@@ -3643,7 +3643,7 @@ func _on_plate_typed(text: String) -> void:
 func _show_plate_on_car(plate: String) -> void:
 	var body := _car_pivot.get_node_or_null("CarBody")
 	if body != null:
-		_LicensePlate.apply(body, plate, false)
+		_LicensePlate.apply(body, plate, false, GameState.active_plate_style())
 
 
 ## Pays for the job; without the money the box says so and only Forget it is left.

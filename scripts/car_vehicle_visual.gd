@@ -48,6 +48,8 @@ var _preview_cove: Color = Color(0, 0, 0, 0)
 var _preview_bumpers_off: Array[String] = []
 ## The previewed car's plate number; empty gives it a sequential one from its car file.
 var preview_plate: String = ""
+## The previewed car's plate style (LicensePlate.STYLE_*); empty uses the current town.
+var preview_plate_style: String = ""
 var _preview_file: String = ""
 
 
@@ -150,7 +152,8 @@ func apply_roof() -> void:
 
 
 ## Prints the car's plate number on its plates: the player's car its own, a preview the
-## one it was given or a sequential one from its car file.
+## one it was given or a sequential one from its car file. The look follows where the car
+## was bought (player) or `preview_plate_style` / the current town (previews).
 func apply_plates() -> void:
 	var body := get_node_or_null("CarBody") as Node3D
 	if body == null:
@@ -159,11 +162,15 @@ func apply_plates() -> void:
 	if typeof(plates) == TYPE_DICTIONARY:
 		_LicensePlate.place(body, plates as Dictionary, _active_bumpers_off())
 	var number := preview_plate
+	var style := preview_plate_style
 	if not _previewing:
 		number = GameState.active_plate()
+		style = GameState.active_plate_style()
 	elif number.is_empty():
 		number = _LicensePlate.serial(_preview_file)
-	_LicensePlate.apply(body, number)
+	if style.is_empty():
+		style = _LicensePlate.style_for_location(GameState.location)
+	_LicensePlate.apply(body, number, true, style)
 
 
 ## The body paint's finish (CarFile.PAINT_FINISHES): a preview, someone else's car, is
