@@ -188,6 +188,14 @@ var _spray_finishes: HBoxContainer
 ## The color the picker goes to when Primer is chosen for the body.
 const PRIMER_GREY := Color(0.45, 0.46, 0.45, 1.0)
 var _spray_finish_pick: OptionButton
+## The paint menu's presets (car file model.accent.presets), on its own line under the
+## finish, for a car with any: picking one puts both its colors in the menu, and Apply
+## paints them, with whatever the picker changed on either since.
+var _spray_presets: HBoxContainer
+var _spray_preset_pick: OptionButton
+## The picked preset's colors while the menu is up: {body, accent, accent_is_body}; empty
+## when none is picked.
+var _spray_preset: Dictionary = {}
 var _car_list: Control
 var _car_list_rows: VBoxContainer
 var _car_list_count: Label
@@ -1251,6 +1259,8 @@ func _sync_menu_nav() -> void:
 			spray_buttons = [_spray_body_btn, _spray_cove_btn]
 		if _spray_finishes.visible:
 			spray_buttons.append(_spray_finish_pick)
+		if _spray_presets.visible:
+			spray_buttons.append(_spray_preset_pick)
 		spray_buttons.append_array([
 			$GarageUI/ColorPickerMenu/Panel/Margin/Body/Side/HBox/ConfirmBtn,
 			$GarageUI/ColorPickerMenu/Panel/Margin/Body/Side/HBox/CancelBtn,
@@ -1760,6 +1770,7 @@ func _show_spray_picker() -> void:
 	_spray_body_btn.button_pressed = true
 	_spray_color_picker.color = GameState.car_color
 	_show_spray_finish()
+	_show_spray_presets()
 	_spray_menu.visible = true
 	_sync_menu_nav()
 
@@ -1798,6 +1809,56 @@ func _build_spray_zones() -> void:
 	vbox.add_child(_spray_finishes)
 	vbox.move_child(_spray_finishes, _spray_zones.get_index() + 1)
 	_spray_finishes.visible = false
+	_spray_presets = HBoxContainer.new()
+	_spray_presets.alignment = BoxContainer.ALIGNMENT_CENTER
+	var preset_label := Label.new()
+	preset_label.text = "Preset"
+	_spray_presets.add_child(preset_label)
+	_spray_preset_pick = OptionButton.new()
+	_spray_preset_pick.item_selected.connect(_on_spray_preset_selected)
+	_spray_preset_pick.custom_minimum_size = Vector2(140, 0)
+	_spray_presets.add_child(_spray_preset_pick)
+	vbox.add_child(_spray_presets)
+	vbox.move_child(_spray_presets, _spray_finishes.get_index() + 1)
+	_spray_presets.visible = false
+
+
+## The preset list, for a car with presets: "Pick one", then each preset's name.
+func _show_spray_presets() -> void:
+	_spray_preset = {}
+	var presets := GameState.car_paint_presets()
+	_spray_presets.visible = _spray_zones.visible and not presets.is_empty()
+	_spray_preset_pick.clear()
+	_spray_preset_pick.add_item("Pick one")
+	for preset: Dictionary in presets:
+		_spray_preset_pick.add_item(str(preset["name"]))
+	_spray_preset_pick.select(0)
+
+
+func _on_spray_preset_selected(at: int) -> void:
+	var presets := GameState.car_paint_presets()
+	if at <= 0 or at > presets.size():
+		_spray_preset = {}
+		return
+	var preset := presets[at - 1]
+	var body: Color = preset["body"] if bool(preset["has_body"]) else GameState.car_color
+	_spray_preset = {
+		"body": body,
+		"accent": body if bool(preset["accent_is_body"]) else preset["accent"],
+		"accent_is_body": bool(preset["accent_is_body"]),
+	}
+	_spray_color_picker.color = _spray_preset["accent"] if _spraying_accent() else body
+
+
+## Keeps what the picker shows as the picked preset's color for that zone; an accent
+## that follows the body stops following it once it is changed.
+func _keep_spray_preset_zone(accent: bool) -> void:
+	var color := _spray_color_picker.color
+	if not accent:
+		_spray_preset["body"] = color
+	elif not (bool(_spray_preset["accent_is_body"]) and color.is_equal_approx(_spray_preset["body"])):
+		_spray_preset["accent_is_body"] = false
+		_spray_preset["accent"] = color
 
 
 ## Whether the paint menu is on the accent (or cove) rather than the body.
@@ -1842,6 +1903,14 @@ func _on_spray_finish_selected(_at: int) -> void:
 ## The picker shows the chosen zone's paint; an unpainted cove shows the body's, an
 ## unpainted accent the car file's accent color.
 func _on_spray_zone_pressed() -> void:
+	if not _spray_preset.is_empty():
+		# The zone just left is the other one.
+		_keep_spray_preset_zone(not _spraying_accent())
+		var body: Color = _spray_preset["body"]
+		var accent: Color = body if bool(_spray_preset["accent_is_body"]) else _spray_preset["accent"]
+		_spray_color_picker.color = accent if _spraying_accent() else body
+		_show_spray_finish()
+		return
 	var cove := GameState.car_cove_color
 	if not _spray_cove_btn.button_pressed:
 		_spray_color_picker.color = GameState.car_color
@@ -1853,7 +1922,17 @@ func _on_spray_zone_pressed() -> void:
 
 
 func _on_spray_confirm_pressed() -> void:
-	if _spray_zones.visible and _spray_cove_btn.button_pressed:
+	if not _spray_preset.is_empty():
+		_keep_spray_preset_zone(_spraying_accent())
+		var body: Color = _spray_preset["body"]
+		GameState.set_car_color(body)
+		GameState.set_car_cove_color(body if bool(_spray_preset["accent_is_body"]) else _spray_preset["accent"])
+		if _spraying_accent():
+			GameState.set_car_accent_finish(_chosen_spray_finish())
+		else:
+			GameState.set_car_paint_finish(_chosen_spray_finish())
+		_spray_preset = {}
+	elif _spray_zones.visible and _spray_cove_btn.button_pressed:
 		GameState.set_car_cove_color(_spray_color_picker.color)
 		GameState.set_car_accent_finish(_chosen_spray_finish())
 	else:

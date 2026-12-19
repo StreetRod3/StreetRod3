@@ -41,6 +41,11 @@ extends RefCounted
 ## A cove or accent can give its `finish` until the player picks one in the garage:
 ## "gloss" (the default), or another of ACCENT_FINISHES.
 ##
+## An accent can list `presets`, color schemes the garage paint menu offers in one pick,
+## like the 1950 Styleline's factory two-tones: each a `name`, the `body` color ([r, g, b];
+## left out, the body keeps its paint) and the `accent` color ([r, g, b], or "body" for
+## the accent in the body's color, a one-color car).
+##
 ## `model.roof` is for a model whose roof the garage can chop: it has nodes `roof_stock`
 ## and `roof_chopped` (the roof's glass, trim and what hangs inside from it), each with
 ## `<that>_vinyl` and `<that>_smooth` under it, the vinyl top and a smooth painted roof.
@@ -206,7 +211,46 @@ static func _parse_model(root: Dictionary, result: Dictionary) -> void:
 			result.model["accent"] = {
 				"color": Color(float(rgb[0]), float(rgb[1]), float(rgb[2]), 1.0),
 				"finish": _accent_finish(accent as Dictionary, result),
+				"presets": _accent_presets(accent as Dictionary, result),
 			}
+
+
+## An accent's `presets`: each {name, has_body, body, accent_is_body, accent}, the colors
+## opaque (an unused one transparent black).
+static func _accent_presets(block: Dictionary, result: Dictionary) -> Array[Dictionary]:
+	var presets: Array[Dictionary] = []
+	var list: Variant = block.get("presets", [])
+	if typeof(list) != TYPE_ARRAY:
+		result.errors.append("Car model accent presets must be a list.")
+		return presets
+	for entry: Variant in list:
+		if typeof(entry) != TYPE_DICTIONARY or str((entry as Dictionary).get("name", "")).is_empty():
+			result.errors.append("Each car model accent preset needs a name.")
+			continue
+		var preset := entry as Dictionary
+		var body: Variant = preset.get("body", null)
+		var accent: Variant = preset.get("accent", "body")
+		var accent_is_body := typeof(accent) == TYPE_STRING and str(accent) == "body"
+		if (body != null and not _is_rgb(body)) or (not accent_is_body and not _is_rgb(accent)):
+			result.errors.append("Car model accent preset %s: colors must be [r, g, b] (accent may be \"body\")." % preset["name"])
+			continue
+		presets.append({
+			"name": str(preset["name"]),
+			"has_body": body != null,
+			"body": _rgb(body) if body != null else Color(0, 0, 0, 0),
+			"accent_is_body": accent_is_body,
+			"accent": Color(0, 0, 0, 0) if accent_is_body else _rgb(accent),
+		})
+	return presets
+
+
+static func _is_rgb(value: Variant) -> bool:
+	return typeof(value) == TYPE_ARRAY and (value as Array).size() >= 3
+
+
+static func _rgb(value: Variant) -> Color:
+	var rgb := value as Array
+	return Color(float(rgb[0]), float(rgb[1]), float(rgb[2]), 1.0)
 
 
 ## A cove's or accent's `finish` until one is chosen in the garage: "gloss" (the default),
