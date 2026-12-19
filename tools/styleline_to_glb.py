@@ -25,6 +25,8 @@ The GLB is laid out like the other cars' (tools/c10_to_glb.py):
     accent, yellow with alpha 1, which takes the car file's accent paint; everything else
     alpha 0, with its color from the material (linear in the file, sRGB here) or, in the
     cabin, from the photos (LOOKS);
+  * shaded smooth over folds gentler than SMOOTH_ANGLE, crisp over sharper ones;
+  * the front door seam widened where it turns down (SEAM_BAND);
   * a light grey headliner under the roof, clear glass, the model's slits closed
     (SLITS), and the dash and the cabin's side panels held inside the body's skin;
   * an ORM palette in the same layout (R = AO, G = roughness, B = metallic);
@@ -109,6 +111,13 @@ SLITS = (
 ## side windows' tops, and down to the belt behind the rear doors, so it covers the rear
 ## pillars too; the center and windshield pillars stay painted), copied HEADLINER_IN (m)
 ## in under it and facing the cabin, so the paint is never seen from inside.
+# The front door's seam pinches to nothing where its diagonal under the window turns down
+# into its upright: a dark band laid over the turn on both sides, SEAM_PROUD m off the
+# paint, its center line (z, y) with its width there, its ends cut level as the model's
+# seam is, so it meets the seam's own width above and below.
+SEAM_BAND = ((0.969, 0.8249, 0.0055), (1.068, 0.775, 0.008), (1.0915, 0.6914, 0.0106))
+SEAM_MAT = 'mat2'
+SEAM_PROUD = 0.0015
 HEADLINER = ((-1.2, -0.75, -0.65, -0.3, 0.55, 0.7), (0.85, 0.85, 1.29, 1.335, 1.335, 1.36))
 HEADLINER_IN = 0.012
 ## The rear window and the rear quarter windows: clear glass, as on the other cars.
@@ -134,6 +143,12 @@ WALL_Z = 0.8
 ## The dash keeps SKIN_GAP (m) inside the body's skin: its ends and the back of its shelf
 ## would show through the cowl and the windshield pillars' feet.
 SKIN_GAP = 0.004
+# The model is flat shaded. Its corners are shaded smooth instead: each takes the normals
+# of the faces meeting at its point (within WELD m, the same material, the paint's two
+# materials as one) that turn from its own face by less than SMOOTH_ANGLE degrees, so
+# the panels round off and the folds sharper than that stay crisp.
+SMOOTH_ANGLE = 60.0
+WELD = 0.0005
 
 
 def srgb(c):
@@ -188,6 +203,42 @@ def look(name, info):
     m = info[name]
     return (tuple(srgb(c) for c in m['color']),
             (255, round(255 * m.get('roughness', 0.8)), round(255 * m.get('metallic', 0.0))))
+
+
+def smooth(tris, nrm, kind, angle):
+    """Corner normals for triangles tris (n, 3, 3) of kinds kind (n): at each corner, the
+    normals of the faces of the same kind meeting there that turn from this corner's face
+    by less than angle degrees, each weighted by its angle at that corner. Faces face the
+    way their normals nrm say."""
+    face = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    face *= np.sign(np.einsum('ij,ij->i', face, nrm.sum(1)) + 1e-30)[:, None]
+    size = np.linalg.norm(face, axis=1)
+    ok = size > 1e-12
+    face[ok] /= size[ok, None]
+    face[~ok] = nrm.mean(1)[~ok]
+    e1 = np.roll(tris, -1, 1) - tris
+    e2 = np.roll(tris, 1, 1) - tris
+    cos = np.einsum('ijk,ijk->ij', e1, e2) / np.maximum(
+        np.linalg.norm(e1, axis=2) * np.linalg.norm(e2, axis=2), 1e-12)
+    weight = np.arccos(np.clip(cos, -1, 1)).ravel()
+    _, kid = np.unique(kind, return_inverse=True)
+    key = np.concatenate([np.repeat(kid.ravel(), 3)[:, None],
+                          np.round(tris.reshape(-1, 3) / WELD).astype(np.int64)], 1)
+    _, vid = np.unique(key, axis=0, return_inverse=True)
+    vid = vid.ravel()
+    fid = np.repeat(np.arange(len(tris)), 3)
+    limit = math.cos(math.radians(angle))
+    out = np.repeat(face, 3, 0)
+    order = np.argsort(vid, kind='stable')
+    starts = np.flatnonzero(np.diff(np.concatenate([[-1], vid[order]])))
+    for group in np.split(order, starts[1:]):
+        if len(group) < 2:
+            continue
+        f = face[fid[group]]
+        near = (f @ f.T) >= limit
+        n = (near * weight[group][None, :]) @ f
+        out[group] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    return out.reshape(-1, 3, 3)
 
 
 def orient(tris, nrm):
@@ -261,6 +312,35 @@ def zip_strip(a, b):
     return np.array(tris)
 
 
+def band_edges(line, step=0.012):
+    """The two edges (z, y) of a band along line, rows (z, y, width): mitred at the turns,
+    the ends cut level, points every step or so."""
+    line = np.asarray(line, float)
+    pts, wid = [], []
+    for (p, w0), (q, w1) in zip(zip(line[:-1, :2], line[:-1, 2]), zip(line[1:, :2], line[1:, 2])):
+        k = max(1, math.ceil(np.linalg.norm(q - p) / step))
+        for f in np.arange(k) / k:
+            pts.append(p + (q - p) * f)
+            wid.append(w0 + (w1 - w0) * f)
+    pts.append(line[-1, :2])
+    wid.append(line[-1, 2])
+    pts, wid = np.array(pts), np.array(wid)
+    seg = np.diff(pts, axis=0)
+    seg /= np.linalg.norm(seg, axis=1, keepdims=True)
+    side = np.stack([seg[:, 1], -seg[:, 0]], 1)
+    off = np.zeros_like(pts)
+    for i in range(len(pts)):
+        if i in (0, len(pts) - 1):
+            t = seg[0 if i == 0 else -1]
+            off[i] = (np.sign(t[1]) or 1.0) * np.array([1.0, 0.0]) * (wid[i] / 2) / abs(t[1])
+            off[i] *= np.sign(off[i] @ side[0 if i == 0 else -1])
+        else:
+            n = side[i - 1] + side[i]
+            n /= np.linalg.norm(n)
+            off[i] = n * (wid[i] / 2) / (n @ side[i])
+    return pts + off, pts - off
+
+
 def wall_function(tris):
     """wall(x, y): the z of the model's dash wall (its triangles, the game's frame) at x,
     y, by a ray from the cabin forward; x is held inside the wall's ends, and moved in
@@ -320,6 +400,8 @@ def build(src, dst):
 
     gpos, gnrm = to_game(pos), dir_to_game(nrm)
     group = np.array([BUMPERS.get(o, 'body') for o in obj])
+    kind = np.array([g + ':' + ('paint' if m in PAINT else m) for g, m in zip(group, mat)])
+    gnrm = smooth(gpos, gnrm, kind, SMOOTH_ANGLE)
 
     # The slits closed in paint, shaded as the panel beside each: each corner takes the
     # normal of the paint at the nearest point of the slit's first edge (at the paint
@@ -339,6 +421,25 @@ def build(src, dst):
         gpos = np.concatenate([gpos, strip])
         gnrm = np.concatenate([gnrm, a_n[near]])
         mat = np.concatenate([mat, ['mat10'] * len(strip)])
+        group = np.concatenate([group, ['body'] * len(strip)])
+
+    # The front door seam's turn widened (SEAM_BAND), on the paint of each side.
+    skin_at = np.isin(mat, list(PAINT) + [SEAM_MAT]) & (group == 'body')
+    skin_n = gnrm[np.isin(mat, list(PAINT)) & (group == 'body')].reshape(-1, 3)
+    skin_v = gpos[np.isin(mat, list(PAINT)) & (group == 'body')].reshape(-1, 3)
+    skins = {sx: gpos[skin_at & (np.sign(gpos.mean(1)[:, 0]) == sx)] for sx in (1.0, -1.0)}
+    for sx, skin in skins.items():
+        chains = []
+        for edge in band_edges(SEAM_BAND):
+            o = np.stack([np.full(len(edge), sx * 1.5), edge[:, 1], edge[:, 0]], 1)
+            x = sx * (1.5 - ray_hits(o, np.array([-sx, 0.0, 0.0]), skin))
+            chains.append(np.stack([x, edge[:, 1], edge[:, 0]], 1))
+        strip = zip_strip(*chains)
+        near = np.linalg.norm(strip.reshape(-1, 3)[:, None] - skin_v[None], axis=2).argmin(1)
+        n = skin_n[near].reshape(-1, 3, 3)
+        gpos = np.concatenate([gpos, strip + SEAM_PROUD * n])
+        gnrm = np.concatenate([gnrm, n])
+        mat = np.concatenate([mat, [SEAM_MAT] * len(strip)])
         group = np.concatenate([group, ['body'] * len(strip)])
 
     # The body's paint over the belt line is the accent: cut it there.
