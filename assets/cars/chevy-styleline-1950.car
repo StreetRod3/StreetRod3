@@ -5,30 +5,37 @@
   "model": {
     "path": "res://assets/cars/chevy-styleline-1950.glb",
     "position": [0.0, 0.24, 0.0],
-    "height": 1.46,
-    "ground_clearance": 0.24
+    "height": 1.449,
+    "ground_clearance": 0.24,
+    "accent": {
+      "color": [0.18, 0.267, 0.243],
+      "presets": [
+        {"name": "Seafoam and Forest Green", "body": [0.698, 0.8, 0.745], "accent": [0.18, 0.267, 0.243]},
+        {"name": "One color", "accent": "body"}
+      ]
+    }
   },
   "register": "res://assets/parts/parts.register",
   "wheels": {
     "mounts": [
       {
         "node": "WheelFrontLeft",
-        "position": [-0.72, 0.34, 1.848],
+        "position": [-0.72, 0.34, 1.82],
         "rotation": [0, 180, 90]
       },
       {
         "node": "WheelFrontRight",
-        "position": [0.72, 0.34, 1.848],
+        "position": [0.72, 0.34, 1.82],
         "rotation": [0, 180, -90]
       },
       {
         "node": "WheelBackLeft",
-        "position": [-0.745, 0.34, -1.073],
+        "position": [-0.745, 0.34, -1.101],
         "rotation": [0, 180, 90]
       },
       {
         "node": "WheelBackRight",
-        "position": [0.745, 0.34, -1.073],
+        "position": [0.745, 0.34, -1.101],
         "rotation": [0, 180, -90]
       }
     ]
@@ -39,7 +46,7 @@
     "wheels": "wheel-c1"
   },
   "driver": {
-    "position": [-0.4, 1.25, 0.2]
+    "position": [0.37, 1.25, 0.08]
   },
   "cameras": {
     "far": {
@@ -75,7 +82,11 @@
     "max_steer_deg": 30
   },
   "plates": {
-    "front": {"position": [0.0, 0.18, 2.493], "bumper": true},
-    "rear": {"position": [0.0, 0.32, -2.356]}
+    "front": {"position": [0.0, 0.18, 2.472], "bumper": true},
+    "rear": {"position": [0.0, 0.42, -2.301], "normal": [0.0, 0.26, -0.966]}
+  },
+  "turn_signals": {
+    "front": {"position": [0.566, 0.4, 2.44]},
+    "rear": {"position": [0.679, 0.325, -2.33]}
   }
 }

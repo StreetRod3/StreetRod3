@@ -12,7 +12,8 @@ mesh used is dropped. A file that already has bumper nodes is refused.
 
 These models had parts added after their converters ran (dashes, steering wheels,
 interiors), so the split is done on the finished GLB rather than in the converters, and
-each car picks its bumpers its own way:
+each car picks its bumpers its own way (the 1950 Styleline's converter,
+tools/styleline_to_glb.py, makes its bumper nodes itself):
 
   * corvette-1960: the Sketchfab model's chrome mesh, by connected piece. The front bumper
     is the two wraparound bars with the bolts on them, the two upright guards, the
@@ -28,12 +29,6 @@ each car picks its bumpers its own way:
     stood in front of the fenders' white lower corners are removed, and the underside's
     lip, which ran out under the bumper, is pulled back flush with the radiator support
     and in from beside the fenders, so the fenders show whole.
-  * chevy-styleline-1950: a Goxel voxel model, so by voxel: the chrome voxels low at
-    each end and the guards that stand up from them, and the grey brackets inside the
-    rear bar. The frame the bumpers hid is the model's light grey, so it is painted the
-    model's dark grey. Goxel leaves out the faces between
-    touching voxels, so the body's faces against the bumper are added back, or the body
-    would show holes where the bumper was.
 """
 import argparse
 import io
@@ -47,13 +42,8 @@ from PIL import Image
 COMPONENT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTH = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 ENDS = ('front', 'rear')
-## The palette's chrome color in the F100's and the Styleline's palette textures.
+## The palette's chrome color in the F100's palette texture.
 PALETTE_CHROME = (238, 238, 238)
-## The Styleline's light grey: its frame, and the brackets inside its rear bumper. It
-## showed as light grey bits at the ends with the bumpers off, so the frame takes the
-## model's dark grey instead, as a real frame is painted black.
-STYLELINE_FRAME = (223, 223, 223)
-STYLELINE_FRAME_PAINT = (102, 102, 102)
 
 
 class Glb:
@@ -347,113 +337,8 @@ def box_triangles(lo, hi):
     return np.array(pos), np.array(nrm)
 
 
-## The six directions out of a voxel, as (axis, sign).
-DIRECTIONS = [(a, s) for a in range(3) for s in (-1, 1)]
-
-
-def styleline(glb, prim):
-    pos, idx = glb.triangles(prim)
-    tris = pos[idx]
-    normal = glb.arrays[prim['attributes']['NORMAL']].astype(np.float64)[idx].mean(1)
-    xs = np.unique(pos[:, 0].round(5))
-    step = np.diff(xs)
-    size = float(np.median(step[step > 1e-4]))
-    origin = pos.min(0)
-    cell = np.floor((tris.mean(1) - normal * size * 0.5 - origin) / size + 1e-6).astype(int)
-    colors = palette_colors(glb, prim)
-    chrome = np.all(colors == PALETTE_CHROME, axis=1)
-    frame = np.all(colors == STYLELINE_FRAME, axis=1)
-    top = cell.max(0)
-    mid_x = top[0] / 2
-    x, y, z = cell[:, 0], cell[:, 1], cell[:, 2]
-    # The bars low at each end, and the guards that stand up from them: in front of the
-    # grille at the nose (which is two voxels further back), at the very back at the tail,
-    # where the one-sided chrome strip up the fender's edge is kept. The rear bar has its
-    # brackets inside it in the frame's grey; the frame's crossmember behind it stays, as
-    # do the frame horns behind the front bar.
-    # The posts between the bar's top (row 11) and the grille's bottom bar (row 15) go
-    # with it, or they hang under the grille.
-    front = chrome & (z >= top[2] - 20) & ((y <= 14) | ((y <= 17) & (z >= top[2] - 2)))
-    # The rear bar's ends wrap round the corners and run along the bottoms of the rear
-    # fenders, 21 voxels in from the tail; no other chrome is that low back there.
-    rear = (chrome & (((y <= 8) & (z <= 21)) | ((y <= 17) & (z <= 4) & (np.abs(x - mid_x) < 30)))) \
-        | (frame & (z <= 7) & (y <= 8))
-    masks = {'front': front, 'rear': rear}
-
-    # The frame in the dark grey: its corners take that palette cell's coordinate.
-    uv_all = glb.arrays[prim['attributes']['TEXCOORD_0']]
-    dark = np.nonzero(np.all(colors == STYLELINE_FRAME_PAINT, axis=1))[0]
-    if not len(dark):
-        sys.exit('no dark grey in the palette')
-    dark_uv = uv_all[idx[dark[0], 0]].copy()
-    uv_all[np.unique(idx[frame].reshape(-1))] = dark_uv
-
-    # Fill the body's faces against the bumper. A voxel's faces are the triangles facing
-    # out of it; a side with none is against another voxel.
-    faces = {}
-    for t, (c, n) in enumerate(zip(map(tuple, cell), np.rint(normal).astype(int))):
-        axis = int(np.argmax(np.abs(n)))
-        faces.setdefault(c, set()).add((axis, int(np.sign(n[axis]))))
-    owner = {}
-    for t, c in enumerate(map(tuple, cell)):
-        owner.setdefault(c, t)
-    gone = set()
-    for end in ENDS:
-        gone.update(map(tuple, cell[masks[end]]))
-    # Voxels with no faces at all, inside the bumper, are gone with it: a bumper voxel's
-    # side with no face is against another solid voxel, a bumper one if it is not drawn
-    # and lies where the bumpers do.
-    def bumper_place(c):
-        return c[1] <= 17 and (c[2] >= top[2] - 20 or c[2] <= 21)
-
-    frontier = list(gone)
-    while frontier:
-        c = frontier.pop()
-        for axis, sign in DIRECTIONS:
-            if (axis, sign) in faces.get(c, ()):
-                continue
-            n = list(c)
-            n[axis] += sign
-            n = tuple(n)
-            if n not in faces and n not in gone and bumper_place(n):
-                gone.add(n)
-                frontier.append(n)
-    attrs = {name: [] for name in prim['attributes']}
-    uv_of = glb.arrays[prim['attributes']['TEXCOORD_0']]
-    corners_of = idx
-    added = 0
-    for c, sides in faces.items():
-        if c in gone:
-            continue
-        for axis, sign in DIRECTIONS:
-            n = list(c)
-            n[axis] += sign
-            if (axis, sign) in sides or tuple(n) not in gone:
-                continue
-            quad = face_quad(np.array(c), axis, sign, origin, size)
-            nrm = np.zeros(3)
-            nrm[axis] = sign
-            uv = uv_of[corners_of[owner[c], 0]]
-            for tri in ((0, 1, 2), (0, 2, 3)):
-                for k in tri:
-                    for name in attrs:
-                        if name == 'POSITION':
-                            attrs[name].append(quad[k])
-                        elif name == 'NORMAL':
-                            attrs[name].append(nrm)
-                        elif name.startswith('TEXCOORD'):
-                            attrs[name].append(uv)
-                        else:
-                            sys.exit(f'cannot fill attribute {name}')
-            added += 1
-    print(f'  voxel {size:.5f} m; front {int(front.sum())}, rear {int(rear.sum())} triangles; '
-          f'{len(gone)} voxels go, {added} body faces filled in')
-    extra = {name: np.array(v, np.float64).reshape(-1, len(v[0]) if v else 3) for name, v in attrs.items()}
-    return masks, extra
-
-
 def face_quad(c, axis, sign, origin, size):
-    """The four corners of voxel `c`'s side facing (axis, sign), wound to face out."""
+    """The four corners of the cube at grid cell `c`'s side facing (axis, sign), wound to face out."""
     u, v = [a for a in range(3) if a != axis]
     base = c.astype(np.float64).copy()
     if sign > 0:
@@ -474,7 +359,6 @@ def face_quad(c, axis, sign, origin, size):
 CARS = {
     'corvette-1960': ('Object_2', corvette),
     'ford-f100-1970': ('ford-f100-1970', f100),
-    'chevy-styleline-1950': ('styleline-1950', styleline),
 }
 
 

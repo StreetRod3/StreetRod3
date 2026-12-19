@@ -3739,6 +3739,19 @@ func car_has_cove() -> bool:
 	return typeof(model) == TYPE_DICTIONARY and ((model as Dictionary).has("cove") or (model as Dictionary).has("accent"))
 
 
+## The active car's paint presets (car file model.accent.presets, CarFile._accent_presets):
+## empty for a car without any.
+func car_paint_presets() -> Array[Dictionary]:
+	var presets: Array[Dictionary] = []
+	var model: Variant = car_spec.get("model", {})
+	if typeof(model) == TYPE_DICTIONARY:
+		var accent: Variant = (model as Dictionary).get("accent", {})
+		if typeof(accent) == TYPE_DICTIONARY:
+			for preset: Variant in (accent as Dictionary).get("presets", []):
+				presets.append(preset as Dictionary)
+	return presets
+
+
 ## The paint the active car's cove or accent shows until it is painted on its own: the
 ## body color for a cove, the car file's accent color for an accent.
 func car_unpainted_accent() -> Color:
