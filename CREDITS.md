@@ -22,6 +22,7 @@ Work by others in Street Rod 3, and the licenses it is used under. Source files 
 | Grass tufts (`assets/scenery/grass.glb`) | "PAD SV Grass Set" (Grass01b) by Leartes Studios, Leartes Cosmos (https://cosmos.leartesstudios.com/assets/pad-sv-grass-set-grass01b); back faces added, normals turned up, maps cut to the blades | Leartes Cosmos license (https://cosmos.leartesstudios.com/legal/digital-asset-licensing-contract) |
 | Dumpsters (`assets/locations/common/dumpster.glb`) | "PAD Dumpster" by Leartes Studios, Leartes Cosmos (https://cosmos.leartesstudios.com/assets/pad-dumpster); cut down, lids hinged | Leartes Cosmos license (https://cosmos.leartesstudios.com/legal/digital-asset-licensing-contract) |
 | Garage floor jack (`assets/locations/california/garage/jack.glb` and the St. Louis copy) | SM_HydraulicJack from the "Tire Repair Shop" Unreal Engine environment pack (source link to be added); split into moving parts and scaled to real size | (to be added) |
+| Chevy big-block engine and headers (`assets/parts/engine-bbc-454.glb`, `bbc-454-headers-*.glb`), modeled in `tools/make_bbc.py` | Shaped after "Blown 454 cid V8" (https://sketchfab.com/3d-models/blown-454-cid-v8-b7a63eeaa12d4c1d93324a4c09fc79c7) by Jorma Rysky, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/); none of its mesh is used | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) |
 
 ## Textures
 

@@ -368,6 +368,69 @@ const HEMI_ALUMINUM_PADS: Array[Vector3] = [Vector3(-0.5, 0.0, 21.0)]
 const HEMI_CROSSRAM_PADS: Array[Vector3] = [Vector3(-3.1, -3.1, 23.5), Vector3(3.1, 3.1, 23.5)]
 const _HEMI_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "valve_bolt", "head_bolts", "valve_cover_body", "valve_cover_well", "valve_cover_well_hole"]
 const _HEMI_NODES_INTAKE: Array[String] = ["intake_manifold", "intake_bolts"]
+## The Chevy big-block (396, 427 and 454 on the one deck), laid out as tools/make_bbc.py
+## builds its model, drawn as the small-blocks are. Its left bank is the one ahead; its
+## distributor at the valley's back, the coil on the stock intake behind the carburetor,
+## the thermostat on the intake's front. The plugs come out of the exhaust face high over
+## the ports, under the covers' outer edges; the head bolts that show are on the ledge
+## down the heads' outer sides, square to the deck.
+const BBC_FAMILY := "chevy-bbc"
+const BBC_MODEL := "res://assets/parts/engine-bbc-454.glb"
+const BBC_BORE_MID := -0.3
+const BBC_BANK_SHIFT := 0.49
+const BBC_BORES_X: Array[float] = [-7.26, -2.42, 2.42, 7.26]
+const BBC_BLOCK_BACK := 11.8
+const BBC_PAD := Vector3(-0.4, 0.0, 16.0)
+const BBC_CARB_TOP := 19.15
+const BBC_WINGNUT_TOP := 22.72
+const BBC_CLEANER_R := 7.0
+## The badge on the cleaner's flat lid, from the pad, ahead of the wing nut.
+const BBC_BADGE := Vector3(-3.6, 0.0, 3.1)
+## The distributor's axis at its boss's top, its towers' ring and tops, the middle tower's
+## top, and the clamp bolt.
+const BBC_DIST := Vector3(10.5, 1.2, 12.6)
+const BBC_TOWER_R := 1.15
+const BBC_TOWER_TOP := 18.2
+const BBC_CAP_MIDDLE_TOP := 18.5
+const BBC_CLAMP_BOLT := Vector3(11.32, -0.17, 13.25)
+const BBC_COIL_TOP := Vector3(8.9, -2.5, 18.22)
+const BBC_PLUG_EXIT := Vector2(11.079, 9.066)
+const BBC_PLUG_DIR := Vector3(0.15, 0.932, 0.331)
+## The wires leave the cap out over the covers' backs, run forward along the covers'
+## tops, out past their outer edges and down onto the boots.
+const BBC_WIRE_LEAVE := Vector3(9.9, 6.6, 16.3)
+const BBC_WIRE_OVER := Vector2(9.6, 15.0)
+const BBC_WIRE_BEND := Vector2(14.2, 12.8)
+const BBC_INTAKE_BOLT_X := 9.68
+const BBC_INTAKE_BOLT := Vector2(3.889, 12.516)
+const BBC_INTAKE_NORMAL := Vector2(-0.707, 0.707)
+const BBC_HEAD_BOLT_X := 9.68
+const BBC_HEAD_BOLT := Vector2(10.112, 5.515)
+const BBC_HEAD_NORMAL := Vector2(0.707, 0.707)
+## The side mounts' front bolt bosses, on the blocks' outer walls.
+const BBC_MOUNT := Vector3(-6.3, 6.593, 1.033)
+const BBC_MOUNT_DIR := Vector3(0.0, 0.676, -0.737)
+const BBC_CAM := Vector3(-9.6, 9.6, 9.8)
+const BBC_COVER_X := -12.6
+const BBC_SEAL_X := -12.5
+const BBC_BELT_X := -15.4
+const BBC_PULLEY_R := 3.3
+const BBC_PORT := Vector3(3.889, 12.516, 45.0)
+const BBC_FLOOR := Vector3(10.97, 11.52, 2.8)
+const BBC_THERMOSTAT := Vector2(-10.1, 0.0)
+const BBC_DIST_BOSS_TOP := 12.6
+## The stock manifolds' outlets, right bank's and left's, and their run along the face.
+const BBC_LOG_OUTLETS: Array[Vector3] = [Vector3(8.95, 11.587, 2.4), Vector3(7.97, -11.587, 2.4)]
+const BBC_EXHAUST_RUN := Vector3(9.0, 11.5, 6.0)
+const BBC_COLLECTOR_ENDS := {
+	"shorty": Vector3(8.91, 13.6, -4.83),
+	"long-tube": Vector3(15.2, 12.9, -10.22),
+}
+const BBC_HEADERS := {
+	"shorty": "res://assets/parts/bbc-454-headers-shorty.glb",
+	"long-tube": "res://assets/parts/bbc-454-headers-long.glb",
+}
+const _BBC_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "valve_bolt", "spark_plug", "head_bolts", "valve_cover_body", "spark_plug_base", "spark_plug_tip"]
 
 
 ## Where things are on one small-block's model, in inches from the crank.
@@ -407,6 +470,8 @@ class SmallBlock:
 	var intake_normal: Vector2
 	var head_bolt_x: float
 	var head_bolt: Vector2
+	## The head bolts' way out (y, z on the right), when not the intake face's normal.
+	var head_normal: Vector2 = Vector2.ZERO
 	## A mount bolt on the right (mirrored across on the left) and its way out.
 	var mount: Vector3
 	var mount_dir: Vector3
@@ -472,6 +537,8 @@ static func small_block_of(engine: Dictionary) -> SmallBlock:
 		key = model
 	elif family == HEMI_FAMILY:
 		key = HEMI_MODEL
+	elif family == BBC_FAMILY:
+		key = BBC_MODEL
 	if key.is_empty():
 		return null
 	if not _small_blocks.has(key):
@@ -479,6 +546,8 @@ static func small_block_of(engine: Dictionary) -> SmallBlock:
 			_small_blocks[key] = _chevy_layout()
 		elif key == HEMI_MODEL:
 			_small_blocks[key] = _hemi_layout()
+		elif key == BBC_MODEL:
+			_small_blocks[key] = _big_block_layout()
 		else:
 			_small_blocks[key] = _windsor_layout(str(SBF_MODELS[key]))
 	return _small_blocks[key]
@@ -668,6 +737,62 @@ static func _hemi_layout() -> SmallBlock:
 	sb.nodes_cover_right = _SBF_NODES_COVER_RIGHT
 	sb.nodes_cover_left = _SBF_NODES_COVER_LEFT
 	sb.nodes_intake = _HEMI_NODES_INTAKE
+	return sb
+
+
+static func _big_block_layout() -> SmallBlock:
+	var sb := SmallBlock.new()
+	sb.family = BBC_FAMILY
+	sb.bore_mid = BBC_BORE_MID
+	sb.bank_shift = BBC_BANK_SHIFT
+	sb.bores_x = BBC_BORES_X
+	sb.block_back = BBC_BLOCK_BACK
+	sb.pad = BBC_PAD
+	sb.carb_top = BBC_CARB_TOP
+	sb.wingnut_top = BBC_WINGNUT_TOP
+	sb.cleaner_r = BBC_CLEANER_R
+	sb.badge = BBC_BADGE
+	sb.dist = BBC_DIST
+	sb.tower_r = BBC_TOWER_R
+	sb.tower_top = BBC_TOWER_TOP
+	sb.clamp_bolt = BBC_CLAMP_BOLT
+	sb.plug_exit = BBC_PLUG_EXIT
+	sb.plug_dir = BBC_PLUG_DIR
+	# The coil lead: up off the coil, over toward the cap behind the air cleaner's rim,
+	# and down onto the cap's middle tower.
+	var cap := Vector3(BBC_DIST.x, BBC_DIST.y, BBC_CAP_MIDDLE_TOP)
+	sb.coil_lead = [BBC_COIL_TOP, BBC_COIL_TOP + Vector3(0.2, 0.15, 0.5), (BBC_COIL_TOP + cap) * 0.5 + Vector3(0.0, 0.0, 0.9), cap + Vector3(0.0, 0.0, 0.7), cap]
+	sb.coil_on_intake = true
+	sb.wire_leave = BBC_WIRE_LEAVE
+	sb.wire_over = BBC_WIRE_OVER
+	sb.wire_bend = BBC_WIRE_BEND
+	sb.intake_bolt_x = BBC_INTAKE_BOLT_X
+	sb.intake_bolt = BBC_INTAKE_BOLT
+	sb.intake_normal = BBC_INTAKE_NORMAL
+	sb.head_bolt_x = BBC_HEAD_BOLT_X
+	sb.head_bolt = BBC_HEAD_BOLT
+	sb.head_normal = BBC_HEAD_NORMAL
+	sb.mount = BBC_MOUNT
+	sb.mount_dir = BBC_MOUNT_DIR
+	sb.cam = BBC_CAM
+	sb.cover_x = BBC_COVER_X
+	sb.seal_x = BBC_SEAL_X
+	sb.belt_x = BBC_BELT_X
+	sb.pulley_r = BBC_PULLEY_R
+	sb.port = BBC_PORT
+	sb.valley_floor = BBC_FLOOR
+	sb.thermostat = BBC_THERMOSTAT
+	sb.dist_boss_top = BBC_DIST_BOSS_TOP
+	sb.headers = BBC_HEADERS
+	sb.outlets["log"] = BBC_LOG_OUTLETS
+	for style: String in BBC_COLLECTOR_ENDS:
+		var p: Vector3 = BBC_COLLECTOR_ENDS[style]
+		sb.outlets[style] = [Vector3(sb.bank_x(1.0, p.x), p.y, p.z), Vector3(sb.bank_x(-1.0, p.x), -p.y, p.z)]
+	sb.exhaust_run = BBC_EXHAUST_RUN
+	sb.nodes_heads = _BBC_NODES_HEADS
+	sb.nodes_cover_right = _SBF_NODES_COVER_RIGHT
+	sb.nodes_cover_left = _SBF_NODES_COVER_LEFT
+	sb.nodes_intake = _SBF_NODES_INTAKE
 	return sb
 
 ## The Chevy Stovebolt (216 and 235), laid out as tools/make_235.py builds its model: inches
@@ -1046,8 +1171,9 @@ func _sb_bolt_spots(key: String) -> Array[Transform3D]:
 				var way := Vector3(sb.mount_dir.x, sb.mount_dir.y * side, sb.mount_dir.z)
 				out.append(Transform3D(_axis_basis(way), fh(Vector3(sb.mount.x, sb.mount.y * side, sb.mount.z))))
 		GameState.SLOT_HEADS:
+			var way := sb.intake_normal if sb.head_normal == Vector2.ZERO else sb.head_normal
 			for side in head_sides():
-				var normal := Vector3(0.0, sb.intake_normal.x * side, sb.intake_normal.y)
+				var normal := Vector3(0.0, way.x * side, way.y)
 				for x: float in [-sb.head_bolt_x, sb.head_bolt_x]:
 					out.append(Transform3D(_axis_basis(normal), fh(Vector3(sb.bank_x(side, x), sb.head_bolt.x * side, sb.head_bolt.y))))
 		GameState.SLOT_INTAKE:
