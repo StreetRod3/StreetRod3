@@ -9,7 +9,7 @@ spacing, the banks at 90 degrees with the left one ahead, as the small-block's; 
 4.25 in bore and a 4.00 in stroke on a 6.135 in rod. Its heads are the canted-valve
 "porcupine" heads: wide, the intake face square to the deck over the valley, the exhaust
 face leaning in under a valve cover rail that falls toward the valley, the plugs out of
-the exhaust side high up under the covers, which are scalloped over each plug. This is a
+the exhaust side high up under the covers. This is a
 street 454 as it came about 1970: cast-iron dual-plane intake with one square-flange
 four-barrel, cast-iron exhaust manifolds, chrome valve covers and air cleaner, the rest
 Chevy orange.
@@ -17,7 +17,7 @@ Chevy orange.
 The numbers that make it a Mark IV are Chevrolet's. The shapes and where the parts are
 come from a game model of a blown 454 (reference/parts/454/454.blend, Jorma Rysky, CC BY,
 scaled by 1.095 to put its deck at 9.80 in): the heads' outline across the bank, the
-covers' section and scallops, the pan with its sump at the back, the water pump, the
+covers' section and the dimples round their bolts, the pan with its sump at the back, the water pump, the
 alternator high on the right, the distributor at the back, the oil filter at the left
 rear. From Chevrolet's layout of the time, not the model (it is a blower engine): the
 intake, the carburetor, the coil, the thermostat on the intake's front, the exhaust
@@ -31,9 +31,9 @@ manifolds, the fuel pump at the right front, the starter on the right. It has:
                 face leaning in with a two-bolt pad round each port, the rail falling toward
                 the valley, the intake face square to the deck over it; the spark plugs out
                 of the exhaust face high up, the lower head bolts on bosses under the ports
-  valve covers  chrome on the rails: the outer side and the inner rounded, the top
-                level; a scallop out of the outer side over each plug; bolts round the
-                flange; the oil filler on the left, the breather on the right
+  valve covers  chrome on the rails, the flange out to the rail's edges: the outer side
+                and the inner rounded, the top level; four bolts each side, each in a
+                dimple in the side; the oil filler on the left, the breather on the right
   intake        cast iron, painted: a flange on each head's intake face, a floor between
                 them, a runner up out of each port into the plenum along the middle, the
                 square-flange pad on it; the water crossover and thermostat at the front,
@@ -143,7 +143,8 @@ PORT_PAD = [(-1.55, 0.0, 0.42), (-0.8, -0.95, 0.25), (0.8, -0.95, 0.25), (1.55, 
             (0.8, 0.95, 0.25), (-0.8, 0.95, 0.25)]
 PORT_PAD_T = 0.2
 PORT_BOLT_X = 1.55
-# The spark plugs, high on the exhaust face over each port: where the axis passes (a, h)
+# The spark plugs, high on the exhaust face over each port, under the cover's edge: where
+# the axis passes (a, h)
 # and its way out of the head (along the bank, out, up), a little up and back.
 PLUG = (2.25, 4.5)
 PLUG_DIR = (0.15, 0.93, 0.33)
@@ -154,21 +155,21 @@ HEAD_BOLT_LEDGE = (0.45, 0.3, 1.25, 1.6)
 # Valve covers, in the rail's frame: x along the bank from its middle, c across from the
 # rail's outer edge toward the valley, lift up off it. The section (c, lift), the same all
 # along but for the ends, as the model's: both sides rounded into a level top. The flange
-# runs round it, out past the body.
-COVER_SECTION = [(6.45, 0.0), (-0.05, 0.0), (0.0, 0.45), (0.15, 2.3), (0.45, 2.75), (0.95, 2.95),
-                 (5.4, 2.95), (5.95, 2.75), (6.3, 2.3), (6.45, 0.45)]
+# runs round it, out past the body to the rail's edges and no further.
+COVER_SECTION = [(6.04, 0.0), (0.35, 0.0), (0.38, 0.45), (0.5, 2.3), (0.8, 2.75), (1.3, 2.95),
+                 (5.1, 2.95), (5.6, 2.75), (5.9, 2.3), (6.02, 0.45)]
 COVER_MID = 3.2         # the ends' sections shrink toward this c
 COVER_HALF = 10.3
 COVER_END = 1.0         # the body rounds off over this much at each end
 COVER_END_SECTIONS = [(0.0, 1.0, 1.0), (0.55, 0.97, 0.88), (1.0, 0.86, 0.5)]   # along, across, up
-COVER_FLANGE = (-0.4, 6.95, 10.6, 0.9, 0.12)    # c from, to, half long, corner, thick
-# Bolts round the flange: three on the outer lip between the scallops, four on the inner
-# (x, c).
-COVER_BOLTS = ([(x, -0.2) for x in (-4.84, 0.0, 4.84)] +
-               [(x, 6.7) for x in (-9.6, -3.2, 3.2, 9.6)])
-# A scallop out of the cover's outer side over each plug, an arch: its radius, and how far
-# in from the rail's outer edge it reaches (c).
-SCALLOP = (1.05, 0.55)
+COVER_FLANGE = (0.0, 6.39, 10.6, 0.9, 0.12)     # c from, to, half long, corner, thick
+# Four bolts on each side of the flange, in the same places along the cover on both, each
+# in a dimple in the body's side as the model's (x from the cover's middle; c of the outer
+# and the inner ones; the dimples' radius round each bolt).
+COVER_BOLT_X = (-7.7, -2.5, 2.5, 7.7)
+COVER_BOLT_C = (0.22, 6.17)
+COVER_BOLTS = [(x, c) for c in COVER_BOLT_C for x in COVER_BOLT_X]
+DIMPLE_R = 0.5
 FILLER = (-7.6, 3.4)        # the oil filler on the left cover (x, c), the breather on the right
 BREATHER = (7.6, 3.4)
 
@@ -601,7 +602,7 @@ def cover_top(s, x, c, flange_t=None):
 
 
 def valve_covers(d):
-    """Chrome covers on the rails, a scallop out of the outer side over each plug."""
+    """Chrome covers on the rails, their bolts in dimples in the body's sides."""
     c0, c1, half, corner, thick = COVER_FLANGE
     for s in (1, -1):
         o, across, up = rail_frame(s)
@@ -629,19 +630,15 @@ def valve_covers(d):
                 sks.append(sk)
             d.loft(f"valve_cover_body_{s} ({10 + 10 * k})", sks)
 
-        # The scallops: an arch over each plug, cut in from outside the flange through it
-        # and into the body's outer side.
-        sr, reach = SCALLOP
-        # (The arches' middles stand a little under the rail: on it, the arch's seam lies in the
-        # flange's underside and the kernel refuses the cut.)
-        base = origin + (c0 - 0.2) * v3(across) - 0.07 * v3(up)
-        sk, to2d = d.plane(base, (1, 0, 0), v3(across), f"Cover scallops {s}")
-        for x in BORE_X:
-            d.circle(to2d(base + np.array([bank_x(s, x) - origin[0], 0, 0])), sr)
+        # The dimples: a round notch in the body's side round each bolt, cut up from just
+        # under the body's foot (the flange stays whole under it).
+        base = origin + (thick - 0.03) * v3(up)
+        sk, to2d = d.plane(base, (1, 0, 0), v3(up), f"Cover dimples {s}")
+        for x, c in COVER_BOLTS:
+            d.circle(to2d(base + np.array([x, 0, 0]) + c * v3(across)), DIMPLE_R)
         d.finish()
-        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(reach - c0 + 0.2), direction="positive",
-                       operation="cut", targets=[f"valve_cover_{s}", f"valve_cover_body_{s}"],
-                       name=f"Scallops cut {s}"))
+        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(4.0), direction="positive",
+                       operation="cut", targets=[f"valve_cover_body_{s}"], name=f"Dimples cut {s}"))
 
         # Bolts round the flange.
         sk, to2d = d.plane(origin + thick * v3(up), (1, 0, 0), v3(up), f"Cover bolts {s}")

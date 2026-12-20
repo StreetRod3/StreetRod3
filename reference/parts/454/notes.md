@@ -36,7 +36,7 @@ The 396, 402, 427 and 454 share the 9.80 in deck, so one model serves them all.
 | Feature | Value (script frame) |
 | --- | --- |
 | Heads | the outline across the bank: the deck 9.2 in across, out over the valley to the intake face square to it; the exhaust face leaning in up to the rail's outer edge; the rail falling 2.2 in toward the valley over 6 in |
-| Valve covers | about 2.9 in tall over the rail, both sides rounded into a level top; a scallop out of the outer side over each plug; four bolts on the inner side |
+| Valve covers | about 2.9 in tall over the rail, both sides rounded into a level top; the flange inside the head's outline; four bolts each side, in the same places along the cover (about ±2.6 and ±8.0 in from its middle, 22 in long on the model), each in a small dimple in the body's side |
 | Front | the water pump's hub at z 7.0 to 7.4, the alternator high on the right at (9.2, 8.6) |
 | Distributor | at x 10.5 behind the intake, y +1.2 |
 | Oil pan | the rail at the crank's height, the pan about 4.6 in each side of the middle, 4.9 in deep at the front and 9.2 in deep in the sump at the back, the step down just behind the middle |
