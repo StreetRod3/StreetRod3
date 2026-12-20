@@ -4,6 +4,7 @@
     python3 tools/make_blower.py sbc        # the Chevy small-block's
     python3 tools/make_blower.py sbf-302    # the small-block Ford's, on the 302's deck or the 351's
     python3 tools/make_blower.py hemi-426   # the 426 Hemi's
+    python3 tools/make_blower.py bbc-454    # the big-block Chevy's (the 396, 427 and 454)
 
 A blower intake is everything that takes the intake's place: a low manifold bolted to the
 heads, a GMC-type Roots blower standing on it with two four-barrel pads in tandem on its
@@ -31,13 +32,13 @@ has:
                 the belt round the three
 
 The case is a 6-71's on the V8s. The belt runs down the engine's middle in front of the
-water pump, so the engine's fan comes off with a blower (the game hides it). On the Chevy
+water pump, so the engine's fan comes off with a blower (the game hides it). On the Chevys
 the case sits over the middle of the engine, ahead of the distributor at the back; the Ford
 and the Hemi have theirs at the front, so their cases sit back on a box the floor's length,
 and a long snout reaches forward over the distributor to the belt.
 
 Every part is a body of its own, drawn from numbers in this script and, for what bolts to
-the engine, from the engine's own script (make_sbc.py, make_sbf.py, make_hemi.py), in the
+the engine, from the engine's own script (make_sbc.py, make_sbf.py, make_hemi.py, make_bbc.py), in the
 engines' design frame: inches, +X toward the back, +Y right, +Z up, the crank on the X
 axis. Writes resources/engines/blower-ENGINE.sc and assets/parts/blower-ENGINE.glb, in the engine
 models' frame (engine units of 0.22 m, the crank at Z -0.36). Needs SolidCraft's command
@@ -111,7 +112,10 @@ SNOUT_COLLAR = (1.75, 0.4)
 BELT = (2.9, 0.3)
 BLOWER_PULLEY_R = 1.9
 IDLER_R = 2.5
-CRANK_DRIVE_R = 3.6
+# The crank's pulley is smaller than the reference's 7.2 inches across: its flanges stay
+# inside the balancer's rim (3.3 in), so the timing tab's marks show past it, and it
+# turns the blower about 1.2 times the crank's speed, a street overdrive.
+CRANK_DRIVE_R = 2.3
 PULLEY_FLANGE = (0.2, 0.2)
 IDLER_AT = (5.3, -1.3)
 IDLER_BRACKET = (0.4, 2.1, 0.9)
@@ -159,6 +163,19 @@ ENGINES = {
         "manifold": "hemi",
         "box": (-8.0, 9.6, -8.0),
     },
+    # The big-block Chevy's distributor is at the back as the small-block's (its cap from x
+    # 8.48, up to z 18.5), so the case sits over the middle, its rear cover's bolts ending
+    # half an inch ahead of the cap; the snout reaches about 7 in forward to the belt ahead
+    # of the water pump's pulley (its front at -16.45), as on the reference engine. The case stands high
+    # enough (z 15.3), and the thermostat's neck at the crossover's front points low enough,
+    # for the neck to pass under the gear cover and the snout. The box runs from the crossover back to the case's end.
+    "bbc-454": {
+        "case": (-8.6, 15.3),
+        "belt_x": -18.5,
+        "crank_front": -15.92,
+        "manifold": "bbc",
+        "box": (-9.2, 6.4, -8.6),
+    },
 }
 
 # Polished to a mirror, as the chrome air cleaner: the hood screen's reflection probe gives it
@@ -167,7 +184,7 @@ POLISHED = {"name": "polished aluminum", "pbrMetallicRoughness": {
     "baseColorFactor": [0.9, 0.9, 0.92, 1], "metallicFactor": 1.0, "roughnessFactor": 0.12}}
 FINISHES = [
     ("intake_manifold_bolts", STEEL), ("intake_bolts", STEEL), ("intake_manifold", CAST_ALUMINUM), ("thermostat_neck_bore", BLACK),
-    ("thermostat", CAST_ALUMINUM), ("blower_top_floor", BLACK), ("blower_nuts", STEEL),
+    ("thermostat_bolts", STEEL), ("thermostat", CAST_ALUMINUM), ("blower_top_floor", BLACK), ("blower_nuts", STEEL),
     ("blower_bearing_bolts", STEEL), ("blower_pulley_nut", STEEL), ("blower_belt", RUBBER),
     ("blower_idler_bracket", CAST_ALUMINUM), ("blower_idler", SATIN_ALUMINUM),
     ("blower_pulley", SATIN_ALUMINUM), ("blower_crank", SATIN_ALUMINUM), ("blower", POLISHED),
@@ -470,6 +487,19 @@ def hemi_manifold(d, engine):
     box(d, z1 - 0.1, (fx0, fx1, H.flange_face_y() + 1.0), hx0)
 
 
+def bbc_manifold(d, engine):
+    """The big-block Chevy's: the intake's floor, flanges and bolts (make_bbc.py), its water
+    crossover and thermostat at the front, and a box from the crossover back, flaring out
+    under the case. The distributor's boss is the block's."""
+    import make_bbc as B
+    z0, z1, _, _ = B.intake_levels()
+    floor(d, B.floor_outline(), z0, z1)
+    flanges(d, B, "intake_bolts", lambda s: [B.bank_x(s, x) for x in B.INTAKE_BOLT_X])
+    B.water_crossover(d, z1, neck_way=(-1.0, 0.0, 0.2))
+    fx0, fx1, hx0 = engine["box"]
+    box(d, z1 - 0.1, (fx0, fx1, B.flange_face_y() + 1.0), hx0)
+
+
 def box(d, z_floor, foot, head_front):
     """The manifold's box from the floor (its foot: front and back along x, half wide) up,
     flaring out to its head under the case, from head_front back to the case's back end,
@@ -491,7 +521,7 @@ def box(d, z_floor, foot, head_front):
     d.extrude(sk, "intake_manifold_top", 0.5)
 
 
-MANIFOLDS = {"sbc": sbc_manifold, "sbf": sbf_manifold, "hemi": hemi_manifold}
+MANIFOLDS = {"sbc": sbc_manifold, "sbf": sbf_manifold, "hemi": hemi_manifold, "bbc": bbc_manifold}
 
 
 def reduce_obj(src, dst, blender):

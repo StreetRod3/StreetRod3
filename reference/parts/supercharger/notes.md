@@ -24,6 +24,7 @@ The model is a reference only: the game's blowers are drawn by `tools/make_blowe
 
 - Two four-barrels in tandem on the blower's top, as on the reference engine (its description: "671 blower, Predator carbs"), so the blower takes the game's carburetor slots like any other two-carburetor intake.
 - 6-71 on the V8s; the smaller 4-71 is the period blower for the flathead and the Stovebolt.
+- The crank pulley is 5.6 across under the belt, not the reference's 7.2: the reference's would stand in front of the balancer's rim and hide the timing tab's marks from the timing light. The smaller one turns the blower about 1.2 times the crank's speed, a street overdrive.
 - The belt runs down the engine's middle from the crank to the snout, across the water pump's shaft, so a blower takes off the belt-driven fan (period blown cars ran an electric fan or none).
 
 ## Fitting each engine
@@ -34,5 +35,6 @@ The model is a reference only: the game's blowers are drawn by `tools/make_blowe
 | Ford small-block | The distributor is at the front (cap up to 14.97 in on the 302, 15.87 on the 351, back to x -7.32): the case sits back (rotor case from x -4.6), on a box the floor's length behind the cap, and a long snout (about 9 in) reaches forward over the cap, 0.4 in clear, to the belt ahead of the water pump (the user's call, 2026-11-26) |
 | Y-block | Still drawn with the old engine-v8-283 model, which has no script to build a manifold from; it gets a blower once the new Y-block is built (the user, 2026-11-26) |
 | 426 Hemi | The distributor at the right front clears the box by 3 in; the case sits back on the same long snout as the Ford's (the user's call, 2026-11-26) |
+| Chevy big-block | The reference engine itself. The distributor's cap stands at the back from x 8.48, up to 18.5 in, so the case sits over the middle (rotor case from x -8.6), its rear cover 0.9 in clear of the cap; the case stands at 15.3 in and the manifold's thermostat neck points lower than the stock intake's to pass under the gear cover (0.65 in) and the snout; the belt (at -18.5) clears the water pump's pulley by 0.6 in, the snout about 7.6 in long as the reference's |
 | Flathead | The generator stands on top at the front, where the snout goes. It will get a blower, but first needs references for the 3-71 and 4-71 blowers that were run on flatheads (the user, 2026-11-26) |
 | Stovebolt | Its intake is on the left side, not on top |

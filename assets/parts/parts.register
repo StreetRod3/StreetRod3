@@ -23,6 +23,10 @@
     "chrysler-hemi": {
       "name": "Chrysler Hemi",
       "make": "Chrysler"
+    },
+    "chevy-bbc": {
+      "name": "Chevy big-block",
+      "make": "GM"
     }
   },
   "engines": [
@@ -188,6 +192,39 @@
       "stock": {
         "carb_2": "carb-4bbl-stock"
       }
+    },
+    {
+      "id": "chevy-396",
+      "make": "GM",
+      "family": "chevy-bbc",
+      "name": "396 big-block V8",
+      "price": 3400,
+      "hp": 375,
+      "vmax": 265,
+      "cid": 396,
+      "model": "res://assets/parts/engine-bbc-454.glb"
+    },
+    {
+      "id": "chevy-427",
+      "make": "GM",
+      "family": "chevy-bbc",
+      "name": "427 big-block V8",
+      "price": 4200,
+      "hp": 425,
+      "vmax": 270,
+      "cid": 427,
+      "model": "res://assets/parts/engine-bbc-454.glb"
+    },
+    {
+      "id": "chevy-454",
+      "make": "GM",
+      "family": "chevy-bbc",
+      "name": "454 big-block V8",
+      "price": 5000,
+      "hp": 450,
+      "vmax": 274,
+      "cid": 454,
+      "model": "res://assets/parts/engine-bbc-454.glb"
     }
   ],
   "transmissions": [
@@ -293,7 +330,7 @@
     {
       "id": "heads-iron",
       "slot": "heads",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "stock": true,
       "name": "Cast-iron heads",
       "price": 240,
@@ -303,7 +340,7 @@
     {
       "id": "heads-ported",
       "slot": "heads",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "name": "Ported cast-iron heads",
       "price": 280,
       "hp": 18,
@@ -312,7 +349,7 @@
     {
       "id": "heads-aluminum",
       "slot": "heads",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "finish": "aluminum",
       "name": "Aluminum heads",
       "price": 650,
@@ -386,7 +423,7 @@
     {
       "id": "intake-iron4",
       "slot": "intake",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chevy-bbc"],
       "stock": true,
       "style": "iron4",
       "carbs": 1,
@@ -399,7 +436,7 @@
     {
       "id": "intake",
       "slot": "intake",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chevy-bbc"],
       "style": "highrise",
       "carbs": 1,
       "barrels": 4,
@@ -411,7 +448,7 @@
     {
       "id": "intake-tripower",
       "slot": "intake",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chevy-bbc"],
       "style": "tripower",
       "carbs": 3,
       "barrels": 2,
@@ -423,7 +460,7 @@
     {
       "id": "intake-dualquad",
       "slot": "intake",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chevy-bbc"],
       "style": "dualquad",
       "carbs": 2,
       "barrels": 4,
@@ -536,7 +573,7 @@
     {
       "id": "intake-blower",
       "slot": "intake",
-      "families": ["chevy-sbc", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "style": "blower",
       "carbs": 2,
       "barrels": 4,
@@ -629,7 +666,7 @@
     {
       "id": "dist-points",
       "slot": "distributor",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "stock": true,
       "cap": "black",
       "drift": 1.0,
@@ -641,7 +678,7 @@
     {
       "id": "dist-dualpoint",
       "slot": "distributor",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "cap": "red",
       "drift": 0.6,
       "name": "Dual-point distributor",
@@ -652,7 +689,7 @@
     {
       "id": "dist-transistor",
       "slot": "distributor",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "cap": "blue",
       "drift": 0.3,
       "name": "Transistor ignition",
@@ -689,7 +726,7 @@
     {
       "id": "cam-stock",
       "slot": "cam",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "stock": true,
       "style": "stock",
       "name": "Stock camshaft",
@@ -700,7 +737,7 @@
     {
       "id": "cam",
       "slot": "cam",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "style": "racing",
       "name": "Racing camshaft",
       "price": 520,
@@ -780,7 +817,7 @@
     {
       "id": "manifold-iron",
       "slot": "manifold",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "stock": true,
       "style": "log",
       "name": "Cast-iron manifolds",
@@ -791,7 +828,7 @@
     {
       "id": "exhaust",
       "slot": "manifold",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "style": "shorty",
       "name": "Tube headers",
       "price": 380,
@@ -801,7 +838,7 @@
     {
       "id": "headers-long",
       "slot": "manifold",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "style": "long-tube",
       "name": "Long-tube headers, ceramic coated",
       "price": 690,
@@ -1027,7 +1064,7 @@
   "mounts": [
     {
       "id": "mounts",
-      "families": ["chevy-sbc", "chevy-stovebolt", "ford-flathead", "ford-yblock", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "chevy-stovebolt", "ford-flathead", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "name": "Engine mounts",
       "price": 150,
       "shop": "speed",
