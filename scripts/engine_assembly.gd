@@ -430,6 +430,11 @@ const BBC_HEADERS := {
 	"shorty": "res://assets/parts/bbc-454-headers-shorty.glb",
 	"long-tube": "res://assets/parts/bbc-454-headers-long.glb",
 }
+## The blower intake on the big-block's own floor and flanges: its carburetor pads and the
+## hold-down bolts on the case's studs, as the small-block's but from the case at -8.6, 15.3.
+const BBC_BLOWER := "res://assets/parts/blower-bbc-454.glb"
+const BBC_BLOWER_PADS: Array[Vector3] = [Vector3(-5.15, 0.0, 23.35), Vector3(3.35, 0.0, 23.35)]
+const BBC_BLOWER_BOLTS: Array[Vector3] = [Vector3(-5.52, 4.85, 16.65), Vector3(3.72, -4.85, 16.65)]
 const _BBC_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "valve_bolt", "spark_plug", "head_bolts", "valve_cover_body", "spark_plug_base", "spark_plug_tip"]
 
 
@@ -784,6 +789,9 @@ static func _big_block_layout() -> SmallBlock:
 	sb.thermostat = BBC_THERMOSTAT
 	sb.dist_boss_top = BBC_DIST_BOSS_TOP
 	sb.headers = BBC_HEADERS
+	sb.intakes = {BLOWER: BBC_BLOWER}
+	sb.style_pads = {BLOWER: BBC_BLOWER_PADS}
+	sb.blower_bolts = BBC_BLOWER_BOLTS
 	sb.outlets["log"] = BBC_LOG_OUTLETS
 	for style: String in BBC_COLLECTOR_ENDS:
 		var p: Vector3 = BBC_COLLECTOR_ENDS[style]

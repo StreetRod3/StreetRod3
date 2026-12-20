@@ -573,7 +573,7 @@
     {
       "id": "intake-blower",
       "slot": "intake",
-      "families": ["chevy-sbc", "ford-windsor", "chrysler-hemi"],
+      "families": ["chevy-sbc", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
       "style": "blower",
       "carbs": 2,
       "barrels": 4,
