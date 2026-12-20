@@ -860,9 +860,13 @@ def intake(d):
     d.finish()
     d.extrude(sk, f"{nm}_plenum", floor - z1 + 0.1)
     carb_pad(d, 0, PAD_X, 0.0, floor, pad_z)
+    water_crossover(d, z1, nm)
 
-    # The water crossover at the front, up off the floor, the thermostat housing on it, its
-    # neck forward and up.
+
+def water_crossover(d, z1, nm="intake_manifold", neck_way=(-0.8, 0.0, 0.6)):
+    """The water crossover at the intake's front, up off the floor's top z1, the thermostat
+    housing on it, its neck forward and up along neck_way (make_blower.py's manifold has it
+    too, its neck lower to pass under the blower's gear cover)."""
     cx0, cx1, cy, ctop = CROSSOVER
     sk = d.sketch("XY", "Water crossover", offset=z1 - 0.1)
     d.rounded((cx0, -cy), (cx1, cy), 0.6)
@@ -873,7 +877,7 @@ def intake(d):
     d.revolve("thermostat_dome", (tx, ty, 0.0), (0, 0, 1), (1, 0, 0),
               [(ctop + 0.4, 0.0), (ctop + 0.4, 1.0), (ctop + 0.9, 0.95), (ctop + 1.25, 0.75), (ctop + 1.4, 0.0)])
     neck = np.array([tx, ty, ctop + 0.75])
-    dirn = unit([-0.8, 0.0, 0.6])
+    dirn = unit(neck_way)
     hose_neck(d, "thermostat_neck", neck, dirn, 0.72, 0.56, 2.1, 1.3)
     d.cylinder("thermostat_bead", neck + 1.6 * dirn, dirn, 1.6, 0.16)
     for k, dy in enumerate((-0.85, 0.85)):
