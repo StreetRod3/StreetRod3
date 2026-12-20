@@ -34,10 +34,11 @@ manifolds, the fuel pump at the right front, the starter on the right. It has:
   valve covers  chrome on the rails, the flange out to the rail's edges: the outer side
                 and the inner rounded, the top level; four bolts each side, each in a
                 dimple in the side; the oil filler on the left, the breather on the right
-  intake        cast iron, painted: a flange on each head's intake face, a floor between
-                them, a runner up out of each port into the plenum along the middle, the
-                square-flange pad on it; the water crossover and thermostat at the front,
-                the distributor's boss at the back
+  intake        cast iron, painted, a dual plane as make_sbf.py's: a flange on each head's
+                intake face, a floor between them, a runner up out of each port, across and
+                turning along into the front or back of the plenum under the square-flange
+                pad, the end cylinders' high over the middle ones' low; the water crossover
+                and thermostat at the front
   carburetor    make_sbc.py's square-flange four-barrel, under a 14 inch air cleaner
   distributor   at the back of the valley, right of the middle; the coil on the intake
                 behind the carburetor on the left
@@ -184,13 +185,21 @@ INTAKE_FLOOR_T = 0.55
 RUNNER_BENDS = (1.0, 1.0)
 RUNNER_CORNER = 0.45
 RUNNER_BURY = 0.3
-# The runners: (cylinder front to back, bank, top over the ports, across, deep, where each
-# ends in the plenum's side (|y|), how steeply it climbs out of its port).
-INTAKE_RUNNERS = [(i, s, 2.3, 1.75, 1.7, 1.5, 45) for s in (1, -1) for i in range(4)]
+# The dual plane's runners, as make_sbf.py's: (cylinder front to back, bank, top over the
+# ports, across, deep, how far out from the middle each turns along into the plenum, where
+# it ends along from the pad's middle, how steeply it climbs out of its port). Every runner
+# turns into an end of the plenum, each bank's front two into its front and its back two
+# into its back: the end cylinders' high, climbing steeply to have room for their bend, over
+# the middle ones' low. Under each runner the casting runs down to the floor, so none shows
+# an underside.
+INTAKE_RUNNERS = [
+    (0, 1, 2.7, 1.55, 1.6, 0.85, -1.85, 65), (1, 1, 1.2, 1.5, 1.5, 1.4, -0.6, 45),
+    (0, -1, 2.7, 1.55, 1.6, 0.85, -1.85, 65), (1, -1, 1.2, 1.5, 1.5, 1.4, -0.6, 45),
+    (2, 1, 1.2, 1.5, 1.5, 1.4, 0.6, 45), (3, 1, 2.7, 1.55, 1.6, 0.85, 1.85, 65),
+    (2, -1, 1.2, 1.5, 1.5, 1.4, 0.6, 45), (3, -1, 2.7, 1.55, 1.6, 0.85, 1.85, 65),
+]
 FLOOR_INSET = 0.2
-# The plenum along the middle from above (x0, x1, |y|), its top; the carb pad on it.
-PLENUM = (-7.6, 7.2, 2.4)
-PLENUM_TOP = 14.9
+# The carb pad over the plenum, which is the pad's size, under it.
 PAD_X = -0.4
 PAD_Z = 15.6            # the pad's underside
 PAD = (2.65, 2.6, 0.4)  # half long, half wide, thick
@@ -697,30 +706,62 @@ def web_under(d, name, x, w, path):
     d.extrude(sk, name, w)
 
 
-def runner(d, name, x, s, top, w, h, to_y, climb):
-    """make_sbf.py's runner, straight in: a square runner with rounded corners from bank
-    s's port at x, up and in out of the port at climb degrees, a bend over level, and on
-    across into the plenum's side at to_y."""
+def web_plan(d, name, path, w, top):
+    """The casting under a level run (path (x, y) from above), w wide, from the floor up to
+    top, the runner's middle."""
+    from shapely.geometry import LineString
+    zf = intake_levels()[1] - 0.05
+    shape = LineString(path).buffer(w / 2, cap_style=2, join_style=1, quad_segs=4).simplify(0.005)
+    sk = d.sketch("XY", f"{name} plan", offset=zf)
+    d.poly(ccw([tuple(map(float, q)) for q in list(shape.exterior.coords)[:-1]]))
+    d.finish()
+    d.extrude(sk, name, top - zf)
+
+
+def intake_runners():
+    """(x, bank, top, wide, deep, the y it turns along into the plenum, the x it ends at,
+    climb), from INTAKE_RUNNERS' (cylinder, bank, ...)."""
+    _, _, zp, _ = intake_levels()
+    return [(bank_x(s, BORE_X[i]), s, zp + top, w, h, s * entry, PAD_X + end, climb)
+            for i, s, top, w, h, entry, end, climb in INTAKE_RUNNERS]
+
+
+def runner(d, name, x, s, top, w, h, entry_y, to_x, climb):
+    """make_sbf.py's runner: a square runner with rounded corners from bank s's port at x,
+    straight up and in out of the port at climb degrees, a bend over level, across, then a
+    turn along X into the plenum at entry_y ending at to_x. It starts RUNNER_BURY back inside
+    the flange, so one climbing steeper than the flange's face still sits flush on it, and
+    its bend is kept tight enough to end before the turn."""
     yp, zp, _ = runner_port()
     th = math.radians(climb)
     y0, z0 = yp + RUNNER_BURY * math.cos(th), zp - RUNNER_BURY * math.sin(th)
     zc = top - h / 2
     rise = zc - z0
-    room = abs(to_y - s * y0)
+    r2 = RUNNER_BENDS[1]
+    y_turn = entry_y + s * r2
+    room = abs(y_turn - s * y0)
     fit = (room - rise / math.tan(th)) / (math.sin(th) - (1 - math.cos(th)) / math.tan(th))
     r1 = min(RUNNER_BENDS[0], 0.9 * rise / (1 - math.cos(th)), fit)
-    if r1 < 0.15:
-        sys.exit(f"{name}: no room to bend over ({room:.2f} in across for a {rise:.2f} in rise)")
+    # A bend tighter than half the runner folds it over itself, and the sweep fails.
+    if r1 < max(h, w) / 2 + 0.05:
+        sys.exit(f"{name}: no room to bend over before its turn ({room:.2f} in across for a "
+                 f"{rise:.2f} in rise at {climb} degrees); steepen it or move its turn in")
     lead = max((rise - r1 * (1 - math.cos(th))) / math.sin(th), 0.05)
 
     def world(u):
+        """A point (u across, up) of the rise's plane, in the world."""
         return [round(float(c) * MM, 4) for c in (x, s * (y0 - u[0]), z0 + u[1])]
 
     u1 = lead * np.array([math.cos(th), math.sin(th)])
     c = u1 + r1 * np.array([math.sin(th), -math.cos(th)])
     u2 = c + np.array([0.0, r1])
-    u3 = np.array([room, u2[1]])
+    if room - u2[0] < 0.1:
+        # Too short a level run to keep: the turn starts where the bend ends.
+        y_turn = s * (y0 - u2[0])
+    u3 = np.array([abs(y_turn - s * y0), u2[1]])
     mid = math.pi / 2 + th / 2
+    # One sweep along a 3D path (up, over, across, round the turn and along into the
+    # plenum), so the runner is one casting with no seam where the turn starts.
     sk = d.sketch("XY", f"{name} path")
     d.c.append(cmd("sketch.options", sketch_3d=True))
     d.c.append(cmd("sketch.line3d", points=[world((0.0, 0.0)), world(u1)]))
@@ -729,7 +770,21 @@ def runner(d, name, x, s, top, w, h, to_y, climb):
     path = ["w1", "w2"]
     if u3[0] - u2[0] > 0.05:
         d.c.append(cmd("sketch.line3d", points=[world(u2), world(u3)]))
-        path.append("w3")
+        path.append(f"w{len(path) + 1}")
+    pt = np.array([x, y_turn, zc])
+    along = -s
+    dx = 1.0 if to_x > x else -1.0
+    centre = pt + np.array([dx * r2, 0.0, 0.0])
+    arc_end = pt + np.array([dx * r2, along * r2, 0.0])
+    through = centre + r2 * unit(unit(pt - centre) + unit(arc_end - centre))
+    end = np.array([to_x, arc_end[1], zc])
+
+    def mm(q):
+        return [round(float(v) * MM, 4) for v in q]
+
+    d.c.append(cmd("sketch.arc3d", start=world(u3), through=mm(through), end=mm(arc_end)))
+    d.c.append(cmd("sketch.line3d", points=[mm(arc_end), mm(end)]))
+    path += [f"w{len(path) + 1}", f"w{len(path) + 2}"]
     d.finish()
     p0 = np.array([x, s * y0, z0])
     out = np.array([0.0, -s * math.cos(th), math.sin(th)])
@@ -738,7 +793,13 @@ def runner(d, name, x, s, top, w, h, to_y, climb):
     d.rounded((cx - w / 2, cy - h / 2), (cx + w / 2, cy + h / 2), RUNNER_CORNER)
     d.finish()
     d.body(name, "solid.sweep", sketch=prof, path_sketch=sk, path=path)
-    web_under(d, name.replace("_runner_", "_web_"), x, w, rise_path(y0, z0, s, th, r1, lead, u3[0]))
+    web = name.replace("_runner_", "_web_")
+    web_under(d, web, x, w, rise_path(y0, z0, s, th, r1, lead, u3[0]))
+    a0 = math.atan2(*(pt[:2] - centre[:2])[::-1])
+    a1 = math.atan2(*(arc_end[:2] - centre[:2])[::-1])
+    a1 = a0 + (a1 - a0 + math.pi) % (2 * math.pi) - math.pi      # the quarter turn, not round the back
+    arc_pts_ = [centre[:2] + r2 * np.array([math.cos(a), math.sin(a)]) for a in np.linspace(a0, a1, 9)]
+    web_plan(d, f"{web} (10)", [tuple(q) for q in arc_pts_] + [(to_x, arc_end[1])], w, zc)
 
 
 def floor_outline():
@@ -756,9 +817,9 @@ def floor_outline():
 
 
 def intake(d):
-    """The cast-iron intake: the floor, flanges and bolts on the heads, the runners up into
-    the plenum along the middle, the pad on it, the water crossover and thermostat at the
-    front."""
+    """The cast-iron dual-plane intake: the floor, flanges and bolts on the heads, the
+    runners turning into the plenum's ends, the plenum and pad, the water crossover and
+    thermostat at the front."""
     z0, z1, zp, pad_z = intake_levels()
     nm = "intake_manifold"
     sk = d.sketch("XY", "Intake floor", offset=z0)
@@ -787,16 +848,18 @@ def intake(d):
         d.finish()
         d.extrude(sk, f"intake_bolts_{s}", 0.28, start_offset=inch(0.1))
 
-    for k, (i, s, top, w, h, end, climb) in enumerate(INTAKE_RUNNERS):
-        runner(d, f"{nm}_runner_{k}", bank_x(s, BORE_X[i]), s, zp + top, w, h, s * end, climb)
+    for k, r in enumerate(intake_runners()):
+        runner(d, f"{nm}_runner_{k}", *r)
 
-    # The plenum along the middle, from the floor up, and the pad on it.
-    x0, x1, hy = PLENUM
+    # The plenum under the pad, as make_sbf.py's: solid from the floor up to its dark floor,
+    # then the pad's walls and the pad on it.
+    px, py, _ = PAD
+    floor = pad_z - PLENUM_FLOOR
     sk = d.sketch("XY", "Plenum", offset=z1 - 0.1)
-    d.rounded((x0, -hy), (x1, hy), 0.9)
+    d.rounded((PAD_X - px - 0.1, -py - 0.1), (PAD_X + px + 0.1, py + 0.1), 0.8)
     d.finish()
-    d.extrude(sk, f"{nm}_plenum", PLENUM_TOP - z1 + 0.1)
-    carb_pad(d, 0, PAD_X, 0.0, PLENUM_TOP, pad_z)
+    d.extrude(sk, f"{nm}_plenum", floor - z1 + 0.1)
+    carb_pad(d, 0, PAD_X, 0.0, floor, pad_z)
 
     # The water crossover at the front, up off the floor, the thermostat housing on it, its
     # neck forward and up.
