@@ -24,6 +24,7 @@ The model is a reference only: the game's blowers are drawn by `tools/make_blowe
 
 - Two four-barrels in tandem on the blower's top, as on the reference engine (its description: "671 blower, Predator carbs"), so the blower takes the game's carburetor slots like any other two-carburetor intake.
 - 6-71 on the V8s; the smaller 4-71 is the period blower for the flathead and the Stovebolt.
+- The crank pulley is 5.6 across under the belt, not the reference's 7.2: the reference's would stand in front of the balancer's rim and hide the timing tab's marks from the timing light. The smaller one turns the blower about 1.2 times the crank's speed, a street overdrive.
 - The belt runs down the engine's middle from the crank to the snout, across the water pump's shaft, so a blower takes off the belt-driven fan (period blown cars ran an electric fan or none).
 
 ## Fitting each engine

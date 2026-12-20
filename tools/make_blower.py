@@ -112,7 +112,10 @@ SNOUT_COLLAR = (1.75, 0.4)
 BELT = (2.9, 0.3)
 BLOWER_PULLEY_R = 1.9
 IDLER_R = 2.5
-CRANK_DRIVE_R = 3.6
+# The crank's pulley is smaller than the reference's 7.2 inches across: its flanges stay
+# inside the balancer's rim (3.3 in), so the timing tab's marks show past it, and it
+# turns the blower about 1.2 times the crank's speed, a street overdrive.
+CRANK_DRIVE_R = 2.3
 PULLEY_FLANGE = (0.2, 0.2)
 IDLER_AT = (5.3, -1.3)
 IDLER_BRACKET = (0.4, 2.1, 0.9)
