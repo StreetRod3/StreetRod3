@@ -166,8 +166,8 @@ PORT_BAND = (0.8, 0.1)                     # half high, standing out
 PORT_BOLT_X = [-10.0, -6.7, -2.75, 2.75, 6.7, 10.0]
 # The spark plugs at each bore, between its two head bolts: where the axis passes (a, h) and
 # its way out of the head: out from the engine and down, clear under the manifolds.
-PLUG = (1.1, 1.42)
-PLUG_DIR = (0.0, 0.8, -0.6)
+PLUG = (1.1, 1.38)
+PLUG_DIR = (0.0, 0.74, -0.67)
 
 # Valve covers, in the rail's frame: x along the bank from its middle, c across from the
 # rail's outer edge toward the valley, lift up off it. Sections as (c, lift), inner foot to
@@ -249,34 +249,71 @@ CLAMP_REACH = 1.35
 COIL = (-8.8, -3.2)             # on the valley pan's front, on the left: on the 440, in with the
                                 # heads on the 383
 
-# The stock exhaust, the 1970-71 high-performance manifolds after the photo of the pair: each a
-# casting that arches up over its ports beside the valve cover and turns down into its outlet,
-# between the back two ports on the right, behind the last on the left. Its limbs, in the
-# exhaust face's own frame from the ports' line: (x along the bank, up the face, out from it,
-# its size across, its size through), from a port into the arch or the arch into the outlet.
-MANIFOLD_LIMBS = {
-    1: {"arm": [(-8.5, 0.0, 0.35, 1.75, 1.6), (-8.5, 0.4, 1.4, 1.8, 1.7), (-8.0, 1.8, 2.1, 1.8, 1.8),
-                (-6.2, 2.9, 2.1, 2.0, 1.8), (-3.0, 3.65, 2.1, 2.2, 1.9), (0.0, 3.55, 2.15, 2.5, 2.0),
-                (2.7, 2.4, 2.2, 2.6, 2.0), (4.3, 0.5, 2.7, 3.0, 2.2), (4.75, -1.4, 4.4, 3.0, 2.3),
-                (4.8, -3.3, 6.3, 2.9, 2.5)],
-        "pod": [(0.0, 0.0, 0.35, 4.0, 1.6), (0.1, 0.7, 1.35, 4.5, 2.0), (0.2, 1.8, 2.05, 4.9, 2.1),
-                (0.2, 2.7, 2.1, 4.8, 1.8), (0.1, 3.5, 2.0, 4.0, 1.3)],
-        "back": [(8.5, 0.0, 0.35, 1.75, 1.6), (8.45, 0.4, 1.4, 1.9, 1.7), (7.8, 1.65, 2.1, 2.0, 1.8),
-                 (6.4, 1.95, 2.15, 2.0, 1.9), (5.3, 0.7, 2.6, 2.1, 1.9), (4.9, -1.2, 4.2, 2.1, 1.9)]},
-    -1: {"arm": [(-8.5, 0.0, 0.35, 1.75, 1.6), (-8.5, 0.4, 1.4, 1.8, 1.7), (-7.9, 1.6, 2.1, 1.9, 1.8),
-                 (-6.4, 2.45, 2.1, 2.1, 1.9), (-3.8, 3.1, 2.1, 2.3, 1.9), (-0.2, 3.3, 2.1, 2.4, 1.9),
-                 (3.3, 3.05, 2.1, 2.5, 1.9), (6.4, 2.3, 2.15, 2.6, 2.0), (9.0, 1.0, 2.5, 2.7, 2.1),
-                 (10.3, -0.8, 3.9, 3.0, 2.3), (10.6, -2.9, 6.0, 2.9, 2.5)],
-         "pod": [(0.0, 0.0, 0.35, 4.0, 1.6), (0.2, 0.6, 1.3, 4.3, 1.9), (0.7, 1.6, 1.95, 4.2, 1.9),
-                 (1.0, 2.5, 1.85, 3.9, 1.5), (1.2, 3.2, 1.8, 3.4, 1.2)],
-         "back": [(8.5, 0.0, 0.35, 1.75, 1.6), (8.75, 0.05, 1.3, 2.0, 1.7), (9.4, -0.2, 2.5, 2.3, 1.8),
-                  (10.2, -1.2, 4.1, 1.8, 1.4)]},
+# The stock exhaust, the 1970-71 high-performance manifolds: traced from the photo of the pair
+# (reference/parts/mopar-big-block/3018744108.jpg), which looks straight at the port faces, so
+# all of it is in the exhaust face's own frame from the ports' line: (x along the bank, v up
+# the face), and out from the face. Each is a deep casting that arches up over its ports beside
+# the valve cover, its outlet between the back two ports on the right and behind the last on the
+# left. The outline goes round its body; a third number rounds the edge there that much more.
+MANIFOLD_OUTLINE = {
+    1: [(9.37, -0.78), (9.6, -0.08), (9.51, 0.98), (9.17, 1.99), (8.64, 2.67), (7.91, 2.98),
+        (7.04, 3.02), (6.31, 2.77), (5.65, 2.21), (5.18, 1.76), (4.81, 1.77), (4.51, 2.17),
+        (4.05, 2.78), (3.32, 3.47), (2.25, 4.16), (1.05, 4.59), (-0.55, 4.85), (-2.28, 4.92),
+        (-3.74, 4.77), (-5.21, 4.3), (-6.8, 3.85), (-8.0, 3.48), (-8.8, 2.97), (-9.4, 2.18),
+        (-9.67, 1.19), (-9.63, 0.12), (-9.35, -0.78), (-7.5, -0.78),
+        (-7.34, 0.3, 1.2), (-6.6, 0.95, 1.5), (-5.34, 1.55, 1.5), (-4.01, 1.98, 1.5), (-3.01, 2.29, 1.3),
+        (-2.57, 2.01), (-2.7, 0.75), (-2.68, -0.31), (-2.34, -0.78), (-0.28, -0.78), (1.85, -0.78),
+        (2.52, -0.57), (3.2, -0.45), (3.4, -1.1), (3.45, -2.3), (6.25, -2.3), (6.35, -1.1),
+        (6.55, -0.45), (6.91, -0.75), (7.71, -0.78)],
+    -1: [(-9.06, -0.8), (-9.49, -0.29), (-9.52, 0.58), (-9.32, 1.52), (-8.94, 2.25), (-8.55, 2.61),
+        (-7.9, 2.83), (-6.88, 3.41), (-5.58, 3.99), (-3.99, 4.35), (-1.96, 4.61), (0.07, 4.68),
+        (2.39, 4.57), (4.42, 4.38), (6.45, 3.99, 1.8), (8.48, 3.41, 1.8), (9.93, 2.83, 1.8),
+        (11.09, 2.17, 1.8), (11.84, 1.52), (12.13, 0.72), (12.22, -0.58), (12.29, -1.88),
+        (10.8, -2.03), (8.55, -1.96), (7.75, -0.78), (7.43, -0.29), (7.25, 0.65), (6.45, 1.23),
+        (5.58, 1.59), (4.71, 1.81), (3.99, 1.67), (3.33, 1.23), (2.97, 0.65), (2.75, -0.07),
+        (2.46, -0.61), (1.88, -0.78), (0.07, -0.78), (-1.67, -0.78), (-2.25, -0.51), (-2.22, 0.14),
+        (-1.81, 0.8), (-1.3, 1.3), (-0.91, 1.86), (-0.94, 2.36), (-1.81, 2.46), (-2.83, 2.46),
+        (-3.99, 2.32), (-4.86, 2.03), (-5.87, 1.45), (-6.74, 0.8), (-7.32, 0.22), (-7.54, -0.43),
+        (-7.9, -0.8)],
+}
+# The body's faces from back to front: how far out, how far inside the outline.
+MANIFOLD_DEPTH = [(1.2, 0.3), (1.35, 0.1), (1.6, 0.0), (2.15, 0.0), (2.5, 0.08), (2.78, 0.25), (2.94, 0.43), (3.0, 0.6)]
+# The outlet's neck, out of the body: middles (x, v, out) and its size across and through.
+MANIFOLD_NECK = {
+    1: [(4.9, -0.5, 1.75, 2.6, 1.7), (4.85, -1.6, 2.25, 2.85, 2.0), (4.72, -2.8, 2.7, 2.85, 2.3),
+        (4.65, -3.75, 2.95, 2.9, 2.5)],
+    -1: [(10.1, -0.3, 1.75, 3.0, 1.7), (10.4, -1.4, 2.5, 3.3, 2.0), (10.7, -2.3, 3.6, 3.15, 2.2),
+         (10.85, -3.05, 4.45, 2.9, 2.5)],
+}
+# The ports' stubs from the flanges into the body: (x from, to), v from, to.
+MANIFOLD_STUBS = [(-9.45, -7.6), (-2.1, 2.1), (7.6, 9.45)]
+MANIFOLD_STUB_V = (-0.75, 0.75)
+# The thin webs between the limbs: outline (x, v), out from, to.
+MANIFOLD_WEBS = {
+    1: [([(6.2, 2.8), (3.5, 3.35), (3.7, 1.3), (5.6, 1.2)], 1.4, 1.75),
+        ([(-2.1, 2.5), (-4.1, 1.95), (-3.35, 1.5), (-3.15, 0.35), (-2.1, 0.35)], 0.3, 1.5)],
+    -1: [],
+}
+# What stands on the front: (x, v, radius, out to) the casting's pads and pegs; the left one's
+# two drilled lugs on the arch's lower edge; its ribs over the middle ports, as the neck's.
+MANIFOLD_PADS = {
+    1: [(8.97, 0.53, 0.4, 3.2), (-9.2, 0.45, 0.33, 3.2), (6.38, 1.7, 0.38, 3.06), (-5.98, 3.1, 0.33, 3.06),
+        (-8.3, 2.7, 0.35, 3.06)],
+    -1: [(-8.95, -0.1, 0.36, 3.2), (4.03, 3.12, 0.5, 3.06), (8.7, -0.3, 0.4, 3.06)],
+}
+MANIFOLD_LUGS = [(-4.28, 2.15), (5.19, 1.95)]
+MANIFOLD_RIBS = {
+    1: [[(-0.3, -0.35, 2.55, 0.6, 0.6), (-0.3, 0.2, 2.85, 0.7, 0.6), (-0.3, 1.5, 2.6, 0.5, 0.6)]],
+    -1: [[(-1.1, -0.15, 2.15, 1.7, 1.0), (-0.75, 0.5, 2.58, 1.9, 1.0), (0.0, 1.7, 2.58, 1.9, 1.0),
+          (0.6, 2.8, 2.2, 1.6, 1.0)],
+         [(0.95, -0.15, 2.15, 1.7, 1.0), (1.3, 0.5, 2.58, 1.9, 1.0), (2.05, 1.7, 2.58, 1.9, 1.0),
+          (2.65, 2.8, 2.2, 1.6, 1.0)]],
 }
 MANIFOLD_FLANGE_T = 0.45
 # The bolts that go through a long boss on the casting instead of a flange's ear (|x| as they
 # are along each bank), how far out the boss stands.
 MANIFOLD_BOSSES = {1: [2.75, 6.7], -1: [10.0]}
-MANIFOLD_BOSS_OUT = 3.0
+MANIFOLD_BOSS_OUT = 3.15
 MANIFOLD_OUTLET_T = {1: 1.1, -1: 0.45}      # the outlet's flange; the right one is the heat valve's body
 MANIFOLD_BORE = 1.05
 
@@ -1112,7 +1149,7 @@ def limb(d, name, s, points):
     mids = [c for c, _, _ in secs]
     across, sks, way = np.array([1.0, 0.0, 0.0]), [], None
     for j, (c, w, h) in enumerate(secs):
-        way = n if j == 0 else unit(mids[min(j + 1, len(mids) - 1)] - mids[j - 1])
+        way = unit(mids[min(j + 1, len(mids) - 1)] - mids[max(j - 1, 0)])
         across = unit(across - way * (across @ way))
         sk, _ = d.plane(c, across, way, f"{name} section {j}")
         d.poly([(float(a), float(b)) for a, b in rounded_section(w, h, 0.34 * min(w, h))])
@@ -1122,10 +1159,50 @@ def limb(d, name, s, points):
     return mids[-1], way
 
 
+def inset(pts, t):
+    """The outline pts [(x, y)] or [(x, y, k)], counterclockwise, moved in by t (by k t at the
+    corners that have a k), corner for corner."""
+    p = np.array([q[:2] for q in pts], float)
+    e = np.roll(p, -1, axis=0) - p
+    n = np.stack([-e[:, 1], e[:, 0]], axis=1) / np.linalg.norm(e, axis=1)[:, None]
+    m = np.roll(n, 1, axis=0) + n
+    m /= (1 + (np.roll(n, 1, axis=0) * n).sum(1))[:, None]
+    k = np.array([q[2] if len(q) > 2 else 1.0 for q in pts])
+    return p + (t * k)[:, None] * m
+
+
+def casting(d, name, s):
+    """The body of bank s's manifold: its outline carried out from the port faces, the edges
+    rounded by drawing it in at the back and front."""
+    o, up, n = face_frame(s)
+    pts = ccw_outline(MANIFOLD_OUTLINE[s])
+    sks = []
+    for k, (out, t) in enumerate(MANIFOLD_DEPTH):
+        at = lambda x, v: p3(bank_x(s, x), o) + v * up + out * n
+        sk, to2d = d.plane(at(0.0, 0.0), (1, 0, 0), n, f"{name} face {k}")
+        plain = [q[:2] for q in pts] if out < 2.0 else pts
+        d.poly([to2d(at(*q)) for q in cut_corners(inset(plain, t))])
+        d.finish()
+        sks.append(sk)
+    d.loft(name, sks)
+
+
+def cut_corners(pts):
+    """The outline with every corner cut to two, a quarter of the way along its edges."""
+    p = np.array(pts, float)
+    q = np.roll(p, -1, axis=0)
+    return [tuple(r) for a, b in zip(p, q) for r in (0.75 * a + 0.25 * b, 0.25 * a + 0.75 * b)]
+
+
+def ccw_outline(pts):
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))
+    return pts if area > 0 else pts[::-1]
+
+
 def iron_manifolds(d):
     """The high-performance cast-iron manifolds: a flange on each end port and one on the middle
-    pair, the arch over them, the outlet down at its place with a two-bolt flange; the right
-    one's heat valve and its counterweight; the nuts."""
+    pair, the arched body over them, the outlet down at its place with a two-bolt flange; the right
+    one's heat valve and its counterweight; the webs, pads and ribs; the nuts."""
     nm = "exhaust_manifold"
     for s in (1, -1):
         o, up, n = face_frame(s)
@@ -1145,16 +1222,28 @@ def iron_manifolds(d):
         d.finish()
         d.extrude(sk, f"{nm}_{s}", MANIFOLD_FLANGE_T)
 
-        limbs = MANIFOLD_LIMBS[s]
-        end, way = limb(d, f"{nm}_arm_{s}", s, limbs["arm"])
-        limb(d, f"{nm}_pod_{s}", s, limbs["pod"])
-        limb(d, f"{nm}_back_{s}", s, limbs["back"])
+        casting(d, f"{nm}_body_{s}", s)
+        end, way = limb(d, f"{nm}_neck_{s}", s, MANIFOLD_NECK[s])
+        for k, rib in enumerate(MANIFOLD_RIBS[s]):
+            limb(d, f"{nm}_rib_{s}_{k}", s, rib)
+        v0, v1 = MANIFOLD_STUB_V
+        pieces = [([(a, v0), (b, v0), (b, v1), (a, v1)], MANIFOLD_FLANGE_T - 0.1, 1.6) for a, b in MANIFOLD_STUBS]
+        for k, (pts, a, b) in enumerate(pieces + MANIFOLD_WEBS[s]):
+            sk, to2d = d.plane(at(0.0, 0.0, a), (1, 0, 0), n, f"Manifold web {s} {k}")
+            d.poly([to2d(at(x, v, a)) for x, v in pts])
+            d.finish()
+            d.extrude(sk, f"{nm}_web_{s} ({10 + k})", b - a)
+        for k, (x, v, r, out) in enumerate(MANIFOLD_PADS[s]):
+            d.cylinder(f"{nm}_pad_{s} ({10 + k})", at(x, v, 2.3), n, 2 * r, out - 2.3)
+        for k, (x, v) in enumerate(MANIFOLD_LUGS if s == -1 else []):
+            d.cylinder(f"{nm}_pad_{s} ({20 + k})", at(x, v, 1.4), n, 0.84, 1.75)
+            d.cylinder(f"{nm}_bore_{s} ({20 + k})", at(x, v, 3.15), n, 0.24, 0.02)
 
         for x in PORT_BOLT_X:
             out = MANIFOLD_FLANGE_T
             if x in bosses:
                 out = MANIFOLD_BOSS_OUT
-                d.cylinder(f"{nm}_boss_{s} ({10 + int(x)})", at(x, 0.0, 0.1), n, 0.95, out - 0.1)
+                d.cylinder(f"{nm}_boss_{s} ({10 + int(x)})", at(x, 0.0, 0.1), n, 1.2, out - 0.1)
             sk, to2d = d.plane(at(x, 0.0, out), (1, 0, 0), n, f"Manifold nut {s} {x}")
             d.hexagon(to2d(at(x, 0.0, out)), 0.56)
             d.finish()
@@ -1174,7 +1263,7 @@ def iron_manifolds(d):
             hub = end + 0.35 * way
             d.cylinder(f"{nm}_valve_shaft", hub - np.array([1.2, 0, 0]), (-1, 0, 0), 0.4, 2.0)
             sk = d.sketch("YZ", "Heat valve counterweight", offset=float(hub[0]) - 2.85)
-            d.c += outline_commands(*hull_outline([((hub[1], hub[2] + 0.2), 0.45), ((hub[1] + 0.25, hub[2] - 0.65), 0.95)]))
+            d.c += outline_commands(*hull_outline([((hub[1], hub[2] + 0.2), 0.45), ((hub[1] + 0.25, hub[2] - 0.8), 1.0)]))
             d.finish()
             d.extrude(sk, f"{nm}_valve_weight", 0.4, "negative")
 
@@ -1557,7 +1646,7 @@ REDUCE_FACTORS = [
     ("distributor_clamp_", SMALL), ("distributor_clamp", 1), ("distributor", "r0.15"),
     ("carburetor_choke", SMALL), ("carburetor", "r0.4"),
     ("oil_filter", "r0.12"), ("oil_pump", "r0.12"), ("ignition_coil_post", SMALL), ("ignition_coil", "r0.12"),
-    ("spark_plug", SMALL), ("exhaust_manifold_boss", SMALL), ("exhaust_manifold_nuts", 0),
+    ("spark_plug", SMALL), ("exhaust_manifold_boss", SMALL), ("exhaust_manifold_pad", SMALL), ("exhaust_manifold_nuts", 0),
     ("exhaust_manifold_bore", ROUND), ("exhaust_manifold_valve", ROUND), ("exhaust_manifold_outlet", ROUND),
     ("exhaust_manifold_", "r0.12"), ("exhaust_manifold", ROUND), ("exhaust_collector", ROUND), ("exhaust_runner", "r0.06"),
     ("cylinder_head", 0), ("head_bolts", 0), ("exhaust_port_bolts", 0),

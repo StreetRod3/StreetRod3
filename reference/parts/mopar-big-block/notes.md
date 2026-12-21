@@ -41,7 +41,7 @@ Both have 4.80 in between bores, the left bank ahead, and the same heads. The in
 | Starter | on the left, from the back of the bare block |
 | Ports along each bank | exhaust at ±1.2 and ±8.4, intake at ±3.6 and ±6.0 |
 | Exhaust manifold bolts | at ±2.75, ±6.7 and ±10.0, which fit the left casting's photo at 69 pixels to the inch |
-| Right manifold | the outlet 4.8 behind the bank's middle, between the back two ports; the arch tops out about 4.3 above the bolts |
-| Left manifold | the outlet 10.6 behind the bank's middle, past the last port; the arch tops out about 4.6 above the bolts |
+| Right manifold | its outline, traced at 75 pixels to the inch; the outlet 4.65 behind the bank's middle, between the back two ports, pointing down and in under the engine |
+| Left manifold | its outline, traced at 69 pixels to the inch; the outlet 10.9 behind the bank's middle, past the last port |
 
-How far the manifolds stand out from the heads is not in the photo, which has only the one view: that is set so they clear the valve covers, the plugs and the starter.
+The bolt holes are round in the photo, so it looks straight at the port faces, and the outlines can be used as they are. How deep the castings are and how far they stand out from the heads does not show in it: that is set so they clear the valve covers, the plugs, the block and the starter. The left outlet is a little higher and turned out more than in the photo, to clear the bellhousing flange on the 383.
