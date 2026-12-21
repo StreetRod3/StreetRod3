@@ -5,6 +5,8 @@
     python3 tools/make_slant6.py headers    # the headers alone: two three-into-one halves
     python3 tools/make_slant6.py cover      # the finned aluminum valve cover alone
     python3 tools/make_slant6.py intake     # the long-ram aluminum four-barrel intake alone
+    python3 tools/make_slant6.py offy-2x1   # Offenhauser's dual one-barrel intake alone
+    python3 tools/make_slant6.py offy-4bbl  # Offenhauser's four-barrel intake alone
 
 The slant six is Chrysler's inline six of 1960 on, its whole block leaned 30 degrees to
 the right so it sits low: the 170, 198 and 225. The game draws all three with this one
@@ -49,6 +51,13 @@ plenum to heat it and its outlet down from there. Reference: reference/parts/sla
                 plenum about 20 in out on the left so their lengths come out near even,
                 flaring into it; a Carter AFB four-barrel on a pad at its middle under a
                 round open-element air cleaner
+  offy-2x1      (built alone) Offenhauser's dual one-barrel (OF5041): a pad straight out from
+                ports 2 and 5, runners 1 and 6 looped round into the pads' outer sides, 3 and
+                4 side by side then splitting over a web to their inner sides; a one-barrel
+                and a small round air cleaner on each pad
+  offy-4bbl     (built alone) Offenhauser's four-barrel (OF5270): one plenum in the middle,
+                3 and 4 straight into its back, 2 and 5 and the wider-swept 1 and 6 curling
+                in to its sides; an AFB and a round air cleaner on it
 
 Every part is a body of its own, drawn from numbers in this script; to change the engine,
 change the numbers and run it again. The helpers are make_235.py's, make_sbc.py's and
@@ -64,7 +73,8 @@ the frame of the other engine models (engine_assembly.gd): engine units of 0.22 
 crank on its X axis at Z -0.36.
 
 Writes resources/engines/STEM.sc, the SolidCraft design, and assets/parts/STEM.glb, STEM
-being engine-slant6, slant6-headers, slant6-valve-cover-finned or slant6-intake-longram.
+being engine-slant6, slant6-headers, slant6-valve-cover-finned, slant6-intake-longram,
+slant6-intake-offy-2x1 or slant6-intake-offy-4bbl.
 The design holds the whole part as the GLB does: its bank's bodies turned into place by a
 last "Lean the bank" move, and the meshes this script builds itself (bores, pistons,
 runners, tubes, cover shells, wires) as mesh bodies in a component named "exact meshes".
@@ -94,7 +104,8 @@ import engine_meshes as em  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STEMS = {"engine": "engine-slant6", "headers": "slant6-headers", "cover": "slant6-valve-cover-finned",
-         "intake": "slant6-intake-longram"}
+         "intake": "slant6-intake-longram", "offy-2x1": "slant6-intake-offy-2x1",
+         "offy-4bbl": "slant6-intake-offy-4bbl"}
 
 LEAN = math.radians(30.0)
 C, S = math.cos(LEAN), math.sin(LEAN)
@@ -126,6 +137,12 @@ HEAD_L = 3.55           # the manifold face, out to the left of the bores
 HEAD_R = 3.45           # the plug face
 HEAD_TOP = DECK + 3.7
 HEAD_BEVEL = 0.25       # the plug side's top edge
+# The valves run E-I-E-I-E-I-I-E-I-E-I-E along the head, mirrored about its middle, so each
+# cylinder's ports sit 0.8 in either side of its bore: the intakes toward the middle (3 and 4
+# side by side on one flange), the exhausts away from it.
+VALVE_OFF = 0.8
+INTAKE_X = [x - math.copysign(VALVE_OFF, x) for x in BORE_X]
+EXHAUST_X = [x + math.copysign(VALVE_OFF, x) for x in BORE_X]
 INTAKE_PORT_H = DECK + 2.7
 EXHAUST_PORT_H = DECK + 1.15
 INTAKE_PORT = (0.85, 0.6, 0.3)  # half long, half high, corner radius
@@ -226,6 +243,19 @@ RAM_PLENUM = [(0.0, 2.6, 1.9), (3.0, 2.55, 1.9), (4.6, 1.75, 1.9), (5.8, 1.75, 1
 RAM_PLENUM_END = 1.05   # how far its rounded ends run on
 RAM_PAD = RAM_Z + 2.4
 RAM_CLEANER = (14.0, 3.0)   # the four-barrel's air cleaner: diameter, height
+
+# Offenhauser's aluminum intakes (photos in reference/parts/slant-6/): cast runners out level
+# from the ports at OFFY_Z. The dual one-barrel (OF5041) has a pad straight out from ports 2
+# and 5, runner 2 (5) straight into it, 1 (6) looped round into its outer side, 3 and 4 side
+# by side then splitting to the pads' inner sides over a web; the four-barrel (OF5270) has one
+# plenum in the middle, 3 and 4 straight into its back, 2 (5) and 1 (6) curling in to its sides.
+OFFY_Z = RUNNER_Z
+OFFY2_PAD_Y = -4.4              # the one-barrel pads' middles, out from the head
+OFFY2_CHAMBER = (1.35, 1.75)    # half along the engine, half across, under each pad
+OFFY4_PLENUM = (0.0, -3.6, 3.1, 2.4)    # x, y, half along, half across
+OFFY4_ENTRY_Y = (-5.0, -2.6)    # where runners 1 (6) and 2 (5) meet the plenum's sides
+ONE_BARREL_CLEANER = (6.0, 2.4)
+OFFY4_CLEANER = (12.0, 2.8)
 
 PAINT = {"name": "paint", "pbrMetallicRoughness": {
     "baseColorFactor": [0.13, 0.36, 0.44, 1], "metallicFactor": 0.25, "roughnessFactor": 0.5}}
@@ -552,8 +582,8 @@ def deck_meshes():
     out["engine_block_deck_holes"] = em.merge([em.disc((x, a, DECK - 0.097), (0, 0, 1), dia / 2 * 0.92, 8)
                                                for x, a, dia in deck_holes()])
     left = (0.0, -1.0, 0.0)
-    ports = [em.rounded_rect((x, -HEAD_L - 0.004, INTAKE_PORT_H), left, (1, 0, 0), *INTAKE_PORT) for x in BORE_X]
-    ports += [em.disc((x, -HEAD_L - 0.004, EXHAUST_PORT_H), left, EXHAUST_PORT_R, 12) for x in BORE_X]
+    ports = [em.rounded_rect((x, -HEAD_L - 0.004, INTAKE_PORT_H), left, (1, 0, 0), *INTAKE_PORT) for x in INTAKE_X]
+    ports += [em.disc((x, -HEAD_L - 0.004, EXHAUST_PORT_H), left, EXHAUST_PORT_R, 12) for x in EXHAUST_X]
     out["cylinder_head_ports"] = em.merge(ports)
     # The thermostat housing's neck, forward and turning up the bank to the hose.
     h = HEAD_TOP - 1.15
@@ -568,21 +598,24 @@ def deck_meshes():
 
 def port_flanges(d, name, kind):
     sk = d.sketch("XZ", f"{name} flanges", offset=-HEAD_L)
-    for x in BORE_X:
-        if kind == "intake":
-            d.rounded((x - 1.15, -(INTAKE_PORT_H + 0.75)), (x + 1.15, -(INTAKE_PORT_H - 0.75)), 0.35)
-        else:
+    if kind == "intake":
+        # The middle two ports share one flange.
+        spans = [(x - 1.15, x + 1.15) for x in INTAKE_X[:2] + INTAKE_X[4:]] + [(INTAKE_X[2] - 1.15, INTAKE_X[3] + 1.15)]
+        for x0, x1 in spans:
+            d.rounded((x0, -(INTAKE_PORT_H + 0.75)), (x1, -(INTAKE_PORT_H - 0.75)), 0.35)
+    else:
+        for x in EXHAUST_X:
             d.circle((x, -EXHAUST_PORT_H), 0.85)
     d.finish()
     d.extrude(sk, f"{name}_flanges", 0.35, "negative")
 
 
 def intake_port(i):
-    return W3(BORE_X[i], -HEAD_L - 0.3, INTAKE_PORT_H)
+    return W3(INTAKE_X[i], -HEAD_L - 0.3, INTAKE_PORT_H)
 
 
 def exhaust_port(i):
-    return W3(BORE_X[i], -HEAD_L - 0.3, EXHAUST_PORT_H)
+    return W3(EXHAUST_X[i], -HEAD_L - 0.3, EXHAUST_PORT_H)
 
 
 # The stock intake (car frame).
@@ -591,7 +624,7 @@ def runner_path(i):
     p0 = intake_port(i)
     p1 = p0 + MANIFOLD_N * 1.0
     xe = BORE_X[i] * PLENUM_IN
-    return fillet_path([p0, p1, (BORE_X[i], p1[1] - 1.2, RUNNER_Z), (xe, PLENUM[2] + 2.0, RUNNER_Z),
+    return fillet_path([p0, p1, (INTAKE_X[i], p1[1] - 1.2, RUNNER_Z), (xe, PLENUM[2] + 2.0, RUNNER_Z),
                         (xe, PLENUM[2] - 0.6, RUNNER_Z)], 1.4)
 
 
@@ -616,17 +649,19 @@ def stock_intake_meshes():
             "intake_manifold_carb_bore": em.disc((CARB_X, CARB_Y, CARB_PAD + 0.004), (0, 0, 1), 0.7, 16)}
 
 
-def one_barrel(d):
-    x, y, z = CARB_X, CARB_Y, CARB_PAD
-    d.box("carburetor_base", (x - 1.7, y - 1.7, z), (x + 1.7, y + 1.7, z + 0.3))
-    sk = d.sketch("XY", "Carburetor", offset=z + 0.3)
+def one_barrel(d, x=CARB_X, y=CARB_Y, z=CARB_PAD, tag=""):
+    """A one-barrel on a pad at (x, y, z), its air horn's top 3.3 in up; tag tells a second
+    one's bodies apart."""
+    d.box(f"carburetor_base{tag}", (x - 1.7, y - 1.7, z), (x + 1.7, y + 1.7, z + 0.3))
+    sk = d.sketch("XY", f"Carburetor{tag}", offset=z + 0.3)
     d.rounded((x - 1.3, y - 1.4), (x + 1.3, y + 1.4), 0.45)
     d.finish()
-    d.extrude(sk, "carburetor", 2.4)
+    d.extrude(sk, f"carburetor{tag}", 2.4)
     # The float bowl on the front, the throttle lever on the back.
-    d.cylinder("carburetor_bowl", (x - 1.3, y, z + 0.6), (0, 0, 1), 2.0, 1.6)
-    d.box("carburetor_lever", (x + 1.3, y - 1.2, z + 0.5), (x + 1.6, y - 0.4, z + 0.9))
-    d.cylinder("carburetor_horn", (x, y, z + 2.7), (0, 0, 1), 2.5, CARB_TOP - z - 2.7)
+    d.cylinder(f"carburetor_bowl{tag}", (x - 1.3, y, z + 0.6), (0, 0, 1), 2.0, 1.6)
+    d.box(f"carburetor_lever{tag}", (x + 1.3, y - 1.2, z + 0.5), (x + 1.6, y - 0.4, z + 0.9))
+    d.cylinder(f"carburetor_horn{tag}", (x, y, z + 2.7), (0, 0, 1), 2.5, 0.6)
+    return z + 3.3
 
 
 def air_cleaner(d):
@@ -741,10 +776,10 @@ def stock_exhaust_meshes():
     outlet, its dark bore, the heat valve's shaft and counterweight."""
     ly, lz = EXH_LOG
     # The log runs on past the end fingers, so they come down into it whole.
-    fingers, log_x = [], (BORE_X[0] - EXH_FINGER_R - 0.35, BORE_X[-1] + EXH_FINGER_R + 0.35)
+    fingers, log_x = [], (EXHAUST_X[0] - EXH_FINGER_R - 0.35, EXHAUST_X[-1] + EXH_FINGER_R + 0.35)
     for i in range(6):
         p0 = exhaust_port(i) - MANIFOLD_N * 0.2
-        fingers.append(tube3(elbow(p0, MANIFOLD_N, (BORE_X[i], ly, lz), EXH_ELBOW_R), EXH_FINGER_R, 14))
+        fingers.append(tube3(elbow(p0, MANIFOLD_N, (EXHAUST_X[i], ly, lz), EXH_ELBOW_R), EXH_FINGER_R, 14))
     log = em.merge([tube3([(log_x[0], ly, lz), (log_x[1], ly, lz)], EXH_LOG_R, 16),
                     em.disc((log_x[0], ly, lz), (-1, 0, 0), EXH_LOG_R, 16),
                     em.disc((log_x[1], ly, lz), (1, 0, 0), EXH_LOG_R, 16)])
@@ -774,7 +809,7 @@ def stock_exhaust_meshes():
 
 def headers(d):
     sk = d.sketch("XZ", "Header flanges", offset=-HEAD_L)
-    for x0, x1 in ((BORE_X[0] - 1.2, BORE_X[2] + 1.2), (BORE_X[3] - 1.2, BORE_X[5] + 1.2)):
+    for x0, x1 in ((EXHAUST_X[0] - 1.2, EXHAUST_X[2] + 1.2), (EXHAUST_X[3] - 1.2, EXHAUST_X[5] + 1.2)):
         d.rounded((x0, -(EXHAUST_PORT_H + 0.8)), (x1, -(EXHAUST_PORT_H - 0.8)), 0.4)
     d.finish()
     d.extrude(sk, "exhaust_header_flanges", 0.375, "negative")
@@ -790,8 +825,8 @@ def header_meshes():
         for k, i in enumerate(ids):
             # Out of the port, down the bank outside the block, then round into the mouth.
             p0 = exhaust_port(i) + MANIFOLD_N * 0.3
-            p1 = W3(BORE_X[i], -HEAD_L - 1.1, EXHAUST_PORT_H - 0.3)
-            p2 = W3(BORE_X[i] + 0.25 * (cx - BORE_X[i]), -HEADER_OUT, EXHAUST_PORT_H - 1.6)
+            p1 = W3(EXHAUST_X[i], -HEAD_L - 1.1, EXHAUST_PORT_H - 0.3)
+            p2 = W3(EXHAUST_X[i] + 0.25 * (cx - EXHAUST_X[i]), -HEADER_OUT, EXHAUST_PORT_H - 1.6)
             end = mouth + (k - 1) * 0.85 * np.array([1.0, 0.0, 0.0]) + (0.25 if k == 1 else -0.2) * across
             p3 = end - axis * 2.2
             tubes.append(tube3(fillet_path([p0, p1, p2, p3, end + axis * 0.5], 1.6), HEADER_D / 2, 14))
@@ -815,10 +850,9 @@ def longram(d):
     four_barrel_cleaner(d, z)
 
 
-def four_barrel(d, z):
+def four_barrel(d, z, x=CARB_X, y=RAM_Y):
     """A Carter AFB: base, body, the float bowls on the ends, the air horn, the choke
     housing and throttle lever on its sides. Returns the air horn's top."""
-    x, y = CARB_X, RAM_Y
     d.box("carburetor_base", (x - 2.75, y - 2.45, z), (x + 2.75, y + 2.45, z + 0.5))
     sk = d.sketch("XY", "Four-barrel body", offset=z + 0.5)
     d.rounded((x - 2.4, y - 2.3), (x + 2.4, y + 2.3), 0.5)
@@ -838,20 +872,20 @@ def four_barrel(d, z):
     return z + 2.65
 
 
-def four_barrel_cleaner(d, z):
-    """A round open-element air cleaner on the four-barrel: the pan, the element, the lid."""
-    dia, h = RAM_CLEANER
-    o = np.array([CARB_X, RAM_Y, 0.0])
+def four_barrel_cleaner(d, z, x=CARB_X, y=RAM_Y, size=RAM_CLEANER, tag=""):
+    """A round open-element air cleaner on a carburetor: the pan, the element, the lid."""
+    dia, h = size
+    o = np.array([x, y, 0.0])
     r = dia / 2
-    d.revolve("air_cleaner", o, (0, 0, 1), (1, 0, 0),
+    d.revolve(f"air_cleaner{tag}", o, (0, 0, 1), (1, 0, 0),
               [(z, 1.6), (z, r - 0.25), (z + 0.15, r), (z + 0.45, r), (z + 0.45, r - 0.55), (z + 0.15, r - 0.55),
                (z + 0.15, 1.6)])
-    d.revolve("air_cleaner_element", o, (0, 0, 1), (1, 0, 0),
+    d.revolve(f"air_cleaner_element{tag}", o, (0, 0, 1), (1, 0, 0),
               [(z + 0.45, r - 0.45), (z + h - 0.45, r - 0.45), (z + h - 0.45, r - 1.9), (z + 0.45, r - 1.9)])
-    d.revolve("air_cleaner_lid", o, (0, 0, 1), (1, 0, 0),
+    d.revolve(f"air_cleaner_lid{tag}", o, (0, 0, 1), (1, 0, 0),
               [(z + h - 0.45, r), (z + h - 0.15, r), (z + h, r - 0.6), (z + h + 0.2, 1.2), (z + h + 0.2, 0.0),
                (z + h - 0.3, 0.0), (z + h - 0.3, r - 0.55), (z + h - 0.45, r - 0.55)])
-    d.cylinder("air_cleaner_wingnut", (CARB_X, RAM_Y, z + h + 0.2), (0, 0, 1), 0.9, 0.45)
+    d.cylinder(f"air_cleaner_wingnut{tag}", (x, y, z + h + 0.2), (0, 0, 1), 0.9, 0.45)
 
 
 def ram_runner_path(i):
@@ -860,7 +894,7 @@ def ram_runner_path(i):
     p0 = intake_port(i) - MANIFOLD_N * 0.2
     p1 = p0 + MANIFOLD_N * 1.3
     xe = BORE_X[i] * RAM_ENTRY
-    return fillet_path([p0, p1, (BORE_X[i], p1[1] - 1.6, RAM_Z + 0.5), (BORE_X[i], -4.5, RAM_Z + 0.5),
+    return fillet_path([p0, p1, (INTAKE_X[i], p1[1] - 1.6, RAM_Z + 0.5), (INTAKE_X[i], -4.5, RAM_Z + 0.5),
                         (xe, -11.5, RAM_Z + 0.2), (xe, RAM_Y + 0.4, RAM_Z)], 3.0, 10)
 
 
@@ -880,11 +914,110 @@ def longram_meshes():
     prof = [(-x, w, h) for x, w, h in prof[::-1] if x > 0] + prof
     plenum = loft([((CARB_X + x, RAM_Y, RAM_Z), (0, 1, 0), (0, 0, 1), w, h, 5.0) for x, w, h in prof], 40,
                   cap_first=True, cap_last=True)
-    z = RAM_PAD + 2.65
-    throats = [em.disc((CARB_X + tx, RAM_Y + ty, z + 0.004), (0, 0, 1), 0.72, 16)
-               for tx in (-0.95, 0.95) for ty in (-0.9, 0.9)]
     return {"intake_manifold_runners": em.merge(runners), "intake_manifold_plenum": plenum,
-            "carb_throat": em.merge(throats)}
+            "carb_throat": four_barrel_throats(CARB_X, RAM_Y, RAM_PAD)}
+
+
+def four_barrel_throats(x, y, z):
+    """The four-barrel's dark throats at its air horn's top, for a carburetor on a pad at z."""
+    z += 2.65
+    return em.merge([em.disc((x + tx, y + ty, z + 0.004), (0, 0, 1), 0.72, 16)
+                     for tx in (-0.95, 0.95) for ty in (-0.9, 0.9)])
+
+
+# The Offenhauser intakes (car frame).
+
+def offy_runner(i, *legs, r=2.4):
+    """Out of port i square, level at OFFY_Z, then on through the given (x, y) points."""
+    p0 = intake_port(i) - MANIFOLD_N * 0.2
+    p1 = p0 + MANIFOLD_N * 1.0
+    pts = [p0, p1, (INTAKE_X[i], p1[1] - 1.0, OFFY_Z)] + [(x, y, OFFY_Z) for x, y in legs]
+    return sweep(fillet_path(pts, r, 10), offy_runner_size, sq=3.0)
+
+
+def offy_runner_size(along, left):
+    """A little wide and low on its port's flange, then an even cast tube."""
+    f = min(1.0, along / 1.5)
+    return 0.9 - 0.05 * f, 0.72 + 0.16 * f
+
+
+def offy_chamber(x, y, hl, hw, z0, z1):
+    """A cast box under a carburetor pad, rounded at its corners and closed below."""
+    return loft([((x, y, z), (1, 0, 0), (0, 1, 0), hl * k, hw * k, 5.0)
+                 for z, k in ((z0, 0.8), (z0 + 0.25, 0.95), (z0 + 0.7, 1.0), (z1, 1.0))], 40, cap_first=True)
+
+
+def offy_2x1(d):
+    pad_z = OFFY_Z + 1.2
+    for k, x in enumerate((INTAKE_X[1], INTAKE_X[4])):
+        tag = "" if k == 0 else " (2)"
+        sk = d.sketch("XY", f"One-barrel pad {k}", offset=pad_z - 0.4)
+        d.rounded((x - 1.75, OFFY2_PAD_Y - 1.95), (x + 1.75, OFFY2_PAD_Y + 1.95), 0.4)
+        d.finish()
+        d.extrude(sk, f"intake_manifold_pad{tag}", 0.4)
+        top = one_barrel(d, x, OFFY2_PAD_Y, pad_z, tag)
+        four_barrel_cleaner(d, top, x, OFFY2_PAD_Y, ONE_BARREL_CLEANER, tag)
+        # The round boss on top of runner 2 (5).
+        d.cylinder(f"intake_manifold_boss{tag}", (x, 0.2, OFFY_Z), (0, 0, 1), 1.0, RAM_RUNNER[1] + 0.12)
+    # The web between the middle arms, the rib between runners 3 and 4, the bosses on the web.
+    web = [((-1.0, 1.0), 0.3), ((1.0, 1.0), 0.3), ((-3.3, -4.0), 0.3), ((3.3, -4.0), 0.3),
+           ((-1.6, -6.1), 0.3), ((1.6, -6.1), 0.3)]
+    sk = d.sketch("XY", "Middle web", offset=OFFY_Z - 0.2)
+    d.c += outline_commands(*hull_outline(web))
+    d.finish()
+    d.extrude(sk, "intake_manifold_web", 0.35)
+    d.box("intake_manifold_rib", (-0.25, -1.4, OFFY_Z - 0.6), (0.25, 1.2, OFFY_Z + 0.85))
+    for k, (x, y) in enumerate(((0.0, -1.4), (0.0, -4.9), (-1.2, -5.8), (1.2, -5.8))):
+        d.cylinder("intake_manifold_bosses" + ("" if k == 0 else f" ({k + 1})"), (x, y, OFFY_Z - 0.55), (0, 0, 1),
+                   0.9, 1.0)
+
+
+def offy_2x1_meshes():
+    hl, hw = OFFY2_CHAMBER
+    runners, chambers = [], []
+    for side in (-1, 1):
+        a, b, c = (0, 1, 2) if side < 0 else (5, 4, 3)
+        px = INTAKE_X[b]
+        runners.append(offy_runner(a, (INTAKE_X[a], OFFY2_PAD_Y), (px, OFFY2_PAD_Y)))
+        runners.append(offy_runner(b, (px, OFFY2_PAD_Y)))
+        # The middle arm comes in low on the pad's inner side, clear of runner 2 (5) coming in above it.
+        runners.append(offy_runner(c, (INTAKE_X[c], -1.4), (px, OFFY2_PAD_Y - 0.7), r=2.0))
+        chambers.append(offy_chamber(px, OFFY2_PAD_Y, hl, hw, OFFY_Z - 1.1, OFFY_Z + 0.85))
+    return {"intake_manifold_runners": em.merge(runners), "intake_manifold_chambers": em.merge(chambers)}
+
+
+def offy_4bbl(d):
+    x, y, hl, hw = OFFY4_PLENUM
+    pad_z = OFFY_Z + 1.5
+    sk = d.sketch("XY", "Four-barrel pad", offset=pad_z - 0.5)
+    d.rounded((x - 2.9, y - 2.75), (x + 2.9, y + 2.75), 0.45)
+    d.finish()
+    d.extrude(sk, "intake_manifold_pad", 0.5)
+    top = four_barrel(d, pad_z, x, y)
+    four_barrel_cleaner(d, top, x, y, OFFY4_CLEANER)
+    # The bosses low on the plenum's far side.
+    for k, bx in enumerate((-1.6, 0.0, 1.6)):
+        d.cylinder("intake_manifold_bosses" + ("" if k == 0 else f" ({k + 1})"), (x + bx, y - hw + 0.2, OFFY_Z - 1.3),
+                   (0, 0, 1), 0.9, 1.1)
+
+
+def offy_4bbl_meshes():
+    x, y, hl, hw = OFFY4_PLENUM
+    runners = []
+    for side in (-1, 1):
+        a, b, c = (0, 1, 2) if side < 0 else (5, 4, 3)
+        y1, y2 = OFFY4_ENTRY_Y
+        # Runner 1 (6) sweeps round on a wide arc, drawn point by point (a fillet's radius is
+        # held to its legs).
+        big, xa = 4.5, INTAKE_X[a]
+        arc = [(xa - side * big * (1.0 - math.cos(t)), y1 + big * (1.0 - math.sin(t)))
+               for t in np.linspace(0.0, math.pi / 2, 10)]
+        runners.append(offy_runner(a, *arc, (x + side * 1.0, y1), r=1.0))
+        runners.append(offy_runner(b, (INTAKE_X[b], y2), (x + side * 1.0, y2), r=2.4))
+        runners.append(offy_runner(c, (INTAKE_X[c], y)))
+    plenum = offy_chamber(x, y, hl, hw, OFFY_Z - 1.2, OFFY_Z + 1.05)
+    return {"intake_manifold_runners": em.merge(runners), "intake_manifold_plenum": plenum,
+            "carb_throat": four_barrel_throats(x, y, OFFY_Z + 1.5)}
 
 
 # The right side (car frame).
@@ -1077,7 +1210,7 @@ def finish_for(name, what="engine"):
     if what == "cover" and name.startswith("valve_cover") and not name.startswith(
             ("valve_cover_bolts", "valve_cover_filler", "valve_cover_breather")):
         return SATIN_ALUMINUM
-    if what == "intake" and name.startswith("intake_manifold"):
+    if what in ("intake", "offy-2x1", "offy-4bbl") and name.startswith("intake_manifold"):
         return SATIN_ALUMINUM
     for prefix, mat in FINISHES:
         if name.startswith(prefix):
@@ -1098,11 +1231,13 @@ def build(what):
         with d.bank():
             finned_cover(d)
         leaned_meshes.update(finned_cover_meshes())
-    elif what == "intake":
+    elif what in ("intake", "offy-2x1", "offy-4bbl"):
         with d.bank():
             port_flanges(d, "intake_manifold", "intake")
-        longram(d)
-        meshes.update(longram_meshes())
+        builder, mesher = {"intake": (longram, longram_meshes), "offy-2x1": (offy_2x1, offy_2x1_meshes),
+                           "offy-4bbl": (offy_4bbl, offy_4bbl_meshes)}[what]
+        builder(d)
+        meshes.update(mesher())
     else:
         with d.bank():
             block(d)
@@ -1143,7 +1278,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", nargs="?", default="engine", choices=tuple(STEMS),
                     help="the engine with its stock manifolds (default); or alone: the headers, the finned "
-                         "valve cover, or the long-ram intake")
+                         "valve cover, the long-ram intake, or Offenhauser's dual one-barrel or four-barrel intake")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--solidcraft", default="solidcraft-cli", help="solidcraft-cli, or the SolidCraft AppImage")

@@ -171,3 +171,7 @@ assets/parts/slant6-valve-cover-finned.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/slant6-valve-cover-finned.sc filter=lfs diff=lfs merge=lfs -text
 assets/parts/slant6-intake-longram.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/slant6-intake-longram.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/slant6-intake-offy-2x1.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/slant6-intake-offy-2x1.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/slant6-intake-offy-4bbl.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/slant6-intake-offy-4bbl.sc filter=lfs diff=lfs merge=lfs -text
