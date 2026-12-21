@@ -33,16 +33,6 @@ const _FH_OUTLET := Vector3(-8.375, 9.042, 0.45)
 const _FH_LOG_X := Vector2(-9.375, 9.8)
 const _FH_LOG_Z := 3.951
 const _FH_BELL_BACK := 15.3
-## The Stovebolt, from tools/make_235.py in inches from its block's middle: where each
-## exhaust outlet's flange takes a head pipe (the stock manifold's one under the
-## carburetor, the split headers' two), the manifold's run along the head for its hot
-## spot, and the back of the flywheel housing. Its exhaust is all on its left.
-const _SIX_OUTLETS := {
-	"log": [Vector3(-1.0, -5.85, 6.6)],
-	"split": [Vector3(-1.75, -4.55, 7.2), Vector3(1.75, -4.55, 7.2)],
-}
-const _SIX_RUN := Vector3(10.5, -4.6, 9.4)
-const _SIX_BACK := 13.6
 ## Engine model nodes that come off with the belt (`GameState.front_drive`): the
 ## flathead's belt, generator, fan and pulleys, and the small-block's pulleys and bracket.
 const _FRONT_NODES: Array[String] = ["belt", "generator", "pulley_generator", "pulley_pump", "fan_", "upper_pulley", "alternator", "accessory_bracket"]
@@ -803,13 +793,32 @@ func _is_flathead(engine: Dictionary = {}) -> bool:
 	return GameState.engine_family(engine) == _EngineAssembly.FH_FAMILY
 
 
-## Whether `engine` (the fitted one when empty) is the Stovebolt.
+## Whether `engine` (the fitted one when empty) is an inline six drawn from its own model
+## (the Stovebolt or the slant six). Its exhaust is all on its left.
 func _is_six(engine: Dictionary = {}) -> bool:
+	return _six_layout(engine) != null
+
+
+## The six layout of `engine` (the fitted one when empty), or null.
+func _six_layout(engine: Dictionary = {}) -> _EngineAssembly.SixLayout:
 	if engine.is_empty():
 		if not GameState.has_engine():
-			return false
+			return null
 		engine = GameState.get_equipped_engine()
-	return GameState.engine_family(engine) == _EngineAssembly.STOVEBOLT_FAMILY
+	return _EngineAssembly.six_of(engine)
+
+
+## The six a manifold part is drawn on: the fitted engine when it is of the part's family,
+## else the first engine listed of it; null for the others'.
+func _part_six(part: Dictionary) -> _EngineAssembly.SixLayout:
+	var family := GameState.engine_family(part)
+	var fitted := _six_layout()
+	if fitted != null and fitted.family == family:
+		return fitted
+	for engine: Dictionary in GameState.ENGINES:
+		if GameState.engine_family(engine) == family:
+			return _EngineAssembly.six_of(engine)
+	return null
 
 
 ## Whether `engine` (the fitted one when empty) is a small-block drawn from its own model
@@ -843,14 +852,14 @@ func _part_layout(part: Dictionary) -> _EngineAssembly.SmallBlock:
 
 ## Engine model units to this scene, as the engine is placed: stood up, its block's back
 ## face (a flathead's bell housing) at `_engine_rear`.
-func _engine_xform(flathead: bool = _is_flathead(), sb: _EngineAssembly.SmallBlock = _small_block(), six: bool = _is_six()) -> Transform3D:
+func _engine_xform(flathead: bool = _is_flathead(), sb: _EngineAssembly.SmallBlock = _small_block(), six: _EngineAssembly.SixLayout = _six_layout()) -> Transform3D:
 	var rear_x := ENGINE_REAR_X
 	if flathead:
 		rear_x = _EngineAssembly.fh(Vector3(_FH_BELL_BACK, 0.0, 0.0)).x
 	elif sb != null:
 		rear_x = _EngineAssembly.fh(Vector3(sb.block_back, 0.0, 0.0)).x
-	elif six:
-		rear_x = _EngineAssembly.fh(Vector3(_SIX_BACK, 0.0, 0.0)).x
+	elif six != null:
+		rear_x = _EngineAssembly.fh(Vector3(six.block_back, 0.0, 0.0)).x
 	var basis := Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * ENGINE_SCALE)
 	return Transform3D(basis, Vector3(_engine_rear - rear_x * ENGINE_SCALE, CRANK_Y - ENGINE_CRANK_Y * ENGINE_SCALE, 0.0))
 
@@ -860,16 +869,18 @@ func _fh_point(p: Vector3, side: float) -> Vector3:
 	return _engine_xform(true) * _EngineAssembly.fh(Vector3(p.x, -side * p.y, p.z))
 
 
-## A point of the six in inches from its block's middle, placed.
+## A point of the fitted six in inches from its block's middle, placed.
 func _six_point(p: Vector3) -> Vector3:
-	return _engine_xform(false, null, true) * _EngineAssembly.six(p)
+	var six := _six_layout()
+	return _engine_xform(false, null, six) * six.point(p)
 
 
 ## The six's exhaust outlets for its manifold part's style, front to back, placed.
 func _six_outlets() -> Array[Vector3]:
 	var style := str(GameState.slot_part(GameState.SLOT_MANIFOLD).get("style", "log"))
+	var outlets := _six_layout().outlets
 	var out: Array[Vector3] = []
-	for p: Vector3 in _SIX_OUTLETS.get(style, _SIX_OUTLETS["log"]):
+	for p: Vector3 in outlets.get(style, outlets["log"]):
 		out.append(_six_point(p))
 	return out
 
@@ -1060,8 +1071,9 @@ func _pipe_start(side: float) -> Vector3:
 ## Static hot spots for each slot, so an empty one can still be clicked.
 func _build_zones() -> void:
 	if _is_six():
-		var front := _six_point(Vector3(-_SIX_RUN.x, _SIX_RUN.y, _SIX_RUN.z))
-		var back := _six_point(_SIX_RUN)
+		var run := _six_layout().exhaust_run
+		var front := _six_point(Vector3(-run.x, run.y, run.z))
+		var back := _six_point(run)
 		_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x + 0.06, 0.24, 0.16), (front + back) * 0.5)
 	for side: float in [-1.0, 1.0]:
 		if _is_six():
@@ -1116,7 +1128,7 @@ func build_preview(part: Dictionary) -> Node3D:
 	var slot := str(part.get("slot", ""))
 	match slot:
 		GameState.SLOT_MANIFOLD:
-			if GameState.engine_family(part) == _EngineAssembly.STOVEBOLT_FAMILY:
+			if _part_six(part) != null:
 				_build_six_manifold(rig, part)
 				return rig
 			var model := _family_model(part)
@@ -1170,7 +1182,7 @@ func _rebuild_rig(slot: String) -> Node3D:
 	var style := str(part.get("style", ""))
 	match slot:
 		GameState.SLOT_MANIFOLD:
-			if GameState.engine_family(part) == _EngineAssembly.STOVEBOLT_FAMILY:
+			if _part_six(part) != null:
 				_build_six_manifold(rig, part)
 				return rig
 			var model := _family_model(part)
@@ -1267,15 +1279,10 @@ func _build_manifold(rig: Node3D, style: String, side: float, model: String = ""
 ## The six's manifold or headers from their model (the stock manifold is the engine's),
 ## all of it on the engine's left.
 func _build_six_manifold(rig: Node3D, part: Dictionary) -> void:
+	var six := _part_six(part)
 	var path := str(part.get("model", ""))
 	if path.is_empty():
-		if _is_six():
-			path = str(GameState.get_equipped_engine().get("model", ""))
-		else:
-			for engine: Dictionary in GameState.ENGINES:
-				if _is_six(engine):
-					path = str(engine.get("model", ""))
-					break
+		path = six.model
 	var packed: PackedScene = null
 	if not path.is_empty():
 		packed = load(path) as PackedScene
@@ -1287,7 +1294,7 @@ func _build_six_manifold(rig: Node3D, part: Dictionary) -> void:
 		if not str(node.name).begins_with("exhaust"):
 			node.get_parent().remove_child(node)
 			node.free()
-	model.transform = _engine_xform(false, null, true)
+	model.transform = _engine_xform(false, null, six)
 	rig.add_child(model)
 
 

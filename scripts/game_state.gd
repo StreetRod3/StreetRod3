@@ -672,15 +672,22 @@ func part_fit_trouble(part: Dictionary) -> String:
 	return ""
 
 
-## The Stovebolt's exhaust is all on its left: its stock manifold has the one outlet, so
-## a dual exhaust needs the split headers' two. Why `part` cannot go on for that, or "".
+## The sixes' exhaust is all on their left: the stock manifold has the one outlet, so a
+## dual exhaust needs the two of headers split front and back.
+const _SIX_ONE_OUTLET := {
+	"chevy-stovebolt": "The Stovebolt's manifold has one outlet. A dual exhaust needs the split headers.",
+	"chrysler-slant6": "The slant six's manifold has one outlet. A dual exhaust needs the headers.",
+}
+
+
+## Why `part` cannot go on a six for its exhaust's outlets, or "".
 func _six_exhaust_trouble(part: Dictionary) -> String:
-	if not has_engine() or engine_family(get_equipped_engine()) != "chevy-stovebolt":
+	if not has_engine() or not _SIX_ONE_OUTLET.has(engine_family(get_equipped_engine())):
 		return ""
 	var kind := str(part.get("slot", ""))
 	if kind == SLOT_EXHAUST and bool(part.get("dual", false)) \
 			and str(slot_part(SLOT_MANIFOLD).get("style", "")) != "split":
-		return "The Stovebolt's manifold has one outlet. A dual exhaust needs the split headers."
+		return str(_SIX_ONE_OUTLET[engine_family(get_equipped_engine())])
 	if kind == SLOT_MANIFOLD and str(part.get("style", "")) != "split" \
 			and bool(slot_part(SLOT_EXHAUST).get("dual", false)):
 		return "That manifold has one outlet. Put a single exhaust on first."
