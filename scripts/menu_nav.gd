@@ -12,8 +12,16 @@ func setup(list: Array) -> void:
 		if entry is Control:
 			items.append(entry)
 	_wire()
-	if not items.is_empty():
-		select(clampi(index, 0, items.size() - 1))
+	if items.is_empty():
+		return
+	# Start on the first item that can take focus, not on a disabled button.
+	var start := clampi(index, 0, items.size() - 1)
+	for step in items.size():
+		var i := wrapi(start + step, 0, items.size())
+		if _can_focus(items[i]):
+			select(i)
+			return
+	select(start)
 
 
 func clear() -> void:

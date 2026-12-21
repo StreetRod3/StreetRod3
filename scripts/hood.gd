@@ -906,6 +906,8 @@ func _open_picker() -> void:
 			_picker_rows.add_child(_ui_label("None in spare parts. The newspaper sells them.", 15))
 		for part in spares:
 			_picker_rows.add_child(_picker_row(key, part))
+	if not GameState.has_engine():
+		_add_mounts_rows()
 	if spots.is_empty():
 		_picker_note.text = "Everything is on. Take a part off to put a different one on."
 	else:
@@ -915,19 +917,70 @@ func _open_picker() -> void:
 
 
 func _picker_row(key: String, part: Dictionary) -> HBoxContainer:
+	var detail := "%s   %.0f hp" % [GameState.fits_text(part), float(part.get("hp", 0.0))] if key == GameState.HOOD_ENGINE else GameState.part_detail(part)
+	var trouble := ""
+	if key == GameState.HOOD_ENGINE:
+		# An engine of another make shows what it needs before it is picked.
+		trouble = GameState.engine_fit_trouble(part)
+		if not trouble.is_empty():
+			detail += "\n" + trouble
+	var row := _picker_button_row(str(part.get("name", "Part")), detail, "Fit", _fit.bind(key, str(part.get("id", ""))))
+	if not trouble.is_empty():
+		(row.get_child(1) as Button).disabled = true
+	return row
+
+
+func _picker_button_row(title: String, detail: String, action: String, pressed: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 12)
-	var label := _ui_label("", 16)
+	var label := _ui_label("%s\n%s" % [title, detail], 16)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var detail := "%s   %.0f hp" % [GameState.fits_text(part), float(part.get("hp", 0.0))] if key == GameState.HOOD_ENGINE else GameState.part_detail(part)
-	label.text = "%s\n%s" % [str(part.get("name", "Part")), detail]
 	row.add_child(label)
-	var fit := Button.new()
-	fit.text = "Fit"
-	fit.custom_minimum_size = Vector2(72, 0)
-	fit.pressed.connect(_fit.bind(key, str(part.get("id", ""))))
-	row.add_child(fit)
+	var button := Button.new()
+	button.text = action
+	button.custom_minimum_size = Vector2(72, 0)
+	button.pressed.connect(pressed)
+	row.add_child(button)
 	return row
+
+
+## With the engine out the frame is bare: engine mounts for another make's engine go on
+## or come off there.
+func _add_mounts_rows() -> void:
+	var heading := _ui_label("Engine mounts", 18)
+	heading.add_theme_color_override(&"font_color", Color(0.95, 0.75, 0.45))
+	_picker_rows.add_child(heading)
+	var fitted := GameState.fitted_mounts()
+	var spares := GameState.spare_mounts()
+	if fitted.is_empty() and spares.is_empty():
+		_picker_rows.add_child(_ui_label("For an engine of another make. Royal Rods sells them.", 15))
+		return
+	for part in fitted:
+		_picker_rows.add_child(_picker_button_row(str(part.get("name", "Engine mounts")), "%s · on the car" % GameState.fits_text(part), "Take off", _mounts.bind(str(part.get("id", "")), false)))
+	for part in spares:
+		var detail := GameState.fits_text(part)
+		var trouble := GameState.mounts_fit_trouble(part)
+		if not trouble.is_empty():
+			detail += "\n" + trouble
+		var row := _picker_button_row(str(part.get("name", "Engine mounts")), detail, "Fit", _mounts.bind(str(part.get("id", "")), true))
+		(row.get_child(1) as Button).disabled = not trouble.is_empty()
+		_picker_rows.add_child(row)
+
+
+## Bolts engine mounts onto the bare frame, or takes them off into spare parts.
+func _mounts(part_id: String, on: bool) -> void:
+	if _busy:
+		return
+	var err := GameState.fit_mounts(part_id) if on else GameState.remove_mounts(part_id)
+	if not err.is_empty():
+		_picker_note.text = err
+		return
+	_play(_sfx_clunk)
+	var fits := GameState.fits_text(GameState.listing_by_id(GameState.PARTS, part_id))
+	_open_picker()
+	_picker_note.text = ("Mounts for a %s are on the frame." if on else "Mounts for a %s are in spare parts.") % fits
+	_refresh_ui()
 
 
 func _close_picker() -> void:
@@ -964,6 +1017,8 @@ func _refresh_ui() -> void:
 		if key == GameState.HOOD_ENGINE:
 			name = "mounts"
 		lines.append("%s: %s (%s)" % [PART_NAMES[key], name, _bolt_state(key)])
+	for part in GameState.fitted_mounts():
+		lines.append("Engine mounts: %s" % GameState.fits_text(part))
 	if GameState.has_engine():
 		lines.append("Plug wires: %s" % ("on" if GameState.plug_wires else "off"))
 		lines.append("Belt and %s: %s" % [GameState.charger_name(), "on" if GameState.front_drive else "off"])
