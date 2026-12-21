@@ -44,9 +44,11 @@ plenum to heat it and its outlet down from there. Reference: reference/parts/sla
                 three tubes down the block's left side into a collector
   finned cover  (built alone) cast aluminum on the stock cover's footprint, fins along the
                 top round raised bosses for the filler and the breather
-  long-ram      (built alone) after Chrysler's 1960 Hyper-Pak: cast aluminum, six straight
-                runners out level to a log along the left about 20 in from the head, a
-                four-barrel on a pad at its middle
+  long-ram      (built alone) after Chrysler's 1960 Hyper-Pak: cast aluminum, six runners of
+                rounded-square section out level from the ports, fanning in to a short
+                plenum about 20 in out on the left so their lengths come out near even,
+                flaring into it; a Carter AFB four-barrel on a pad at its middle under a
+                round open-element air cleaner
 
 Every part is a body of its own, drawn from numbers in this script; to change the engine,
 change the numbers and run it again. The helpers are make_235.py's, make_sbc.py's and
@@ -212,12 +214,18 @@ HEADER_OUT = 4.6        # the tubes' run down the bank, this far left of the bor
 # The collectors between the generator (ahead) and the starter (behind), straight down the bank.
 HEADER_COLLECTORS = {"front": (-2.4, -6.3, 4.8), "back": (3.0, -6.3, 4.8)}     # x, a, h of the mouth
 
-# The long-ram intake: straight runners out to a log on the left, the four-barrel on it.
-RAM_Y = -16.0           # the log's middle
+# The long-ram intake, after the Hyper-Pak: six cast runners out level from the ports, fanning in
+# to a short plenum on the left so their lengths come out near even, the four-barrel on it.
+RAM_Y = -16.0           # the plenum's middle
 RAM_Z = RUNNER_Z - 0.4
-RAM_LOG_R = 1.7
-RAM_RUNNER_R = 0.78
+RAM_RUNNER = (0.76, 0.92)   # a runner's half width and half height, round a 1.12 x 1.44 in passage
+RAM_ENTRY = 0.475       # where each runner meets the plenum, of its port's x
+# The plenum along the engine: (x, half wide, half tall) out to where its ends start to round,
+# widest under the four-barrel.
+RAM_PLENUM = [(0.0, 2.6, 1.9), (3.0, 2.55, 1.9), (4.6, 1.75, 1.9), (5.8, 1.75, 1.9)]
+RAM_PLENUM_END = 1.05   # how far its rounded ends run on
 RAM_PAD = RAM_Z + 2.4
+RAM_CLEANER = (14.0, 3.0)   # the four-barrel's air cleaner: diameter, height
 
 PAINT = {"name": "paint", "pbrMetallicRoughness": {
     "baseColorFactor": [0.13, 0.36, 0.44, 1], "metallicFactor": 0.25, "roughnessFactor": 0.5}}
@@ -225,13 +233,15 @@ GLASS = {"name": "glass", "pbrMetallicRoughness": {
     "baseColorFactor": [0.55, 0.62, 0.7, 1], "metallicFactor": 0.2, "roughnessFactor": 0.1}}
 WIRE = {"name": "wire", "pbrMetallicRoughness": {
     "baseColorFactor": [0.06, 0.06, 0.06, 1], "metallicFactor": 0.0, "roughnessFactor": 0.6}}
+ELEMENT = {"name": "element", "pbrMetallicRoughness": {    # an air cleaner's paper element
+    "baseColorFactor": [0.78, 0.72, 0.58, 1], "metallicFactor": 0.0, "roughnessFactor": 0.9}}
 FINISHES = [
     ("engine_block_deck_holes", BLACK), ("engine_block_deck", MACHINED), ("cylinder_bores", MACHINED),
     ("piston", CAST_ALUMINUM), ("cylinder_head_ports", BLACK), ("engine_block_distributor_hole", BLACK),
     ("head_bolt", STEEL), ("valve_cover_bolt", STEEL), ("valve_cover_filler", BLACK), ("valve_cover_breather", BLACK),
     ("intake_manifold_carb_bore", BLACK), ("carb_throat", BLACK), ("water_outlet_bore", BLACK),
     ("exhaust_manifold_bore", BLACK), ("exhaust_header_bore", BLACK), ("exhaust_manifold", CAST_IRON),
-    ("exhaust_header", HEADER), ("carburetor", ZINC), ("air_cleaner", CHROME),
+    ("exhaust_header", HEADER), ("carburetor", ZINC), ("air_cleaner_element", ELEMENT), ("air_cleaner", CHROME),
     ("plug_wire", WIRE), ("distributor_cap", BLACK), ("distributor", STEEL), ("vacuum_advance", STEEL),
     ("coil", BLACK), ("fuel_pump", STEEL), ("oil_filter", BLACK), ("dipstick", STEEL),
     ("spark_plug_base", STEEL), ("spark_plug_tip", STEEL), ("spark_plug", PORCELAIN),
@@ -671,9 +681,9 @@ def elbow(p0, t0, q, r, n=8):
     return [p0 + r * math.sin(f) * t0 + r * (1 - math.cos(f)) * m for f in np.linspace(0, lo, n + 1)] + [q]
 
 
-def loft(sections, n=40, cap_last=False):
+def loft(sections, n=40, cap_first=False, cap_last=False):
     """A smooth skin through rounded-rectangle sections (centre, u, v, half u, half v,
-    squareness: 2 is an ellipse, higher squarer), open at the ends unless cap_last."""
+    squareness: 2 is an ellipse, higher squarer), open at the ends unless capped."""
     rings = []
     for c, u, v, hu, hv, sq in sections:
         c, u, v = (np.asarray(a, float) for a in (c, u, v))
@@ -699,14 +709,30 @@ def loft(sections, n=40, cap_last=False):
     mids = np.repeat([np.asarray(sec[0], float) for sec in sections], n, axis=0)
     if np.sum(np.einsum("ij,ij->i", nrm, p - mids)) < 0:
         nrm = -nrm
-    skin = em.orient(p, nrm, tris)
-    if not cap_last:
-        return skin
-    c = np.asarray(sections[-1][0], float)
-    out = unit(c - np.asarray(sections[-2][0], float))
-    rim = p[-n:]
-    cap = em.orient(np.vstack([c, rim]), np.tile(out, (n + 1, 1)), [[0, 1 + j, 1 + (j + 1) % n] for j in range(n)])
-    return em.merge([skin, cap])
+    pieces = [em.orient(p, nrm, tris)]
+    for end, rim, inner in ((cap_first, p[:n], 1), (cap_last, p[-n:], -2)):
+        if end:
+            c = np.asarray(sections[0 if inner == 1 else -1][0], float)
+            out = unit(c - np.asarray(sections[inner][0], float))
+            pieces.append(em.orient(np.vstack([c, rim]), np.tile(out, (n + 1, 1)),
+                                    [[0, 1 + j, 1 + (j + 1) % n] for j in range(n)]))
+    return em.merge(pieces)
+
+
+def sweep(path, size, sq=4.0, n=32):
+    """A rounded-rectangle section swept along a 3D path, kept upright (its v as near world
+    up as the path allows); size(along, left) gives the half sizes from the distances along
+    the path from its start and to its end."""
+    path = [np.asarray(q, float) for q in path]
+    seg = [np.linalg.norm(path[k + 1] - path[k]) for k in range(len(path) - 1)]
+    run = np.concatenate([[0.0], np.cumsum(seg)])
+    sections = []
+    for k, q in enumerate(path):
+        t = unit(path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)])
+        v = unit(np.array([0.0, 0.0, 1.0]) - t[2] * t)
+        hu, hv = size(run[k], run[-1] - run[k])
+        sections.append((q, np.cross(v, t), v, hu, hv, sq))
+    return loft(sections, n)
 
 
 def stock_exhaust_meshes():
@@ -779,43 +805,85 @@ def header_meshes():
 # The long-ram intake (car frame).
 
 def longram(d):
-    hl = BORE_X[-1] + 1.4
-    d.cylinder("intake_manifold_log", (-hl, RAM_Y, RAM_Z), (1, 0, 0), 2 * RAM_LOG_R, 2 * hl)
-    # The four-barrel's pad on a riser at its middle.
-    d.box("intake_manifold_riser", (CARB_X - 2.4, RAM_Y - 1.4, RAM_Z), (CARB_X + 2.4, RAM_Y + 1.4, RAM_PAD - 0.4))
-    sk = d.sketch("XY", "Four-barrel pad", offset=RAM_PAD - 0.4)
-    d.rounded((CARB_X - 2.9, RAM_Y - 2.75), (CARB_X + 2.9, RAM_Y + 2.75), 0.35)
+    # The four-barrel's pad on the plenum's top, at its widest.
+    top = RAM_Z + RAM_PLENUM[0][2]
+    sk = d.sketch("XY", "Four-barrel pad", offset=top - 0.3)
+    d.rounded((CARB_X - 2.9, RAM_Y - 2.6), (CARB_X + 2.9, RAM_Y + 2.6), 0.5)
     d.finish()
-    d.extrude(sk, "intake_manifold_pad", 0.4)
-    four_barrel(d, RAM_PAD)
+    d.extrude(sk, "intake_manifold_pad", RAM_PAD - top + 0.3)
+    z = four_barrel(d, RAM_PAD)
+    four_barrel_cleaner(d, z)
 
 
 def four_barrel(d, z):
-    """A Carter AFB: base, body, the float bowls on the ends, the air horn."""
+    """A Carter AFB: base, body, the float bowls on the ends, the air horn, the choke
+    housing and throttle lever on its sides. Returns the air horn's top."""
     x, y = CARB_X, RAM_Y
-    d.box("carburetor_base", (x - 2.75, y - 2.6, z), (x + 2.75, y + 2.6, z + 0.6))
-    d.box("carburetor", (x - 2.4, y - 2.5, z + 0.6), (x + 2.4, y + 2.5, z + 2.3))
-    for k, (x0, x1) in enumerate(((-3.6, -2.4), (2.4, 3.6))):
-        sk = d.sketch("XY", f"Bowl {k}", offset=z + 0.5)
-        d.rounded((x + x0, y - 2.0), (x + x1, y + 2.0), 0.45)
+    d.box("carburetor_base", (x - 2.75, y - 2.45, z), (x + 2.75, y + 2.45, z + 0.5))
+    sk = d.sketch("XY", "Four-barrel body", offset=z + 0.5)
+    d.rounded((x - 2.4, y - 2.3), (x + 2.4, y + 2.3), 0.5)
+    d.finish()
+    d.extrude(sk, "carburetor", 1.8)
+    for k, (x0, x1) in enumerate(((-3.5, -2.2), (2.2, 3.5))):
+        sk = d.sketch("XY", f"Bowl {k}", offset=z + 0.6)
+        d.rounded((x + x0, y - 1.9), (x + x1, y + 1.9), 0.55)
         d.finish()
-        d.extrude(sk, f"carburetor_bowl_{k}", 2.1)
-    d.box("carburetor_air_horn", (x - 2.4, y - 2.5, z + 2.3), (x + 2.4, y + 2.5, z + 2.65))
+        d.extrude(sk, f"carburetor_bowl_{k}", 1.9)
+    sk = d.sketch("XY", "Air horn", offset=z + 2.3)
+    d.rounded((x - 2.6, y - 2.4), (x + 2.6, y + 2.4), 0.6)
+    d.finish()
+    d.extrude(sk, "carburetor_air_horn", 0.35)
+    d.cylinder("carburetor_choke", (x + 1.2, y + 2.3, z + 1.5), (0, 1, 0), 1.3, 0.55)
+    d.box("carburetor_lever", (x - 0.9, y - 2.75, z + 0.4), (x + 0.3, y - 2.45, z + 1.1))
+    return z + 2.65
+
+
+def four_barrel_cleaner(d, z):
+    """A round open-element air cleaner on the four-barrel: the pan, the element, the lid."""
+    dia, h = RAM_CLEANER
+    o = np.array([CARB_X, RAM_Y, 0.0])
+    r = dia / 2
+    d.revolve("air_cleaner", o, (0, 0, 1), (1, 0, 0),
+              [(z, 1.6), (z, r - 0.25), (z + 0.15, r), (z + 0.45, r), (z + 0.45, r - 0.55), (z + 0.15, r - 0.55),
+               (z + 0.15, 1.6)])
+    d.revolve("air_cleaner_element", o, (0, 0, 1), (1, 0, 0),
+              [(z + 0.45, r - 0.45), (z + h - 0.45, r - 0.45), (z + h - 0.45, r - 1.9), (z + 0.45, r - 1.9)])
+    d.revolve("air_cleaner_lid", o, (0, 0, 1), (1, 0, 0),
+              [(z + h - 0.45, r), (z + h - 0.15, r), (z + h, r - 0.6), (z + h + 0.2, 1.2), (z + h + 0.2, 0.0),
+               (z + h - 0.3, 0.0), (z + h - 0.3, r - 0.55), (z + h - 0.45, r - 0.55)])
+    d.cylinder("air_cleaner_wingnut", (CARB_X, RAM_Y, z + h + 0.2), (0, 0, 1), 0.9, 0.45)
+
+
+def ram_runner_path(i):
+    """Out of the port square, level along the engine's side, then in toward the plenum's
+    middle, straight into it."""
+    p0 = intake_port(i) - MANIFOLD_N * 0.2
+    p1 = p0 + MANIFOLD_N * 1.3
+    xe = BORE_X[i] * RAM_ENTRY
+    return fillet_path([p0, p1, (BORE_X[i], p1[1] - 1.6, RAM_Z + 0.5), (BORE_X[i], -4.5, RAM_Z + 0.5),
+                        (xe, -11.5, RAM_Z + 0.2), (xe, RAM_Y + 0.4, RAM_Z)], 3.0, 10)
+
+
+def ram_runner_size(along, left):
+    """Wide and low at the port, a tall cast runner along its run, flaring into the plenum."""
+    hu, hv = RAM_RUNNER
+    f = min(1.0, along / 1.8)
+    flare = max(0.0, 1.0 - left / 3.6) ** 2     # mostly in height: the runners sit close at the plenum
+    return (0.95 + (hu - 0.95) * f + 0.1 * flare, 0.68 + (hv - 0.68) * f + 0.4 * flare)
 
 
 def longram_meshes():
-    runners, hl = [], BORE_X[-1] + 1.4
-    for i in range(6):
-        p0 = intake_port(i)
-        p1 = p0 + MANIFOLD_N * 1.0
-        path = fillet_path([p0, p1, (BORE_X[i], p1[1] - 1.5, RAM_Z + 0.5), (BORE_X[i], -6.0, RAM_Z + 0.6),
-                            (BORE_X[i], RAM_Y + 0.2, RAM_Z)], 2.0)
-        runners.append(tube3(path, RAM_RUNNER_R, 14))
+    runners = [sweep(ram_runner_path(i), ram_runner_size) for i in range(6)]
+    # The plenum, its rounded ends closed.
+    prof = RAM_PLENUM + [(RAM_PLENUM[-1][0] + RAM_PLENUM_END * e, RAM_PLENUM[-1][1] * math.sqrt(1 - e * e),
+                          RAM_PLENUM[-1][2] * math.sqrt(1 - e * e)) for e in (0.45, 0.75, 0.92, 0.985)]
+    prof = [(-x, w, h) for x, w, h in prof[::-1] if x > 0] + prof
+    plenum = loft([((CARB_X + x, RAM_Y, RAM_Z), (0, 1, 0), (0, 0, 1), w, h, 5.0) for x, w, h in prof], 40,
+                  cap_first=True, cap_last=True)
     z = RAM_PAD + 2.65
     throats = [em.disc((CARB_X + tx, RAM_Y + ty, z + 0.004), (0, 0, 1), 0.72, 16)
                for tx in (-0.95, 0.95) for ty in (-0.9, 0.9)]
-    caps = [em.disc((-hl, RAM_Y, RAM_Z), (-1, 0, 0), RAM_LOG_R, 24), em.disc((hl, RAM_Y, RAM_Z), (1, 0, 0), RAM_LOG_R, 24)]
-    return {"intake_manifold_runners": em.merge(runners), "intake_manifold_log_caps": em.merge(caps),
+    return {"intake_manifold_runners": em.merge(runners), "intake_manifold_plenum": plenum,
             "carb_throat": em.merge(throats)}
 
 
@@ -992,7 +1060,6 @@ REDUCE_FACTORS = [
     ("engine_block_distributor_pad", 0), ("engine_block", 0), ("cylinder_head_bosses", ROUND), ("cylinder_head", 0),
     ("head_bolts", 0), ("valve_cover_bolts", 0), ("valve_cover_lip", "r0.3"), ("valve_cover", ROUND),
     ("timing_cover", "r0.3"), ("oil_pan", 0), ("intake_manifold_plenum", "r0.3"), ("intake_manifold_pad", "r0.3"),
-    ("intake_manifold_log", ROUND), ("intake_manifold_riser", 0),
     ("carburetor_base", 0), ("carburetor_air_horn", 0), ("carburetor_lever", 0), ("carburetor_bowl", ROUND),
     ("carburetor_horn", ROUND),
     ("belt", "r0.3"), ("fan_blades", 0), ("air_cleaner", ROUND), ("coil_bracket", 0), ("generator_bracket", 0),

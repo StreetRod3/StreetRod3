@@ -48,7 +48,7 @@ Distributor between cylinders 3 and 4 on the right, leaning out; the oil filter 
 
 ## Speed parts
 
-The Hyper-Pak (Chrysler kit A785, 1960-61): a long-ram cast aluminum intake with a Carter AFB four-barrel hung about 21 in out from the head, cast-iron split exhaust manifolds and a hotter cam. The aluminum intake speed part follows it. The headers are two three-into-one halves, and the finned cover is cast aluminum on the stock cover's footprint.
+The Hyper-Pak (Chrysler kit A785, 1960-61): a long-ram cast aluminum intake with a Carter AFB four-barrel hung about 21 in out from the head, cast-iron split exhaust manifolds and a hotter cam. The aluminum intake speed part follows it: no photo of the A785 is in this folder, so its shape comes from what is written about it (the AFB about 21 in out, runners of 17 to 18 in to the plenum's middle and much closer to even than the stock one's, a passage about 1.12 x 1.44 in); the runners fan in to a short plenum to even them out, and the round open-element air cleaner is a guess. The headers are two three-into-one halves, and the finned cover is cast aluminum on the stock cover's footprint.
 
 ## Renders
 
