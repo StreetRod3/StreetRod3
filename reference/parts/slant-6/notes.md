@@ -10,7 +10,7 @@ The images were given on 2026-12-20. Where a picture carries a credit it is note
 | --- | --- |
 | `cutaway.jpg` | A Chrysler cutaway of a slant six from the right front ("Chrysler image at motales.com"): the bores, cam, timing chain, distributor and oil filter on the right, the alternator high at the front |
 | `15-slant-six.jpg` | A painted cross-section from the front: the bank leaning 30 degrees, a long intake runner out to the plenum and the carburetor, the air cleaner, the deep pan under the left side, the distributor on the right |
-| `1963-Slant-6-170-CID.webp` | Chrysler's 1963 section of the 170: the head, the ports one above the other on the manifold face, the runner, the plenum's flange and heat fins, the pan |
+| `1963-Slant-6-170-CID.webp` | Chrysler's 1963 section of the 170: the head, the ports one above the other on the manifold face, the runner, the plenum's flange and heat fins, the exhaust's crossover and heat riser under the plenum with the heat valve in it, the pan |
 | `1960-Dodge-Dart-6-generator.webp` | A 1960 Dodge Dart slant six from the left front: the runners, the chrome air cleaner and its snorkel, the generator low on the left, the starter at the back, the thermostat neck on the head's front |
 | `1977-slant-six-2.jpg` | A 1977 225 from the right side ("Chrysler photo at motales.com"): the plugs along the head under the valve cover, the distributor at the engine's middle with the oil filter just behind it and the oil pump under them, the fuel pump forward of them |
 | `1977-Super-Six.jpg` | Chrysler drawing of the 1977 two-barrel 225 (mopower.com): section with the two-barrel intake, BBD carburetor and fresh-air cleaner |
