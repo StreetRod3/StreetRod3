@@ -14,7 +14,7 @@ model, the tall-deck block of the 198 and 225 (10.68 in crank to deck, 3.40 in b
 the 225's 4.125 in stroke and 6.70 in rods, bores 4.00 in apart). The dress is the
 1960s one-barrel's: from the head's upper side six long runners curving out and in to a
 plenum box out on the left, the carburetor on it under a round air cleaner with a
-snorkel, the exhaust manifold under the runners with its middle carried out under the
+snorkel, the exhaust manifold under the runners, a Y out of its log carried under the
 plenum to heat it and its outlet down from there. Reference: reference/parts/slant-6/
 (notes.md): Chrysler's sections and photos of the 170 and 225.
 
@@ -31,10 +31,14 @@ plenum to heat it and its outlet down from there. Reference: reference/parts/sla
                 plenum's side; the plenum box and its pad
   carburetor    a one-barrel, its bowl on the front
   air cleaner   round and flat, the snorkel forward
-  exhaust       a finger out of each port bending down into a log along the head, the middle
-                carried out under the runners as one casting into the heat riser under the
-                plenum's floor, narrowing down to the outlet flange, the heat valve's shaft
-                and counterweight on its front
+  exhaust       one casting after photos of the 1960s manifold: a square flange on each port
+                (ears on the end ones), an arm out of each bending down into a log under the
+                runners, flaring into it, a bead down each arm; the end arms turn into the
+                log, its halves turn out by ports 3 and 4 into the legs of a Y under the
+                runners and into the heat riser's box under the plenum's floor, its
+                three-eared flange and opening up into the plenum, a rib down its outer
+                face, narrowing down to the outlet flange; the heat valve's plate across
+                the opening, its spring and counterweight on the front
   right side    the plug wires, the distributor leaning out of the block between cylinders
                 3 and 4, the oil pump under it with the filter behind, the fuel pump ahead,
                 the coil, the dipstick
@@ -188,22 +192,29 @@ CARB_TOP = CARB_PAD + 3.3
 CLEANER = (10.0, 3.2)   # the air cleaner's diameter and height
 SNORKEL = (2.1, 7.5)    # its snorkel's diameter and how far forward of the cleaner's middle
 
-# The stock exhaust, car frame, after the 1963 section: a log along the head under the runners,
-# the crossover out under them into the heat riser below the plenum, the outlet down from that.
-EXH_LOG = (1.05, 11.55)          # y, z of the log's middle
-EXH_LOG_R = 0.95
-EXH_FINGER_R = 0.75
-EXH_ELBOW_R = 0.95               # the bend of each finger, out of its port and down into the log
-# The crossover, one flat casting from the log out under the runners and into the riser: its
-# sections' (y, z) middles, half lengths along the engine and half heights.
-EXH_CROSS = [((0.7, 11.35), 2.0, 0.85), ((-1.5, 10.75), 2.2, 1.05), ((-3.8, 10.5), 2.4, 1.15),
-             ((-6.4, 10.6), 2.6, 1.15)]
-# The heat riser under the plenum, its top the plenum's floor, narrowing down to the outlet:
-# (z, half long, half wide, squareness) at each section, round at the foot.
-EXH_RISER = [(PLENUM[3] - 0.02, 3.0, 1.68, 6.0), (10.4, 3.0, 1.68, 6.0), (9.0, 2.0, 1.45, 4.0),
-             (7.8, 1.2, 1.2, 2.4), (6.5, 1.15, 1.15, 2.0)]
+# The stock exhaust, car frame: one iron casting after photos of the 1960s manifold. A
+# flange on each port, an arm out of it bending down into a log along the head below the
+# runners; the end arms turn into the log, its halves run in to ports 3 and 4 and sweep
+# out from there under the runners into the heat riser's box below the plenum's floor, two
+# legs of a Y over an arch; the box narrows down to the outlet.
+EXH_FLANGE = (0.6, 0.5, 0.32, 0.05)   # its corners' x and h from the port, their radius; how far below the port
+EXH_EAR = (1.3, 0.42, 0.2)        # the end flanges' ears: how far out along the engine, radius, hole
+EXH_ARM = (0.8, 0.7)              # an arm's half width along the engine and half depth
+EXH_ARM_BEND = 1.3
+EXH_LOG = (-1.7, 9.7)             # y, z of the log's middle
+EXH_LOG_SIZE = (0.8, 0.95)        # its half depth and half height
+EXH_TURN_X = 2.2                  # where each half turns out toward the riser, either side of the middle
+EXH_LEG_X = 0.8                   # and where its leg comes into the box
+EXH_CROTCH = 0.75                 # the radius the arms flare out to the log by
+# The riser's box under the plenum: (z, half long, half wide, squareness) at each section,
+# from its top under the flange down to the outlet, round at the foot.
+EXH_FLANGE_Z = (PLENUM[3] - 0.37, PLENUM[3] - 0.02)
+EXH_RISER = [(EXH_FLANGE_Z[0] + 0.01, 1.35, 1.5, 6.0), (8.8, 1.35, 1.5, 6.0), (8.0, 1.1, 1.15, 3.0),
+             (7.2, 1.0, 1.0, 2.0), (6.6, 1.0, 1.0, 2.0)]
+EXH_RISER_OPENING = (0.75, 1.25, 0.3)   # its opening up into the plenum: half long, half wide, corners
+EXH_RISER_EARS = [((0.0, 2.15), 0.4), ((1.5, -1.95), 0.4), ((-1.5, -1.95), 0.4)]   # (x, y) off the riser's middle
 EXH_OUTLET_Z = 6.3
-HEAT_VALVE_Z = 8.4               # the heat valve's shaft, along the engine, its counterweight out the front
+HEAT_VALVE_Z = 11.0               # the heat valve's shaft, along the engine, its counterweight out the front
 
 # The right side.
 DIST_X = 0.0
@@ -270,7 +281,8 @@ FINISHES = [
     ("piston", CAST_ALUMINUM), ("cylinder_head_ports", BLACK), ("engine_block_distributor_hole", BLACK),
     ("head_bolt", STEEL), ("valve_cover_bolt", STEEL), ("valve_cover_filler", BLACK), ("valve_cover_breather", BLACK),
     ("intake_manifold_carb_bore", BLACK), ("intake_manifold_bores", BLACK), ("carb_throat", BLACK), ("water_outlet_bore", BLACK),
-    ("exhaust_manifold_bore", BLACK), ("exhaust_header_bore", BLACK), ("exhaust_manifold", CAST_IRON),
+    ("exhaust_manifold_bore", BLACK), ("exhaust_header_bore", BLACK), ("exhaust_manifold_heat_valve", STEEL),
+    ("exhaust_manifold", CAST_IRON),
     ("exhaust_header", HEADER), ("carburetor", ZINC), ("air_cleaner_element", ELEMENT), ("air_cleaner", CHROME),
     ("plug_wire", WIRE), ("distributor_cap", BLACK), ("distributor", STEEL), ("vacuum_advance", STEEL),
     ("coil", BLACK), ("fuel_pump", STEEL), ("oil_filter", BLACK), ("dipstick", STEEL),
@@ -604,8 +616,23 @@ def port_flanges(d, name, kind):
         for x0, x1 in spans:
             d.rounded((x0, -(INTAKE_PORT_H + 0.75)), (x1, -(INTAKE_PORT_H - 0.75)), 0.35)
     else:
-        for x in EXHAUST_X:
-            d.circle((x, -EXHAUST_PORT_H), 0.85)
+        # A square flange on each port, the end ones with an ear out along the engine.
+        fx, fh, fr, drop = EXH_FLANGE
+        ex, er, eh = EXH_EAR
+        holes, first = [], 1
+        for i, x in enumerate(EXHAUST_X):
+            h = EXHAUST_PORT_H - drop
+            circles = [((x + sx * fx, -(h + sh * fh)), fr) for sx, sh in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+            if i in (0, 5):
+                side = math.copysign(1, x)
+                circles.append(((x + side * ex, -h), er))
+                holes.append((x + side * ex, -h))
+            mid = np.mean([c for c, _ in circles], axis=0)
+            circles.sort(key=lambda c: math.atan2(c[0][1] - mid[1], c[0][0] - mid[0]))
+            d.c += outline_commands(*hull_outline(circles), first=first)
+            first += len(circles)
+        for c in holes:
+            d.circle(c, eh)
     d.finish()
     d.extrude(sk, f"{name}_flanges", 0.35, "negative")
 
@@ -690,11 +717,25 @@ def air_cleaner_meshes():
 # The stock exhaust manifold (car frame).
 
 def stock_exhaust(d):
-    # The outlet's flange down at the riser's foot, two ears along the engine.
+    # The riser's flange up against the plenum's floor: three ears, its opening into the plenum.
+    sk = d.sketch("XY", "Exhaust riser flange", offset=EXH_FLANGE_Z[0])
+    circles = [((CARB_X + x, CARB_Y + y), r) for (x, y), r in EXH_RISER_EARS]
+    circles += [((CARB_X + sx * 1.3, CARB_Y + 1.45), 0.3) for sx in (-1, 1)]
+    circles.sort(key=lambda c: math.atan2(c[0][1] - CARB_Y, c[0][0] - CARB_X))
+    d.c += outline_commands(*hull_outline(circles))
+    hl, hw, r = EXH_RISER_OPENING
+    d.rounded((CARB_X - hl, CARB_Y - hw), (CARB_X + hl, CARB_Y + hw), r)
+    for (x, y), _ in EXH_RISER_EARS:
+        d.circle((CARB_X + x, CARB_Y + y), 0.18)
+    d.finish()
+    d.extrude(sk, "exhaust_manifold_riser_flange", EXH_FLANGE_Z[1] - EXH_FLANGE_Z[0])
+    # The outlet's flange down at the riser's foot, an ear either side along the engine.
     circles = [((CARB_X + 1.5, CARB_Y), 0.38), ((CARB_X, CARB_Y + 0.001), 1.3), ((CARB_X - 1.5, CARB_Y), 0.38),
                ((CARB_X, CARB_Y - 0.001), 1.3)]
     sk = d.sketch("XY", "Exhaust outlet flange", offset=EXH_OUTLET_Z)
     d.c += outline_commands(*hull_outline(circles))
+    for x in (1.5, -1.5):
+        d.circle((CARB_X + x, CARB_Y), 0.18)
     d.finish()
     d.extrude(sk, "exhaust_manifold_outlet_flange", 0.35)
 
@@ -754,55 +795,135 @@ def loft(sections, n=40, cap_first=False, cap_last=False):
     return em.merge(pieces)
 
 
+def upright_frames(path):
+    """Each point's (t, u, v) along a 3D path: t along it, v as near world up as t allows."""
+    path = [np.asarray(q, float) for q in path]
+    out = []
+    for k in range(len(path)):
+        t = unit(path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)])
+        v = unit(np.array([0.0, 0.0, 1.0]) - t[2] * t)
+        out.append((t, np.cross(v, t), v))
+    return out
+
+
 def sweep(path, size, sq=4.0, n=32):
     """A rounded-rectangle section swept along a 3D path, kept upright (its v as near world
     up as the path allows); size(along, left) gives the half sizes from the distances along
     the path from its start and to its end."""
     path = [np.asarray(q, float) for q in path]
-    seg = [np.linalg.norm(path[k + 1] - path[k]) for k in range(len(path) - 1)]
-    run = np.concatenate([[0.0], np.cumsum(seg)])
+    run = path_run(path)
     sections = []
-    for k, q in enumerate(path):
-        t = unit(path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)])
-        v = unit(np.array([0.0, 0.0, 1.0]) - t[2] * t)
+    for k, (q, (t, u, v)) in enumerate(zip(path, upright_frames(path))):
         hu, hv = size(run[k], run[-1] - run[k])
-        sections.append((q, np.cross(v, t), v, hu, hv, sq))
+        sections.append((q, u, v, hu, hv, sq))
     return loft(sections, n)
 
 
-def stock_exhaust_meshes():
-    """The cast-iron manifold: a finger out of each port bending down into the log, the
-    crossover out under the runners into the heat riser, the riser narrowing down to the
-    outlet, its dark bore, the heat valve's shaft and counterweight."""
+def bead(path, size, keep):
+    """A cast bead along the top of a swept section: keep(along, left) says where it runs."""
+    path = [np.asarray(q, float) for q in path]
+    run = path_run(path)
+    sections = [(q + v * (size(run[k], run[-1] - run[k])[1] - 0.05), u, v, 0.11, 0.15, 2.5)
+                for k, (q, (t, u, v)) in enumerate(zip(path, upright_frames(path))) if keep(run[k], run[-1] - run[k])]
+    return loft(sections, 12, cap_first=True, cap_last=True)
+
+
+def densify(path, step=0.25):
+    """A path with its long straight legs cut into steps, for sizes that change along it."""
+    path = [np.asarray(q, float) for q in path]
+    out = [path[0]]
+    for q in path[1:]:
+        k = max(1, int(math.ceil(np.linalg.norm(q - out[-1]) / step)))
+        out += [out[-1] + (q - out[-1]) * (j / k) for j in range(1, k + 1)]
+    return out
+
+
+def path_run(path):
+    return np.concatenate([[0.0], np.cumsum([np.linalg.norm(np.subtract(b, a)) for a, b in zip(path, path[1:])])])
+
+
+def crotch(left, into):
+    """How far an arm flares out where it meets the log, `left` from the log's middle and
+    `into` from there to the log's skin: a cast fillet of radius EXH_CROTCH."""
+    r, s = EXH_CROTCH, left - into
+    if s >= r:
+        return 0.0
+    if s <= 0:
+        return r
+    return r - math.sqrt(r * r - (r - s) ** 2)
+
+
+def exhaust_half(side):
+    """Port 1's arm (6's for side +1) down and round into the log, the log along the head to
+    port 3 (4), turning out there under the runners into the leg into the riser's box."""
     ly, lz = EXH_LOG
-    # The log runs on past the end fingers, so they come down into it whole.
-    fingers, log_x = [], (EXHAUST_X[0] - EXH_FINGER_R - 0.35, EXHAUST_X[-1] + EXH_FINGER_R + 0.35)
-    for i in range(6):
-        p0 = exhaust_port(i) - MANIFOLD_N * 0.2
-        fingers.append(tube3(elbow(p0, MANIFOLD_N, (EXHAUST_X[i], ly, lz), EXH_ELBOW_R), EXH_FINGER_R, 14))
-    log = em.merge([tube3([(log_x[0], ly, lz), (log_x[1], ly, lz)], EXH_LOG_R, 16),
-                    em.disc((log_x[0], ly, lz), (-1, 0, 0), EXH_LOG_R, 16),
-                    em.disc((log_x[1], ly, lz), (1, 0, 0), EXH_LOG_R, 16)])
-    # The crossover's sections stand square to its path, seen from the front.
-    yz = [np.array(c) for c, _, _ in EXH_CROSS]
-    cross = []
-    for k, ((y, z), hl, hh) in enumerate(EXH_CROSS):
-        t = unit(yz[min(k + 1, len(yz) - 1)] - yz[max(k - 1, 0)])
-        cross.append(((CARB_X, y, z), (1, 0, 0), (0, -t[1], t[0]), hl, hh, 4.0))
+    i = 0 if side < 0 else 5
+    x = EXHAUST_X[i]
+    arm = elbow(exhaust_port(i) - MANIFOLD_N * 0.2, MANIFOLD_N, (x, ly, lz), EXH_ARM_BEND)
+    rest = fillet_path([arm[-2], (x, ly, lz), (side * EXH_TURN_X, ly, lz),
+                        (side * EXH_LEG_X, CARB_Y + 1.6, lz), (side * EXH_LEG_X, CARB_Y, lz)], 1.1)
+    # The bend into the log: rest's first corner, its 7 points from rest[1].
+    run = path_run(arm[:-2] + rest)
+    r0, r1 = run[len(arm) - 2 + 1] - 0.5, run[len(arm) - 2 + 7]
+    path = densify(arm[:-2] + rest)
+
+    def size(along, left):
+        f = min(1.0, max(0.0, (along - r0) / (r1 - r0)))
+        f = f * f * (3 - 2 * f)
+        return (EXH_ARM[0] + f * (EXH_LOG_SIZE[0] - EXH_ARM[0]), EXH_ARM[1] + f * (EXH_LOG_SIZE[1] - EXH_ARM[1]))
+    return em.merge([sweep(path, size, sq=3.2, n=36), bead(path, size, lambda along, left: 0.35 < along < r0 + 0.3)])
+
+
+def exhaust_arm(i):
+    """A middle port's arm, down into the log from above, flaring into it."""
+    ly, lz = EXH_LOG
+    path = densify(elbow(exhaust_port(i) - MANIFOLD_N * 0.2, MANIFOLD_N, (EXHAUST_X[i], ly, lz), EXH_ARM_BEND), 0.15)
+    into = 0.88
+
+    def size(along, left):
+        c = crotch(left, into)
+        return EXH_ARM[0] + c, EXH_ARM[1] + 0.45 * c
+    return em.merge([sweep(path, size, sq=3.2, n=36),
+                     bead(path, size, lambda along, left: along > 0.35 and left > into + 0.2)])
+
+
+def pocket(c, hl, hw, depth, sq=6.0, n=36):
+    """A dark rounded-square hole down from c: its walls facing in, its floor up."""
+    c = np.asarray(c, float)
+    p, nrm, idx = loft([(c, (1, 0, 0), (0, 1, 0), hl, hw, sq), (c - [0, 0, depth], (1, 0, 0), (0, 1, 0), hl, hw, sq)],
+                       n, cap_last=True)
+    return em.orient(p, -nrm, idx.reshape(-1, 3))
+
+
+def stock_exhaust_meshes():
+    """The cast-iron manifold: the arms, the log in two halves turning out into the legs of
+    the Y, the riser's box narrowing down to the outlet with a rib down its outer face; the
+    dark opening up into the plenum and the outlet's bore; the heat valve's shaft and plate
+    in the opening, its spring and counterweight out the front."""
     riser = [((CARB_X, CARB_Y, z), (1, 0, 0), (0, 1, 0), hl, hw, sq) for z, hl, hw, sq in EXH_RISER]
-    # The riser is built from its foot up, so its cap is the top, on the plenum's floor.
-    body = em.merge(fingers + [log, loft(cross), loft(riser[::-1], cap_last=True)])
-    # The heat valve: its shaft out of the riser's front, a lever down and out, the weight on it.
-    vz = HEAT_VALVE_Z
-    front = CARB_X - np.interp(vz, [z for z, *_ in EXH_RISER[::-1]], [hl for _, hl, *_ in EXH_RISER[::-1]])
-    lever_end = np.array([front - 0.35, CARB_Y - 0.6, vz - 0.75])
-    valve = em.merge([em.cylinder((front + 0.2, CARB_Y, vz), (-1, 0, 0), 0.22, 0.65, 12),
-                      tube3([(front - 0.35, CARB_Y, vz), lever_end], 0.14, 8),
-                      em.cylinder(lever_end + [0.15, 0, 0], (-1, 0, 0), 0.42, 0.4, 14),
-                      em.disc(lever_end - [0.25, 0, 0], (-1, 0, 0), 0.42, 14),
-                      em.disc(lever_end + [0.15, 0, 0], (1, 0, 0), 0.42, 14)])
-    return {"exhaust_manifold": body, "exhaust_manifold_heat_valve": valve,
-            "exhaust_manifold_bore": em.disc((CARB_X, CARB_Y, EXH_OUTLET_Z - 0.004), (0, 0, -1), 0.95, 16)}
+    rib = [((CARB_X, CARB_Y - hw + 0.03, z), (1, 0, 0), (0, 1, 0), 0.17, 0.2, 2.5)
+           for z, hl, hw, sq in EXH_RISER[:-1]]
+    body = em.merge([exhaust_half(-1), exhaust_half(1)] + [exhaust_arm(i) for i in (1, 2, 3, 4)]
+                    + [loft(riser), loft(rib, cap_first=True, cap_last=True)])
+    # The heat valve: its shaft along the engine across the opening, the plate on it.
+    hl, hw, _ = EXH_RISER_OPENING
+    vz, top = HEAT_VALVE_Z, EXH_FLANGE_Z[1]
+    tilt = math.radians(25)
+    plate_n = (0.0, -math.sin(tilt), math.cos(tilt))
+    front = CARB_X - EXH_RISER[0][1]
+    valve = em.merge([tube3([(CARB_X - hl, CARB_Y, vz), (CARB_X + hl, CARB_Y, vz)], 0.1, 8),
+                      loft([(np.array([CARB_X, CARB_Y, vz]) + side * 0.03 * np.array(plate_n), (1, 0, 0),
+                              np.cross(plate_n, (1, 0, 0)), hl - 0.06, hw - 0.1, 6.0) for side in (-1, 1)],
+                           24, cap_first=True, cap_last=True),
+                      em.cylinder((front + 0.15, CARB_Y, vz), (-1, 0, 0), 0.2, 0.6, 12),
+                      em.cylinder((front - 0.45, CARB_Y, vz), (-1, 0, 0), 0.45, 0.25, 16),
+                      em.disc((front - 0.45, CARB_Y, vz), (1, 0, 0), 0.45, 16),
+                      em.cylinder((front - 0.7, CARB_Y, vz), (-1, 0, 0), 0.8, 0.45, 20),
+                      em.disc((front - 0.7, CARB_Y, vz), (1, 0, 0), 0.8, 20),
+                      em.cylinder((CARB_X - front - 0.15, CARB_Y, vz), (1, 0, 0), 0.17, 0.4, 10)])
+    bore = em.merge([pocket((CARB_X, CARB_Y, top - 0.01), hl - 0.02, hw - 0.02, top - 0.01 - (vz - 0.55)),
+                     em.disc((CARB_X, CARB_Y, EXH_OUTLET_Z - 0.004), (0, 0, -1), 0.95, 16)])
+    return {"exhaust_manifold": body, "exhaust_manifold_heat_valve": valve, "exhaust_manifold_bore": bore}
 
 
 # The headers (car frame, their flanges on the head in the bank frame).

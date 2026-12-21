@@ -21,6 +21,9 @@ The images were given on 2026-12-20. Where a picture carries a credit it is note
 | `angular-inclinations-…-1440x*.jpg` | Slides from the EngineLabs articles below: the 225 and 170 specifications, sections, the oiling system drawing (Fig. 40) |
 | `offenhauser-OF5041-2x1.png` | Offenhauser's dual one-barrel slant six intake (Classic Industries OF5041), from above: the six port ends, 3 and 4 side by side, the two one-barrel pads, the web and bosses between them |
 | `offenhauser-OF5270-4bbl.png` | Offenhauser's four-barrel slant six intake (Classic Industries OF5270), from the head side (inset) and the pad side |
+| `exhaust-manifold-rusty.jpg` | A used 1960s manifold on a shop floor, face up: the arms out of the six port flanges into the log, the riser box with its rectangular opening and heat valve, the outlet flange off its side |
+| `exhaust-manifold-outside.jpg`, `exhaust-manifold-top.jpg`, `exhaust-manifold-head-side.jpg`, `exhaust-manifold-flanges.jpg` | A new reproduction of the same manifold from two eBay listings (links below), from outside, from above (the head at the bottom), from the head side and along the flanges: the arms with a bead down each, the log in two halves turning out by ports 3 and 4 into the legs of a Y over an arch, the riser box with its three-eared flange, the end flanges' ears |
+| `exhaust-manifold-riser.jpg`, `exhaust-manifold-riser-opening.jpg`, `exhaust-manifold-outlet.jpg` | The same close up: the heat valve's plate on its shaft across the riser's opening, the thermostatic spring and round counterweight on one end, the rib down the riser and the oval two-bolt outlet flange |
 | `0-performance-vs-economy.jpg`, `anti-icing.jpg`, `carb-plugs-1979-BBD.gif` | Later Super Six and BBD carburetor material, kept for later work |
 
 ## Links
@@ -33,6 +36,7 @@ The images were given on 2026-12-20. Where a picture carries a credit it is note
 - Hemmings feature on the Clifford reproduction of the A785 Hyper-Pak intake: https://www.forabodiesonly.com/mopar/posts/1969910403/
 - Offenhauser dual one-barrel intake at Classic Industries: https://www.classicindustries.com/product/OF5041.html
 - Offenhauser four-barrel intake at Classic Industries: https://www.classicindustries.com/product/OF5270.html
+- Slant six exhaust manifold listings on eBay (the reproduction photos): https://www.ebay.com/itm/123771290586 and https://www.ebay.com/itm/137421530864
 - Allpar on the Hyper-Pak: https://www.allpar.com/threads/the-slant-six-hyper-pak.229962/
 - slantsix.org forum on Hyper-Pak runner length (17 to 18 in to the plenum's middle): https://www.slantsix.org/forum/viewtopic.php?t=7163
 
@@ -49,6 +53,7 @@ The images were given on 2026-12-20. Where a picture carries a credit it is note
 | Main bearings | 4 | EngineLabs slides |
 | Ports | intakes at 1.2, 5.2 and 9.2 in either side of the head's middle (3 and 4 side by side on one flange), exhausts at 2.8, 6.8 and 10.8: the valves run E-I-E-I-E-I-I-E-I-E-I-E, 0.8 in either side of each bore | the port ends of both Offenhauser intakes |
 | 225 rating | 145 hp at 4000, 215 lb-ft at 2800 (gross, one-barrel) | EngineLabs slides |
+| Stock exhaust | arms about 4.5 in long out of the port flanges and down into the log 4.3 in out from the head, under the intake runners; the riser box 2.7 x 3.0 in under the plenum's floor, its flange 3.8 x 4.9 in over the ears with a 1.5 x 2.5 in opening | proportions off `exhaust-manifold-top.jpg` and `-head-side.jpg` (bores 4.00 in apart), the riser placed under the plenum after the 1963 section |
 | 170 rating | 117 hp at 4400, 155 lb-ft at 2400 | EngineLabs slides |
 
 Distributor between cylinders 3 and 4 on the right, leaning out; the oil filter on the oil pump just behind it; the fuel pump on the right ahead of them (1977 and aluminum-block photos). Generator low on the left front and starter on the left at the back (1960 Dart photo).
@@ -61,4 +66,4 @@ The Offenhauser intakes follow the two Classic Industries photos, measured off t
 
 ## Renders
 
-First-pass review sheets from `tools/make_slant6.py` (2026-12-20), in `renders/`: `front-vs-section.png` (from the front beside the painted section and the 1963 drawing), `front-left-vs-1960-dart.png`, `right-vs-1977.png`, `front-right.png` (with the top view), `speed-parts.png` (headers, finned cover, long-ram intake, each on the engine in place of the stock part) and `heads-off-and-longram-front.png` (the deck with the head off: bores, pistons, holes, the distributor's hole). `offy-2x1.png` and `offy-4bbl.png` show each Offenhauser intake on the engine, from above beside its photo (the head at the top), and the photo.
+First-pass review sheets from `tools/make_slant6.py` (2026-12-20), in `renders/`: `front-vs-section.png` (from the front beside the painted section and the 1963 drawing), `front-left-vs-1960-dart.png`, `right-vs-1977.png`, `front-right.png` (with the top view), `speed-parts.png` (headers, finned cover, long-ram intake, each on the engine in place of the stock part) and `heads-off-and-longram-front.png` (the deck with the head off: bores, pistons, holes, the distributor's hole). `exhaust-vs-photos.png` sets the stock exhaust manifold beside the reproduction's photos (from outside and from above, the head at the bottom) and shows it on the engine with the intake off. `offy-2x1.png` and `offy-4bbl.png` show each Offenhauser intake on the engine, from above beside its photo (the head at the top), and the photo.
