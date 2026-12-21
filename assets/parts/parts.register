@@ -24,6 +24,10 @@
       "name": "Chrysler Hemi",
       "make": "Chrysler"
     },
+    "chrysler-slant6": {
+      "name": "Chrysler slant six",
+      "make": "Chrysler"
+    },
     "chevy-bbc": {
       "name": "Chevy big-block",
       "make": "GM"
@@ -103,6 +107,57 @@
       "heads": 1,
       "badge": "235 Stovebolt",
       "model": "res://assets/parts/engine-chevy-235.glb",
+      "charger": "generator",
+      "stock": {
+        "carb": "carb-1bbl"
+      }
+    },
+    {
+      "id": "chrysler-170",
+      "make": "Chrysler",
+      "family": "chrysler-slant6",
+      "name": "170 slant six",
+      "price": 400,
+      "hp": 101,
+      "vmax": 138,
+      "cid": 170,
+      "heads": 1,
+      "badge": "170 Slant Six",
+      "model": "res://assets/parts/engine-slant6.glb",
+      "charger": "generator",
+      "stock": {
+        "carb": "carb-1bbl"
+      }
+    },
+    {
+      "id": "chrysler-198",
+      "make": "Chrysler",
+      "family": "chrysler-slant6",
+      "name": "198 slant six",
+      "price": 500,
+      "hp": 125,
+      "vmax": 152,
+      "cid": 198,
+      "heads": 1,
+      "badge": "198 Slant Six",
+      "model": "res://assets/parts/engine-slant6.glb",
+      "charger": "generator",
+      "stock": {
+        "carb": "carb-1bbl"
+      }
+    },
+    {
+      "id": "chrysler-225",
+      "make": "Chrysler",
+      "family": "chrysler-slant6",
+      "name": "225 slant six",
+      "price": 650,
+      "hp": 145,
+      "vmax": 165,
+      "cid": 225,
+      "heads": 1,
+      "badge": "225 Slant Six",
+      "model": "res://assets/parts/engine-slant6.glb",
       "charger": "generator",
       "stock": {
         "carb": "carb-1bbl"
@@ -399,6 +454,27 @@
       "vmax": 2
     },
     {
+      "id": "heads-slant6-stock",
+      "slot": "heads",
+      "family": "chrysler-slant6",
+      "name": "Slant six cylinder head",
+      "price": 160,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "heads-slant6-finned",
+      "slot": "heads",
+      "family": "chrysler-slant6",
+      "name": "High-performance slant six head, finned cover",
+      "price": 380,
+      "finish": "finned",
+      "model": "res://assets/parts/slant6-valve-cover-finned.glb",
+      "hp": 16,
+      "vmax": 2
+    },
+    {
       "id": "heads-windsor-finned",
       "slot": "heads",
       "family": "ford-windsor",
@@ -520,6 +596,58 @@
       "model": "res://assets/parts/chevy-235-intake-2x1.glb",
       "hp": 16,
       "vmax": 2
+    },
+    {
+      "id": "intake-slant6-stock",
+      "slot": "intake",
+      "family": "chrysler-slant6",
+      "name": "Slant six intake",
+      "price": 80,
+      "stock": true,
+      "style": "slant",
+      "carbs": 1,
+      "barrels": 1,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "intake-slant6-2x1",
+      "slot": "intake",
+      "family": "chrysler-slant6",
+      "name": "Slant six dual one-barrel intake",
+      "price": 300,
+      "style": "slant-2x1",
+      "carbs": 2,
+      "barrels": 1,
+      "model": "res://assets/parts/slant6-intake-offy-2x1.glb",
+      "hp": 16,
+      "vmax": 2
+    },
+    {
+      "id": "intake-slant6-4bbl",
+      "slot": "intake",
+      "family": "chrysler-slant6",
+      "name": "Slant six four-barrel intake",
+      "price": 420,
+      "style": "slant-4bbl",
+      "carbs": 1,
+      "barrels": 4,
+      "model": "res://assets/parts/slant6-intake-offy-4bbl.glb",
+      "hp": 24,
+      "vmax": 3
+    },
+    {
+      "id": "intake-slant6-longram",
+      "slot": "intake",
+      "family": "chrysler-slant6",
+      "name": "Slant six long-ram intake",
+      "price": 700,
+      "style": "slant-longram",
+      "carbs": 1,
+      "barrels": 4,
+      "model": "res://assets/parts/slant6-intake-longram.glb",
+      "hp": 34,
+      "vmax": 4
     },
     {
       "id": "intake-windsor-aluminum",
@@ -720,6 +848,18 @@
       "drift": 1.0,
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "dist-slant6",
+      "slot": "distributor",
+      "family": "chrysler-slant6",
+      "name": "Slant six distributor",
+      "price": 60,
+      "stock": true,
+      "cap": "black",
+      "drift": 1.0,
+      "hp": 0,
+      "vmax": 0
     }
   ],
   "cam": [
@@ -760,6 +900,17 @@
       "slot": "cam",
       "family": "chevy-stovebolt",
       "name": "Stovebolt camshaft",
+      "price": 90,
+      "stock": true,
+      "style": "stock",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "cam-slant6-stock",
+      "slot": "cam",
+      "family": "chrysler-slant6",
+      "name": "Slant six camshaft",
       "price": 90,
       "stock": true,
       "style": "stock",
@@ -877,6 +1028,28 @@
       "model": "res://assets/parts/chevy-235-headers-split.glb",
       "hp": 14,
       "vmax": 2
+    },
+    {
+      "id": "manifold-slant6-iron",
+      "slot": "manifold",
+      "family": "chrysler-slant6",
+      "name": "Slant six exhaust manifold",
+      "price": 80,
+      "stock": true,
+      "style": "log",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "headers-slant6",
+      "slot": "manifold",
+      "family": "chrysler-slant6",
+      "name": "Slant six tube headers",
+      "price": 340,
+      "style": "split",
+      "model": "res://assets/parts/slant6-headers.glb",
+      "hp": 18,
+      "vmax": 3
     }
   ],
   "exhaust": [
@@ -1064,7 +1237,7 @@
   "mounts": [
     {
       "id": "mounts",
-      "families": ["chevy-sbc", "chevy-stovebolt", "ford-flathead", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc"],
+      "families": ["chevy-sbc", "chevy-stovebolt", "ford-flathead", "ford-yblock", "ford-windsor", "chrysler-hemi", "chrysler-slant6", "chevy-bbc"],
       "name": "Engine mounts",
       "price": 150,
       "shop": "speed",

@@ -75,6 +75,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
+import engine_meshes as em  # noqa: E402
 from make_flathead import (Design, hull_outline, outline_commands, read_tris,  # noqa: E402
                            BLENDER_REDUCE,
                            crease_normals, skp, inch, pt3, BLACK, STEEL,
@@ -1240,6 +1241,7 @@ def main():
         os.makedirs(os.path.dirname(sc), exist_ok=True)
         print(f"building {stem}")
         SolidCraft(tool).run(script, "--save", sc)
+        em.insert_meshes(SolidCraft(tool).run, sc, meshes, tmp)
         print("thinning the mesh")
         thin = os.path.join(tmp, "thin.obj")
         reduce_exact(obj, thin, blender)

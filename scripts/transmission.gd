@@ -757,12 +757,12 @@ func _build_engine() -> void:
 	# The small-blocks' and the six's models are drawn to size from the block's back face
 	# (the six's flywheel housing's).
 	var rear_x := ENGINE_REAR_X
-	var family := GameState.engine_family(GameState.get_equipped_engine())
 	var sb := _EngineAssembly.small_block_of(GameState.get_equipped_engine())
+	var six := _EngineAssembly.six_of(GameState.get_equipped_engine())
 	if sb != null:
 		rear_x = _EngineAssembly.fh(Vector3(sb.block_back, 0.0, 0.0)).x
-	elif family == _EngineAssembly.STOVEBOLT_FAMILY:
-		rear_x = _EngineAssembly.fh(Vector3(13.6, 0.0, 0.0)).x
+	elif six != null:
+		rear_x = _EngineAssembly.fh(Vector3(six.block_back, 0.0, 0.0)).x
 	engine.position = Vector3(-rear_x * ENGINE_SCALE, DRIVELINE_Y - ENGINE_CRANK_Y * ENGINE_SCALE, 0.0)
 
 

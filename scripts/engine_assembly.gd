@@ -803,46 +803,182 @@ static func _big_block_layout() -> SmallBlock:
 	sb.nodes_intake = _SBF_NODES_INTAKE
 	return sb
 
-## The Chevy Stovebolt (216 and 235), laid out as tools/make_235.py builds its model: inches
-## from the block's middle, +X back, +Y right, +Z up from the crank's height; the crank
-## sits `SIX_CRANK_Y` toward the manifold side, and `six()` turns a point into engine
-## units with the crank on the axis. The model carries the stock parts: the head with its
-## stamped cover, plugs and thermostat housing, the intake, the one-barrel, the oil-bath
-## cleaner, the distributor, the coil and wires, and the exhaust manifold; the headers,
-## the finned cover and the two-carb intake are models of their own.
+## Where things are on an inline six's model: inches from the block's middle, +X back, +Y
+## right, +Z up from the crank's height, the crank `crank_y` toward the right of the model's
+## middle line; `point()` turns one into engine units with the crank on the axis. The model
+## carries the stock parts: the head with its cover, plugs and thermostat housing, the
+## intake, the one-barrel, its air cleaner, the distributor, the coil and wires, and the
+## exhaust manifold; the headers, the finned cover and the other intakes are models of
+## their own. Both sixes have their manifolds on the left.
+class SixLayout:
+	extends RefCounted
+	var family: String
+	var model: String
+	var crank_y: float = 0.0
+	var bores_x: Array[float]
+	## The stock carburetor's pad, its air horn's top, and the stock air cleaner's top.
+	var pad: Vector3
+	var carb_top: float
+	var cleaner_top: float
+	## The pads of intakes whose pads are not the stock one's, by style.
+	var style_pads: Dictionary = {}
+	## How far an intake of a style stands out on its bolts past the stock one's.
+	var style_lift: Dictionary = {}
+	## Where a four-barrel comes from (a model of an intake with one on its pad, which is
+	## `four_pad`), its air horn's top, and its open-element cleaner's wing nut's top.
+	var four_model: String = ""
+	var four_pad: Vector3
+	var four_top: float
+	var four_cleaner_top: float
+	## A four-barrel's hold-down nuts from its pad: two corners of its base flange's studs.
+	var four_nut: Vector3
+	## The cleaners over two carburetors, how big round.
+	var twin_cleaner_r: float = 1.8
+	var cover_x: float
+	var belt_x: float
+	var pulley_r: float
+	## The back of the flywheel housing, where the transmission starts.
+	var block_back: float
+	## The camshaft lies on the deck over the pushrod holes once the head is off: its front
+	## end (the back is the same, mirrored along the engine), and the deck's way up.
+	var cam: Vector3
+	var cam_up: Vector3 = Vector3.UP
+	var dist_axis: Vector3
+	var dist_bolt: Vector3
+	var head_bolts: Array[Vector3]
+	var head_bolt_dir: Vector3 = Vector3(0.0, 0.0, 1.0)
+	var intake_bolts: Array[Vector3]
+	var intake_bolt_dir: Vector3 = Vector3(0.0, 0.0, 1.0)
+	var mounts: Array[Vector3]
+	## Under the car: each manifold style's outlets, and the manifold's run along the head.
+	var outlets: Dictionary = {}
+	var exhaust_run: Vector3
+	var nodes_heads: Array[String]
+	var nodes_intake: Array[String] = ["intake_manifold"]
+	var nodes_carb: Array[String] = ["carburetor", "carb_throat"]
+	var nodes_cleaner: Array[String] = ["air_cleaner"]
+	var nodes_distributor: Array[String] = ["distributor", "vacuum_advance"]
+	var nodes_wires: Array[String] = ["plug_wire", "coil"]
+	var nodes_front: Array[String] = ["belt", "generator", "pulley_generator", "pulley_pump", "fan_"]
+	## The crank's own pulley and snout, which the built balancer stands in for, and the
+	## exhaust, which goes on with the head.
+	var nodes_balancer: Array[String] = ["pulley_crank", "crank_snout"]
+	var nodes_exhaust: Array[String] = ["exhaust"]
+
+	## A point of the model in inches as engine units.
+	func point(p: Vector3) -> Vector3:
+		return Vector3(p.x * FH_IN, (p.y - crank_y) * FH_IN, p.z * FH_IN + CRANK_Z)
+
+	## Everything the long block leaves to the other parts' rigs.
+	func nodes_off_block() -> Array[String]:
+		var out: Array[String] = []
+		for nodes: Array[String] in [nodes_heads, nodes_intake, nodes_carb, nodes_cleaner, nodes_distributor, nodes_wires, nodes_front, nodes_balancer, nodes_exhaust]:
+			out.append_array(nodes)
+		return out
+
+
+## The Chevy Stovebolt (216 and 235), as tools/make_235.py builds its model; its crank sits
+## half an inch toward the manifold side.
 const STOVEBOLT_FAMILY := "chevy-stovebolt"
-const SIX_CRANK_Y := -0.5
-const SIX_BORES_X: Array[float] = [-9.6, -5.76, -1.92, 1.92, 5.76, 9.6]
-const SIX_DECK := 9.9
-const SIX_HEAD := Vector2(3.25, 13.0)
-## The stock carburetor's pad (x, y, z) and its air horn's top; the two-carb intake's pads.
-const SIX_PAD := Vector3(-1.0, -6.85, 12.4)
-const SIX_CARB_TOP := 15.45
-const SIX_TWIN_PADS: Array[Vector3] = [Vector3(-4.2, -6.85, 13.1), Vector3(4.2, -6.85, 13.1)]
-const SIX_CLEANER_TOP := 23.9
-const SIX_COVER_X := -12.8
-const SIX_BELT_X := -14.15
-const SIX_PULLEY_R := 2.25
-## The camshaft lies on the deck over the pushrod holes once the head is off.
-const SIX_CAM := Vector3(-11.2, 2.0, 10.65)
-## The distributor's axis and the middle of its cap; its hold-down bolt by the boss.
-const SIX_DIST_AXIS := Vector3(0.0, 0.326, 0.946)
-const SIX_DIST_CAP := Vector3(0.0, 5.62, 8.33)
-const SIX_DIST_BOLT := Vector3(-1.0, 4.92, 6.3)
-const SIX_HEAD_BOLTS: Array[Vector3] = [Vector3(-11.2, 3.45, 12.9), Vector3(11.2, 3.45, 12.9)]
-const SIX_INTAKE_BOLTS: Array[Vector3] = [Vector3(-7.0, -6.65, 12.4), Vector3(7.0, -6.65, 12.4)]
-const SIX_MOUNTS: Array[Vector3] = [Vector3(-11.4, 4.9, 0.6), Vector3(-11.4, -4.9, 0.6)]
-const _SIX_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "spark_plug", "water_outlet"]
-const _SIX_NODES_INTAKE: Array[String] = ["intake_manifold"]
-const _SIX_NODES_CARB: Array[String] = ["carburetor", "carb_throat"]
-const _SIX_NODES_CLEANER: Array[String] = ["air_cleaner"]
-const _SIX_NODES_DISTRIBUTOR: Array[String] = ["distributor", "vacuum_advance"]
-const _SIX_NODES_WIRES: Array[String] = ["plug_wire", "coil"]
-const _SIX_NODES_FRONT: Array[String] = ["belt", "generator", "pulley_generator", "pulley_pump", "fan_"]
-## The crank's own pulley and snout, which the built balancer stands in for, and the exhaust,
-## which goes on with the head.
-const _SIX_NODES_BALANCER: Array[String] = ["pulley_crank", "crank_snout"]
-const _SIX_NODES_EXHAUST: Array[String] = ["exhaust"]
+const STOVEBOLT_MODEL := "res://assets/parts/engine-chevy-235.glb"
+## The Chrysler slant six (170, 198 and 225), as tools/make_slant6.py builds its model:
+## the block leaned 30 degrees to the right, the manifolds on the left under the head.
+const SLANT_FAMILY := "chrysler-slant6"
+const SLANT_MODEL := "res://assets/parts/engine-slant6.glb"
+const _SLANT_LEAN := deg_to_rad(30.0)
+
+static var _sixes: Dictionary = {}
+
+
+## The layout of `engine`'s model when it is an inline six drawn from its own model, else null.
+static func six_of(engine: Dictionary) -> SixLayout:
+	var family := GameState.engine_family(engine)
+	if family != STOVEBOLT_FAMILY and family != SLANT_FAMILY:
+		return null
+	if not _sixes.has(family):
+		_sixes[family] = _stovebolt_layout() if family == STOVEBOLT_FAMILY else _slant_layout()
+	return _sixes[family]
+
+
+static func _stovebolt_layout() -> SixLayout:
+	var six := SixLayout.new()
+	six.family = STOVEBOLT_FAMILY
+	six.model = STOVEBOLT_MODEL
+	six.crank_y = -0.5
+	six.bores_x = [-9.6, -5.76, -1.92, 1.92, 5.76, 9.6]
+	six.pad = Vector3(-1.0, -6.85, 12.4)
+	six.carb_top = 15.45
+	six.cleaner_top = 23.9
+	six.style_pads = {"stovebolt-2x1": [Vector3(-4.2, -6.85, 13.1), Vector3(4.2, -6.85, 13.1)]}
+	six.style_lift = {"stovebolt-2x1": 0.1}
+	six.cover_x = -12.8
+	six.belt_x = -14.15
+	six.pulley_r = 2.25
+	six.block_back = 13.6
+	six.cam = Vector3(-11.2, 2.0, 10.65)
+	six.dist_axis = Vector3(0.0, 0.326, 0.946)
+	six.dist_bolt = Vector3(-1.0, 4.92, 6.3)
+	six.head_bolts = [Vector3(-11.2, 3.45, 12.9), Vector3(11.2, 3.45, 12.9)]
+	six.intake_bolts = [Vector3(-7.0, -6.65, 12.4), Vector3(7.0, -6.65, 12.4)]
+	six.mounts = [Vector3(-11.4, 4.9, 0.6), Vector3(-11.4, -4.9, 0.6)]
+	# The stock manifold's one outlet under the carburetor, the split headers' two.
+	six.outlets = {
+		"log": [Vector3(-1.0, -5.85, 6.6)],
+		"split": [Vector3(-1.75, -4.55, 7.2), Vector3(1.75, -4.55, 7.2)],
+	}
+	six.exhaust_run = Vector3(10.5, -4.6, 9.4)
+	six.nodes_heads = ["cylinder_head", "valve_cover", "spark_plug", "water_outlet"]
+	return six
+
+
+## The slant six's numbers are make_slant6.py's, its bank's points (x, a, h) turned 30
+## degrees into the car: the head's deck 10.68 in up the bank, the intake ports 2.7 in
+## over it and the exhausts 1.15 in, both on the manifold face 3.55 in left of the bores.
+static func _slant_layout() -> SixLayout:
+	var six := SixLayout.new()
+	six.family = SLANT_FAMILY
+	six.model = SLANT_MODEL
+	six.bores_x = [-10.0, -6.0, -2.0, 2.0, 6.0, 10.0]
+	six.pad = Vector3(0.0, -7.65, 15.2)
+	six.carb_top = 18.5
+	six.cleaner_top = 22.3
+	# The dual one-barrel's pads out from ports 2 and 5; the four-barrel's one out from the
+	# middle; the long-ram's out on its plenum.
+	six.style_pads = {
+		"slant-2x1": [Vector3(-5.2, -4.4, 15.1), Vector3(5.2, -4.4, 15.1)],
+		"slant-4bbl": [Vector3(0.0, -3.6, 15.4)],
+		"slant-longram": [Vector3(0.0, -16.0, 15.9)],
+	}
+	six.four_model = "res://assets/parts/slant6-intake-longram.glb"
+	six.four_pad = Vector3(0.0, -16.0, 15.9)
+	six.four_top = 18.55
+	six.four_cleaner_top = 22.0
+	six.four_nut = Vector3(2.4, 2.15, 0.5)
+	six.twin_cleaner_r = 3.0
+	six.cover_x = -13.2
+	six.belt_x = -14.4
+	six.pulley_r = 3.1
+	six.block_back = 14.1
+	six.cam = Vector3(-11.0, 7.22, 8.51)
+	six.cam_up = Vector3(0.0, sin(_SLANT_LEAN), cos(_SLANT_LEAN))
+	six.dist_axis = Vector3(0.0, 0.805, 0.594)
+	six.dist_bolt = Vector3(-1.3, 6.9, 1.9)
+	# On the bosses down the plug side between cylinders 1 and 2 and 5 and 6, where the
+	# model's bolt heads are (3.45 in out from the bores, 2.7 in over the deck).
+	six.head_bolts = [Vector3(-8.0, 9.68, 9.86), Vector3(8.0, 9.68, 9.86)]
+	six.head_bolt_dir = six.cam_up
+	six.intake_bolts = [Vector3(-7.2, 3.31, 13.54), Vector3(7.2, 3.31, 13.54)]
+	six.intake_bolt_dir = Vector3(0.0, -cos(_SLANT_LEAN), sin(_SLANT_LEAN))
+	six.mounts = [Vector3(-11.4, 4.47, -0.85), Vector3(-11.4, -2.97, 3.45)]
+	# The stock manifold's outlet down under the plenum, the headers' collectors either
+	# side of the middle, out of the bank's lower side.
+	six.outlets = {
+		"log": [Vector3(0.0, -7.65, 6.3)],
+		"split": [Vector3(-2.4, -5.15, 3.69), Vector3(3.0, -5.15, 3.69)],
+	}
+	six.exhaust_run = Vector3(11.0, -2.4, 9.7)
+	six.nodes_heads = ["cylinder_head", "valve_cover", "spark_plug", "water_outlet", "head_bolts"]
+	return six
 
 const _MODEL_DEFAULT := "res://assets/parts/engine-v8-283.glb"
 ## Nodes of an engine model by part. The long block is everything else, less the front
@@ -927,14 +1063,20 @@ func is_flathead() -> bool:
 	return GameState.engine_family(_view_engine()) == FH_FAMILY
 
 
-## A point of the six in inches from its block's middle as engine units.
-static func six(p: Vector3) -> Vector3:
-	return fh(Vector3(p.x, p.y - SIX_CRANK_Y, p.z))
-
-
-## Whether the engine on view is the Stovebolt.
+## Whether the engine on view is an inline six drawn from its own model (the Stovebolt or
+## the slant six).
 func is_six() -> bool:
-	return GameState.engine_family(_view_engine()) == STOVEBOLT_FAMILY
+	return _six() != null
+
+
+## The layout of the six on view, or null.
+func _six() -> SixLayout:
+	return six_of(_view_engine())
+
+
+## A point of the six on view in inches as engine units.
+func six(p: Vector3) -> Vector3:
+	return _six().point(p)
 
 
 ## Whether the engine on view is a small-block drawn from its own model (the Chevy's or
@@ -956,7 +1098,7 @@ func has_blower() -> bool:
 ## Where the balancer's back face is along the crank, and the crank pulley's belt line.
 func balancer_x() -> float:
 	if is_six():
-		return fh(Vector3(SIX_BELT_X, 0.0, 0.0)).x - 0.05
+		return fh(Vector3(_six().belt_x, 0.0, 0.0)).x - 0.05
 	if is_flathead():
 		return fh(Vector3(FH_BELT_X, 0.0, 0.0)).x - 0.05
 	return fh(Vector3(_sb().cover_x, 0.0, 0.0)).x if is_sbc() else COVER_X
@@ -964,7 +1106,7 @@ func balancer_x() -> float:
 
 func belt_x() -> float:
 	if is_six():
-		return fh(Vector3(SIX_BELT_X, 0.0, 0.0)).x
+		return fh(Vector3(_six().belt_x, 0.0, 0.0)).x
 	if is_flathead():
 		return fh(Vector3(FH_BELT_X, 0.0, 0.0)).x
 	return fh(Vector3(_sb().belt_x, 0.0, 0.0)).x if is_sbc() else BELT_X
@@ -1146,26 +1288,30 @@ func _fh_bolt_spots(key: String) -> Array[Transform3D]:
 
 
 func _six_bolt_spots(key: String) -> Array[Transform3D]:
+	var layout := _six()
 	var out: Array[Transform3D] = []
 	match key:
 		GameState.HOOD_ENGINE:
-			for p in SIX_MOUNTS:
+			for p in layout.mounts:
 				out.append(Transform3D(Basis.IDENTITY, six(p)))
 		GameState.SLOT_HEADS:
-			for p in SIX_HEAD_BOLTS:
-				out.append(Transform3D(Basis.IDENTITY, six(p)))
+			for p in layout.head_bolts:
+				out.append(Transform3D(_axis_basis(layout.head_bolt_dir), six(p)))
 		GameState.SLOT_INTAKE:
-			var lift := 0.1 if str(_view_part(GameState.SLOT_INTAKE).get("style", "")) == "six-2x1" else 0.0
-			for p in SIX_INTAKE_BOLTS:
-				out.append(Transform3D(Basis.IDENTITY, six(p + Vector3(0.0, 0.0, lift))))
+			var lift := float(layout.style_lift.get(str(_view_part(GameState.SLOT_INTAKE).get("style", "")), 0.0))
+			for p in layout.intake_bolts:
+				out.append(Transform3D(_axis_basis(layout.intake_bolt_dir), six(p + layout.intake_bolt_dir * lift)))
 		GameState.SLOT_DISTRIBUTOR:
-			out.append(Transform3D(_axis_basis(SIX_DIST_AXIS), six(SIX_DIST_BOLT)))
+			out.append(Transform3D(_axis_basis(layout.dist_axis), six(layout.dist_bolt)))
 		GameState.SLOT_AIR_CLEANER:
 			for slot in _view_carb_slots():
 				out.append(Transform3D(Basis.IDENTITY, carb_pad(slot) + Vector3(0.0, 0.0, _cleaner_top())))
 		_:
 			if GameState.CARB_SLOTS.has(key):
-				for corner: Vector3 in [Vector3(-1.3, -1.25, 0.3), Vector3(1.3, 1.25, 0.3)]:
+				# A four-barrel's nuts are on its base flange's corner studs, a one-barrel's
+				# on either side of its throat.
+				var nut := layout.four_nut if _six_four() and layout.four_nut != Vector3.ZERO else Vector3(1.3, 1.25, 0.3)
+				for corner: Vector3 in [Vector3(-nut.x, -nut.y, nut.z), nut]:
 					out.append(Transform3D(Basis.IDENTITY, carb_pad(key) + corner * FH_IN))
 	return out
 
@@ -1210,12 +1356,10 @@ func _sb_bolt_spots(key: String) -> Array[Transform3D]:
 ## The carburetor pads of an intake style on the engine on view, front to back.
 func pads_for(style: String) -> Array[Vector3]:
 	if is_six():
-		if style == "six-2x1":
-			var twins: Array[Vector3] = []
-			for p in SIX_TWIN_PADS:
-				twins.append(six(p))
-			return twins
-		return [six(SIX_PAD)]
+		var own: Array[Vector3] = []
+		for p: Vector3 in _six().style_pads.get(style, [_six().pad]):
+			own.append(six(p))
+		return own
 	if is_sbc():
 		var pad := _sb().pad
 		if _sb().style_pads.has(style):
@@ -1254,9 +1398,12 @@ func carb_pad(slot: String) -> Vector3:
 
 ## Height of a carburetor's air horn above its pad.
 func _carb_height() -> float:
-	if is_six():
-		return (SIX_CARB_TOP - SIX_PAD.z) * FH_IN
 	var four := int(_view_part(GameState.SLOT_INTAKE).get("barrels", 4)) == 4
+	if is_six():
+		var layout := _six()
+		if four and not layout.four_model.is_empty():
+			return (layout.four_top - layout.four_pad.z) * FH_IN
+		return (layout.carb_top - layout.pad.z) * FH_IN
 	if four and is_sbc():
 		return (_sb().carb_top - _sb().pad.z) * FH_IN
 	return 0.48 if four else 0.36
@@ -1265,7 +1412,10 @@ func _carb_height() -> float:
 ## Height of an air cleaner's top above the pad: the stock small-block cleaner's wing nut.
 func _cleaner_top() -> float:
 	if is_six() and _six_stock_cleaner():
-		return (SIX_CLEANER_TOP - SIX_PAD.z) * FH_IN
+		var layout := _six()
+		if _six_four():
+			return (layout.four_cleaner_top - layout.four_pad.z) * FH_IN
+		return (layout.cleaner_top - layout.pad.z) * FH_IN
 	if is_sbc() and _sb_stock_cleaner():
 		return (_sb().wingnut_top - _sb().pad.z) * FH_IN
 	return _carb_height() + 0.32
@@ -1283,9 +1433,17 @@ func _sb_stock_cleaner() -> bool:
 	return _view_carb_slots().size() <= 1
 
 
-## Whether the six's own oil-bath cleaner is the one on: the stock cleaner on its one carburetor.
+## Whether the six's own cleaner is the one on: the stock cleaner on its one carburetor (on
+## a four-barrel, the one from the model the four-barrel comes from).
 func _six_stock_cleaner() -> bool:
-	return str(_view_part(GameState.SLOT_AIR_CLEANER).get("style", "stock")) == "stock" and _view_carb_slots().size() <= 1
+	if str(_view_part(GameState.SLOT_AIR_CLEANER).get("style", "stock")) != "stock" or _view_carb_slots().size() > 1:
+		return false
+	return not _six_four() or not _six().four_model.is_empty()
+
+
+## Whether the six's intake on takes four-barrels.
+func _six_four() -> bool:
+	return int(_view_part(GameState.SLOT_INTAKE).get("barrels", 1)) == 4
 
 
 ## The balancer's turn that puts its mark at `degrees` of timing on the tab.
@@ -1329,7 +1487,7 @@ func _build_engine(rig: Node3D) -> void:
 ## pulleys; on the others the water pump pulley, the alternator on its bracket, and the belt.
 func _build_front(rig: Node3D) -> void:
 	if is_six():
-		_add_model_nodes(rig, _SIX_NODES_FRONT, true)
+		_add_model_nodes(rig, _six().nodes_front, true)
 		return
 	if is_flathead():
 		_add_model_filtered(rig, _model_path(), func(n: String) -> bool: return _begins_any(n, _FH_NODES_FRONT))
@@ -1383,19 +1541,17 @@ func _build_flathead_block(rig: Node3D) -> void:
 ## The six's long block from its model, less the other parts' nodes and its crank pulley,
 ## with mount ears off the front corners and the balancer on the crank.
 func _build_six_block(rig: Node3D) -> void:
-	var leave: Array[String] = []
-	for nodes: Array[String] in [_SIX_NODES_HEADS, _SIX_NODES_INTAKE, _SIX_NODES_CARB, _SIX_NODES_CLEANER, _SIX_NODES_DISTRIBUTOR, _SIX_NODES_WIRES, _SIX_NODES_FRONT, _SIX_NODES_BALANCER, _SIX_NODES_EXHAUST]:
-		leave.append_array(nodes)
-	_add_model_nodes(rig, leave, false)
+	var layout := _six()
+	_add_model_nodes(rig, layout.nodes_off_block(), false)
 	var steel := _mat("steel", _STEEL, 0.6, 0.35)
 	var rubber := _mat("rubber", _RUBBER, 0.0, 0.85)
-	for p in SIX_MOUNTS:
+	for p in layout.mounts:
 		var at := six(p)
 		_box(rig, Vector3(0.18, 0.2, 0.06), at + Vector3(0.02, 0.0, -0.03), steel)
 		_box(rig, Vector3(0.14, 0.16, 0.12), at + Vector3(0.0, 0.0, -0.12), rubber)
-	var cover := fh(Vector3(SIX_COVER_X, 0.0, 0.0)).x
+	var cover := fh(Vector3(layout.cover_x, 0.0, 0.0)).x
 	_cyl_x(rig, 0.1, cover - balancer_x(), cover, steel, 16, 0.0, CRANK_Z)
-	_build_balancer(rig, SIX_PULLEY_R * FH_IN)
+	_build_balancer(rig, layout.pulley_r * FH_IN)
 
 
 ## The small-block's long block from its model, less the other parts' nodes and its own
@@ -1525,21 +1681,24 @@ func _build_cam(rig: Node3D, part: Dictionary) -> void:
 ## The six's cam lying on the deck over the pushrod holes, under where the head sits: a
 ## lobe for each valve, and its retainer plate at the front with a bolt either side.
 func _build_six_cam(rig: Node3D, metal: Material, lobe_r: float) -> void:
-	var front := six(SIX_CAM)
-	var back := six(Vector3(-SIX_CAM.x, SIX_CAM.y, SIX_CAM.z))
+	var layout := _six()
+	var cam := layout.cam
+	var front := six(cam)
+	var back := six(Vector3(-cam.x, cam.y, cam.z))
 	_cyl_x(rig, 0.045, back.x - front.x, back.x, metal, 12, front.y, front.z)
 	var phase := 0.0
-	for bx in SIX_BORES_X:
+	for bx in layout.bores_x:
 		for offset: float in [-0.6, 0.6]:
 			var turned := Node3D.new()
-			turned.position = six(Vector3(bx + offset, SIX_CAM.y, SIX_CAM.z))
+			turned.position = six(Vector3(bx + offset, cam.y, cam.z))
 			turned.rotation.x = phase
 			rig.add_child(turned)
 			var lobe := _cyl_x(turned, lobe_r, 0.07, 0.035, metal, 16)
 			lobe.scale.x = 0.62
 			phase += 2.4
-	var plate := six(Vector3(SIX_CAM.x + 0.6, SIX_CAM.y, SIX_CAM.z + 0.1))
-	_box(rig, Vector3(0.14, 0.36, 0.03), plate - Vector3(0.0, 0.0, 0.015), _mat("steel", _STEEL, 0.6, 0.35))
+	# Flat on the deck, leaned with it on the slant six.
+	var plate := _box(rig, Vector3(0.14, 0.36, 0.03), six(Vector3(cam.x + 0.6, cam.y, cam.z) + layout.cam_up * 0.1) - layout.cam_up * 0.015, _mat("steel", _STEEL, 0.6, 0.35))
+	plate.rotation.x = -atan2(layout.cam_up.y, layout.cam_up.z)
 
 
 # --- Heads -------------------------------------------------------------------------
@@ -1603,17 +1762,18 @@ func _build_six_head(rig: Node3D, part: Dictionary) -> void:
 	head.name = "Head_1"
 	rig.add_child(head)
 	var cover := str(part.get("model", ""))
+	var nodes := _six().nodes_heads
 	if cover.is_empty() or not ResourceLoader.exists(cover):
-		_add_model_nodes(head, _SIX_NODES_HEADS, true)
+		_add_model_nodes(head, nodes, true)
 	else:
-		_add_model_filtered(head, _model_path(), func(n: String) -> bool: return _begins_any(n, _SIX_NODES_HEADS) and not n.begins_with("valve_cover"))
+		_add_model_filtered(head, _model_path(), func(n: String) -> bool: return _begins_any(n, nodes) and not n.begins_with("valve_cover"))
 		_add_model_filtered(head, cover, func(n: String) -> bool: return n.begins_with("valve_cover"))
 	var manifold := _view_part(GameState.SLOT_MANIFOLD)
 	if manifold.is_empty():
 		return
 	var headers := str(manifold.get("model", ""))
 	if headers.is_empty() or not ResourceLoader.exists(headers):
-		_add_model_nodes(head, _SIX_NODES_EXHAUST, true)
+		_add_model_nodes(head, _six().nodes_exhaust, true)
 	else:
 		_add_model_filtered(head, headers, func(n: String) -> bool: return n.begins_with("exhaust"))
 
@@ -1778,9 +1938,12 @@ func _build_sbc_intake(rig: Node3D, style: String) -> void:
 
 func _build_carb(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
 	if is_six() and int(part.get("barrels", 4)) == 1:
-		var six_carb := _add_model_nodes(rig, _SIX_NODES_CARB, true)
+		var six_carb := _add_model_nodes(rig, _six().nodes_carb, true)
 		if six_carb != null:
-			six_carb.position = pad - six(SIX_PAD)
+			six_carb.position = pad - six(_six().pad)
+		return
+	if is_six() and int(part.get("barrels", 4)) == 4 and not _six().four_model.is_empty():
+		_build_six_four(rig, part, pad)
 		return
 	if int(part.get("barrels", 4)) == 2:
 		_build_two_barrel(rig, pad)
@@ -1814,6 +1977,22 @@ func _build_sbc_carb(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
 			(node as MeshInstance3D).material_override = mat
 
 
+## A six's four-barrel from the model of the intake it came on, moved onto `pad`; a finish
+## colors its body, bowls and air horn.
+func _build_six_four(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
+	var layout := _six()
+	var model := _add_model_filtered(rig, layout.four_model, func(n: String) -> bool: return _begins_any(n, layout.nodes_carb))
+	if model == null:
+		return
+	model.position = pad - six(layout.four_pad)
+	var finish: Variant = _CARB_FINISHES.get(str(part.get("finish", "")), null)
+	if not finish is Color:
+		return
+	var mat := _mat("carb_" + str(part.get("finish", "")), finish, 0.85, 0.3)
+	for node in model.find_children("carburetor*", "MeshInstance3D", true, false):
+		(node as MeshInstance3D).material_override = mat
+
+
 func _build_two_barrel(rig: Node3D, pad: Vector3) -> void:
 	var zinc := _mat("carb", _ZINC, 0.85, 0.35)
 	var dark := _mat("black", _BLACK, 0.0, 0.6)
@@ -1834,7 +2013,7 @@ func _build_two_barrel(rig: Node3D, pad: Vector3) -> void:
 
 
 func _build_distributor(rig: Node3D, part: Dictionary) -> void:
-	var model := _add_model_nodes(rig, _SIX_NODES_DISTRIBUTOR if is_six() else _NODES_DISTRIBUTOR, true)
+	var model := _add_model_nodes(rig, _six().nodes_distributor if is_six() else _NODES_DISTRIBUTOR, true)
 	if model == null:
 		return
 	var color: Variant = _CAP_COLORS.get(str(part.get("cap", "black")), _CAP_COLORS["black"])
@@ -1883,9 +2062,16 @@ func _build_air_cleaner(rig: Node3D, part: Dictionary) -> void:
 		_build_sbc_cleaner(rig, pads[0])
 		return
 	if is_six() and _six_stock_cleaner():
-		var six_cleaner := _add_model_nodes(rig, _SIX_NODES_CLEANER, true)
+		var layout := _six()
+		if _six_four():
+			# The open-element cleaner off the model the four-barrel comes from.
+			var open := _add_model_filtered(rig, layout.four_model, func(n: String) -> bool: return _begins_any(n, layout.nodes_cleaner))
+			if open != null:
+				open.position = pads[0] - six(layout.four_pad)
+			return
+		var six_cleaner := _add_model_nodes(rig, layout.nodes_cleaner, true)
 		if six_cleaner != null:
-			six_cleaner.position = pads[0] - six(SIX_PAD)
+			six_cleaner.position = pads[0] - six(layout.pad)
 		return
 	var r := 0.72
 	if pads.size() == 2:
@@ -1895,7 +2081,9 @@ func _build_air_cleaner(rig: Node3D, part: Dictionary) -> void:
 	if is_flathead():
 		r = 0.5 if pads.size() == 1 else 0.26
 	if is_six():
-		r = (3.0 if pads.size() == 1 else 1.8) * FH_IN
+		r = (3.0 if pads.size() == 1 else _six().twin_cleaner_r) * FH_IN
+		if pads.size() == 1 and _six_four():
+			r = 6.0 * FH_IN
 	if is_sbc():
 		var radii: Array[float] = [_sb().cleaner_r, 4.0, 2.5]
 		r = radii[clampi(pads.size() - 1, 0, 2)] * FH_IN
@@ -1910,7 +2098,8 @@ func _build_air_cleaner(rig: Node3D, part: Dictionary) -> void:
 		_cyl_z(rig, r + 0.02, r * 0.9, 0.04, at + Vector3(0.0, 0.0, h - 0.04), shell, 40)
 		_cyl_z(rig, r * 0.6, r * 0.5, 0.025, at + Vector3(0.0, 0.0, h - 0.005), shell, 40)
 		_cyl_z(rig, 0.02, 0.02, h + 0.02, at, steel, 8)
-	if pads.size() == 1:
+	# A six's cleaners are too small round for its name.
+	if pads.size() == 1 and not is_six():
 		var label := Label3D.new()
 		var engine := _view_engine()
 		label.text = str(engine.get("badge", "%d V8" % GameState.cid_of(engine)))
@@ -1979,7 +2168,7 @@ func _build_wires(rig: Node3D) -> void:
 	var boot := _mat("boot", Color(0.75, 0.3, 0.1), 0.0, 0.7)
 	if is_six():
 		# The six's wires and its coil, which hangs off the head, are in its model.
-		_add_model_nodes(rig, _SIX_NODES_WIRES, true)
+		_add_model_nodes(rig, _six().nodes_wires, true)
 		return
 	if is_flathead():
 		_build_flathead_wires(rig, rubber, boot)

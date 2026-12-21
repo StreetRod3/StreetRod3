@@ -1,7 +1,7 @@
 {
   "id": "dodge-challenger-1970",
   "name": "Dodge Challenger 1970",
-  "make": "GM",
+  "make": "Chrysler",
   "model": {
     "path": "res://assets/cars/dodge-challenger-1970.glb",
     "position": [0.0, 0.189, 0.0],
@@ -38,8 +38,8 @@
     ]
   },
   "parts": {
-    "engine": "v8-327",
-    "transmission": "gb_man4",
+    "engine": "chrysler-426-hemi",
+    "transmission": "gb_man4-chrysler",
     "wheels": "wheel-c1"
   },
   "driver": {

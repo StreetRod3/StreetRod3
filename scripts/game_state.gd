@@ -672,15 +672,22 @@ func part_fit_trouble(part: Dictionary) -> String:
 	return ""
 
 
-## The Stovebolt's exhaust is all on its left: its stock manifold has the one outlet, so
-## a dual exhaust needs the split headers' two. Why `part` cannot go on for that, or "".
+## The sixes' exhaust is all on their left: the stock manifold has the one outlet, so a
+## dual exhaust needs the two of headers split front and back.
+const _SIX_ONE_OUTLET := {
+	"chevy-stovebolt": "The Stovebolt's manifold has one outlet. A dual exhaust needs the split headers.",
+	"chrysler-slant6": "The slant six's manifold has one outlet. A dual exhaust needs the headers.",
+}
+
+
+## Why `part` cannot go on a six for its exhaust's outlets, or "".
 func _six_exhaust_trouble(part: Dictionary) -> String:
-	if not has_engine() or engine_family(get_equipped_engine()) != "chevy-stovebolt":
+	if not has_engine() or not _SIX_ONE_OUTLET.has(engine_family(get_equipped_engine())):
 		return ""
 	var kind := str(part.get("slot", ""))
 	if kind == SLOT_EXHAUST and bool(part.get("dual", false)) \
 			and str(slot_part(SLOT_MANIFOLD).get("style", "")) != "split":
-		return "The Stovebolt's manifold has one outlet. A dual exhaust needs the split headers."
+		return str(_SIX_ONE_OUTLET[engine_family(get_equipped_engine())])
 	if kind == SLOT_MANIFOLD and str(part.get("style", "")) != "split" \
 			and bool(slot_part(SLOT_EXHAUST).get("dual", false)):
 		return "That manifold has one outlet. Put a single exhaust on first."
@@ -1137,6 +1144,75 @@ func fit_engine(engine_id: String) -> String:
 	engine_bolts = {HOOD_ENGINE: _loose_bolts(HOOD_ENGINE)}
 	plug_wires = false
 	front_drive = true
+	_sync_record_from_active()
+	refresh_car_stats()
+	return ""
+
+
+## Engine mounts on the active car, for engines of other makes.
+func fitted_mounts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for part_id in equipped_part_ids:
+		var part := listing_by_id(PARTS, part_id)
+		if bool(part.get("mounts", false)):
+			out.append(part)
+	return out
+
+
+## Engine mounts in spare parts.
+func spare_mounts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for part in PARTS:
+		if bool(part.get("mounts", false)) and spare_count(str(part.get("id", ""))) > 0:
+			out.append(part)
+	return out
+
+
+## Bolts spare engine mounts to the frame of the active car. The engine must be out.
+func fit_mounts(part_id: String) -> String:
+	if not has_active_car():
+		return "There is no car in the garage."
+	if has_engine():
+		return "Take the engine out first."
+	var part := listing_by_id(PARTS, part_id)
+	if not bool(part.get("mounts", false)):
+		return "Those are not engine mounts."
+	var trouble := mounts_fit_trouble(part)
+	if not trouble.is_empty():
+		return trouble
+	return equip_part(part_id)
+
+
+## Why engine mounts `part` are no use on the active car, or "": its own make's engines
+## need none, and one set per family is enough.
+func mounts_fit_trouble(part: Dictionary) -> String:
+	var family := engine_family(part)
+	var make := car_make(current_car_id)
+	if family_make(family) == make:
+		return "A %s car takes a %s without engine mounts." % [make, family_name(family)]
+	if mounted_families(equipped_part_ids).has(family):
+		return "The car already has mounts for a %s." % family_name(family)
+	return ""
+
+
+## Takes engine mounts off the frame of the active car into spare parts. The engine must
+## be out, and a gearbox of another make that they let in must come out first.
+func remove_mounts(part_id: String) -> String:
+	if has_engine():
+		return "Take the engine out first."
+	if not equipped_part_ids.has(part_id):
+		return "Those mounts are not on the car."
+	var rest: Array[String] = equipped_part_ids.duplicate()
+	rest.erase(part_id)
+	if has_gearbox():
+		var box := get_equipped_gearbox()
+		var kept := equipped_part_ids
+		equipped_part_ids = rest
+		var trouble := gearbox_fit_trouble(box)
+		equipped_part_ids = kept
+		if not trouble.is_empty():
+			return "Take out the %s transmission first: it is held by these mounts." % str(box.get("make", ""))
+	equipped_part_ids = rest
 	_sync_record_from_active()
 	refresh_car_stats()
 	return ""

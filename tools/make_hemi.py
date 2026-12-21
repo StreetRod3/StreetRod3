@@ -1607,6 +1607,7 @@ def main():
         front(d)
         bottom(d)
 
+    meshes = internals_meshes() if args.what == "engine" else {}
     with tempfile.TemporaryDirectory() as tmp:
         obj = os.path.join(tmp, "engine.obj")
         d.c.append(cmd("file.export_obj", path=obj))
@@ -1619,6 +1620,7 @@ def main():
         else:
             print(f"building {stem}")
             SolidCraft(tool).run(script, "--save", sc)
+            em.insert_meshes(SolidCraft(tool).run, sc, meshes, tmp)
         if args.obj and not args.obj_in:
             shutil.copy(obj, args.obj)
         print("thinning the mesh")
@@ -1641,8 +1643,7 @@ def main():
             merged[base] = (np.vstack([mp, p]), np.vstack([mn, nr]), np.concatenate([mi, i + len(mp)]))
         else:
             merged[base] = (p, nr, i)
-    if args.what == "engine":
-        merged.update(em.to_mm(internals_meshes()))
+    merged.update(em.to_mm(meshes))
     parts = []
     for name, (p, nr, i) in merged.items():
         p = p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36])

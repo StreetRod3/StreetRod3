@@ -162,3 +162,16 @@ assets/parts/bbc-454-headers-long.glb filter=lfs diff=lfs merge=lfs -text
 assets/parts/bbc-454-headers-shorty.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/bbc-454-headers-long.sc filter=lfs diff=lfs merge=lfs -text
 resources/engines/bbc-454-headers-shorty.sc filter=lfs diff=lfs merge=lfs -text
+reference/**/*.webp filter=lfs diff=lfs merge=lfs -text
+assets/parts/engine-slant6.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/engine-slant6.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/slant6-headers.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/slant6-headers.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/slant6-valve-cover-finned.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/slant6-valve-cover-finned.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/slant6-intake-longram.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/slant6-intake-longram.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/slant6-intake-offy-2x1.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/slant6-intake-offy-2x1.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/slant6-intake-offy-4bbl.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/slant6-intake-offy-4bbl.sc filter=lfs diff=lfs merge=lfs -text

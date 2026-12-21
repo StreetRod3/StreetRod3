@@ -1020,6 +1020,7 @@ def main():
         oil_pan(d)
         front(d)
 
+    meshes = internals_meshes() if args.what == "engine" else {}
     with tempfile.TemporaryDirectory() as tmp:
         obj = os.path.join(tmp, "engine.obj")
         d.c.append(cmd("file.export_obj", path=obj))
@@ -1029,6 +1030,7 @@ def main():
         os.makedirs(os.path.dirname(sc), exist_ok=True)
         print(f"building {stem}")
         SolidCraft(tool).run(script, "--save", sc)
+        em.insert_meshes(SolidCraft(tool).run, sc, meshes, tmp)
         print("thinning the mesh")
         thin = os.path.join(tmp, "thin.obj")
         reduce_obj(obj, thin, blender, KEEP_EXACT if args.what == "engine" else ())
@@ -1046,8 +1048,7 @@ def main():
             merged[base] = (np.vstack([mp, p]), np.vstack([mn, nr]), np.concatenate([mi, i + len(mp)]))
         else:
             merged[base] = (p, nr, i)
-    if args.what == "engine":
-        merged.update(em.to_mm(internals_meshes()))
+    merged.update(em.to_mm(meshes))
     parts = []
     for name, (p, nr, i) in merged.items():
         p = p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36])
