@@ -830,6 +830,8 @@ class SixLayout:
 	var four_pad: Vector3
 	var four_top: float
 	var four_cleaner_top: float
+	## A four-barrel's hold-down nuts from its pad: two corners of its base flange's studs.
+	var four_nut: Vector3
 	## The cleaners over two carburetors, how big round.
 	var twin_cleaner_r: float = 1.8
 	var cover_x: float
@@ -951,6 +953,7 @@ static func _slant_layout() -> SixLayout:
 	six.four_pad = Vector3(0.0, -16.0, 15.9)
 	six.four_top = 18.55
 	six.four_cleaner_top = 22.0
+	six.four_nut = Vector3(2.4, 2.15, 0.5)
 	six.twin_cleaner_r = 3.0
 	six.cover_x = -13.2
 	six.belt_x = -14.4
@@ -960,7 +963,9 @@ static func _slant_layout() -> SixLayout:
 	six.cam_up = Vector3(0.0, sin(_SLANT_LEAN), cos(_SLANT_LEAN))
 	six.dist_axis = Vector3(0.0, 0.805, 0.594)
 	six.dist_bolt = Vector3(-1.3, 6.9, 1.9)
-	six.head_bolts = [Vector3(-11.3, 8.54, 11.67), Vector3(11.3, 8.54, 11.67)]
+	# On the bosses down the plug side between cylinders 1 and 2 and 5 and 6, where the
+	# model's bolt heads are (3.45 in out from the bores, 2.7 in over the deck).
+	six.head_bolts = [Vector3(-8.0, 9.68, 9.86), Vector3(8.0, 9.68, 9.86)]
 	six.head_bolt_dir = six.cam_up
 	six.intake_bolts = [Vector3(-7.2, 3.31, 13.54), Vector3(7.2, 3.31, 13.54)]
 	six.intake_bolt_dir = Vector3(0.0, -cos(_SLANT_LEAN), sin(_SLANT_LEAN))
@@ -1303,7 +1308,10 @@ func _six_bolt_spots(key: String) -> Array[Transform3D]:
 				out.append(Transform3D(Basis.IDENTITY, carb_pad(slot) + Vector3(0.0, 0.0, _cleaner_top())))
 		_:
 			if GameState.CARB_SLOTS.has(key):
-				for corner: Vector3 in [Vector3(-1.3, -1.25, 0.3), Vector3(1.3, 1.25, 0.3)]:
+				# A four-barrel's nuts are on its base flange's corner studs, a one-barrel's
+				# on either side of its throat.
+				var nut := layout.four_nut if _six_four() and layout.four_nut != Vector3.ZERO else Vector3(1.3, 1.25, 0.3)
+				for corner: Vector3 in [Vector3(-nut.x, -nut.y, nut.z), nut]:
 					out.append(Transform3D(Basis.IDENTITY, carb_pad(key) + corner * FH_IN))
 	return out
 
@@ -2090,7 +2098,8 @@ func _build_air_cleaner(rig: Node3D, part: Dictionary) -> void:
 		_cyl_z(rig, r + 0.02, r * 0.9, 0.04, at + Vector3(0.0, 0.0, h - 0.04), shell, 40)
 		_cyl_z(rig, r * 0.6, r * 0.5, 0.025, at + Vector3(0.0, 0.0, h - 0.005), shell, 40)
 		_cyl_z(rig, 0.02, 0.02, h + 0.02, at, steel, 8)
-	if pads.size() == 1:
+	# A six's cleaners are too small round for its name.
+	if pads.size() == 1 and not is_six():
 		var label := Label3D.new()
 		var engine := _view_engine()
 		label.text = str(engine.get("badge", "%d V8" % GameState.cid_of(engine)))

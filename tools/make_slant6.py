@@ -977,19 +977,21 @@ def longram(d):
 
 def four_barrel(d, z, x=CARB_X, y=RAM_Y):
     """A Carter AFB: base, body, the float bowls on the ends, the air horn, the choke
-    housing and throttle lever on its sides. Returns the air horn's top."""
+    housing and throttle lever on its sides. Returns the air horn's top. The body and air
+    horn are rounded off at the corners and the bowls kept narrow, so the base flange's
+    corner studs (FOUR_BARREL_BORES) and their nuts show from above."""
     d.box("carburetor_base", (x - 2.75, y - 2.45, z), (x + 2.75, y + 2.45, z + 0.5))
     sk = d.sketch("XY", "Four-barrel body", offset=z + 0.5)
-    d.rounded((x - 2.4, y - 2.3), (x + 2.4, y + 2.3), 0.5)
+    d.rounded((x - 2.4, y - 2.3), (x + 2.4, y + 2.3), 0.9)
     d.finish()
     d.extrude(sk, "carburetor", 1.8)
     for k, (x0, x1) in enumerate(((-3.5, -2.2), (2.2, 3.5))):
         sk = d.sketch("XY", f"Bowl {k}", offset=z + 0.6)
-        d.rounded((x + x0, y - 1.9), (x + x1, y + 1.9), 0.55)
+        d.rounded((x + x0, y - 1.6), (x + x1, y + 1.6), 0.55)
         d.finish()
         d.extrude(sk, f"carburetor_bowl_{k}", 1.9)
     sk = d.sketch("XY", "Air horn", offset=z + 2.3)
-    d.rounded((x - 2.6, y - 2.4), (x + 2.6, y + 2.4), 0.6)
+    d.rounded((x - 2.4, y - 2.3), (x + 2.4, y + 2.3), 0.9)
     d.finish()
     d.extrude(sk, "carburetor_air_horn", 0.35)
     d.cylinder("carburetor_choke", (x + 1.2, y + 2.3, z + 1.5), (0, 1, 0), 1.3, 0.55)
