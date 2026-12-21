@@ -34,8 +34,9 @@ plenum to heat it and its outlet down from there. Reference: reference/parts/sla
   exhaust       one casting after photos of the 1960s manifold: a square flange on each port
                 (ears on the end ones), an arm out of each bending down into a log under the
                 runners, flaring into it, a bead down each arm; the end arms turn into the
-                log, its halves turn out by ports 3 and 4 into the legs of a Y under the
-                runners and into the heat riser's box under the plenum's floor, its
+                log, its halves turn out steeply at ports 3 and 4 into the fuller legs of a
+                Y, meeting over a small arch and running on as one root into the heat
+                riser's box, as wide as the plenum's floor it sits under, its
                 three-eared flange and opening up into the plenum, a rib down its outer
                 face, narrowing down to the outlet flange; the heat valve's plate across
                 the opening, its spring and counterweight on the front
@@ -201,18 +202,19 @@ EXH_FLANGE = (0.6, 0.5, 0.32, 0.05)   # its corners' x and h from the port, thei
 EXH_EAR = (1.3, 0.42, 0.2)        # the end flanges' ears: how far out along the engine, radius, hole
 EXH_ARM = (0.8, 0.7)              # an arm's half width along the engine and half depth
 EXH_ARM_BEND = 1.3
-EXH_LOG = (-1.7, 9.7)             # y, z of the log's middle
+EXH_LOG = (-2.4, 9.7)             # y, z of the log's middle
 EXH_LOG_SIZE = (0.8, 0.95)        # its half depth and half height
-EXH_TURN_X = 2.2                  # where each half turns out toward the riser, either side of the middle
-EXH_LEG_X = 0.8                   # and where its leg comes into the box
+EXH_TURN_X = EXHAUST_X[3]         # where each half turns out toward the riser, at port 3 (4)
+EXH_LEG = (0.55, -4.9)            # where the legs meet, x either side of the middle and y, running on into the box
+EXH_LEG_SIZE = (0.95, 1.0)        # a leg's half width and half height, fuller than the log
 EXH_CROTCH = 0.75                 # the radius the arms flare out to the log by
 # The riser's box under the plenum: (z, half long, half wide, squareness) at each section,
 # from its top under the flange down to the outlet, round at the foot.
 EXH_FLANGE_Z = (PLENUM[3] - 0.37, PLENUM[3] - 0.02)
-EXH_RISER = [(EXH_FLANGE_Z[0] + 0.01, 1.35, 1.5, 6.0), (8.8, 1.35, 1.5, 6.0), (8.0, 1.1, 1.15, 3.0),
+EXH_RISER = [(EXH_FLANGE_Z[0] + 0.01, 1.6, 1.75, 6.0), (9.2, 1.6, 1.75, 6.0), (8.2, 1.2, 1.25, 3.0),
              (7.2, 1.0, 1.0, 2.0), (6.6, 1.0, 1.0, 2.0)]
 EXH_RISER_OPENING = (0.75, 1.25, 0.3)   # its opening up into the plenum: half long, half wide, corners
-EXH_RISER_EARS = [((0.0, 2.15), 0.4), ((1.5, -1.95), 0.4), ((-1.5, -1.95), 0.4)]   # (x, y) off the riser's middle
+EXH_RISER_EARS = [((0.0, 2.4), 0.4), ((1.75, -2.2), 0.4), ((-1.75, -2.2), 0.4)]   # (x, y) off the riser's middle
 EXH_OUTLET_Z = 6.3
 HEAT_VALVE_Z = 11.0               # the heat valve's shaft, along the engine, its counterweight out the front
 
@@ -720,7 +722,7 @@ def stock_exhaust(d):
     # The riser's flange up against the plenum's floor: three ears, its opening into the plenum.
     sk = d.sketch("XY", "Exhaust riser flange", offset=EXH_FLANGE_Z[0])
     circles = [((CARB_X + x, CARB_Y + y), r) for (x, y), r in EXH_RISER_EARS]
-    circles += [((CARB_X + sx * 1.3, CARB_Y + 1.45), 0.3) for sx in (-1, 1)]
+    circles += [((CARB_X + sx * 1.55, CARB_Y + 1.7), 0.3) for sx in (-1, 1)]
     circles.sort(key=lambda c: math.atan2(c[0][1] - CARB_Y, c[0][0] - CARB_X))
     d.c += outline_commands(*hull_outline(circles))
     hl, hw, r = EXH_RISER_OPENING
@@ -861,16 +863,21 @@ def exhaust_half(side):
     x = EXHAUST_X[i]
     arm = elbow(exhaust_port(i) - MANIFOLD_N * 0.2, MANIFOLD_N, (x, ly, lz), EXH_ARM_BEND)
     rest = fillet_path([arm[-2], (x, ly, lz), (side * EXH_TURN_X, ly, lz),
-                        (side * EXH_LEG_X, CARB_Y + 1.6, lz), (side * EXH_LEG_X, CARB_Y, lz)], 1.1)
-    # The bend into the log: rest's first corner, its 7 points from rest[1].
+                        (side * EXH_LEG[0], EXH_LEG[1], lz), (side * EXH_LEG[0], CARB_Y, lz)], 1.1)
+    # The bend into the log: rest's first corner, its 7 points from rest[1]; the turn out
+    # into the leg, the next corner's 7 points from rest[9].
     run = path_run(arm[:-2] + rest)
     r0, r1 = run[len(arm) - 2 + 1] - 0.5, run[len(arm) - 2 + 7]
+    r2, r3 = run[len(arm) - 2 + 9], run[len(arm) - 2 + 15]
     path = densify(arm[:-2] + rest)
 
     def size(along, left):
-        f = min(1.0, max(0.0, (along - r0) / (r1 - r0)))
-        f = f * f * (3 - 2 * f)
-        return (EXH_ARM[0] + f * (EXH_LOG_SIZE[0] - EXH_ARM[0]), EXH_ARM[1] + f * (EXH_LOG_SIZE[1] - EXH_ARM[1]))
+        def ease(a, b):
+            f = min(1.0, max(0.0, (along - a) / (b - a)))
+            return f * f * (3 - 2 * f)
+        f, g = ease(r0, r1), ease(r2, r3)
+        return tuple(arm_ + f * (log - arm_) + g * (leg - log)
+                     for arm_, log, leg in zip(EXH_ARM, EXH_LOG_SIZE, EXH_LEG_SIZE))
     return em.merge([sweep(path, size, sq=3.2, n=36), bead(path, size, lambda along, left: 0.35 < along < r0 + 0.3)])
 
 
