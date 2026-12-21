@@ -269,7 +269,7 @@ FINISHES = [
     ("engine_block_deck_holes", BLACK), ("engine_block_deck", MACHINED), ("cylinder_bores", MACHINED),
     ("piston", CAST_ALUMINUM), ("cylinder_head_ports", BLACK), ("engine_block_distributor_hole", BLACK),
     ("head_bolt", STEEL), ("valve_cover_bolt", STEEL), ("valve_cover_filler", BLACK), ("valve_cover_breather", BLACK),
-    ("intake_manifold_carb_bore", BLACK), ("carb_throat", BLACK), ("water_outlet_bore", BLACK),
+    ("intake_manifold_carb_bore", BLACK), ("intake_manifold_bores", BLACK), ("carb_throat", BLACK), ("water_outlet_bore", BLACK),
     ("exhaust_manifold_bore", BLACK), ("exhaust_header_bore", BLACK), ("exhaust_manifold", CAST_IRON),
     ("exhaust_header", HEADER), ("carburetor", ZINC), ("air_cleaner_element", ELEMENT), ("air_cleaner", CHROME),
     ("plug_wire", WIRE), ("distributor_cap", BLACK), ("distributor", STEEL), ("vacuum_advance", STEEL),
@@ -842,10 +842,7 @@ def header_meshes():
 def longram(d):
     # The four-barrel's pad on the plenum's top, at its widest.
     top = RAM_Z + RAM_PLENUM[0][2]
-    sk = d.sketch("XY", "Four-barrel pad", offset=top - 0.3)
-    d.rounded((CARB_X - 2.9, RAM_Y - 2.6), (CARB_X + 2.9, RAM_Y + 2.6), 0.5)
-    d.finish()
-    d.extrude(sk, "intake_manifold_pad", RAM_PAD - top + 0.3)
+    carb_pad(d, "intake_manifold_pad", CARB_X, RAM_Y, (2.9, 2.6), 0.5, top - 0.3, RAM_PAD, FOUR_BARREL_BORES)
     z = four_barrel(d, RAM_PAD)
     four_barrel_cleaner(d, z)
 
@@ -888,6 +885,27 @@ def four_barrel_cleaner(d, z, x=CARB_X, y=RAM_Y, size=RAM_CLEANER, tag=""):
     d.cylinder(f"air_cleaner_wingnut{tag}", (x, y, z + h + 0.2), (0, 0, 1), 0.9, 0.45)
 
 
+FOUR_BARREL_BORES = [(tx, ty, 0.8) for tx in (-0.95, 0.95) for ty in (-0.9, 0.9)] + \
+    [(tx, ty, 0.17) for tx in (-2.4, 2.4) for ty in (-2.15, 2.15)]     # (x, y, radius) on the pad's middle
+ONE_BARREL_BORES = [(0.0, 0.0, 0.75), (0.0, -1.5, 0.17), (0.0, 1.5, 0.17)]
+
+
+def carb_pad(d, body, x, y, half, r, z0, z1, holes):
+    """A carburetor's pad from z0 up to z1, half = (along, across), with its barrels' bores
+    and stud holes through it."""
+    sk = d.sketch("XY", body.replace("_", " ").capitalize(), offset=z0)
+    d.rounded((x - half[0], y - half[1]), (x + half[0], y + half[1]), r)
+    for hx, hy, hr in holes:
+        d.circle((x + hx, y + hy), hr)
+    d.finish()
+    d.extrude(sk, body, z1 - z0)
+
+
+def carb_pad_bores(x, y, z, holes):
+    """Dark discs a little way down a pad's holes, at z: what is below them is the runners' ends."""
+    return [em.disc((x + hx, y + hy, z), (0, 0, 1), hr * 0.98, 16 if hr > 0.4 else 8) for hx, hy, hr in holes]
+
+
 def ram_runner_path(i):
     """Out of the port square, level along the engine's side, then in toward the plenum's
     middle, straight into it."""
@@ -915,6 +933,8 @@ def longram_meshes():
     plenum = loft([((CARB_X + x, RAM_Y, RAM_Z), (0, 1, 0), (0, 0, 1), w, h, 5.0) for x, w, h in prof], 40,
                   cap_first=True, cap_last=True)
     return {"intake_manifold_runners": em.merge(runners), "intake_manifold_plenum": plenum,
+            "intake_manifold_bores": em.merge(carb_pad_bores(CARB_X, RAM_Y, RAM_PAD - 0.15,
+                                                             FOUR_BARREL_BORES)),
             "carb_throat": four_barrel_throats(CARB_X, RAM_Y, RAM_PAD)}
 
 
@@ -951,10 +971,8 @@ def offy_2x1(d):
     pad_z = OFFY_Z + 1.2
     for k, x in enumerate((INTAKE_X[1], INTAKE_X[4])):
         tag = "" if k == 0 else " (2)"
-        sk = d.sketch("XY", f"One-barrel pad {k}", offset=pad_z - 0.4)
-        d.rounded((x - 1.75, OFFY2_PAD_Y - 1.95), (x + 1.75, OFFY2_PAD_Y + 1.95), 0.4)
-        d.finish()
-        d.extrude(sk, f"intake_manifold_pad{tag}", 0.4)
+        carb_pad(d, f"intake_manifold_pad{tag}", x, OFFY2_PAD_Y, (1.75, 1.95), 0.4, pad_z - 0.4, pad_z,
+                 ONE_BARREL_BORES)
         top = one_barrel(d, x, OFFY2_PAD_Y, pad_z, tag)
         four_barrel_cleaner(d, top, x, OFFY2_PAD_Y, ONE_BARREL_CLEANER, tag)
         # The round boss on top of runner 2 (5).
@@ -983,16 +1001,16 @@ def offy_2x1_meshes():
         # The middle arm comes in low on the pad's inner side, clear of runner 2 (5) coming in above it.
         runners.append(offy_runner(c, (INTAKE_X[c], -1.4), (px, OFFY2_PAD_Y - 0.7), r=2.0))
         chambers.append(offy_chamber(px, OFFY2_PAD_Y, hl, hw, OFFY_Z - 1.1, OFFY_Z + 0.85))
-    return {"intake_manifold_runners": em.merge(runners), "intake_manifold_chambers": em.merge(chambers)}
+    bores = [b for px in (INTAKE_X[1], INTAKE_X[4]) for b in carb_pad_bores(px, OFFY2_PAD_Y, OFFY_Z + 1.05,
+                                                                            ONE_BARREL_BORES)]
+    return {"intake_manifold_runners": em.merge(runners), "intake_manifold_chambers": em.merge(chambers),
+            "intake_manifold_bores": em.merge(bores)}
 
 
 def offy_4bbl(d):
     x, y, hl, hw = OFFY4_PLENUM
     pad_z = OFFY_Z + 1.5
-    sk = d.sketch("XY", "Four-barrel pad", offset=pad_z - 0.5)
-    d.rounded((x - 2.9, y - 2.75), (x + 2.9, y + 2.75), 0.45)
-    d.finish()
-    d.extrude(sk, "intake_manifold_pad", 0.5)
+    carb_pad(d, "intake_manifold_pad", x, y, (2.9, 2.75), 0.45, pad_z - 0.5, pad_z, FOUR_BARREL_BORES)
     top = four_barrel(d, pad_z, x, y)
     four_barrel_cleaner(d, top, x, y, OFFY4_CLEANER)
     # The bosses low on the plenum's far side.
@@ -1017,6 +1035,7 @@ def offy_4bbl_meshes():
         runners.append(offy_runner(c, (INTAKE_X[c], y)))
     plenum = offy_chamber(x, y, hl, hw, OFFY_Z - 1.2, OFFY_Z + 1.05)
     return {"intake_manifold_runners": em.merge(runners), "intake_manifold_plenum": plenum,
+            "intake_manifold_bores": em.merge(carb_pad_bores(x, y, OFFY_Z + 1.35, FOUR_BARREL_BORES)),
             "carb_throat": four_barrel_throats(x, y, OFFY_Z + 1.5)}
 
 
@@ -1210,7 +1229,8 @@ def finish_for(name, what="engine"):
     if what == "cover" and name.startswith("valve_cover") and not name.startswith(
             ("valve_cover_bolts", "valve_cover_filler", "valve_cover_breather")):
         return SATIN_ALUMINUM
-    if what in ("intake", "offy-2x1", "offy-4bbl") and name.startswith("intake_manifold"):
+    if what in ("intake", "offy-2x1", "offy-4bbl") and name.startswith("intake_manifold") and \
+            not name.startswith("intake_manifold_bores"):
         return SATIN_ALUMINUM
     for prefix, mat in FINISHES:
         if name.startswith(prefix):
