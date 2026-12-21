@@ -1,0 +1,1047 @@
+#!/usr/bin/env python3
+"""Build a Chrysler slant six in SolidCraft and export it as a game GLB.
+
+    python3 tools/make_slant6.py            # the engine, with the stock one-barrel and manifolds
+    python3 tools/make_slant6.py headers    # the headers alone: two three-into-one halves
+    python3 tools/make_slant6.py cover      # the finned aluminum valve cover alone
+    python3 tools/make_slant6.py intake     # the long-ram aluminum four-barrel intake alone
+
+The slant six is Chrysler's inline six of 1960 on, its whole block leaned 30 degrees to
+the right so it sits low: the 170, 198 and 225. The game draws all three with this one
+model, the tall-deck block of the 198 and 225 (10.68 in crank to deck, 3.40 in bore,
+the 225's 4.125 in stroke and 6.70 in rods, bores 4.00 in apart). The dress is the
+1960s one-barrel's: from the head's upper side six long runners curving out and in to a
+plenum box out on the left, the carburetor on it under a round air cleaner with a
+snorkel, the exhaust manifold under the runners with its middle carried out under the
+plenum to heat it and its outlet down from there. Reference: reference/parts/slant-6/
+(notes.md): Chrysler's sections and photos of the 170 and 225.
+
+  block         one outline across the bank, extruded front to back: narrow under the
+                head, the cam bulge low on the right, the crankcase and the pan rail, all
+                leaned with the bank; the flywheel housing behind
+  head          a slab on the deck, the intake ports above the exhaust ports on its
+                manifold face (up and to the left), the plugs out of its right face
+                between bolt bosses, the thermostat housing and its neck on the front
+  valve cover   stamped steel, rounded over every top edge, two beads along the top, bolts
+                on tabs down both sides, the oil filler cap at the front, the breather at
+                the back
+  intake        six runners from the ports out and over the exhaust, closing in to the
+                plenum's side; the plenum box and its pad
+  carburetor    a one-barrel, its bowl on the front
+  air cleaner   round and flat, the snorkel forward
+  exhaust       a finger out of each port down into a log along the head, the middle
+                carried out under the runners to the heat box under the plenum, the outlet
+                down from that to its flange
+  right side    the plug wires, the distributor leaning out of the block between cylinders
+                3 and 4, the oil pump under it with the filter behind, the fuel pump ahead,
+                the coil, the dipstick
+  front         the timing cover over the chain, the water pump high on the block's front
+                with the fan, the crank pulley, the generator low on the left, the belt
+  left side     the starter at the back
+  oil pan       its rail leaned with the block, its floor level, the sump deep under the left
+  headers       (built alone) two halves, the front three ports and the back three, each
+                three tubes down the block's left side into a collector
+  finned cover  (built alone) cast aluminum on the stock cover's footprint, fins along the
+                top round raised bosses for the filler and the breather
+  long-ram      (built alone) after Chrysler's 1960 Hyper-Pak: cast aluminum, six straight
+                runners out level to a log along the left about 20 in from the head, a
+                four-barrel on a pad at its middle
+
+Every part is a body of its own, drawn from numbers in this script; to change the engine,
+change the numbers and run it again. The helpers are make_235.py's, make_sbc.py's and
+make_flathead.py's.
+
+Two frames. The car's is in inches, +X toward the back, +Y to the right, +Z up, the crank
+on the X axis, the block's middle at X = 0. The bank's frame is the same turned about the
+crank: (a, h) across and up the bank, +a toward the plugs. A point (x, a, h) of the bank
+is (x, a cos 30 + h sin 30, -a sin 30 + h cos 30) in the car. The block, head, cover and
+what is fixed on them are drawn in the bank's frame and turned at the end (LEANED); the
+manifolds, carburetor, front and the rest are drawn in the car's frame. The GLB is in the
+frame of the other engine models (engine_assembly.gd): engine units of 0.22 m, the crank
+on its X axis at Z -0.36.
+
+Writes resources/engines/STEM.sc, the SolidCraft design, and assets/parts/STEM.glb, STEM
+being engine-slant6, slant6-headers, slant6-valve-cover-finned or slant6-intake-longram.
+Needs SolidCraft's command line and Blender, as tools/make_flathead.py does.
+"""
+import argparse
+import contextlib
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from make_flathead import (  # noqa: E402
+    BLACK, CAST_ALUMINUM, CAST_IRON, MACHINED, PORCELAIN, RUBBER, SATIN_ALUMINUM, STEEL, ZINC,
+    crease_normals, hull_outline, inch, outline_commands, read_tris, skp)
+from make_sbc import BLENDER_REDUCE, CHROME, HEADER, SBC, ccw  # noqa: E402
+from make_235 import fillet_path, tube3  # noqa: E402
+from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
+import engine_meshes as em  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STEMS = {"engine": "engine-slant6", "headers": "slant6-headers", "cover": "slant6-valve-cover-finned",
+         "intake": "slant6-intake-longram"}
+
+LEAN = math.radians(30.0)
+C, S = math.cos(LEAN), math.sin(LEAN)
+
+# The 225's insides on the tall deck.
+BORE = 3.40
+STROKE = 4.125
+ROD = 6.70
+DECK = 10.68
+BORE_X = [-10.0, -6.0, -2.0, 2.0, 6.0, 10.0]
+GAPS_X = [(a + b) / 2 for a, b in zip(BORE_X, BORE_X[1:])]
+CRANK_ANGLE = [0, 120, 240, 240, 120, 0]    # firing 1-5-3-6-2-4: 1 and 6 at the top
+
+# The block across the bank (a, h): the pan rail below the crank, the crankcase, the cam's
+# bulge on the right, the narrow upper block under the head.
+BLOCK_FRONT = -12.3
+BLOCK_BACK = 12.3
+RAIL = (4.7, -1.0)      # the rail lip's half width and its h
+CASE_A = 4.3            # the crankcase's sides
+CAM_A = 4.15            # the cam bulge on the right, from h 3.0 to 6.4
+UPPER_R = 3.35          # the upper block's right side (plugs, pushrods)
+UPPER_L = 3.25          # and its left (manifolds)
+DECK_SLAB = 0.12
+CAM = (2.9, 3.7)        # the cam's middle (a, h)
+
+# The head and its faces.
+HEAD_HALF = 12.1
+HEAD_L = 3.55           # the manifold face, out to the left of the bores
+HEAD_R = 3.45           # the plug face
+HEAD_TOP = DECK + 3.7
+HEAD_BEVEL = 0.25       # the plug side's top edge
+INTAKE_PORT_H = DECK + 2.7
+EXHAUST_PORT_H = DECK + 1.15
+INTAKE_PORT = (0.85, 0.6, 0.3)  # half long, half high, corner radius
+EXHAUST_PORT_R = 0.62
+PLUG_H = DECK + 1.35
+PLUG_AXIS = (1.0, 0.3)  # out of the plug face, a little up the bank
+PLUG_X = [x + 0.45 for x in BORE_X]
+
+# The valve cover on the head (bank frame).
+COVER_HL = 11.6         # half long
+COVER_A = (-2.8, 2.8)    # its sides
+COVER_R = 1.0           # the edge radius
+COVER_BASE = HEAD_TOP + 0.15
+COVER_TOP = HEAD_TOP + 2.55
+COVER_LIP = 0.12
+COVER_BOLT_X = [-9.0, -3.0, 3.0, 9.0]
+FILLER = (-8.2, -0.6)   # the oil filler cap (x, a) on top
+BREATHER = (8.4, -0.6)
+SPINE = 0.85            # the beads along the top, out from the middle
+
+# The front, along the crank: the timing cover's face, the belt, the fan.
+COVER_FACE = -13.2
+BELT_X = -14.4
+FAN_X = -15.6
+FAN_R = 7.4
+CRANK_PULLEY_R = 3.1
+PUMP_BANK = (-1.6, 7.4)         # the water pump on the block's front, (a, h)
+PUMP_PULLEY_R = 2.6
+GENERATOR = (-7.0, 2.6)         # car (y, z)
+GENERATOR_R = 2.5
+GENERATOR_BACK = -4.5
+GEN_PULLEY_R = 1.2
+
+# The stock intake, car frame: the runners level at RUNNER_Z out to the plenum's side.
+RUNNER_Z = 13.9
+RUNNER_R = 0.68
+PLENUM = (4.7, -9.4, -5.9, 12.0, 15.2)    # half long, y0, y1, z0, z1
+PLENUM_IN = 0.38        # where each runner meets the plenum's side, of its port's x
+CARB_X = 0.0
+CARB_Y = (PLENUM[1] + PLENUM[2]) / 2
+CARB_PAD = PLENUM[4]
+CARB_TOP = CARB_PAD + 3.3
+CLEANER = (10.0, 3.2)   # the air cleaner's diameter and height
+SNORKEL = (2.1, 7.5)    # its snorkel's diameter and how far forward of the cleaner's middle
+
+# The stock exhaust, car frame: a log along the head under the runners, the crossover out
+# under the plenum to the heat box, the outlet down from that.
+EXH_LOG = (1.05, 11.55)          # y, z of the log's middle
+EXH_LOG_R = 0.95
+EXH_FINGER_R = 0.75
+HEAT_BOX = (1.9, -8.6, -6.6, 9.6, PLENUM[3])    # half long, y0, y1, z0, z1
+EXH_OUTLET_Z = 6.3
+
+# The right side.
+DIST_X = 0.0
+DIST_BANK_AXIS = (0.4, 0.917)   # (a, h): out of the block, leaning out to the right
+DIST_FOOT = (4.3, 3.3)          # where the shank goes into the block (a, h)
+OIL_PUMP = (0.6, 4.8, 4.3, 5.4, -0.6, 2.6)      # x0, x1, a0, a1, h0, h1
+OIL_FILTER_X = 3.7
+OIL_FILTER_BANK_AXIS = (0.75, 0.66)    # (a, h): out to the right, about level
+FUEL_PUMP_X = -7.2
+COIL = (-4.0, 9.0, 2.2, 6.4, 2.0)      # x, y, bottom, top, diameter (car frame)
+DIPSTICK = (8.0, 4.5, 1.2, 11.2)       # x, a, from h, to h
+
+# The left side and the back.
+STARTER = (-6.9, 3.0, 4.5, 5.2, 12.4)  # y, z, diameter, front, back
+FLYWHEEL = (14.0, 1.8)                 # housing diameter, depth
+
+# The oil pan, car frame under the leaned rail.
+PAN_BACK = 11.8
+PAN_FLOOR = -9.0
+PAN_SECTION = [(-4.75, -6.8), (-4.2, PAN_FLOOR), (0.6, PAN_FLOOR), (3.6, -4.4)]  # from the left rail round
+
+# Headers: the front three ports and the back three, down the block's left into collectors.
+HEADER_D = 1.5
+HEADER_OUT = 4.6        # the tubes' run down the bank, this far left of the bores (a)
+# The collectors between the generator (ahead) and the starter (behind), straight down the bank.
+HEADER_COLLECTORS = {"front": (-2.4, -6.3, 4.8), "back": (3.0, -6.3, 4.8)}     # x, a, h of the mouth
+
+# The long-ram intake: straight runners out to a log on the left, the four-barrel on it.
+RAM_Y = -16.0           # the log's middle
+RAM_Z = RUNNER_Z - 0.4
+RAM_LOG_R = 1.7
+RAM_RUNNER_R = 0.78
+RAM_PAD = RAM_Z + 2.4
+
+PAINT = {"name": "paint", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.13, 0.36, 0.44, 1], "metallicFactor": 0.25, "roughnessFactor": 0.5}}
+GLASS = {"name": "glass", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.55, 0.62, 0.7, 1], "metallicFactor": 0.2, "roughnessFactor": 0.1}}
+WIRE = {"name": "wire", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.06, 0.06, 0.06, 1], "metallicFactor": 0.0, "roughnessFactor": 0.6}}
+FINISHES = [
+    ("engine_block_deck_holes", BLACK), ("engine_block_deck", MACHINED), ("cylinder_bores", MACHINED),
+    ("piston", CAST_ALUMINUM), ("cylinder_head_ports", BLACK), ("engine_block_distributor_hole", BLACK),
+    ("head_bolt", STEEL), ("valve_cover_bolt", STEEL), ("valve_cover_filler", BLACK), ("valve_cover_breather", BLACK),
+    ("intake_manifold_carb_bore", BLACK), ("carb_throat", BLACK), ("water_outlet_bore", BLACK),
+    ("exhaust_manifold_bore", BLACK), ("exhaust_header_bore", BLACK), ("exhaust_manifold", CAST_IRON),
+    ("exhaust_header", HEADER), ("carburetor", ZINC), ("air_cleaner", CHROME),
+    ("plug_wire", WIRE), ("distributor_cap", BLACK), ("distributor", STEEL), ("vacuum_advance", STEEL),
+    ("coil", BLACK), ("fuel_pump", STEEL), ("oil_filter", BLACK), ("dipstick", STEEL),
+    ("spark_plug_base", STEEL), ("spark_plug_tip", STEEL), ("spark_plug", PORCELAIN),
+    ("generator", BLACK), ("starter", BLACK), ("fan", BLACK), ("pulley", BLACK), ("belt", RUBBER),
+    ("crank_snout", STEEL), ("flywheel_holes", BLACK), ("flywheel", STEEL), ("oil_pan_drain", STEEL),
+]
+
+
+# Frames.
+
+def W(a, h):
+    """A bank point (a, h) in the car's (y, z)."""
+    return np.array([a * C + h * S, -a * S + h * C])
+
+
+def W3(x, a, h):
+    y, z = W(a, h)
+    return np.array([x, y, z], float)
+
+
+def Wdir(da, dh):
+    """A bank direction in the car's (0, y, z)."""
+    return np.array([0.0, da * C + dh * S, -da * S + dh * C])
+
+
+def lean(p):
+    """Bank-frame points (n x 3) into the car's frame."""
+    p = np.array(p, float)
+    y, z = p[:, 1].copy(), p[:, 2].copy()
+    p[:, 1], p[:, 2] = y * C + z * S, -y * S + z * C
+    return p
+
+
+def unit(v):
+    v = np.asarray(v, float)
+    return v / np.linalg.norm(v)
+
+
+MANIFOLD_N = Wdir(-1.0, 0.0)    # out of the manifold face, in the car
+
+
+class Slant(SBC):
+    def __init__(self):
+        super().__init__()
+        self.leaned = set()
+
+    @contextlib.contextmanager
+    def bank(self):
+        """Bodies made in this block are drawn in the bank's frame."""
+        start = len(self.c)
+        yield
+        self.leaned |= {c["params"]["body_name"] for c in self.c[start:] if "body_name" in c.get("params", {})}
+
+
+# The block, in the bank's frame.
+
+def block(d):
+    ra, rh = RAIL
+    right = [(ra, rh), (ra, rh + 0.35), (CASE_A, rh + 0.35), (CASE_A, 2.0), (CAM_A, 3.0), (CAM_A, 6.4),
+             (UPPER_R, 7.4), (UPPER_R, DECK - DECK_SLAB)]
+    left = [(-UPPER_L, DECK - DECK_SLAB), (-UPPER_L, 5.4), (-CASE_A, 3.2), (-CASE_A, rh + 0.35),
+            (-ra, rh + 0.35), (-ra, rh)]
+    sk = d.sketch("YZ", "Block", offset=BLOCK_FRONT)
+    d.poly(ccw(right + left))
+    d.finish()
+    d.extrude(sk, "engine_block", BLOCK_BACK - BLOCK_FRONT)
+
+    # Freeze plugs in the left side, between the cylinders, on their raised rings.
+    sk = d.sketch("XZ", "Freeze plug rings", offset=-UPPER_L)
+    for x in BORE_X[::2]:
+        d.circle((x + 2.0, -7.6), 0.9)
+    d.finish()
+    d.extrude(sk, "engine_block_plug_rings", 0.12, "negative")
+    sk = d.sketch("XZ", "Freeze plugs", offset=-UPPER_L - 0.1)
+    for x in BORE_X[::2]:
+        d.circle((x + 2.0, -7.6), 0.7)
+    d.finish()
+    d.extrude(sk, "freeze_plug", 0.06, "negative")
+
+    # The oil pump on the right, under the distributor, the filter's pad on its side.
+    x0, x1, a0, a1, h0, h1 = OIL_PUMP
+    d.box("engine_block_oil_pump", (x0, a0, h0), (x1, a1, h1))
+    d.cylinder("engine_block_filter_pad", (OIL_FILTER_X, a1 - 0.1, 0.9), (0,) + tuple(unit(OIL_FILTER_BANK_AXIS)),
+               2.3, 0.4)
+    # The fuel pump's pad, forward.
+    d.box("engine_block_fuel_pump_pad", (FUEL_PUMP_X - 1.0, CASE_A - 0.1, -0.2), (FUEL_PUMP_X + 1.0, CASE_A + 0.5, 1.8))
+    # The distributor's boss round its shank.
+    d.box("engine_block_distributor_pad", (DIST_X - 1.2, CAM_A - 0.1, 2.6), (DIST_X + 1.2, CAM_A + 0.3, 4.6))
+
+    # The pan's flange under the rail.
+    d.box("oil_pan_flange", (BLOCK_FRONT, -ra, rh - 0.25), (PAN_BACK, ra, rh))
+
+    # The timing cover round the crank and up round the cam sprocket.
+    sk = d.sketch("YZ", "Timing cover", offset=BLOCK_FRONT)
+    d.c += outline_commands(*hull_outline([((0.0, 0.0), 2.6), (CAM, 2.5)]))
+    d.finish()
+    d.extrude(sk, "timing_cover", BLOCK_FRONT - COVER_FACE, "negative")
+    # The water pump's housing on the block's front, above.
+    pa, ph = PUMP_BANK
+    d.cylinder("water_pump_housing", (BLOCK_FRONT, pa, ph), (-1, 0, 0), 4.4, 1.2)
+
+
+def piston_depth(angle):
+    return em.piston_depth(angle, STROKE, ROD)
+
+
+def bore_cut():
+    return max(piston_depth(a) for a in CRANK_ANGLE) + 1.0
+
+
+def deck_holes():
+    """The deck's small holes (x, a, diameter): head bolts, pushrods, water."""
+    holes = [(x, -2.55, 0.5) for x in [-11.3] + GAPS_X + [11.3]]
+    holes += [(x, 2.7, 0.5) for x in [-11.3] + GAPS_X + [11.3]]
+    holes += [(x + dx, 2.0, 0.42) for x in BORE_X for dx in (-0.65, 0.65)]
+    holes += [(x, -2.75, 0.3) for x in BORE_X]
+    holes += [(x, 0.0, 0.3) for x in GAPS_X]
+    return holes
+
+
+def deck(d):
+    sk = d.sketch("XY", "Deck", offset=DECK - DECK_SLAB)
+    d.c.append(cmd("sketch.rectangle.two_point", p0=skp(BLOCK_FRONT, -UPPER_L), p1=skp(BLOCK_BACK, UPPER_R)))
+    d.finish()
+    d.extrude(sk, "engine_block_deck", DECK_SLAB)
+    lift = 0.05     # the cut starts a little above the deck: from on it, the kernel fails imprinting
+    sk = d.sketch("XY", "Bores", offset=DECK + lift)
+    for x in BORE_X:
+        d.c.append(cmd("sketch.polygon.inscribed", center=skp(x, 0.0), radius=round(BORE / 2 * 25.4, 4), sides=36))
+    d.finish()
+    d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(bore_cut() + lift), direction="negative",
+                   operation="cut", targets=["engine_block", "engine_block_deck"], name="Bores cut"))
+    sk = d.sketch("XY", "Deck holes", offset=DECK + lift)
+    for x, a, dia in deck_holes():
+        d.c.append(cmd("sketch.polygon.inscribed", center=skp(x, a), radius=round(dia / 2 * 25.4, 4), sides=8))
+    d.finish()
+    d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(0.1 + lift), direction="negative",
+                   operation="cut", targets=["engine_block_deck"], name="Holes cut"))
+
+
+def head(d):
+    b = HEAD_BEVEL
+    sk = d.sketch("YZ", "Head", offset=-HEAD_HALF)
+    d.poly(ccw([(-HEAD_L, DECK), (HEAD_R, DECK), (HEAD_R, HEAD_TOP - b), (HEAD_R - b, HEAD_TOP),
+                (-HEAD_L, HEAD_TOP)]))
+    d.finish()
+    d.extrude(sk, "cylinder_head", 2 * HEAD_HALF)
+
+    # Bolt bosses down the plug side between the plugs, their bolt heads on top.
+    xs = [-11.3] + GAPS_X + [11.3]
+    sk = d.sketch("XY", "Head bosses", offset=DECK + 0.1)
+    for x in xs:
+        d.circle((x, HEAD_R), 0.45)
+    d.finish()
+    d.extrude(sk, "cylinder_head_bosses", 2.3)
+    sk = d.sketch("XY", "Head bolts", offset=DECK + 2.4)
+    for x in xs:
+        d.hexagon((x, HEAD_R), 0.56)
+    d.finish()
+    d.extrude(sk, "head_bolts", 0.3)
+
+    # Spark plugs out of the plug face, between the bosses.
+    a = unit((0.0,) + PLUG_AXIS)
+    for i, x in enumerate(PLUG_X):
+        base = np.array([x, HEAD_R, PLUG_H])
+        d.cylinder(f"spark_plug_base_{i}", base - a * 0.1, a, 0.85, 0.45)
+        d.cylinder(f"spark_plug_{i}", base + a * 0.35, a, 0.55, 1.2)
+        d.cylinder(f"spark_plug_tip_{i}", base + a * 1.55, a, 0.25, 0.35)
+
+    # The thermostat housing on the front, high on the manifold side.
+    d.cylinder("water_outlet", (-HEAD_HALF + 0.05, -1.6, HEAD_TOP - 1.15), (-1, 0, 0), 2.0, 0.8)
+
+
+def plug_tip(i):
+    """A plug's tip, car frame."""
+    a = unit(PLUG_AXIS)
+    return W3(PLUG_X[i], HEAD_R + a[0] * 1.9, PLUG_H + a[1] * 1.9)
+
+
+# The valve cover.
+
+def rounded_box(x0, x1, a0, a1, base, top, r, seg=8):
+    """A box rounded over its top edges and corners and down its four corners, open at its
+    foot at base (bank frame): positions, normals, indices."""
+    hl, hw = (x1 - x0) / 2, (a1 - a0) / 2
+    xm, am = (x0 + x1) / 2, (a0 + a1) / 2
+    cx, ca, cz = hl - r, hw - r, top - r
+    cols = []
+    for q, (sx, sa) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        for k in range(seg + 1):
+            cols.append((math.radians(90 * q + 90 * k / seg), sx, sa))
+    rows = [None] + [math.radians(90 * k / seg) for k in range(seg + 1)]
+    p, nrm = [], []
+    for t, sx, sa in cols:
+        for f in rows:
+            if f is None:
+                p.append([xm + sx * cx + r * math.cos(t), am + sa * ca + r * math.sin(t), base])
+                nrm.append([math.cos(t), math.sin(t), 0.0])
+            else:
+                n = [math.cos(f) * math.cos(t), math.cos(f) * math.sin(t), math.sin(f)]
+                p.append([xm + sx * cx + r * n[0], am + sa * ca + r * n[1], cz + r * n[2]])
+                nrm.append(n)
+    nr, nc = len(rows), len(cols)
+    tris = []
+    for c in range(nc):
+        c2 = (c + 1) % nc
+        for k in range(nr - 1):
+            a, b, e, f = c * nr + k, c2 * nr + k, c2 * nr + k + 1, c * nr + k + 1
+            tris += [[a, b, e], [a, e, f]]
+    tops = [q * (seg + 1) * nr + nr - 1 for q in range(4)]
+    tris += [[tops[0], tops[1], tops[2]], [tops[0], tops[2], tops[3]]]
+    return em.orient(np.array(p), np.array(nrm), tris)
+
+
+def cover_lip(d, r):
+    a0, a1 = COVER_A
+    sk = d.sketch("XY", "Valve cover lip", offset=HEAD_TOP)
+    d.rounded((-COVER_HL - COVER_LIP, a0 - COVER_LIP), (COVER_HL + COVER_LIP, a1 + COVER_LIP), r + COVER_LIP)
+    d.finish()
+    d.extrude(sk, "valve_cover_lip", COVER_BASE - HEAD_TOP)
+    # Bolts on tabs down both sides.
+    sk = d.sketch("XY", "Valve cover tabs", offset=HEAD_TOP)
+    for x in COVER_BOLT_X:
+        for a in (a0 - 0.3, a1 + 0.3):
+            d.circle((x, a), 0.36)
+    d.finish()
+    d.extrude(sk, "valve_cover_tabs", 0.3)
+    sk = d.sketch("XY", "Valve cover bolts", offset=HEAD_TOP + 0.3)
+    for x in COVER_BOLT_X:
+        for a in (a0 - 0.3, a1 + 0.3):
+            d.hexagon((x, a), 0.4)
+    d.finish()
+    d.extrude(sk, "valve_cover_bolts", 0.25)
+
+
+def cover_caps(d, z):
+    """The filler cap and the breather, standing on the cover's top at z."""
+    fx, fa = FILLER
+    d.cylinder("valve_cover_filler_neck", (fx, fa, z - 0.2), (0, 0, 1), 1.6, 0.55)
+    d.cylinder("valve_cover_filler", (fx, fa, z + 0.35), (0, 0, 1), 2.6, 0.75)
+    bx, ba = BREATHER
+    d.cylinder("valve_cover_breather_neck", (bx, ba, z - 0.2), (0, 0, 1), 1.2, 0.5)
+    d.cylinder("valve_cover_breather", (bx, ba, z + 0.3), (0, 0, 1), 2.2, 1.3)
+
+
+def stock_cover(d):
+    cover_lip(d, COVER_R)
+    cover_caps(d, COVER_TOP)
+
+
+def stock_cover_meshes():
+    a0, a1 = COVER_A
+    am = (a0 + a1) / 2
+    beads = []
+    for s in (-1, 1):
+        path = [(x, am + s * SPINE, COVER_TOP) for x in np.linspace(-COVER_HL + COVER_R, COVER_HL - COVER_R, 2)]
+        beads.append(em.merge([tube3(path, 0.13, 8), em.disc(path[0], (-1, 0, 0), 0.13, 8),
+                               em.disc(path[-1], (1, 0, 0), 0.13, 8)]))
+    return {"valve_cover": rounded_box(-COVER_HL, COVER_HL, a0, a1, COVER_BASE, COVER_TOP, COVER_R),
+            "valve_cover_beads": em.merge(beads)}
+
+
+FIN_TOP = COVER_TOP - 0.2
+FIN_R = 0.14
+FINS = 7
+BOSS_TOP = FIN_TOP + 0.35
+
+
+def finned_cover(d):
+    cover_lip(d, 0.4)
+    cover_caps(d, BOSS_TOP)
+
+
+def finned_cover_meshes():
+    a0, a1 = COVER_A
+    r = 0.4
+    bosses = [(FILLER[0], FILLER[1], 1.6), (BREATHER[0], BREATHER[1], 1.4)]
+    fins = []
+    pitch = (a1 - a0 - 1.0) / (FINS - 1)
+    for k in range(FINS):
+        a = a0 + 0.5 + k * pitch
+        cuts = sorted((bx - math.sqrt((br + 0.15) ** 2 - (a - ba) ** 2), bx + math.sqrt((br + 0.15) ** 2 - (a - ba) ** 2))
+                      for bx, ba, br in bosses if abs(a - ba) < br + 0.15)
+        spans, start = [], -COVER_HL + r
+        for c0, c1 in cuts:
+            spans.append((start, c0))
+            start = c1
+        spans.append((start, COVER_HL - r))
+        for i, (s0, s1) in enumerate(spans):
+            path = [(s0, a, FIN_TOP), (s1, a, FIN_TOP)]
+            caps = [em.disc(path[0], (-1, 0, 0), FIN_R, 10), em.disc(path[-1], (1, 0, 0), FIN_R, 10)]
+            fins.append(em.merge([tube3(path, FIN_R, 10)] + caps))
+    boss = [em.cylinder((bx, ba, FIN_TOP - 0.1), (0, 0, 1), br, BOSS_TOP - FIN_TOP + 0.1, 32) for bx, ba, br in bosses]
+    return {"valve_cover": rounded_box(-COVER_HL, COVER_HL, a0, a1, COVER_BASE, FIN_TOP, r),
+            "valve_cover_fins": em.merge(fins), "valve_cover_bosses": em.merge(boss)}
+
+
+# What shows with parts off (bank frame).
+
+def deck_meshes():
+    out, walls = {}, []
+    cut = bore_cut()
+    for i, (x, ang) in enumerate(zip(BORE_X, CRANK_ANGLE)):
+        wall, piston = em.bore_and_piston((x, 0.0, DECK), (0, 0, 1), BORE, piston_depth(ang), cut)
+        walls.append(wall)
+        out[f"piston_{i + 1}"] = piston
+    out["cylinder_bores"] = em.merge(walls)
+    out["engine_block_deck_holes"] = em.merge([em.disc((x, a, DECK - 0.097), (0, 0, 1), dia / 2 * 0.92, 8)
+                                               for x, a, dia in deck_holes()])
+    left = (0.0, -1.0, 0.0)
+    ports = [em.rounded_rect((x, -HEAD_L - 0.004, INTAKE_PORT_H), left, (1, 0, 0), *INTAKE_PORT) for x in BORE_X]
+    ports += [em.disc((x, -HEAD_L - 0.004, EXHAUST_PORT_H), left, EXHAUST_PORT_R, 12) for x in BORE_X]
+    out["cylinder_head_ports"] = em.merge(ports)
+    # The thermostat housing's neck, forward and turning up the bank to the hose.
+    h = HEAD_TOP - 1.15
+    neck = fillet_path([(-HEAD_HALF - 0.7, -1.6, h), (-HEAD_HALF - 1.7, -1.6, h), (-HEAD_HALF - 2.0, -1.6, h + 1.4)], 0.7)
+    end, way = np.array(neck[-1]), unit(np.array(neck[-1]) - np.array(neck[-2]))
+    out["water_outlet_neck"] = tube3(neck, 0.62, 14)
+    out["water_outlet_bore"] = em.disc(end + way * 0.004, way, 0.5, 12)
+    return out
+
+
+# The manifolds' flanges on the head (bank frame).
+
+def port_flanges(d, name, kind):
+    sk = d.sketch("XZ", f"{name} flanges", offset=-HEAD_L)
+    for x in BORE_X:
+        if kind == "intake":
+            d.rounded((x - 1.15, -(INTAKE_PORT_H + 0.75)), (x + 1.15, -(INTAKE_PORT_H - 0.75)), 0.35)
+        else:
+            d.circle((x, -EXHAUST_PORT_H), 0.85)
+    d.finish()
+    d.extrude(sk, f"{name}_flanges", 0.35, "negative")
+
+
+def intake_port(i):
+    return W3(BORE_X[i], -HEAD_L - 0.3, INTAKE_PORT_H)
+
+
+def exhaust_port(i):
+    return W3(BORE_X[i], -HEAD_L - 0.3, EXHAUST_PORT_H)
+
+
+# The stock intake (car frame).
+
+def runner_path(i):
+    p0 = intake_port(i)
+    p1 = p0 + MANIFOLD_N * 1.0
+    xe = BORE_X[i] * PLENUM_IN
+    return fillet_path([p0, p1, (BORE_X[i], p1[1] - 1.2, RUNNER_Z), (xe, PLENUM[2] + 2.0, RUNNER_Z),
+                        (xe, PLENUM[2] - 0.6, RUNNER_Z)], 1.4)
+
+
+def stock_intake(d):
+    hl, y0, y1, z0, z1 = PLENUM
+    sk = d.sketch("XY", "Plenum", offset=z0)
+    d.rounded((-hl, y0), (hl, y1), 0.9)
+    d.finish()
+    d.extrude(sk, "intake_manifold_plenum", z1 - z0 - 0.4)
+    # The pad on top, square to the one-barrel's base, its studs.
+    sk = d.sketch("XY", "Carb pad", offset=z1 - 0.4)
+    d.rounded((CARB_X - 1.9, CARB_Y - 1.9), (CARB_X + 1.9, CARB_Y + 1.9), 0.4)
+    d.finish()
+    d.extrude(sk, "intake_manifold_pad", 0.4)
+    d.cylinder("intake_manifold_studs", (CARB_X - 1.45, CARB_Y - 1.45, z1), (0, 0, 1), 0.3, 0.5)
+    d.cylinder("intake_manifold_studs (2)", (CARB_X + 1.45, CARB_Y + 1.45, z1), (0, 0, 1), 0.3, 0.5)
+
+
+def stock_intake_meshes():
+    runners = [tube3(runner_path(i), RUNNER_R, 14) for i in range(6)]
+    return {"intake_manifold_runners": em.merge(runners),
+            "intake_manifold_carb_bore": em.disc((CARB_X, CARB_Y, CARB_PAD + 0.004), (0, 0, 1), 0.7, 16)}
+
+
+def one_barrel(d):
+    x, y, z = CARB_X, CARB_Y, CARB_PAD
+    d.box("carburetor_base", (x - 1.7, y - 1.7, z), (x + 1.7, y + 1.7, z + 0.3))
+    sk = d.sketch("XY", "Carburetor", offset=z + 0.3)
+    d.rounded((x - 1.3, y - 1.4), (x + 1.3, y + 1.4), 0.45)
+    d.finish()
+    d.extrude(sk, "carburetor", 2.4)
+    # The float bowl on the front, the throttle lever on the back.
+    d.cylinder("carburetor_bowl", (x - 1.3, y, z + 0.6), (0, 0, 1), 2.0, 1.6)
+    d.box("carburetor_lever", (x + 1.3, y - 1.2, z + 0.5), (x + 1.6, y - 0.4, z + 0.9))
+    d.cylinder("carburetor_horn", (x, y, z + 2.7), (0, 0, 1), 2.5, CARB_TOP - z - 2.7)
+
+
+def air_cleaner(d):
+    dia, h = CLEANER
+    x, y, z = CARB_X, CARB_Y, CARB_TOP
+    o = np.array([x, y, 0.0])
+    d.revolve("air_cleaner", o, (0, 0, 1), (1, 0, 0),
+              [(z, 1.25), (z, dia / 2 - 0.3), (z + 0.3, dia / 2), (z + h - 0.35, dia / 2),
+               (z + h, dia / 2 - 0.5), (z + h + 0.15, 1.0), (z + h + 0.15, 0.0), (z + 0.15, 0.0), (z + 0.15, 1.25)])
+    d.cylinder("air_cleaner_wingnut", (x, y, z + h + 0.15), (0, 0, 1), 0.8, 0.45)
+    # The snorkel forward out of its side.
+    sd, reach = SNORKEL
+    d.cylinder("air_cleaner_snorkel", (x - dia / 2 + 0.6, y, z + h / 2), (-1, 0, 0), sd, reach - dia / 2 + 0.6)
+    d.cylinder("air_cleaner_snorkel_lip", (x - reach, y, z + h / 2), (-1, 0, 0), sd + 0.3, 0.3)
+    return z
+
+
+def air_cleaner_meshes():
+    sd, reach = SNORKEL
+    dia, h = CLEANER
+    return {"carb_throat": em.disc((CARB_X, CARB_Y, CARB_TOP - 0.004), (0, 0, 1), 0.85, 16),
+            "air_cleaner_snorkel_mouth": em.disc((CARB_X - reach - 0.304, CARB_Y, CARB_TOP + h / 2), (-1, 0, 0),
+                                                 sd / 2 - 0.1, 16)}
+
+
+# The stock exhaust manifold (car frame).
+
+def stock_exhaust(d):
+    hl, y0, y1, z0, z1 = HEAT_BOX
+    d.box("exhaust_manifold_heat_box", (CARB_X - hl, y0, z0), (CARB_X + hl, y1, z1))
+    # The outlet's flange down at its foot, two ears along the engine.
+    y = (y0 + y1) / 2
+    circles = [((CARB_X + 1.5, y), 0.38), ((CARB_X, y + 0.001), 1.3), ((CARB_X - 1.5, y), 0.38),
+               ((CARB_X, y - 0.001), 1.3)]
+    sk = d.sketch("XY", "Exhaust outlet flange", offset=EXH_OUTLET_Z)
+    d.c += outline_commands(*hull_outline(circles))
+    d.finish()
+    d.extrude(sk, "exhaust_manifold_outlet_flange", 0.35)
+
+
+def stock_exhaust_meshes():
+    ly, lz = EXH_LOG
+    fingers, log_x = [], (BORE_X[0] - 0.4, BORE_X[-1] + 0.4)
+    for i in range(6):
+        p0 = exhaust_port(i)
+        p1 = p0 + MANIFOLD_N * 0.7
+        fingers.append(tube3(fillet_path([p0, p1, (BORE_X[i], ly, lz + 0.2)], 0.6), EXH_FINGER_R, 12))
+    log = em.merge([tube3([(log_x[0], ly, lz), (log_x[1], ly, lz)], EXH_LOG_R, 14),
+                    em.disc((log_x[0], ly, lz), (-1, 0, 0), EXH_LOG_R, 14),
+                    em.disc((log_x[1], ly, lz), (1, 0, 0), EXH_LOG_R, 14)])
+    hl, y0, y1, z0, z1 = HEAT_BOX
+    cross = tube3(fillet_path([(CARB_X, ly, lz), (CARB_X, y1 + 1.5, (lz + z0) / 2 + 0.2), (CARB_X, y1 + 0.3, z0 + 0.5)],
+                              1.2), 0.95, 14)
+    ym = (y0 + y1) / 2
+    outlet = em.cylinder((CARB_X, ym, z0 + 0.1), (0, 0, -1), 1.05, z0 + 0.1 - EXH_OUTLET_Z, 16)
+    return {"exhaust_manifold": em.merge(fingers + [log, cross, outlet]),
+            "exhaust_manifold_bore": em.disc((CARB_X, ym, EXH_OUTLET_Z - 0.004), (0, 0, -1), 0.85, 16)}
+
+
+# The headers (car frame, their flanges on the head in the bank frame).
+
+def headers(d):
+    sk = d.sketch("XZ", "Header flanges", offset=-HEAD_L)
+    for x0, x1 in ((BORE_X[0] - 1.2, BORE_X[2] + 1.2), (BORE_X[3] - 1.2, BORE_X[5] + 1.2)):
+        d.rounded((x0, -(EXHAUST_PORT_H + 0.8)), (x1, -(EXHAUST_PORT_H - 0.8)), 0.4)
+    d.finish()
+    d.extrude(sk, "exhaust_header_flanges", 0.375, "negative")
+
+
+def header_meshes():
+    tubes, bores = [], []
+    axis = unit(Wdir(0.0, -1.0))
+    for half, (cx, ca, ch) in HEADER_COLLECTORS.items():
+        mouth = W3(cx, ca, ch)
+        ids = range(3) if half == "front" else range(3, 6)
+        across = unit(np.cross(axis, (1.0, 0.0, 0.0)))
+        for k, i in enumerate(ids):
+            # Out of the port, down the bank outside the block, then round into the mouth.
+            p0 = exhaust_port(i) + MANIFOLD_N * 0.3
+            p1 = W3(BORE_X[i], -HEAD_L - 1.1, EXHAUST_PORT_H - 0.3)
+            p2 = W3(BORE_X[i] + 0.25 * (cx - BORE_X[i]), -HEADER_OUT, EXHAUST_PORT_H - 1.6)
+            end = mouth + (k - 1) * 0.85 * np.array([1.0, 0.0, 0.0]) + (0.25 if k == 1 else -0.2) * across
+            p3 = end - axis * 2.2
+            tubes.append(tube3(fillet_path([p0, p1, p2, p3, end + axis * 0.5], 1.6), HEADER_D / 2, 14))
+        tubes.append(em.merge([tube3([mouth - axis * 0.6, mouth + axis * 1.6], 1.55, 20)]))
+        tubes.append(em.cylinder(mouth + axis * 1.4, axis, 1.15, 2.4, 20))
+        tubes.append(em.cylinder(mouth + axis * 3.8, axis, 1.85, 0.375, 20))
+        bores.append(em.disc(mouth + axis * 4.18, axis, 0.95, 16))
+    return {"exhaust_header": em.merge(tubes), "exhaust_header_bore": em.merge(bores)}
+
+
+# The long-ram intake (car frame).
+
+def longram(d):
+    hl = BORE_X[-1] + 1.4
+    d.cylinder("intake_manifold_log", (-hl, RAM_Y, RAM_Z), (1, 0, 0), 2 * RAM_LOG_R, 2 * hl)
+    # The four-barrel's pad on a riser at its middle.
+    d.box("intake_manifold_riser", (CARB_X - 2.4, RAM_Y - 1.4, RAM_Z), (CARB_X + 2.4, RAM_Y + 1.4, RAM_PAD - 0.4))
+    sk = d.sketch("XY", "Four-barrel pad", offset=RAM_PAD - 0.4)
+    d.rounded((CARB_X - 2.9, RAM_Y - 2.75), (CARB_X + 2.9, RAM_Y + 2.75), 0.35)
+    d.finish()
+    d.extrude(sk, "intake_manifold_pad", 0.4)
+    four_barrel(d, RAM_PAD)
+
+
+def four_barrel(d, z):
+    """A Carter AFB: base, body, the float bowls on the ends, the air horn."""
+    x, y = CARB_X, RAM_Y
+    d.box("carburetor_base", (x - 2.75, y - 2.6, z), (x + 2.75, y + 2.6, z + 0.6))
+    d.box("carburetor", (x - 2.4, y - 2.5, z + 0.6), (x + 2.4, y + 2.5, z + 2.3))
+    for k, (x0, x1) in enumerate(((-3.6, -2.4), (2.4, 3.6))):
+        sk = d.sketch("XY", f"Bowl {k}", offset=z + 0.5)
+        d.rounded((x + x0, y - 2.0), (x + x1, y + 2.0), 0.45)
+        d.finish()
+        d.extrude(sk, f"carburetor_bowl_{k}", 2.1)
+    d.box("carburetor_air_horn", (x - 2.4, y - 2.5, z + 2.3), (x + 2.4, y + 2.5, z + 2.65))
+
+
+def longram_meshes():
+    runners, hl = [], BORE_X[-1] + 1.4
+    for i in range(6):
+        p0 = intake_port(i)
+        p1 = p0 + MANIFOLD_N * 1.0
+        path = fillet_path([p0, p1, (BORE_X[i], p1[1] - 1.5, RAM_Z + 0.5), (BORE_X[i], -6.0, RAM_Z + 0.6),
+                            (BORE_X[i], RAM_Y + 0.2, RAM_Z)], 2.0)
+        runners.append(tube3(path, RAM_RUNNER_R, 14))
+    z = RAM_PAD + 2.65
+    throats = [em.disc((CARB_X + tx, RAM_Y + ty, z + 0.004), (0, 0, 1), 0.72, 16)
+               for tx in (-0.95, 0.95) for ty in (-0.9, 0.9)]
+    caps = [em.disc((-hl, RAM_Y, RAM_Z), (-1, 0, 0), RAM_LOG_R, 24), em.disc((hl, RAM_Y, RAM_Z), (1, 0, 0), RAM_LOG_R, 24)]
+    return {"intake_manifold_runners": em.merge(runners), "intake_manifold_log_caps": em.merge(caps),
+            "carb_throat": em.merge(throats)}
+
+
+# The right side (car frame).
+
+def dist_foot():
+    return W3(DIST_X, *DIST_FOOT)
+
+
+def distributor(d):
+    a = dist_axis()
+    base = dist_foot()
+    d.cylinder("engine_block_distributor_boss", base, a, 1.7, 2.2)
+    d.cylinder("distributor_shank", base + a * 2.2, a, 1.0, 0.6)
+    d.cylinder("distributor_body", base + a * 2.8, a, 2.4, 2.4)
+    d.cylinder("distributor_cap", base + a * 5.2, a, 2.9, 1.5)
+    d.cylinder("distributor_cap_top", base + a * 6.7, a, 1.6, 0.45)
+    e1 = np.array([1.0, 0.0, 0.0])
+    e2 = np.cross(a, e1)
+    for k in range(6):
+        t = math.radians(30 + 60 * k)
+        d.cylinder(f"distributor_cap_tower_{k}", base + a * 6.6 + 1.05 * (math.cos(t) * e1 + math.sin(t) * e2), a,
+                   0.42, 0.55)
+    # The vacuum advance off its side toward the back.
+    side = base + a * 4.0
+    d.cylinder("vacuum_advance", side + e1 * 1.2, e1, 1.4, 0.8)
+    d.cylinder("vacuum_advance_arm", side, e1, 0.4, 1.25)
+
+
+def dist_axis():
+    return Wdir(*unit(DIST_BANK_AXIS))
+
+
+def dist_towers():
+    a = dist_axis()
+    e1 = np.array([1.0, 0.0, 0.0])
+    e2 = np.cross(a, e1)
+    top = dist_foot() + a * 7.15
+    return [top + 1.05 * (math.cos(t) * e1 + math.sin(t) * e2) for t in (math.radians(30 + 60 * k) for k in range(6))]
+
+
+def arc_wire(p0, p1, sag, n=10):
+    """A plug wire from p0 to p1 hanging sag below the straight line between them."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    return [p0 + (p1 - p0) * t - np.array([0.0, 0.0, sag * 4 * t * (1 - t)]) for t in np.linspace(0, 1, n)]
+
+
+def distributor_hole():
+    a = dist_axis()
+    return {"engine_block_distributor_hole": em.disc(dist_foot() + a * 2.204, a, 0.5, 12)}
+
+
+def wire_meshes():
+    towers = sorted(dist_towers(), key=lambda q: q[0])
+    wires = [tube3(arc_wire(plug_tip(i) + Wdir(*PLUG_AXIS) * 0.2, towers[i], 1.2), 0.17, 8) for i in range(6)]
+    boots = [em.cylinder(plug_tip(i) - Wdir(*unit(PLUG_AXIS)) * 0.3, Wdir(*unit(PLUG_AXIS)), 0.32, 0.8, 10)
+             for i in range(6)]
+    x, y, _, z1, _ = COIL
+    coil_wire = tube3(arc_wire((x, y, z1 + 0.5), dist_foot() + dist_axis() * 7.2, -0.6), 0.17, 8)
+    return {"plug_wires": em.merge(wires + [coil_wire]), "plug_wire_boots": em.merge(boots)}
+
+
+def right_side(d):
+    distributor(d)
+    # The oil filter on the pump's pad, out to the right.
+    fb = unit(OIL_FILTER_BANK_AXIS)
+    fa = Wdir(*fb)
+    base = W3(OIL_FILTER_X, OIL_PUMP[3] - 0.1 + 0.4 * fb[0], 0.9 + 0.4 * fb[1])
+    d.cylinder("oil_filter", base, fa, 3.7, 4.6)
+    d.cylinder("oil_filter_base", base, fa, 2.9, 0.4)
+
+    # The fuel pump on its pad, its body out to the right, the lines' fittings.
+    pad = W3(FUEL_PUMP_X, CASE_A + 0.5, 0.8)
+    out = Wdir(1.0, 0.0)
+    d.cylinder("fuel_pump_body", pad, out, 2.2, 1.0)
+    d.cylinder("fuel_pump", pad + out * 1.0, out, 3.0, 1.3)
+    d.cylinder("fuel_pump_fitting", pad + out * 2.3, out, 0.5, 0.5)
+
+    # The coil, standing on a bracket off the block.
+    x, y, z0, z1, dia = COIL
+    d.cylinder("coil", (x, y, z0), (0, 0, 1), dia, z1 - z0)
+    d.cylinder("coil_tower", (x, y, z1), (0, 0, 1), 0.65, 0.5)
+    foot = W3(x, CAM_A, 5.2)
+    d.box("coil_bracket", (x - 0.4, foot[1] - 0.1, z0 + 1.5), (x + 0.4, y, z0 + 2.0))
+
+    # The dipstick up the right side, leaning with the bank, its ring on top.
+    x, a, h0, h1 = DIPSTICK
+    d.cylinder("dipstick", W3(x, a, h0), Wdir(0, 1), 0.3, h1 - h0)
+    d.cylinder("dipstick_ring", W3(x, a, h1), Wdir(0, 1), 1.0, 0.2)
+
+
+# The front (car frame).
+
+def front(d):
+    pump = W(*PUMP_BANK)
+    d.cylinder("water_pump_snout", (COVER_FACE + 0.4, *pump), (-1, 0, 0), 1.5, COVER_FACE + 0.4 - BELT_X)
+    d.cylinder("crank_snout", (COVER_FACE, 0.0, 0.0), (-1, 0, 0), 2.2, COVER_FACE - BELT_X + 0.8)
+    pulleys = [("crank", (0.0, 0.0), CRANK_PULLEY_R), ("pump", tuple(pump), PUMP_PULLEY_R),
+               ("generator", GENERATOR, GEN_PULLEY_R)]
+    for name, (y, z), r in pulleys:
+        d.cylinder(f"pulley_{name}", (BELT_X + 0.45, y, z), (-1, 0, 0), r * 2, 0.9)
+    d.cylinder("pulley_crank_damper", (BELT_X + 1.35, 0.0, 0.0), (-1, 0, 0), CRANK_PULLEY_R * 2 - 0.4, 1.0)
+    sk = d.sketch("YZ", "Belt", offset=BELT_X)
+    d.c += outline_commands(*hull_outline([(c, r) for _, c, r in pulleys]))
+    d.c += outline_commands(*hull_outline([(c, r + 0.3) for _, c, r in pulleys]), first=len(pulleys) + 1)
+    d.finish()
+    d.extrude(sk, "belt", 0.55, "symmetric")
+
+    # The fan on the pump's pulley.
+    py, pz = pump
+    d.cylinder("fan_hub", (FAN_X + 0.6, py, pz), (-1, 0, 0), 2.6, 0.6)
+    d.cylinder("fan_spacer", (BELT_X - 0.45, py, pz), (-1, 0, 0), 1.6, BELT_X - 0.45 - FAN_X - 0.6)
+    sk = d.sketch("YZ", "Fan", offset=FAN_X)
+    blade = [(1.1, -0.9), (FAN_R - 1.4, -1.6), (FAN_R, -1.0), (FAN_R, 1.0), (FAN_R - 1.4, 1.6), (1.1, 0.9)]
+    for k in range(4):
+        t = math.radians(20 + 90 * k)
+        c, sn = math.cos(t), math.sin(t)
+        d.poly([(py + r * c - w * sn, pz + r * sn + w * c) for r, w in blade])
+    d.finish()
+    d.extrude(sk, "fan_blades", 0.12, "symmetric")
+
+    # The generator low on the left, its bracket to the block.
+    gy, gz = GENERATOR
+    d.cylinder("generator", (BLOCK_FRONT, gy, gz), (1, 0, 0), GENERATOR_R * 2, GENERATOR_BACK - BLOCK_FRONT)
+    d.cylinder("generator_end", (BLOCK_FRONT, gy, gz), (-1, 0, 0), GENERATOR_R * 2 - 0.6, 0.6)
+    d.cylinder("generator_shaft", (BLOCK_FRONT - 0.6, gy, gz), (-1, 0, 0), 0.7, BLOCK_FRONT - 0.6 - BELT_X)
+    foot = W(-CASE_A, 2.0)
+    d.box("generator_bracket", (-9.5, gy + GENERATOR_R - 0.3, gz - 0.4), (-8.6, foot[0] + 0.2, gz + 0.4))
+
+
+# The left side, back and bottom (car frame).
+
+def bottom(d):
+    sy, sz, sd, s0, s1 = STARTER
+    d.cylinder("starter", (s0, sy, sz), (1, 0, 0), sd, s1 - s0)
+    d.cylinder("starter_solenoid", (s0 + 1.2, sy - 0.6, sz + sd / 2 + 0.7), (1, 0, 0), 2.0, 4.0)
+    d.cylinder("starter_nose", (s1, sy, sz), (1, 0, 0), sd * 0.6, BLOCK_BACK + FLYWHEEL[1] - s1)
+
+    dia, depth = FLYWHEEL
+    sk = d.sketch("YZ", "Flywheel housing", offset=BLOCK_BACK)
+    d.circle((0.0, 0.0), dia / 2)
+    d.circle((0.0, 0.0), dia / 2 - 0.4)
+    d.finish()
+    d.extrude(sk, "engine_block_flywheel_housing", depth)
+    sk = d.sketch("YZ", "Flywheel flange", offset=BLOCK_BACK + depth - 0.3)
+    d.circle((0.0, 0.0), dia / 2 + 0.6)
+    d.circle((0.0, 0.0), dia / 2 - 0.4)
+    d.finish()
+    d.extrude(sk, "engine_block_flywheel_flange", 0.3)
+    d.cylinder("flywheel", (BLOCK_BACK + 0.3, 0.0, 0.0), (1, 0, 0), dia - 1.4, 0.8)
+    d.cylinder("flywheel_hub", (BLOCK_BACK + 1.1, 0.0, 0.0), (1, 0, 0), 3.0, 0.25)
+
+    # The pan: its top along the leaned rail, level underneath, deep under the left.
+    ra, rh = RAIL
+    top_l, top_r = W(-ra, rh - 0.25), W(ra, rh - 0.25)
+    sect = [tuple(top_r), tuple(top_l)] + PAN_SECTION
+    sk = d.sketch("YZ", "Oil pan", offset=BLOCK_FRONT)
+    d.poly(ccw(sect))
+    d.finish()
+    d.extrude(sk, "oil_pan", PAN_BACK - BLOCK_FRONT)
+    d.cylinder("oil_pan_drain", (-4.0, -2.0, PAN_FLOOR), (0, 0, -1), 0.9, 0.3)
+
+
+def flywheel_meshes():
+    return {"flywheel_holes": em.merge([em.disc((BLOCK_BACK + 1.104, 5.0 * math.cos(t), 5.0 * math.sin(t)),
+                                                (1, 0, 0), 0.2, 8) for t in np.radians(np.arange(30, 360, 60))])}
+
+
+# Building.
+
+ROUND = "r0.35"
+REDUCE_FACTORS = [
+    ("engine_block_deck", 0), ("engine_block_oil_pump", 0), ("engine_block_fuel", 0),
+    ("engine_block_distributor_pad", 0), ("engine_block", 0), ("cylinder_head_bosses", ROUND), ("cylinder_head", 0),
+    ("head_bolts", 0), ("valve_cover_bolts", 0), ("valve_cover_lip", "r0.3"), ("valve_cover", ROUND),
+    ("timing_cover", "r0.3"), ("oil_pan", 0), ("intake_manifold_plenum", "r0.3"), ("intake_manifold_pad", "r0.3"),
+    ("intake_manifold_log", ROUND), ("intake_manifold_riser", 0), ("exhaust_manifold_heat_box", 0),
+    ("carburetor_base", 0), ("carburetor_air_horn", 0), ("carburetor_lever", 0), ("carburetor", ROUND),
+    ("belt", "r0.3"), ("fan_blades", 0), ("air_cleaner", ROUND), ("coil_bracket", 0), ("generator_bracket", 0),
+]
+
+
+def reduce_obj(src, dst, blender):
+    r = subprocess.run([blender, "-b", "--factory-startup", "--python-expr", BLENDER_REDUCE,
+                        "--", src, dst, json.dumps(REDUCE_FACTORS)], capture_output=True, text=True)
+    if r.returncode != 0 or not os.path.exists(dst):
+        sys.exit(f"blender: {r.stderr.strip() or r.stdout.strip()}")
+
+
+def finish_for(name, what="engine"):
+    if what == "cover" and name.startswith("valve_cover") and not name.startswith(
+            ("valve_cover_bolts", "valve_cover_filler", "valve_cover_breather")):
+        return SATIN_ALUMINUM
+    if what == "intake" and name.startswith("intake_manifold"):
+        return SATIN_ALUMINUM
+    for prefix, mat in FINISHES:
+        if name.startswith(prefix):
+            return mat
+    return PAINT
+
+
+def build(what):
+    """The design's commands, the meshes {name: (positions, normals, indices)} in inches,
+    and the names drawn in the bank's frame."""
+    d = Slant()
+    meshes, leaned_meshes = {}, {}
+    if what == "headers":
+        with d.bank():
+            headers(d)
+        meshes.update(header_meshes())
+    elif what == "cover":
+        with d.bank():
+            finned_cover(d)
+        leaned_meshes.update(finned_cover_meshes())
+    elif what == "intake":
+        with d.bank():
+            port_flanges(d, "intake_manifold", "intake")
+        longram(d)
+        meshes.update(longram_meshes())
+    else:
+        with d.bank():
+            block(d)
+            deck(d)
+            head(d)
+            stock_cover(d)
+            port_flanges(d, "intake_manifold", "intake")
+            port_flanges(d, "exhaust_manifold", "exhaust")
+        stock_intake(d)
+        one_barrel(d)
+        air_cleaner(d)
+        stock_exhaust(d)
+        right_side(d)
+        front(d)
+        bottom(d)
+        leaned_meshes.update(deck_meshes())
+        leaned_meshes.update(stock_cover_meshes())
+        for part in (stock_intake_meshes, air_cleaner_meshes, stock_exhaust_meshes, wire_meshes, flywheel_meshes,
+                     distributor_hole):
+            meshes.update(part())
+    for name, (p, n, i) in leaned_meshes.items():
+        meshes[name] = (lean(p), lean(n), i)
+    return d, meshes
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("what", nargs="?", default="engine", choices=tuple(STEMS),
+                    help="the engine with its stock manifolds (default); or alone: the headers, the finned "
+                         "valve cover, or the long-ram intake")
+    ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
+    ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
+    ap.add_argument("--solidcraft", default="solidcraft-cli", help="solidcraft-cli, or the SolidCraft AppImage")
+    ap.add_argument("--blender", default="blender", help="Blender, which thins the mesh")
+    args = ap.parse_args()
+    stem = STEMS[args.what]
+    sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "engines", stem + ".sc"))
+    glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
+    tool = shutil.which(args.solidcraft) or args.solidcraft
+    if not os.path.exists(tool):
+        sys.exit(f"no SolidCraft command line at {args.solidcraft}")
+    blender = shutil.which(args.blender) or args.blender
+    if not os.path.exists(blender):
+        sys.exit(f"no Blender at {args.blender}")
+
+    d, meshes = build(args.what)
+    with tempfile.TemporaryDirectory() as tmp:
+        obj = os.path.join(tmp, "engine.obj")
+        d.c.append(cmd("file.export_obj", path=obj))
+        script = os.path.join(tmp, "engine.json")
+        with open(script, "w") as f:
+            json.dump({"commands": d.c}, f)
+        os.makedirs(os.path.dirname(sc), exist_ok=True)
+        print(f"building {stem}")
+        SolidCraft(tool).run(script, "--save", sc)
+        print("thinning the mesh")
+        thin = os.path.join(tmp, "thin.obj")
+        reduce_obj(obj, thin, blender)
+        bodies = read_tris(thin)
+    made = {n.replace(" ", "_") for n in bodies}
+    wanted = {c["params"]["body_name"] for c in d.c if "body_name" in c.get("params", {})}
+    missing = sorted(w for w in wanted if w.replace(" ", "_") not in made)
+    if missing:
+        print("missing bodies: " + ", ".join(missing))
+
+    leaned = {n.replace(" ", "_") for n in d.leaned}
+    merged = {}
+    for name, (p, t) in bodies.items():
+        base = re.sub(r"([ _]\(\d+\))+$", "", name)
+        if base.replace(" ", "_") in leaned:
+            p = lean(p)
+        p, nr, i = crease_normals(p, t)
+        if base in merged:
+            mp, mn, mi = merged[base]
+            merged[base] = (np.vstack([mp, p]), np.vstack([mn, nr]), np.concatenate([mi, i + len(mp)]))
+        else:
+            merged[base] = (p, nr, i)
+    merged.update(em.to_mm(meshes))
+    parts = []
+    for name, (p, nr, i) in merged.items():
+        p = p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36])
+        parts.append((name, p, nr, i, finish_for(name, args.what)))
+    write_glb(glb, parts)
+    allp = np.concatenate([p for _, p, *_ in parts])
+    print(f"{os.path.relpath(sc, ROOT)}\n{os.path.relpath(glb, ROOT)}: {len(parts)} bodies, "
+          f"{sum(len(i) for *_, i, _ in parts) // 3} triangles, extent "
+          f"{np.round(allp.min(axis=0), 2).tolist()} to {np.round(allp.max(axis=0), 2).tolist()}")
+
+
+if __name__ == "__main__":
+    main()
