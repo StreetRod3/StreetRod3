@@ -55,13 +55,16 @@ Two frames. The car's is in inches, +X toward the back, +Y to the right, +Z up, 
 on the X axis, the block's middle at X = 0. The bank's frame is the same turned about the
 crank: (a, h) across and up the bank, +a toward the plugs. A point (x, a, h) of the bank
 is (x, a cos 30 + h sin 30, -a sin 30 + h cos 30) in the car. The block, head, cover and
-what is fixed on them are drawn in the bank's frame and turned at the end (LEANED); the
-manifolds, carburetor, front and the rest are drawn in the car's frame. The GLB is in the
-frame of the other engine models (engine_assembly.gd): engine units of 0.22 m, the crank
-on its X axis at Z -0.36.
+what is fixed on them are drawn in the bank's frame and turned at the end (Slant.bank());
+the manifolds, carburetor, front and the rest are drawn in the car's frame. The GLB is in
+the frame of the other engine models (engine_assembly.gd): engine units of 0.22 m, the
+crank on its X axis at Z -0.36.
 
 Writes resources/engines/STEM.sc, the SolidCraft design, and assets/parts/STEM.glb, STEM
 being engine-slant6, slant6-headers, slant6-valve-cover-finned or slant6-intake-longram.
+The design holds the whole part as the GLB does: its bank's bodies turned into place by a
+last "Lean the bank" move, and the meshes this script builds itself (bores, pistons,
+runners, tubes, cover shells, wires) as mesh bodies in a component named "exact meshes".
 Needs SolidCraft's command line and Blender, as tools/make_flathead.py does.
 """
 import argparse
@@ -912,7 +915,8 @@ REDUCE_FACTORS = [
     ("head_bolts", 0), ("valve_cover_bolts", 0), ("valve_cover_lip", "r0.3"), ("valve_cover", ROUND),
     ("timing_cover", "r0.3"), ("oil_pan", 0), ("intake_manifold_plenum", "r0.3"), ("intake_manifold_pad", "r0.3"),
     ("intake_manifold_log", ROUND), ("intake_manifold_riser", 0), ("exhaust_manifold_heat_box", 0),
-    ("carburetor_base", 0), ("carburetor_air_horn", 0), ("carburetor_lever", 0), ("carburetor", ROUND),
+    ("carburetor_base", 0), ("carburetor_air_horn", 0), ("carburetor_lever", 0), ("carburetor_bowl", ROUND),
+    ("carburetor_horn", ROUND),
     ("belt", "r0.3"), ("fan_blades", 0), ("air_cleaner", ROUND), ("coil_bracket", 0), ("generator_bracket", 0),
 ]
 
@@ -979,6 +983,39 @@ def build(what):
     return d, meshes
 
 
+def write_obj(path, meshes):
+    """{name: (positions, normals, indices)} in inches as an OBJ in millimetres, a named
+    object each, with its normals."""
+    with open(path, "w") as f:
+        base = 1
+        for name, (p, nrm, idx) in meshes.items():
+            f.write(f"o {name}\n")
+            f.writelines(f"v {x * 25.4:.4f} {y * 25.4:.4f} {z * 25.4:.4f}\n" for x, y, z in p)
+            f.writelines(f"vn {x:.5f} {y:.5f} {z:.5f}\n" for x, y, z in nrm)
+            for t in np.asarray(idx).reshape(-1, 3) + base:
+                f.write(f"f {t[0]}//{t[0]} {t[1]}//{t[1]} {t[2]}//{t[2]}\n")
+            base += len(p)
+
+
+def finish_design(tool, sc, raw_obj, leaned, meshes, tmp):
+    """Make the saved design whole, as the GLB is: turn the bank's bodies into place, and
+    bring in the meshes built here (pistons, runners, tubes, cover shells...) as mesh
+    bodies, in a component of their own."""
+    names = [line[2:].strip() for line in open(raw_obj) if line.startswith("o ")]
+    turn = [n for n in names if re.sub(r"([ _]\(\d+\))+$", "", n) in leaned]
+    mesh_obj = os.path.join(tmp, "exact meshes.obj")
+    write_obj(mesh_obj, meshes)
+    c = []
+    if turn:
+        c.append(cmd("solid.move", bodies=turn, axis=[1, 0, 0], angle=f"{-math.degrees(LEAN):g} deg",
+                     origin=[0, 0, 0], name="Lean the bank"))
+    c.append(cmd("file.insert_mesh", path=mesh_obj, units="mm"))
+    script = os.path.join(tmp, "finish.json")
+    with open(script, "w") as f:
+        json.dump({"commands": c}, f)
+    SolidCraft(tool).run(script, "--in", sc, "--save", sc)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", nargs="?", default="engine", choices=tuple(STEMS),
@@ -1009,6 +1046,7 @@ def main():
         os.makedirs(os.path.dirname(sc), exist_ok=True)
         print(f"building {stem}")
         SolidCraft(tool).run(script, "--save", sc)
+        finish_design(tool, sc, obj, d.leaned, meshes, tmp)
         print("thinning the mesh")
         thin = os.path.join(tmp, "thin.obj")
         reduce_obj(obj, thin, blender)
