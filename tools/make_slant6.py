@@ -983,37 +983,15 @@ def build(what):
     return d, meshes
 
 
-def write_obj(path, meshes):
-    """{name: (positions, normals, indices)} in inches as an OBJ in millimetres, a named
-    object each, with its normals."""
-    with open(path, "w") as f:
-        base = 1
-        for name, (p, nrm, idx) in meshes.items():
-            f.write(f"o {name}\n")
-            f.writelines(f"v {x * 25.4:.4f} {y * 25.4:.4f} {z * 25.4:.4f}\n" for x, y, z in p)
-            f.writelines(f"vn {x:.5f} {y:.5f} {z:.5f}\n" for x, y, z in nrm)
-            for t in np.asarray(idx).reshape(-1, 3) + base:
-                f.write(f"f {t[0]}//{t[0]} {t[1]}//{t[1]} {t[2]}//{t[2]}\n")
-            base += len(p)
-
-
 def finish_design(tool, sc, raw_obj, leaned, meshes, tmp):
     """Make the saved design whole, as the GLB is: turn the bank's bodies into place, and
     bring in the meshes built here (pistons, runners, tubes, cover shells...) as mesh
-    bodies, in a component of their own."""
+    bodies (engine_meshes.insert_meshes)."""
     names = [line[2:].strip() for line in open(raw_obj) if line.startswith("o ")]
     turn = [n for n in names if re.sub(r"([ _]\(\d+\))+$", "", n) in leaned]
-    mesh_obj = os.path.join(tmp, "exact meshes.obj")
-    write_obj(mesh_obj, meshes)
-    c = []
-    if turn:
-        c.append(cmd("solid.move", bodies=turn, axis=[1, 0, 0], angle=f"{-math.degrees(LEAN):g} deg",
-                     origin=[0, 0, 0], name="Lean the bank"))
-    c.append(cmd("file.insert_mesh", path=mesh_obj, units="mm"))
-    script = os.path.join(tmp, "finish.json")
-    with open(script, "w") as f:
-        json.dump({"commands": c}, f)
-    SolidCraft(tool).run(script, "--in", sc, "--save", sc)
+    before = [cmd("solid.move", bodies=turn, axis=[1, 0, 0], angle=f"{-math.degrees(LEAN):g} deg",
+                  origin=[0, 0, 0], name="Lean the bank")] if turn else []
+    em.insert_meshes(SolidCraft(tool).run, sc, meshes, tmp, before)
 
 
 def main():
