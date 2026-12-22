@@ -5,7 +5,7 @@
     python3 tools/make_wedge.py --deck 383                       # the 383, on the low one
     python3 tools/make_wedge.py headers --headers shorty         # a set of headers alone
     python3 tools/make_wedge.py cover                            # the finned aluminum valve covers alone
-    python3 tools/make_wedge.py intake --intake dualquad         # an intake alone: single or dualquad
+    python3 tools/make_wedge.py intake --intake dualquad         # an intake alone: single, dualquad or sixpack
 
 Chrysler's B and RB engines are one design on two blocks: the low-deck B (361, 383, 400),
 9.98 in from the crank to the deck, and the raised-deck RB (413, 426 Wedge, 440), 10.725 in.
@@ -54,6 +54,8 @@ read off each). The shapes and places of the rest are from the photos there. It 
   single intake (built alone) an open single-plane aluminum intake, the eight runners
                 arching up into a tall plenum under one four-barrel
   dual quads    (built alone) a low aluminum intake with two four-barrels in tandem
+  Six Pack      (built alone) Chrysler's cast-iron intake for three two-barrels, painted: three
+                machined pads in a row, high arms and low ones out to one long flange a side
 
 Every part is a body of its own, drawn from numbers in this script; to change the engine,
 change the numbers and run it again. The helpers are make_bbc.py's, make_slant6.py's,
@@ -61,7 +63,7 @@ make_sbf.py's, make_sbc.py's and make_flathead.py's.
 
 Writes resources/engines/STEM.sc, the SolidCraft design, and assets/parts/STEM.glb, STEM
 being engine-wedge-DECK for the engine and wedge-DECK-headers-long, -headers-shorty,
--valve-covers-finned, -intake-single and -intake-dualquad for the parts.
+-valve-covers-finned, -intake-single, -intake-dualquad and -intake-sixpack for the parts.
 Needs SolidCraft's command line and Blender, as tools/make_flathead.py does.
 
 The design is in inches with the crank on the X axis: +X toward the back of the car, +Y
@@ -142,6 +144,8 @@ DECK_HOLES = ([(x, 0.45, 0.23) for x in HEAD_BOLT_X] +
 # The valves along each bank, E I I E E I I E, which the ports, lifters and pushrods follow.
 EXHAUST_X = [-8.4, -1.2, 1.2, 8.4]
 INTAKE_X = [-6.0, -3.6, 3.6, 6.0]
+# The intake ports in the heads' faces close up in pairs, the pushrods either side of them.
+INTAKE_PORT_X = [-5.52, -4.08, 4.08, 5.52]
 LIFTER = (0.75, 0.45, 0.7)          # in from the valley's walls on its floor, radius, standing up
 PUSHROD_R = 0.16
 
@@ -209,7 +213,7 @@ INTAKE_FLANGE = (0.25, 2.6, 0.6)
 INTAKE_PAIR = (1.95, 7.85)
 INTAKE_PORT_H = 1.4
 INTAKE_BOLT_T = 1.4
-INTAKE_BOLT_X = [-7.42, -2.38, 2.38, 7.42]
+INTAKE_BOLT_X = [-7.1, -2.31, 2.31, 7.1]
 HEAT = (0.95, 2.0, 1.3)
 RUNNER_BURY = 0.3
 # The iron intake's runners, broad low arms cast down to the pan: for each port of a bank,
@@ -238,6 +242,27 @@ ALUMINUM = {
                  "port": (1.45, 2.0), "mouth": (1.6, 1.5), "climb": 50, "at": (0.92, 1.4, 1.75)},
 }
 
+# The Six Pack, Chrysler's cast-iron intake for three two-barrels (2946276), after the photos
+# of one: the pads' places and height from four of them solved together for their cameras, the
+# outlines from the one above at 79.5 pixels to the inch. The pads' face over the ports; each pad: the middle of its bolts along
+# the crank, its sides fore and aft of that; the bolts and bores from the middle.
+SIX_RISE = 3.95
+SIX_PADS = [(-5.88, -1.1, 1.55), (-0.3, -1.57, 1.57), (4.62, -1.1, 1.6)]
+SIX_BOLT = (1.81, 2.58)
+SIX_BORE = (0.19, 0.95, 0.89)       # aft, |y|, radius
+# The arms over the ports, (x along the bank from, to): on each bank one of each pair stands
+# as high as the pads, the other runs in under them.
+SIX_HIGH = {1: [(-6.2, -4.55), (4.6, 6.3)], -1: [(-4.95, -3.3), (3.45, 5.05)]}
+SIX_LOW = {1: [(-4.75, -3.0), (3.2, 4.8)], -1: [(-6.35, -4.75), (4.85, 6.5)]}
+# The flange: its outline on the head's face (x along the bank, up the face).
+SIX_FLANGE = [(-8.92, 0.27), (8.92, 0.27), (8.92, 0.6), (6.7, 2.6), (3.5, 2.6), (2.7, 2.15), (-2.7, 2.15),
+              (-3.5, 2.6), (-6.7, 2.6), (-8.92, 0.6)]
+# The two pockets down between the pads, and the floor between them under the pads' face.
+SIX_POCKETS = [[(-3.35, -2.15), (-2.1, -2.15), (-2.1, -0.75)], [(1.25, -2.15), (2.25, -2.15), (2.25, -0.2), (1.25, -0.2)]]
+SIX_FLOOR = 0.8
+# The choke's well on the right, over the heat crossover: its outline from above.
+SIX_WELL = [(-1.75, 2.0), (2.0, 2.0), (2.0, 3.6), (0.95, 4.75), (-0.65, 4.75), (-1.75, 3.6)]
+
 # The distributor leans to the right, square to the right bank's crown: the top of its boss
 # (x, y, z on the 440's deck), its way up.
 DIST = (-10.72, 1.66, 10.6)
@@ -246,7 +271,7 @@ DIST_BOSS = (0.65, 2.6)         # radius, long
 DIST_VACUUM = (0.0, -S45, S45)
 CLAMP_WAY = (0.15, -S45, S45)
 CLAMP_REACH = 1.35
-COIL = (-8.8, -3.2)             # on the valley pan's front, on the left: on the 440, in with the
+COIL = (-9.62, -3.2)            # on the valley pan's front, on the left: on the 440, in with the
                                 # heads on the 383
 
 # The stock exhaust, the 1970-71 high-performance manifolds: traced from the photo of the pair
@@ -846,18 +871,21 @@ def valley_pan(d):
         d.extrude(sk, f"intake_pan_bolts_{k}", 0.25)
 
 
-def intake_flanges(d, heat=True):
+def intake_flanges(d, heat=True, outline=None):
     """On each head a flange for each pair of ports, its bolts at its ends; the heat
-    crossover's flange between them."""
+    crossover's flange between them. Or with an outline (x, up the face) one flange of that
+    shape along the head."""
     nm = "intake_manifold"
     t0, t1, thick = INTAKE_FLANGE
     p0, p1 = INTAKE_PAIR
     for s in (1, -1):
         f0, up, n = intake_face(s)
         sk, to2d = d.plane(p3(0.0, f0), (1, 0, 0), v3(n), f"Intake flanges {s}")
-        for way in (-1, 1):
+        for way in () if outline else (-1, 1):
             d.rounded(to2d(p3(bank_x(s, way * p0), f0 + t0 * up)), to2d(p3(bank_x(s, way * p1), f0 + t1 * up)), 0.35)
-        if heat:
+        if outline:
+            d.poly([to2d(p3(bank_x(s, x), f0 + t * up)) for x, t in outline])
+        elif heat:
             half, top, _ = HEAT
             d.rounded(to2d(p3(bank_x(s, -half), f0 + t0 * up)), to2d(p3(bank_x(s, half), f0 + top * up)), 0.3)
         d.finish()
@@ -969,15 +997,15 @@ def rounded_section(w, h, r, n=4):
     return pts
 
 
-def arched_runner(d, name, s, x, style, cx):
-    """An aluminum intake's runner: a rounded section carried from bank s's port at x up out
+def arched_runner(d, name, s, k, style, cx):
+    """An aluminum intake's runner: a rounded section carried from bank s's port k up out
     of it at the style's climb, arching over and down the middle into the plenum round cx."""
     yp, zp, _ = runner_port()
     share, my, mz = style["at"]
     th = math.radians(style["climb"])
-    p0 = np.array([x, s * (yp + RUNNER_BURY * S45), zp - RUNNER_BURY * S45])
+    p0 = np.array([bank_x(s, INTAKE_PORT_X[k]), s * (yp + RUNNER_BURY * S45), zp - RUNNER_BURY * S45])
     out = np.array([0.0, -s * math.cos(th), math.sin(th)])
-    p3_ = np.array([cx + (x - cx) * share, s * my, zp + mz])
+    p3_ = np.array([cx + (bank_x(s, INTAKE_X[k]) - cx) * share, s * my, zp + mz])
     span = float(np.linalg.norm(p3_ - p0))
     into = unit([0.55 * (p3_ - p0)[0], -s * abs((p3_ - p0)[1]), 0.12 * span])
     p1, p2 = p0 + 0.45 * span * out, p3_ - 0.35 * span * into
@@ -1005,8 +1033,8 @@ def aluminum_intake(d, kind):
     intake_flanges(d, heat=False)
     cx = sum(style["pads"]) / len(style["pads"])
     for s in (1, -1):
-        for k, x in enumerate(INTAKE_X):
-            arched_runner(d, f"{nm}_runner_{s}_{k}", s, bank_x(s, x), style, cx)
+        for k in range(4):
+            arched_runner(d, f"{nm}_runner_{s}_{k}", s, k, style, cx)
     (fx, fy), (hx, hy) = style["foot"], style["head"]
     top = pad_z - PLENUM_DEEP
     sks = []
@@ -1024,6 +1052,157 @@ def aluminum_intake(d, kind):
         d.extrude(sk, f"{nm}_plenum (10)", PLENUM_DEEP - 0.1)
     for j, x in enumerate(style["pads"]):
         carb_pad(d, j, x, pad_z, (PLENUM[0], PLENUM[1]))
+
+
+def cast_slab(d, name, axis, a, b, outline, r0=0.0, r1=0.0, cuts=1):
+    """A cast body: an outline carried from a to b along the crank (axis "x", the outline in
+    (y, z)) or upright ("z", in (x, y)), its edges rounded off by r0 at a and r1 at b, its
+    corners cut. A corner (.., .., 0) stays where it is as the ends round."""
+    normal, across = ((1, 0, 0), (0, 1, 0)) if axis == "x" else ((0, 0, 1), (1, 0, 0))
+    turn = [(1 - math.cos(t), 1 - math.sin(t)) for t in np.radians([0, 25, 50, 90])]
+    levels = [(a + r0 * u, r0 * v) for u, v in turn] if r0 else [(a, 0.0)]
+    # Plain sections along the straight, or the loft swings in and out between its ends.
+    levels += [(a + r0 + (b - r1 - a - r0) * t, 0.0) for t in (0.12, 0.5, 0.88)]
+    levels += [(b - r1 * u, r1 * v) for u, v in reversed(turn)] if r1 else [(b, 0.0)]
+    pts, sks = ccw_outline(outline), []
+    for j, (at, t) in enumerate(levels):
+        ring = [tuple(q) for q in inset(pts, t)]
+        for _ in range(cuts):
+            ring = [q[:2] for q in cut_corners(ring)]
+        sk, _ = d.plane(at * np.array(normal, float), across, normal, f"{name} section {j}")
+        d.poly([(float(u), float(v)) for u, v in ring])
+        d.finish()
+        sks.append(sk)
+    d.loft(name, sks)
+
+
+def six_pad_outline(cx, x0, x1):
+    """A two-barrel pad from above: its body between x0 and x1 of cx, an ear round each bolt."""
+    bx, by = SIX_BOLT
+    ear = [(bx + 0.45 * math.cos(t), by + 0.45 * math.sin(t)) for t in np.radians([-50, -10, 30, 70, 110, 150])]
+    out = []
+    for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+        side = x1 if sx > 0 else -x0
+        quad = [(side, 0.8), (side, by - 1.05), (max(side, bx - 0.2), by - 0.65)] + ear
+        quad += [(0.95, by - 0.22), (0.45, by - 0.3)]
+        out += [(cx + sx * x, sy * y) for x, y in (quad if sx * sy > 0 else quad[::-1])]
+    return out
+
+
+def six_pack(d):
+    """The Six Pack intake: one long flange on each head, the high and low arms, the body
+    under the three pads with the pockets between them, the walls across its ends, the
+    choke's well on the right, the throttle bracket and the vacuum fittings on the left."""
+    _, z1, zp, _ = intake_levels()
+    nm, top, floor = "intake_manifold", zp + SIX_RISE, z1 - 0.05
+    thick = INTAKE_FLANGE[2]
+    f0, up, n = intake_face(1)
+    on = lambda t, off: tuple(float(v) for v in f0 + t * up + off * n)
+    valley_pan(d)
+    intake_flanges(d, outline=SIX_FLANGE)
+
+    # The arms, as seen from the end: level out of the body, then over and down to the flange.
+    (ye, ze), foot = on(2.6, 0.12), on(0.4, thick - 0.1)
+    for s in (1, -1):
+        for kind, places, y0, z0 in (("high", SIX_HIGH, 2.7, top - 0.32), ("low", SIX_LOW, 2.5, zp + 1.75)):
+            over = [(y0 + (ye - y0) * math.sin(t), ze + (z0 - ze) * math.cos(t)) for t in np.radians([18, 36, 54, 72])]
+            side = [(1.95, floor, 0), (1.95, z0, 1), (y0, z0, 1), *[(*q, 1) for q in over], (ye, ze, 0.4),
+                    (*on(2.0, thick - 0.1), 0), (*foot, 0), (foot[0] - 0.7, floor, 0)]
+            for k, (a, b) in enumerate(places[s]):
+                cast_slab(d, f"{nm}_runner_{s}_{kind}_{k}", "x", bank_x(s, a), bank_x(s, b),
+                          [(s * y, z, w) for y, z, w in side], 0.42, 0.42)
+        # The low floor between the pairs, out to the flange.
+        edge = on(0.85, thick - 0.1)
+        cast_slab(d, f"{nm}_cast_floor_{s}", "x", bank_x(s, -3.4), bank_x(s, 3.6),
+                  [(s * y, z) for y, z in ((1.2, floor), (1.2, edge[1] + 0.7), (edge[0] - 1.0, edge[1] + 0.25),
+                                           edge, foot, (foot[0] - 0.7, floor))])
+
+    # The body: solid at the foot, the pockets in it above, the walls across its ends.
+    x0, x1 = SIX_PADS[0][0] + SIX_PADS[0][1], SIX_PADS[2][0] + SIX_PADS[2][2]
+    for k, (za, zb) in enumerate(((floor, top - 2.3), (top - 2.3, top - SIX_FLOOR))):
+        sk = d.sketch("XY", f"Six Pack body {k}", offset=za)
+        d.rounded((x0 + 0.1, -2.45), (x1 - 0.1, 2.45), 0.4)
+        for pocket in SIX_POCKETS if k else []:
+            d.poly([q[:2] for q in cut_corners(ccw_outline(pocket))])
+        d.finish()
+        d.extrude(sk, f"{nm}_cast_body ({10 + k})", zb - za)
+    # Each end's wall runs out to the flanges, but for where a bolt is in the way: there it
+    # stops short, and at the front steps out round it.
+    out = [(2.3, top - 0.35), (2.95, top - 1.0), (3.25, zp + 1.3), on(1.9, thick - 0.1), foot, (foot[0] - 0.5, floor + 0.1)]
+    short = [(2.3, top - 0.35), (2.95, top - 1.0), (3.1, zp + 1.3), on(1.4, 1.35), on(0.6, 1.1),
+             (foot[0] - 0.7, floor + 0.1)]
+    mirror = lambda half: [(-y, z) for y, z in reversed(half)]
+    cast_slab(d, f"{nm}_cast_wall_0", "x", x0 - 0.33, x0 + 0.34, short + mirror(out), 0.1, 0.1)
+    cast_slab(d, f"{nm}_cast_wall_1", "x", x1 - 0.36, x1, out + mirror(short), 0.1, 0.1)
+    cast_slab(d, f"{nm}_cast_wall_2", "x", x0 - 0.75, x0 - 0.33,
+              [(2.0, zp + 1.5), (2.7, zp + 1.7), (3.3, zp + 1.3), on(1.9, thick - 0.1), foot, (foot[0] - 0.5, floor + 0.1),
+               (2.0, floor + 0.1)], 0.1, 0.0)
+    cx = SIX_PADS[1][0]
+    cast_slab(d, f"{nm}_cast_middle", "z", floor, top - 0.75,
+              [(cx + x, y) for x, y in ((-1.3, -2.4), (-0.75, -3.1), (1.3, -3.1), (2.1, -2.4), (1.7, 2.5), (1.0, 2.8),
+                                        (-0.8, 2.8), (-1.5, 2.5))], 0.0, 0.35)
+
+    # The pads: each with its bores down to a dark floor, the machined face with its holes.
+    aft, by, r = SIX_BORE
+    for k, (cx, a, b) in enumerate(SIX_PADS):
+        ring = six_pad_outline(cx, a, b)
+        for _ in range(2):
+            ring = [q[:2] for q in cut_corners(ring)]
+        bores = [(cx + aft, by), (cx + aft, -by)]
+        for name, za, zb in ((f"{nm}_cast_pad", top - 1.2, top - 0.08), (f"{nm}_face", top - 0.08, top)):
+            sk = d.sketch("XY", f"{name} {k}", offset=za)
+            d.poly([(float(x), float(y)) for x, y in ring])
+            for c in bores:
+                d.circle(c, r)
+            if name.endswith("face"):
+                for sx in (1, -1):
+                    for sy in (1, -1):
+                        d.circle((cx + sx * SIX_BOLT[0], sy * SIX_BOLT[1]), 0.14)
+            d.finish()
+            d.extrude(sk, f"{name} ({10 + k})", zb - za)
+        sk = d.sketch("XY", f"Pad {k} floor", offset=top - 1.2)
+        for c in bores:
+            d.circle(c, r - 0.01)
+        d.finish()
+        d.extrude(sk, f"{nm}_plenum_floor ({10 + k})", 0.6)
+        for j, (sx, sy) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1))):
+            d.cylinder(f"{nm}_hole ({10 + 4 * k + j})", (cx + sx * SIX_BOLT[0], sy * SIX_BOLT[1], top - 0.09), (0, 0, 1),
+                       0.27, 0.03)
+
+    # The choke's well, its cover with two bolts, the rod up to the carburetor.
+    lid = top - 1.9
+    well = [(bank_x(1, x), y - (DECKS["440"] - DECK) * S45 * (y > 3)) for x, y in SIX_WELL]
+    cast_slab(d, f"{nm}_cast_well", "z", zp - 0.72, lid, well, 0.0, 0.15)
+    wx, wy = bank_x(1, 0.15), well[2][1]
+    sk = d.sketch("XY", "Choke cover", offset=lid - 0.02)
+    d.c += outline_commands(*hull_outline([((wx - 1.15, wy - 0.1), 0.3), ((wx, wy - 0.25), 0.55),
+                                          ((wx + 1.15, wy - 0.1), 0.3),
+                                           ((wx + 0.3, wy + 0.25), 0.5), ((wx - 0.4, wy + 0.25), 0.5)]))
+    d.finish()
+    d.extrude(sk, f"{nm}_cast_cover", 0.12)
+    sk = d.sketch("XY", "Choke cover bolts", offset=lid + 0.1)
+    for side in (1, -1):
+        d.hexagon((wx + side * 1.15, wy - 0.1), 0.42)
+    d.finish()
+    d.extrude(sk, f"{nm}_cast_cover_bolts", 0.2)
+    d.cylinder(f"{nm}_cast_choke", (wx - 0.35, wy + 0.1, lid + 0.08), (0, 0, 1), 0.72, 0.12)
+    d.cylinder(f"{nm}_cast_choke_rod", (wx - 0.35, wy + 0.1, lid + 0.15), (0.0, -0.08, 1.0), 0.1, 1.25)
+
+    # The throttle bracket's plate, upright on the left; the two vacuum fittings behind.
+    plate = [(-3.2, top - 0.4), (-0.75, top - 0.4), (-0.75, top - 2.25), (-1.6, top - 2.15), (-2.4, top - 1.75),
+             (-2.95, top - 1.1), (-3.2, top - 0.55)]
+    sk, to2d = d.plane((0.0, -2.4, 0.0), (1, 0, 0), (0, -1, 0), "Throttle bracket")
+    d.poly([to2d((bank_x(-1, x), -2.4, z)) for x, z in plate])
+    d.finish()
+    d.extrude(sk, f"{nm}_cast_bracket", 0.95)
+    for k, x in enumerate((-2.35, -1.2)):
+        d.cylinder(f"{nm}_hole ({30 + k})", (bank_x(-1, x), -3.34, top - 0.72), (0, -1, 0), 0.24, 0.03)
+    for k, (x, y) in enumerate(((6.0, on(1.4, thick)[0] - 1.05), (5.5, on(1.4, thick)[0] - 0.05))):
+        d.cone(f"{nm}_cast_fitting ({10 + k})", (bank_x(-1, x), -y, zp + 0.25), (0, 0, 1), 0.85, 0.58, 1.95)
+        d.cylinder(f"{nm}_hole ({40 + k})", (bank_x(-1, x), -y, zp + 2.19), (0, 0, 1), 0.24, 0.03)
+    # The plug in the back wall.
+    d.cylinder(f"{nm}_cast_plug", (x1 - 0.1, 0.4, top - 1.5), (1, 0, 0), 0.72, 0.45)
+    d.cylinder(f"{nm}_hole (50)", (x1 + 0.34, 0.4, top - 1.5), (1, 0, 0), 0.36, 0.03)
 
 
 def carb_and_cleaner(d):
@@ -1104,7 +1283,7 @@ def coil(d):
     y += (DECKS["440"] - DECK) * S45
     z = intake_levels()[1] + PAN_RAIL_T - 0.05
     sk = d.sketch("XY", "Coil bracket foot", offset=z)
-    d.c += outline_commands(*hull_outline([((x, y), 0.75), ((x, y + 1.0), 0.4)]))
+    d.c += outline_commands(*hull_outline([((x, y), 0.75), ((-8.95, y - 0.1), 0.35), ((-8.95, y + 0.9), 0.35)]))
     d.finish()
     d.extrude(sk, "ignition_coil_foot", 0.5)
     z += 0.45
@@ -1635,7 +1814,13 @@ REDUCE_FACTORS = [
     ("engine_block_", 1), ("engine_block", 0),
     ("intake_manifold_bolt_bosses", SMALL), ("intake_manifold_heat", SMALL),
     ("intake_manifold_plenum_walls", ROUND), ("intake_manifold_plenum_floor", ROUND),
-    ("intake_manifold_plenum", 0), ("intake_manifold_pad", "r0.3"),
+    ("intake_manifold_cast_choke", SMALL), ("intake_manifold_cast_fitting", SMALL),
+    ("intake_manifold_cast_plug", SMALL),
+    ("intake_manifold_cast_cover_bolts", 0), ("intake_manifold_cast_pad", "r0.35"), ("intake_manifold_cast_well", "r0.25"),
+    ("intake_manifold_cast_body", 0), ("intake_manifold_cast", "r0.3"), ("intake_manifold_face", "r0.7"),
+    ("intake_manifold_runner_1_h", "r0.12"), ("intake_manifold_runner_1_l", "r0.12"),
+    ("intake_manifold_runner_-1_h", "r0.12"), ("intake_manifold_runner_-1_l", "r0.12"),
+    ("intake_manifold_hole", SMALL), ("intake_manifold_plenum", 0), ("intake_manifold_pad", "r0.3"),
     ("intake_manifold_runner", "r0.3"), ("intake_manifold", 0), ("intake_pan_bolts", 0),
     ("fuel_pump_fitting", SMALL), ("fuel_pump", "r0.15"),
     ("thermostat_neck", "r0.1"), ("thermostat_bead", "r0.1"), ("thermostat_bolts", SMALL), ("thermostat", ROUND),
@@ -1688,6 +1873,9 @@ FINISHES = [
 # The parts built alone, in aluminum but for their bolts and what FINISHES darkens.
 COVER_FINISHES = [("valve_cover_grommet", RUBBER), ("valve_cover_breather", BLACK), ("valve_cover_panel", BLACK),
                   ("valve_bolt", STEEL), ("oil_filler", CHROME), ("valve_cover", SATIN_ALUMINUM)]
+SIX_FINISHES = [("intake_manifold_hole", BLACK), ("intake_manifold_face", MACHINED), ("intake_manifold_pan", STEEL),
+                ("intake_manifold_bolt_bosses", HEMI_ORANGE), ("intake_manifold_plenum_floor", BLACK),
+                ("intake_manifold", HEMI_ORANGE), ("intake", STEEL)]
 INTAKE_FINISHES = [("intake_manifold_plenum_floor", BLACK), ("intake_manifold_pan_rail", STEEL),
                    ("intake_manifold_pan", STEEL), ("intake_manifold", SATIN_ALUMINUM), ("intake", STEEL)]
 
@@ -1719,7 +1907,7 @@ def internals_meshes(bore, stroke, rod):
         inn = v3(bank(s)[2])
         hl, hh, cr = INTAKE_PORT
         ports = [em.rounded_rect(p3(bank_x(s, x), on_head(s, INTAKE_FACE_A + 0.004, INTAKE_PORT_H)),
-                                 inn, (1, 0, 0), hl, hh, cr) for x in INTAKE_X]
+                                 inn, (1, 0, 0), hl, hh, cr) for x in INTAKE_PORT_X]
         ports += [em.rounded_rect(p3(bank_x(s, 0.0), on_head(s, INTAKE_FACE_A + 0.004, 1.1)), inn, (1, 0, 0),
                                   0.55, 0.35, 0.2)]
         ports += [em.disc(p3(bank_x(s, x), on_head(s, INTAKE_FACE_A + 0.004, INTAKE_BOLT_T)), inn, 0.2, 8)
@@ -1739,7 +1927,8 @@ def reduce_obj(src, dst, blender):
 
 
 def finish_for(name, what="engine"):
-    for prefix, mat in {"cover": COVER_FINISHES, "intake": INTAKE_FINISHES}.get(what, []) + FINISHES:
+    special = {"cover": COVER_FINISHES, "intake": INTAKE_FINISHES, "sixpack": SIX_FINISHES}.get(what, [])
+    for prefix, mat in special + FINISHES:
         if name.startswith(prefix):
             return mat
     return HEMI_ORANGE
@@ -1759,13 +1948,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", nargs="?", default="engine", choices=("engine", "headers", "cover", "intake"),
                     help="the whole engine (default); or alone: a set of headers, the finned aluminum "
-                         "valve covers, an aluminum intake")
+                         "valve covers, an intake")
     ap.add_argument("--deck", default="440", choices=sorted(DECKS),
                     help="440: the raised block's deck (default); 383: the low block's")
     ap.add_argument("--headers", default="long", choices=sorted(COLLECTOR),
                     help="which headers: long tubes (default) or shorties")
-    ap.add_argument("--intake", default="single", choices=sorted(ALUMINUM),
-                    help="which intake: the single-plane (default) or the dual quads'")
+    ap.add_argument("--intake", default="single", choices=sorted([*ALUMINUM, "sixpack"]),
+                    help="which intake: the single-plane (default), the dual quads' or the Six Pack's")
     ap.add_argument("--steps", help="build only these of the engine's steps, comma-separated, to try them "
                                     f"({', '.join(ENGINE_STEPS)}); give --sc and --glb with it")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
@@ -1795,7 +1984,7 @@ def main():
     elif args.what == "cover":
         finned_covers(d)
     elif args.what == "intake":
-        aluminum_intake(d, args.intake)
+        six_pack(d) if args.intake == "sixpack" else aluminum_intake(d, args.intake)
     else:
         for step in args.steps.split(",") if args.steps else ENGINE_STEPS:
             ENGINE_STEPS[step](d)
@@ -1838,7 +2027,7 @@ def main():
     parts = []
     for name, (p, nr, i) in merged.items():
         p = p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36])
-        parts.append((name, p, nr, i, finish_for(name, args.what)))
+        parts.append((name, p, nr, i, finish_for(name, "sixpack" if stem.endswith("intake-sixpack") else args.what)))
     write_glb(glb, parts)
     allp = np.concatenate([p for _, p, *_ in parts])
     print(f"{os.path.relpath(sc, ROOT)}\n{os.path.relpath(glb, ROOT)}: {len(parts)} bodies, "
