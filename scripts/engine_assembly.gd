@@ -64,6 +64,10 @@ const CLAMP_BOLT := Vector3(1.16, 0.0, 1.05)
 const COVER_X := -1.67
 const BELT_X := -2.02
 const BALANCER_R := 0.38
+## How far the belt stands out of the crank pulley's groove at most, and the radius the
+## timing mark's line has to be seen from, out to the rim.
+const BELT_OVER := 0.06
+const MARK_SEEN_R := 0.31
 const PUMP_CENTER := Vector2(0.0, 0.32)
 const ALTERNATOR_CENTER := Vector2(0.95, 0.45)
 ## The timing tab: its 0 mark this far clockwise from the top as seen from the front,
@@ -1217,6 +1221,8 @@ var frame: Node3D
 var rigs: Dictionary = {}
 ## Turns about the crank: the mark is on top at 0, clockwise from the front.
 var balancer: Node3D
+## The crank pulley's radius on the engine as built, in engine units.
+var _pulley_r: float = 0.0
 ## Draw the timing marks: the line on the balancer, and the tab's notches and their
 ## numbers. Only the tune-up reads them, so other views show the bare balancer and plate;
 ## set before `build()`.
@@ -1298,6 +1304,17 @@ func _sb() -> SmallBlock:
 ## Whether the intake on is a blower.
 func has_blower() -> bool:
 	return is_sbc() and str(_view_part(GameState.SLOT_INTAKE).get("style", "")) == BLOWER
+
+
+## How far out a line of sight has to come for each unit ahead to clear the crank pulley's
+## edge and still see the timing mark's line on the balancer's face: 0 when the pulley is
+## behind the balancer or small enough not to be in the way.
+func mark_sight_slope() -> float:
+	var face := balancer_x() - 0.198
+	var pulley_front := belt_x() - 0.06
+	if pulley_front >= face:
+		return 0.0
+	return maxf(_pulley_r + BELT_OVER - MARK_SEEN_R, 0.0) / (face - pulley_front)
 
 
 ## Where the balancer's back face is along the crank, and the crank pulley's belt line.
@@ -1797,7 +1814,12 @@ func _build_balancer(rig: Node3D, pulley_r: float) -> void:
 		mark_face.name = "MarkFace"
 		var mark_rim := _box(balancer, Vector3(0.16, 0.045, 0.012), Vector3(bx - 0.09, 0.0, BALANCER_R + 0.003), white)
 		mark_rim.name = "MarkRim"
+		# It reaches out over the tab's ticks, ahead of the pointer, so that it shows as well
+		# on an engine whose crank pulley leaves little of the balancer's face to be seen.
+		var mark_tip := _box(balancer, Vector3(0.008, 0.045, 0.1), Vector3(bx - 0.226, 0.0, BALANCER_R + 0.04), white)
+		mark_tip.name = "MarkTip"
 	# Crank pulley on the hub, in line with the belt.
+	_pulley_r = pulley_r
 	var belt := belt_x()
 	_cyl_x(balancer, pulley_r, 0.035, belt + 0.04, steel, 36)
 	_cyl_x(balancer, pulley_r - 0.06, 0.02, belt + 0.01, steel, 36)
