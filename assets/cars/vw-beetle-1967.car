@@ -1,0 +1,78 @@
+{
+  "id": "vw-beetle-1967",
+  "name": "VW Beetle 1967",
+  "make": "GM",
+  "model": {
+    "path": "res://assets/cars/vw-beetle-1967.glb",
+    "position": [0.0, 0.222, 0.0],
+    "height": 1.2751,
+    "ground_clearance": 0.222,
+    "paint": {"metallic": 0.1, "roughness": 0.12, "clearcoat": 1.0, "clearcoat_roughness": 0.02}
+  },
+  "register": "res://assets/parts/parts.register",
+  "wheels": {
+    "mounts": [
+      {
+        "node": "WheelFrontLeft",
+        "position": [-0.65, 0.33, 1.28],
+        "rotation": [0, 180, 90]
+      },
+      {
+        "node": "WheelFrontRight",
+        "position": [0.65, 0.33, 1.28],
+        "rotation": [0, 180, -90]
+      },
+      {
+        "node": "WheelBackLeft",
+        "position": [-0.65, 0.33, -1.101],
+        "rotation": [0, 180, 90]
+      },
+      {
+        "node": "WheelBackRight",
+        "position": [0.65, 0.33, -1.101],
+        "rotation": [0, 180, -90]
+      }
+    ]
+  },
+  "parts": {
+    "engine": "chevy-216",
+    "transmission": "gb_man3",
+    "wheels": "wheel-std"
+  },
+  "driver": {
+    "position": [0.289, 1.17, 0.0]
+  },
+  "cameras": {
+    "far": {
+      "position": [0.0, 2.6, -9.6],
+      "pitch": -14.0,
+      "fov": 68.0
+    },
+    "close": {
+      "position": [0.0, 1.9, -5.8],
+      "pitch": -10.0,
+      "fov": 70.0
+    },
+    "cockpit": {
+      "position": [0.289, 1.21, 0.02],
+      "pitch": -2.0,
+      "fov": 72.0
+    },
+    "bumper": {
+      "position": [0.0, 0.6, 2.25],
+      "pitch": -1.0,
+      "fov": 72.0
+    }
+  },
+  "bumpers": {
+    "front": {"node": "bumper_front", "mass": 13.0},
+    "rear": {"node": "bumper_rear", "mass": 12.0}
+  },
+  "chassis": {
+    "mass": 820,
+    "wheelbase": 2.381,
+    "cg_height": 0.52,
+    "front_axle_fraction": 0.43,
+    "max_steer_deg": 32
+  }
+}
