@@ -19,7 +19,7 @@ Provenance checked 2026-11-21: the scene's image paths are under `C:/Users/temp0
 
 The game's body is built from it by `tools/challenger_to_glb.py` (it runs Blender to open the scene).
 
-In the game it is `assets/cars/dodge-challenger-1970.car`: make Chrysler, $1,800 in the newspaper (stock 426 Hemi, the R/T's top engine, standing in for its standard 383 until the wedges are built; four-speed manual), 1,590 kg (the R/T hardtop's curb weight is about 3,500 lb), 56% on the front wheels, wheels drawn 1.026 times their size to fill the wells, the cockpit camera at the driver's eyes with a 60 degree view.
+In the game it is `assets/cars/dodge-challenger-1970.car`: make Chrysler, $1,400 in the newspaper (stock 383, the R/T's standard engine; four-speed manual), 1,590 kg (the R/T hardtop's curb weight is about 3,500 lb), 56% on the front wheels, wheels drawn 1.026 times their size to fill the wells, the cockpit camera at the driver's eyes with a 60 degree view.
 
 ## Changes from the download
 

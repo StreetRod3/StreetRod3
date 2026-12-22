@@ -38,7 +38,7 @@
     ]
   },
   "parts": {
-    "engine": "chrysler-426-hemi",
+    "engine": "chrysler-383",
     "transmission": "gb_man4-chrysler",
     "wheels": "wheel-c1"
   },

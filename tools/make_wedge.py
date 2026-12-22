@@ -1440,11 +1440,11 @@ def iron_manifolds(d):
         d.cylinder(f"{nm}_bore_{s}", end + 0.03 * way, way, 2 * MANIFOLD_BORE - 0.02, 0.02)
         if s == 1:
             hub = end + 0.35 * way
-            d.cylinder(f"{nm}_valve_shaft", hub - np.array([1.2, 0, 0]), (-1, 0, 0), 0.4, 2.0)
+            d.cylinder(f"{nm}_valve_shaft_{s}", hub - np.array([1.2, 0, 0]), (-1, 0, 0), 0.4, 2.0)
             sk = d.sketch("YZ", "Heat valve counterweight", offset=float(hub[0]) - 2.85)
             d.c += outline_commands(*hull_outline([((hub[1], hub[2] + 0.2), 0.45), ((hub[1] + 0.25, hub[2] - 0.8), 1.0)]))
             d.finish()
-            d.extrude(sk, f"{nm}_valve_weight", 0.4, "negative")
+            d.extrude(sk, f"{nm}_valve_weight_{s}", 0.4, "negative")
 
 
 def primaries(d, s, front, axis, name, dia, out, mid_z, spread, lean=PRIMARY_LEAN, direct=()):
