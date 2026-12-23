@@ -152,11 +152,11 @@ FINISHES = [
     ("carburetor_hardware", STEEL), ("carburetor_gaskets", ELEMENT), ("carburetor_body", SOLEX), ("carburetor_solenoid", BRASS), ("carburetor_choke", BLACK), ("carburetor_butterfly", BRASS),
     ("carburetor", SOLEX), ("carb_throat", BLACK), ("air_cleaner_element", ELEMENT), ("air_cleaner_clamp", STEEL), ("air_cleaner_lid", CHROME), ("air_cleaner", COVER),
     ("exhaust_bore", BLACK), ("exhaust_hardware", STEEL), ("exhaust_tailpipes", CHROME), ("exhaust", HEADER), ("heater_hoses", HOSE),
-    ("transaxle_case", CASE), ("transaxle_carrier", CASE), ("transaxle_nose", CASE), ("transaxle_cover_nuts", STEEL), ("transaxle_cover", CASE),
+    ("transaxle_case", CASE), ("transaxle_carrier", CASE), ("transaxle_nose", CASE), ("transaxle_cover_nuts", STEEL), ("transaxle_cover_hole", BLACK), ("transaxle_cover", CASE),
     ("transaxle_mount_rubber", RUBBER), ("transaxle_mount_plates", COVER), ("transaxle_cradle_rubber", RUBBER), ("transaxle_cradle_strap", COVER),
     ("transaxle_clutch_lever", CAST_IRON), ("transaxle_clutch_conduit", COVER), ("transaxle_starter_nose", CASE), ("transaxle_starter_flange", CAST_ALUMINUM),
     ("transaxle_starter_motor", COVER), ("transaxle_starter_cap", CAP), ("transaxle", STEEL),
-    ("axle_retainer", CAST_IRON), ("axle_boot", RUBBER), ("axle_tube", COVER), ("axle_housing", CAST_IRON), ("axle_bearing_cap", CAST_IRON), ("axle", STEEL),
+    ("axle_retainer_nuts", STEEL), ("axle_retainer", CAST_IRON), ("axle_boot", RUBBER), ("axle_tube", COVER), ("axle_housing", CAST_IRON), ("axle_bearing_cap", CAST_IRON), ("axle", STEEL),
 ]
 X, Y, Z = np.eye(3)
 
@@ -1552,12 +1552,12 @@ def housing():
 
 def bell_bolts():
     """The bosses on the rim and what holds the engine to them: two bolts above, two studs below."""
-    bosses, nuts = [], []
+    bosses, nuts = [], {1: [], -1: []}
     for s in (1, -1):
         for y, z in ((99.0, 110.0), (95.0, -116.0)):
             bosses.append(bar((BELL_X[1] - 1, s * y, z), X, 14, 7, 24, 2))
             out = 6.0 + (15.0 if s < 0 < z else 0.0)         # the starter's ear is under this one
-            nuts.append(nut((BELL_X[1] + out, s * y, z), X, 17, 8, 6))
+            nuts[s].append(nut((BELL_X[1] + out, s * y, z), X, 17, 8, 6))
     return bosses, nuts
 
 
@@ -1692,7 +1692,7 @@ def axle_tube(s):
     six = [(56 * math.cos(math.radians(60 * k + 30)), 56 * math.sin(math.radians(60 * k + 30)), 10) for k in range(6)]
     out["retainer"] = [plate(six, c + a * 111.8, a, X, 6, 1),
                        lathe(c, a, [(116, 52), (120, 51), (126, 46), (131, 44), (152, 44), (152, 40), (140, 40)], 48)]
-    out["nuts"] = [nut(c + a * 117.8 + np.array([p, 0, q]), a, 13, 6.5, 4) for p, q, _ in six]
+    out["retainer_nuts"] = [nut(c + a * 117.8 + np.array([p, 0, q]), a, 13, 6.5, 4) for p, q, _ in six]
     # The boot: a cuff on the retainer, three folds, a cuff on the tube, the seam it is split along.
     prof = [(136, 44.3), (136, 47.5), (156, 47.5), (160, 46), (164, 41), (168, 40), (174, 46), (180, 49), (186, 46), (191, 38.5), (196, 37.5),
             (202, 42), (208, 45), (214, 42), (219, 35.5), (224, 34.5), (229, 38), (235, 40), (241, 37), (246, 31.5), (250, 30.5), (270, 30.5), (270, 27.3)]
@@ -1705,7 +1705,9 @@ def axle_tube(s):
                      lathe(c, a, [(256, 30), (256, 31.8), (264, 31.8), (264, 30)], 40)] + screws
     for h, r in ((145.5, 48), (260, 31.5)):
         out["clamps"] += [bar(c + a * h + Z * (r + 3.5) - X * 9, X, 3.2, 18, 10), hexagon(c + a * h + Z * (r + 3.5) - X * 9, -X, 7, 4)]
-    out["tube"] = [lathe(c, a, [(120, 27), (505, 27)], 32), lathe(c, a, [(498, 27.5), (498, 33), (512, 35)], 32)]
+    # The tube's inner end is a bell mouth that swings on the cover, the axle's flat end in it.
+    out["tube"] = [lathe(c, a, [(121, 35), (124, 36), (128, 33), (136, 28.5), (146, 27), (505, 27)], 32),
+                   lathe(c, -a, [(-400, 24), (-146, 24), (-136, 25.5), (-128, 30), (-121, 35)], 32), lathe(c, a, [(498, 27.5), (498, 33), (512, 35)], 32)]
     # The bearing's housing: square in front of the wheel, a flange for the spring plate, the shock absorber's lug.
     h = [lathe(c, a, [(500, 35), (524, 37), (536, 46), (572, 46)], 40),
          plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], c + a * 560, a, X, 14, 1.5),
@@ -1715,8 +1717,10 @@ def axle_tube(s):
     out["housing"] = h
     out["bearing_cap"] = [plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], c + a * 574.8, a, X, 6, 1),
                           lathe(c, a, [(580, 46), (590, 45), (592, 43), (592, 27), (584, 26)], 40)]
-    out["nuts"] += [hexagon(c + a * 580.8 + np.array([p * 42, 0, q * 42]), a, 14, 6) for p in (1, -1) for q in (1, -1)]
-    out["shaft"] = [lathe(c, a, [(560, 24), (598, 24), (600, 22), (600, 17), (640, 17), (640, 12), (662, 12), (664, 10.5), (664, 0)], 32)]
+    out["nuts"] = [hexagon(c + a * 580.8 + np.array([p * 42, 0, q * 42]), a, 14, 6) for p in (1, -1) for q in (1, -1)]
+    out["shaft"] = [lathe(c, a, [(128, 0), (128, 14), (300, 14)], 24),
+                    slab(rounded([(118.6, -17, 3), (118.6, 17, 3), (124, 17, 4), (134, 12, 4), (134, -12, 4), (124, -17, 4)], 3), c, a, X, -5, 5, 1, 1, 2),
+                    lathe(c, a, [(560, 24), (598, 24), (600, 22), (600, 17), (640, 17), (640, 12), (662, 12), (664, 10.5), (664, 0)], 32)]
     for k in range(24):
         t = 2 * math.pi * k / 24
         d = np.array([math.cos(t), 0, math.sin(t)])
@@ -1789,11 +1793,11 @@ def starter():
 
 def cradle():
     """The rear mount: a strap under the housing between the frame's horns, on two rubber blocks."""
-    x0, x1 = 187.0, 227.0
+    x0, x1 = 205.0, 245.0
     path = path2([(-204, 2), (-204, -34), (-150, -128), (-74, -182), (74, -182), (150, -128), (204, -34), (204, 2)],
                  20, 8)
     strap = [sheet(path, (0, 0, 0), Y, Z, x0, x1, 5.0)]
-    rubber, bolts = [], []
+    rubber, bolts, ears = [], [], []
     for s in (1, -1):
         u = em.unit(np.array([0, 54.0 * s, 94.0]))          # along the strap where the block lies on it
         w = np.cross(X, u) * s                              # in toward the housing
@@ -1802,10 +1806,12 @@ def cradle():
         v = np.cross(w, X)
         rubber.append(slab(rect(-19, 19, -30, 30, 6), c, X, np.cross(w, X), 0, 24, 1, 1))
         strap.append(slab(rect(-19, 19, -33, 33, 5), c + w * 24, X, v, 0, 4, 0.8, 0.8))
+        # The housing's ear it bolts to, out from the rim.
+        ears.append(slab(rect(BELL_X[1] - 4 - c[0], 20, -30, 30, 6), c + w * 28.2, X, v, 0, 9, 1.5, 1.5))
         for k in (-20, 20):
             bolts.append(hexagon(c + v * k - w * 7, -w, 13, 6))
         bolts += [hexagon((x, s * 206.5, -14), s * Y, 17, 8) for x in ((x0 + x1) / 2,)]
-    return strap, rubber, bolts
+    return strap, rubber, bolts, ears
 
 
 def transaxle():
@@ -1813,15 +1819,16 @@ def transaxle():
     bosses, bell_nuts = bell_bolts()
     gears, shift, nuts = carrier()
     mount_metal, mount_rubber, mount_nuts = front_mount()
-    strap, blocks, strap_bolts = cradle()
+    strap, blocks, strap_bolts, ears = cradle()
     ax, az = AXLE
     clutch = clutch_release()
     out = {
-        "transaxle_case": em.merge(housing() + bosses + gear_case() + clutch.pop("clutch_boss") + clutch.pop("input_seat")),
+        "transaxle_case": em.merge(housing() + bosses + ears + gear_case() + clutch.pop("clutch_boss") + clutch.pop("input_seat")),
         "transaxle_carrier": em.merge(gears),
         "transaxle_nose": em.merge(shift),
         "transaxle_nuts": em.merge(nuts + clutch.pop("input_studs")),
-        "transaxle_bell_nuts": em.merge(bell_nuts),
+        "transaxle_bell_nuts_left": em.merge(bell_nuts[1]),
+        "transaxle_bell_nuts_right": em.merge(bell_nuts[-1]),
         "transaxle_plugs": em.merge([plug((478, 92, -62), Y), plug((478, 0, -145), -Z), plug((ax, 0, az - 103), -Z)]),
         "transaxle_mount_plates": em.merge(mount_metal),
         "transaxle_mount_rubber": em.merge(mount_rubber),
@@ -1837,6 +1844,7 @@ def transaxle():
         body, cover_nuts = final_drive_cover(s)
         out[f"transaxle_cover_{side}"] = em.merge(body)
         out[f"transaxle_cover_nuts_{side}"] = em.merge(cover_nuts)
+        out[f"transaxle_cover_hole_{side}"] = em.disc((ax, s * 110.0, az), s * Y, 30.5, 32)
         for name, parts in axle_tube(s).items():
             out[f"axle_{name}_{side}"] = em.merge(parts)
     return out

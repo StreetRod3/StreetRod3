@@ -51,9 +51,9 @@ Volkswagen's own Type 3 Parts Book, scanned by TheSamba.com: https://www.thesamb
 | Bare engine: case, cylinders, pistons, heads, rocker gear, covers, pushrod tubes, flywheel | Done, `review/bare-engine.png` |
 | Stock dress: tin, shroud, fan, oil cooler, generator, belt, distributor, coil, wires, fuel pump, intake, Solex, air cleaner, muffler, heat exchangers, hoses | Done, `review/stock-engine.png` |
 | Dual Kadrons with manifolds, linkage, fuel hoses and air cleaners (`make_vw.py kadrons`) | Done, `review/kadrons.png` |
-| Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`) | Modeled, `review/transaxle.png`; to be reviewed before it goes in the game |
+| Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`) | Done, `review/transaxle.png` |
 | In the game: the parts, the hood and timing screens | Done, `review/hood-screen.png` |
-| In the game: the under-car and transmission screens | To do with the transaxle |
+| In the game: the under-car and transmission screens | Done, `review/under-car.png`, `review/transmission-screen.png` |
 
 The SolidCraft designs, `engine-vw-1600.sc`, `vw-1600-intake-kadron.sc` and `vw-transaxle.sc` in `resources/engines/`, hold the finished meshes as mesh bodies. They have no sketches or features to edit: to change a shape, change the script and run it again.
 

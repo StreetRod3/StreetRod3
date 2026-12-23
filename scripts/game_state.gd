@@ -156,6 +156,9 @@ const SLOT_TIRES := "tires"
 ## What the body rides on. A car always has both, so they swap but never just come off.
 const SLOT_SPRINGS := "springs"
 const SLOT_SHOCKS := "shocks"
+## The pipes and mufflers behind the manifolds. An engine whose exhaust is one piece has none
+## (`exhaust_in_one()`).
+const EXHAUST_SLOTS: Array[String] = [SLOT_EXHAUST, SLOT_MUFFLER, SLOT_MUFFLER_LEFT]
 const UNDER_CAR_SLOTS: Array[String] = [SLOT_MANIFOLD, SLOT_EXHAUST, SLOT_MUFFLER, SLOT_MUFFLER_LEFT, SLOT_DIFFERENTIAL, SLOT_SPRINGS, SLOT_SHOCKS]
 ## Parts changed under the hood, from the bottom up: the camshaft in the block, the
 ## cylinder heads over it, the intake on the heads, the carburetors and the distributor in the intake, the air
@@ -685,6 +688,8 @@ func gearbox_fit_trouble(box: Dictionary) -> String:
 func part_fit_trouble(part: Dictionary) -> String:
 	var kind := str(part.get("slot", ""))
 	var family := engine_family(part)
+	if EXHAUST_SLOTS.has(kind) and exhaust_in_one():
+		return "The exhaust on this car is all one piece, bolted to the engine."
 	var six_trouble := _six_exhaust_trouble(part)
 	if not six_trouble.is_empty():
 		return six_trouble
@@ -697,6 +702,20 @@ func part_fit_trouble(part: Dictionary) -> String:
 	if MAKE_SLOTS.has(kind) and not make.is_empty() and not car_mk.is_empty() and make != car_mk:
 		return "That part is for a %s car, not a %s." % [make, car_mk]
 	return ""
+
+
+## The flat-four's exhaust is one part, its muffler bolted up to the heads with the heater
+## boxes: there are no pipes or mufflers of their own.
+func _family_exhaust_in_one(family: String) -> bool:
+	return family == "vw-flat4"
+
+
+## Whether the active car's exhaust is that one part (the manifold slot's). With no engine
+## in, a rear-engine car still has nowhere for pipes.
+func exhaust_in_one() -> bool:
+	if has_engine():
+		return _family_exhaust_in_one(engine_family(get_equipped_engine()))
+	return car_rear_engine(current_car_id)
 
 
 ## The sixes' exhaust is all on their left: the stock manifold has the one outlet, so a
@@ -747,6 +766,9 @@ func stock_slot_parts(engine_id: String, make: String) -> Dictionary:
 			var part_id := _stock_part_where(slot, "make", make)
 			if not part_id.is_empty():
 				slots[slot] = part_id
+	if _family_exhaust_in_one(family):
+		for slot in EXHAUST_SLOTS:
+			slots[slot] = NO_PART_ID
 	var listed: Variant = engine.get("stock", {})
 	if typeof(listed) == TYPE_DICTIONARY:
 		for slot: String in (listed as Dictionary):
@@ -2743,6 +2765,8 @@ func final_drive_accel() -> float:
 func exhaust_volume_db() -> float:
 	if not has_active_car():
 		return 0.0
+	if exhaust_in_one():
+		return 0.0
 	if slot_part(SLOT_EXHAUST).is_empty():
 		return OPEN_EXHAUST_DB
 	var spots := muffler_slots()
@@ -2961,9 +2985,12 @@ func _carb_flow(engine: Dictionary, slots: Dictionary) -> float:
 func _slots_in_use(engine_id: String, slots: Dictionary) -> Array[String]:
 	var has_eng := engine_id != NO_ENGINE_ID
 	var dual := bool(listing_by_id(PARTS, str(slots.get(SLOT_EXHAUST, NO_PART_ID))).get("dual", false))
+	var in_one := _family_exhaust_in_one(engine_family(listing_by_id(ENGINES, engine_id)))
 	var out: Array[String] = []
 	for slot: String in UNDER_CAR_SLOTS:
 		if slot == SLOT_MUFFLER_LEFT and not dual:
+			continue
+		if in_one and EXHAUST_SLOTS.has(slot):
 			continue
 		if slot == SLOT_MANIFOLD and not has_eng:
 			continue
@@ -3452,9 +3479,12 @@ func muffler_slots() -> Array[String]:
 ## the manifolds and hood slots only with an engine in, and only as many carburetors as
 ## the intake takes.
 func active_slots() -> Array[String]:
+	var in_one := exhaust_in_one()
 	var out: Array[String] = []
 	for slot in UNDER_CAR_SLOTS:
 		if slot == SLOT_MUFFLER_LEFT and not has_dual_exhaust():
+			continue
+		if in_one and EXHAUST_SLOTS.has(slot):
 			continue
 		if slot == SLOT_MANIFOLD and not has_engine():
 			continue
@@ -3591,7 +3621,7 @@ func fit_slot_part(part_id: String, slot: String = "") -> String:
 		return "Put an engine in first."
 	if kind == SLOT_TIRES:
 		return "Tires go on wheels at the tire machine."
-	if kind == SLOT_MUFFLER and slot_part(SLOT_EXHAUST).is_empty():
+	if kind == SLOT_MUFFLER and slot_part(SLOT_EXHAUST).is_empty() and not exhaust_in_one():
 		return "Put an exhaust on first."
 	if slot == SLOT_MUFFLER_LEFT and not has_dual_exhaust():
 		return "Only a dual exhaust has a second muffler."
@@ -4897,6 +4927,9 @@ func _apply_fields_from_record(instance_id: String) -> void:
 	slot_part_ids = _slots_from(slot_part_ids)
 	if equipped_engine_id == NO_ENGINE_ID:
 		_clear_engine_parts(slot_part_ids)
+	if exhaust_in_one():
+		for slot in EXHAUST_SLOTS:
+			slot_part_ids[slot] = NO_PART_ID
 	engine_bolts = _hood_bolts_from(rec.get("engine_bolts", null))
 	plug_wires = bool(rec.get("plug_wires", true))
 	front_drive = bool(rec.get("front_drive", true))

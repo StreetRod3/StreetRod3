@@ -14,6 +14,7 @@ extends Node3D
 
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
+const _Transaxle := preload("res://scripts/transaxle.gd")
 
 ## Crank height in meters off the shop floor.
 const CRANK_Y := 0.55
@@ -1387,8 +1388,13 @@ func _build_rear_bay() -> void:
 			row.append(Vector3(-0.5 + bow + (0.02 if y > 0.51 or y < 0.4 else 0.0), y, z))
 		apron.append(row)
 	_sheet(apron, paint)
-	# The tin over the transaxle.
-	_box(Vector3(0.2, 0.006, 0.98), Vector3(0.31, 0.578, 0.0), tin)
+	# The transaxle, and the tin on either side of its housing. A rival's is taken to be in.
+	if _peek or (GameState.has_gearbox() and _Transaxle.is_transaxle(GameState.get_equipped_gearbox())):
+		var transaxle := _Transaxle.build(["transaxle_", "axle_retainer"])
+		add_child(transaxle)
+		transaxle.position = Vector3(_Transaxle.FACE_MM * 0.001, CRANK_Y, 0.0)
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(0.2, 0.006, 0.31), Vector3(0.31, 0.578, 0.335 * side), tin)
 	# The firewall, and the body over it up to the back window.
 	_box(Vector3(0.03, 0.7, 1.3), Vector3(0.42, 0.63, 0.0), under)
 	_box(Vector3(0.03, 0.07, 0.8), Vector3(0.415, 0.995, 0.0), paint)

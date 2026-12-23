@@ -187,7 +187,7 @@ The 1954 Bel Air, 1960 Corvette, 1963 C10, 1965 Cobra, 1967 Impala and 1970 Supe
 
 ### Transmission
 
-`transmission.gd` shows the underside of the car on a lift: the equipped engine model at real scale, a gearbox built from primitives (iron with a pan for automatics, aluminum with a rib per gear for manuals, black and red for racing boxes), two bellhousing bolts, and a transmission jack. Bolt state lives on `GameState.gearbox_bolts` (0 out to `GEARBOX_BOLT_TIGHT`) and is saved per car.
+`transmission.gd` shows the underside of the car on a lift: the equipped engine model at real scale, a gearbox built from primitives (iron with a pan for automatics, aluminum with a rib per gear for manuals, black and red for racing boxes; a VW's is its transaxle's model), two bellhousing bolts, and a transmission jack. Bolt state lives on `GameState.gearbox_bolts` (0 out to `GEARBOX_BOLT_TIGHT`) and is saved per car.
 
 - Clicks follow `GameState.next_bolt_turns()`: clicking a bolt hole threads the bolt in and runs it down by hand (`BOLT_THREADED`), and the next click tightens it. Clicking a tight bolt loosens it back to a turn, and the next click backs it out to drop to the floor. Each way is two clicks, and a bolt left loose by fitting tightens in two.
 - With both bolts out, `GameState.remove_gearbox()` sets the gearbox to `NO_GEARBOX_ID` and it goes to spare parts. The jack takes it down after the crossmember is pulled.
@@ -219,6 +219,10 @@ The hood slots are `GameState.HOOD_SLOTS`: `cam`, `heads`, `intake`, `carb`, `ca
 ### Under the car
 
 `under_car.gd` looks up at the whole underside of the car on jack stands, front to the right of the screen and tilted a little across the car. It shows the equipped engine model and a driveline, exhaust, and axle built from primitives. The wheel zooms and right-drag tilts the view.
+
+A car with its engine in the back is laid out differently on both screens, when `transaxle.gd`'s `in_car()` says so (`_rear`): the car file has `rear_engine`, and nothing is in it that does not go with a transaxle. A Beetle from an older save, with a Chevy six, still gets the front-engine layout. `transaxle.gd` loads `assets/parts/vw-transaxle.glb` and returns the bodies asked for by name, with the engine's flange as origin and +X to the car's front, and holds the points the screens need (the axle, the torsion bars' tube, the two nuts, the jack's seat). `under_car.gd` turns it end for end (`_transaxle_xform()`) and builds its own chassis, springs, shocks and hot spots; the final drive part is the covers and axles (`COVERS`), the rest is the gearbox. `transmission.gd` keeps its frame and looks from the car's left instead (`_side`). `hood.gd` puts it in the back bay.
+
+An engine whose exhaust is one piece (`GameState.exhaust_in_one()`, the flat-four) has only the manifold slot: the `EXHAUST_SLOTS` are empty and out of use.
 
 The slots are the exhaust manifolds, the exhaust, the muffler, a left muffler, and the rear end (`GameState.UNDER_CAR_SLOTS`). The left muffler is used only behind a dual exhaust (`active_slots()`, `muffler_slots()`); a single exhaust's one muffler is `SLOT_MUFFLER`, on the car's right. Bolt-on parts in the register (grouped by kind in the file, `PartsRegister.PART_GROUPS`, and loaded into one `parts` list) name the kind of slot they fit in `slot` (both muffler slots take `muffler` parts, `spot_kind()`), their look in `style`, and a dual exhaust has `dual`. The parts are drawn per style: log manifolds, shorty or long-tube headers, single or dual head pipes, oval, turbo, or glasspack mufflers each with its tailpipe, and iron, chrome, finned, or girdled rear-end covers with the ratio on a tag. Each car starts with the `stock` parts in `STOCK_SLOT_PARTS`. The active car's slots live on `GameState.slot_part_ids`, apart from the bolt-ons in `equipped_part_ids`, and are saved per car as `slot_parts`.
 
