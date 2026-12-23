@@ -2,7 +2,7 @@ extends Node3D
 
 ## The back of a rear-engine car on the hood screen: the car's own model with the lid over
 ## the engine open, and what that model does not have round the engine, the firewall behind
-## the back seat and the tin that closes the gaps between the engine and the body. Built to
+## the back seat and the tin between the cylinders and the wheel tubs. Built to
 ## stand round an engine as the hood screen has it: the crank `crank_y` up, the flywheel's
 ## flange at `_Transaxle.FACE_MM`, the car's nose to +X and its left to -Z.
 
@@ -19,17 +19,13 @@ const FIREWALL: Array[Vector2] = [
 	Vector2(0.437, 0.185), Vector2(0.441, 0.39), Vector2(0.447, 0.48), Vector2(0.47, 0.532), Vector2(0.52, 0.545),
 	Vector2(0.575, 0.56), Vector2(0.572, 0.63), Vector2(0.562, 0.685), Vector2(0.543, 0.75), Vector2(0.543, 0.775), Vector2(0.0, 0.775)]
 const TIN_Y := 0.185
-## The tin beside the engine, back to front: Z, and its inner and outer edges. It steps in
-## round the crank pulley, the crankcase and the tin over the cylinders, and out along the
-## wheel tub.
+## The tin beside the cylinders, back to front: Z, and its inner and outer edges, the inner
+## one along the engine's own tin and the outer one along the wheel tub. The real car's goes
+## on round behind the engine; that is left out, as it hides the crankcase, the bottom of the
+## crank pulley and the muffler.
 const SIDE_TIN: Array[Vector3] = [
-	Vector3(-1.645, 0.0, 0.47), Vector3(-1.644, 0.1, 0.47), Vector3(-1.61, 0.1, 0.43), Vector3(-1.609, 0.15, 0.43),
-	Vector3(-1.55, 0.15, 0.424), Vector3(-1.52, 0.15, 0.421), Vector3(-1.519, 0.328, 0.421), Vector3(-1.45, 0.328, 0.421),
-	Vector3(-1.35, 0.328, 0.426), Vector3(-1.247, 0.328, 0.433), Vector3(-1.246, 0.17, 0.433), Vector3(-1.2, 0.17, 0.437)]
-## The tin behind the engine, down to just inside the body's lip under the lid.
-const BACK_TIN: Array[Vector3] = [
-	Vector3(0.0, 0.114, -1.829), Vector3(0.058, 0.117, -1.824), Vector3(0.11, 0.128, -1.809), Vector3(0.163, 0.15, -1.784),
-	Vector3(0.198, 0.17, -1.766), Vector3(0.215, 0.183, -1.757), Vector3(0.33, 0.185, -1.725), Vector3(0.47, 0.185, -1.70)]
+	Vector3(-1.519, 0.328, 0.421), Vector3(-1.45, 0.328, 0.421), Vector3(-1.35, 0.328, 0.426), Vector3(-1.247, 0.328, 0.433),
+	Vector3(-1.246, 0.17, 0.433), Vector3(-1.2, 0.17, 0.437)]
 
 var car: Node3D
 ## The tin comes off the car with the engine.
@@ -123,11 +119,6 @@ func _build_metal() -> void:
 			var a := SIDE_TIN[i]
 			var b := SIDE_TIN[i + 1]
 			_quad(sheet, Vector3(a.y * side, TIN_Y, a.x), Vector3(a.z * side, TIN_Y, a.x), Vector3(b.y * side, TIN_Y, b.x), Vector3(b.z * side, TIN_Y, b.x))
-		for i in BACK_TIN.size() - 1:
-			var a := BACK_TIN[i] * Vector3(side, 1.0, 1.0)
-			var b := BACK_TIN[i + 1] * Vector3(side, 1.0, 1.0)
-			_quad(sheet, a, b, Vector3(a.x, TIN_Y, -1.70), Vector3(b.x, TIN_Y, -1.70))
-			_quad(sheet, Vector3(a.x, TIN_Y, -1.70), Vector3(b.x, TIN_Y, -1.70), Vector3(a.x, TIN_Y, -1.645), Vector3(b.x, TIN_Y, -1.645))
 	_sheet(tin, sheet, black, Vector3.UP)
 
 
