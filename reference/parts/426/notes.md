@@ -3,7 +3,7 @@
 | Path | What it is |
 | --- | --- |
 | `hemi-426.stl` | A rough sculpt of a Street Hemi with its transmission, dual quads and headers, given on 2026-11-26 as the reference for `tools/make_hemi.py`; copied from `~/Downloads`. One shell, 1,000,102 triangles, normalized to 1.0 along its length (no units); head, block and manifolds blend into each other |
-| `24470110-B-RB-ENGINE.pdf` | Chrysler Direct Connection Race Bulletin #2 (P4007910, 1980), the B and RB wedge engines' racing manual: the raised block's dimensions, which the Hemi's own block shares, and notes on what Hemi parts interchange with the wedges (water pump, bellhousing, distributor by adapter, main bearings, oil and fuel pumps). Kept also for the 383 and 440 wedges planned later |
+| `../mopar-big-block/24470110-B-RB-ENGINE.pdf` | Chrysler Direct Connection Race Bulletin #2 (P4007910, 1980), the B and RB wedge engines' racing manual: the raised block's dimensions, which the Hemi's own block shares, and notes on what Hemi parts interchange with the wedges (water pump, bellhousing, distributor by adapter, main bearings, oil and fuel pumps). Kept with the 383 and 440 wedges' references |
 | `Hemi-cross-section.gif` | A cutaway across a race Hemi (cross-ram, headers): the heads' general shape, the plug tubes |
 | `BB_Mopar_bell4.jpg` | The B/RB (and Hemi) bellhousing bolt pattern |
 | `allpar-hemi-layout-1963.jpg` | Chrysler's original design layout of the Hemi, July 1963 (titled "RB Hemi", allpar.com, courtesy of Willem Weertman): the head in plan, the intake flange and ports |

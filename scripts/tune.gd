@@ -21,6 +21,14 @@ const WANDER_PER_STEP := 0.9
 ## The mark glows this long after each flash, in seconds, as it hangs in your eye.
 const AFTERGLOW := 0.12
 
+## The camera's distance from the marks, in meters, and how far round to the tab's side it
+## leans, in radians. The mark is not always right under the camera, so the lean is a
+## little more than the pulley's edge alone asks for.
+const CAMERA_BACK := 0.32
+const LEAN_MIN := 0.29
+const LEAN_MAX := 0.85
+const LEAN_MORE := 1.15
+
 const _CREAM := Color(0.95, 0.9, 0.78, 1)
 
 @onready var _camera: Camera3D = $Camera3D
@@ -207,14 +215,17 @@ func _tab_point() -> Vector3:
 	return _engine.frame.global_transform * local
 
 
-## Close in on the balancer from the front, a little to the side of the tab, the way
-## you would crouch at the grille with the light.
+## Close in on the balancer from the front, the way you would crouch at the grille with
+## the light, and out to the tab's side as far as it takes to see the mark past the crank
+## pulley, which stands ahead of the balancer and is as big round on most engines.
 func _place_camera() -> void:
 	var tab := _tab_point()
 	var crank: Vector3 = _engine.frame.global_transform * Vector3(_engine.balancer_x() - 0.2, 0.0, _EngineAssembly.CRANK_Z)
 	var look := crank.lerp(tab, 0.85)
 	_camera.fov = 40.0
-	_camera.global_position = look + Vector3(-0.3, 0.02, 0.09)
+	var lean := clampf(atan(_engine.mark_sight_slope() * LEAN_MORE), LEAN_MIN, LEAN_MAX)
+	var out := (tab - crank).normalized()
+	_camera.global_position = look + (Vector3.LEFT * cos(lean) + out * sin(lean)) * CAMERA_BACK
 	_camera.look_at(look, Vector3.UP)
 
 

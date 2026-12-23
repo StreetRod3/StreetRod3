@@ -1532,7 +1532,9 @@ func _build_model_manifold(rig: Node3D, side: float, path: String, sb: _EngineAs
 	var bank := "%d" % int(-side)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var node_name := str(node.name)
-		if not node_name.begins_with("exhaust") or _EngineAssembly.first_number(node_name) != bank:
+		var off := not node_name.begins_with("exhaust") or _EngineAssembly.first_number(node_name) != bank
+		# The wedge's heat valve hangs on a shaft that is up behind the floor pan here.
+		if off or node_name.begins_with("exhaust_manifold_valve"):
 			node.get_parent().remove_child(node)
 			node.free()
 	var flathead := path.get_file().contains("flathead")

@@ -84,9 +84,9 @@
     {
       "id": "dodge-challenger-1970",
       "name": "1970 Dodge Challenger",
-      "price": 1800,
-      "vmax": 270.0,
-      "hp": 430.0,
+      "price": 1400,
+      "vmax": 248.0,
+      "hp": 335.0,
       "color": [0.85, 0.42, 0.1, 1.0],
       "car_file": "res://assets/cars/dodge-challenger-1970.car"
     },

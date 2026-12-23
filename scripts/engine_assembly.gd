@@ -64,6 +64,10 @@ const CLAMP_BOLT := Vector3(1.16, 0.0, 1.05)
 const COVER_X := -1.67
 const BELT_X := -2.02
 const BALANCER_R := 0.38
+## How far the belt stands out of the crank pulley's groove at most, and the radius the
+## timing mark's line has to be seen from, out to the rim.
+const BELT_OVER := 0.06
+const MARK_SEEN_R := 0.31
 const PUMP_CENTER := Vector2(0.0, 0.32)
 const ALTERNATOR_CENTER := Vector2(0.95, 0.45)
 ## The timing tab: its 0 mark this far clockwise from the top as seen from the front,
@@ -437,6 +441,103 @@ const BBC_BLOWER_PADS: Array[Vector3] = [Vector3(-5.15, 0.0, 23.35), Vector3(3.3
 const BBC_BLOWER_BOLTS: Array[Vector3] = [Vector3(-5.52, 4.85, 16.65), Vector3(3.72, -4.85, 16.65)]
 const _BBC_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "valve_bolt", "spark_plug", "head_bolts", "valve_cover_body", "spark_plug_base", "spark_plug_tip"]
 
+## Chrysler's B and RB wedges, laid out as tools/make_wedge.py builds its two models: the
+## 440's raised deck and the 383's low one, 0.745 in shorter. The numbers here are the
+## 440's; on the 383 everything on the heads sits `WEDGE_LIFT` down and in with its bank,
+## and what is in the valley that much down. Its left bank is the one ahead; its distributor
+## leans 45 degrees to the right out of the block's right front, its coil stands on the
+## valley pan's front, its thermostat on the water pump. The plugs come out under the ports,
+## pointing down, with the cast-iron manifolds arching out over them.
+const WEDGE_FAMILY := "chrysler-wedge"
+const WEDGE_MODELS := {
+	"res://assets/parts/engine-wedge-440.glb": "440",
+	"res://assets/parts/engine-wedge-383.glb": "383",
+}
+const WEDGE_LIFT := {"440": 0.0, "383": -0.527}
+const WEDGE_BORE_MID := -0.3
+const WEDGE_BANK_SHIFT := 0.47
+const WEDGE_BORES_X: Array[float] = [-7.2, -2.4, 2.4, 7.2]
+const WEDGE_BLOCK_BACK := 11.35
+const WEDGE_PAD := Vector3(-0.2, 0.0, 14.673)
+const WEDGE_CARB_TOP := 17.27
+const WEDGE_WINGNUT_TOP := 20.62
+const WEDGE_CLEANER_R := 7.25
+const WEDGE_BADGE := Vector3(-3.8, 0.0, 3.2)
+## The four-barrel's hold-down nuts, on its base flange's corner studs.
+const WEDGE_CARB_NUT := Vector3(2.4, 2.15, 0.34)
+## The distributor at the top of its boss, its way up, its towers' ring and how far up it
+## their tops are, the middle one's, and the clamp bolt.
+const WEDGE_DIST := Vector3(-10.72, 1.66, 10.6)
+const WEDGE_DIST_AXIS := Vector3(0.0, 0.7071, 0.7071)
+const WEDGE_TOWER_R := 1.08
+const WEDGE_TOWER_UP := 5.05
+const WEDGE_CAP_MIDDLE_UP := 5.25
+const WEDGE_CLAMP_BOLT := Vector3(-10.52, 1.112, 11.94)
+const WEDGE_COIL_TOP := Vector3(-9.62, -3.2, 17.309)
+const WEDGE_PLUG_EXIT := Vector2(9.769, 7.35)
+const WEDGE_PLUG_DIR := Vector3(0.0, 0.741, -0.671)
+## The wires leave the cap ahead of the covers' fronts (the left bank's crossing first over
+## the thermostat, ahead of the coil), run back along the covers' tops, out over the
+## manifolds and down outside them, and come in under them to the boots.
+const WEDGE_WIRE_CROSS := Vector3(-11.9, -1.5, 15.2)
+const WEDGE_WIRE_LEAVE := Vector3(-10.9, 7.6, 14.9)
+const WEDGE_WIRE_OVER := Vector2(9.4, 14.7)
+const WEDGE_WIRE_BEND := Vector2(16.2, 10.9)
+const WEDGE_WIRE_UNDER := Vector2(16.3, 7.3)
+const WEDGE_INTAKE_BOLT_X := 7.1
+const WEDGE_INTAKE_BOLT := Vector2(4.904, 12.244)
+const WEDGE_INTAKE_NORMAL := Vector2(-0.707, 0.707)
+const WEDGE_HEAD_BOLT_X := 8.68
+const WEDGE_HEAD_BOLT := Vector2(10.115, 6.848)
+const WEDGE_HEAD_NORMAL := Vector2(0.707, 0.707)
+## The mount bolts, through the front lug under each deck's edge, on its front face.
+const WEDGE_MOUNT := Vector3(-7.675, 9.244, 4.549)
+const WEDGE_MOUNT_DIR := Vector3(-1.0, 0.0, 0.0)
+const WEDGE_CAM := Vector3(-8.4, 8.8, 9.0)
+const WEDGE_COVER_X := -12.6
+const WEDGE_SEAL_X := -12.3
+const WEDGE_BELT_X := -15.15
+const WEDGE_PULLEY_R := 3.45
+const WEDGE_PORT := Vector3(4.974, 12.173, 45.0)
+const WEDGE_FLOOR := Vector3(10.88, 11.08, 4.29)
+const WEDGE_THERMOSTAT := Vector2(-12.6, 0.0)
+## The cast-iron manifolds' outlets, the right bank's between its back two ports and the
+## left's behind its last, and their run along the face; the headers' collector ends do not
+## move with the deck.
+const WEDGE_LOG_OUTLETS: Array[Vector3] = [Vector3(4.79, 9.754, 3.125), Vector3(10.09, -11.493, 2.716)]
+const WEDGE_EXHAUST_RUN := Vector3(9.4, 12.9, 6.8)
+const WEDGE_COLLECTOR_ENDS := {
+	"shorty": Vector3(9.51, 12.6, -5.23),
+	"long-tube": Vector3(15.2, 11.9, -10.02),
+}
+## The speed parts' own models, by deck, and the pads of the intakes that are not the
+## stock one's: the single-plane, two four-barrels in line, and the Six Pack's three
+## two-barrels, whose nuts are on its pads' studs.
+const WEDGE_HEADERS := {
+	"shorty": "res://assets/parts/wedge-%s-headers-shorty.glb",
+	"long-tube": "res://assets/parts/wedge-%s-headers-long.glb",
+}
+const WEDGE_COVERS := {"finned": "res://assets/parts/wedge-%s-valve-covers-finned.glb"}
+const WEDGE_INTAKES := {
+	"wedge-single": "res://assets/parts/wedge-%s-intake-single.glb",
+	"wedge-dualquad": "res://assets/parts/wedge-%s-intake-dualquad.glb",
+	"wedge-sixpack": "res://assets/parts/wedge-%s-intake-sixpack.glb",
+	BLOWER: "res://assets/parts/blower-wedge-%s.glb",
+}
+const WEDGE_PADS := {
+	"wedge-single": [Vector3(-0.2, 0.0, 17.973)],
+	"wedge-dualquad": [Vector3(-4.4, 0.0, 15.873), Vector3(4.0, 0.0, 15.873)],
+	"wedge-sixpack": [Vector3(-5.88, 0.0, 16.123), Vector3(-0.3, 0.0, 16.123), Vector3(4.62, 0.0, 16.123)],
+	BLOWER: [Vector3(-1.15, 0.0, 23.25), Vector3(7.35, 0.0, 23.25)],
+}
+const WEDGE_TWO_NUT := Vector3(1.81, 2.58, 0.5)
+const WEDGE_BLOWER_BOLTS: Array[Vector3] = [Vector3(-1.52, 4.85, 16.55), Vector3(7.72, -4.85, 16.55)]
+const _WEDGE_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "valve_bolt", "spark_plug", "head_bolts", "head_bolt_washers", "valve_cover_body", "valve_cover_fins", "valve_cover_panel", "spark_plug_base", "spark_plug_tip"]
+## The twist cap and the breather's elbow on the right cover, the vent's on the left.
+const _WEDGE_NODES_COVER_RIGHT: Array[String] = ["oil_filler_cap", "valve_cover_filler_neck", "valve_cover_grommet", "valve_cover_breather"]
+const _WEDGE_NODES_COVER_LEFT: Array[String] = ["valve_cover_vent"]
+const _WEDGE_NODES_INTAKE: Array[String] = ["intake_manifold", "intake_bolts", "intake_pan_bolts"]
+
 
 ## Where things are on one small-block's model, in inches from the crank.
 class SmallBlock:
@@ -456,6 +557,11 @@ class SmallBlock:
 	var tower_r: float
 	var tower_top: float
 	var clamp_bolt: Vector3
+	## The distributor's way up, for one that leans; `tower_top` is up it from `dist`.
+	var dist_axis: Vector3 = Vector3(0.0, 0.0, 1.0)
+	## Whether the points distributor's cap keeps its model's color (Chrysler's tan) rather
+	## than black.
+	var points_cap_own: bool = false
 	## The plugs: where they leave the right head's exhaust face (y, z), how far along from
 	## their bores (mirrored on the left), their way out on the right, whether its along
 	## part is mirrored on the left too, and how far out the boots start.
@@ -470,6 +576,10 @@ class SmallBlock:
 	var wire_leave: Vector3
 	var wire_over: Vector2
 	var wire_bend: Vector2
+	## Where the wires to the bank away from a leaning cap cross the engine first, and where
+	## wires pass outside a manifold to come in under it; none when zero.
+	var wire_cross: Vector3 = Vector3.ZERO
+	var wire_under: Vector2 = Vector2.ZERO
 	var intake_bolt_x: float
 	var intake_bolt: Vector2
 	var intake_normal: Vector2
@@ -480,6 +590,12 @@ class SmallBlock:
 	## A mount bolt on the right (mirrored across on the left) and its way out.
 	var mount: Vector3
 	var mount_dir: Vector3
+	## Whether the mounts sit back and ahead with their banks.
+	var mount_banked: bool = false
+	## A four-barrel's hold-down nut from its pad, and a two-barrel's when its pads are not
+	## the built two-barrel's own size (its base then reaches out to them).
+	var four_nut: Vector3 = Vector3(2.58, 2.58, 0.75)
+	var two_nut: Vector3 = Vector3.ZERO
 	var cam: Vector3
 	var cover_x: float
 	var seal_x: float
@@ -517,6 +633,11 @@ class SmallBlock:
 	func bank_x(side: float, x: float) -> float:
 		return x + bore_mid + side * bank_shift
 
+	## The distributor's frame: its way up as Z, X along the engine.
+	func dist_basis() -> Basis:
+		var up := dist_axis.normalized()
+		return Basis(Vector3.RIGHT, up.cross(Vector3.RIGHT), up)
+
 	func plug_way(side: float) -> Vector3:
 		return Vector3(plug_dir.x * (side if plug_dir_mirrored else 1.0), plug_dir.y * side, plug_dir.z)
 
@@ -544,6 +665,8 @@ static func small_block_of(engine: Dictionary) -> SmallBlock:
 		key = HEMI_MODEL
 	elif family == BBC_FAMILY:
 		key = BBC_MODEL
+	elif family == WEDGE_FAMILY and WEDGE_MODELS.has(model):
+		key = model
 	if key.is_empty():
 		return null
 	if not _small_blocks.has(key):
@@ -553,6 +676,8 @@ static func small_block_of(engine: Dictionary) -> SmallBlock:
 			_small_blocks[key] = _hemi_layout()
 		elif key == BBC_MODEL:
 			_small_blocks[key] = _big_block_layout()
+		elif WEDGE_MODELS.has(key):
+			_small_blocks[key] = _wedge_layout(str(WEDGE_MODELS[key]))
 		else:
 			_small_blocks[key] = _windsor_layout(str(SBF_MODELS[key]))
 	return _small_blocks[key]
@@ -802,6 +927,90 @@ static func _big_block_layout() -> SmallBlock:
 	sb.nodes_cover_left = _SBF_NODES_COVER_LEFT
 	sb.nodes_intake = _SBF_NODES_INTAKE
 	return sb
+
+
+static func _wedge_layout(deck: String) -> SmallBlock:
+	var lift: float = WEDGE_LIFT[deck]
+	var up := Vector3(0.0, 0.0, lift)
+	var out := Vector2(lift, lift)
+	var sb := SmallBlock.new()
+	sb.family = WEDGE_FAMILY
+	sb.bore_mid = WEDGE_BORE_MID
+	sb.bank_shift = WEDGE_BANK_SHIFT
+	sb.bores_x = WEDGE_BORES_X
+	sb.block_back = WEDGE_BLOCK_BACK
+	sb.pad = WEDGE_PAD + up
+	sb.carb_top = WEDGE_CARB_TOP + lift
+	sb.wingnut_top = WEDGE_WINGNUT_TOP + lift
+	sb.cleaner_r = WEDGE_CLEANER_R
+	sb.badge = WEDGE_BADGE
+	sb.four_nut = WEDGE_CARB_NUT
+	sb.two_nut = WEDGE_TWO_NUT
+	# The distributor slides down its own lean with the deck.
+	var slide := Vector3(0.0, lift, lift)
+	sb.dist = WEDGE_DIST + slide
+	sb.dist_axis = WEDGE_DIST_AXIS
+	sb.tower_r = WEDGE_TOWER_R
+	sb.tower_top = sb.dist.z + WEDGE_TOWER_UP
+	sb.clamp_bolt = WEDGE_CLAMP_BOLT + slide
+	sb.plug_exit = WEDGE_PLUG_EXIT + out
+	sb.plug_dir = WEDGE_PLUG_DIR
+	# The coil lead: up off the coil, over toward the cap and in along its lean onto the
+	# middle tower.
+	var axis := WEDGE_DIST_AXIS.normalized()
+	var coil := WEDGE_COIL_TOP + Vector3(0.0, -lift, lift)
+	var cap := sb.dist + axis * WEDGE_CAP_MIDDLE_UP
+	sb.coil_lead = [coil, coil + Vector3(-0.05, 0.15, 0.5), (coil + cap) * 0.5 + Vector3(-0.1, 1.0, 1.9), cap + axis * 0.8, cap]
+	sb.coil_on_intake = false
+	sb.wire_cross = WEDGE_WIRE_CROSS + up
+	sb.wire_leave = WEDGE_WIRE_LEAVE + slide
+	sb.wire_over = WEDGE_WIRE_OVER + out
+	sb.wire_bend = WEDGE_WIRE_BEND + out
+	sb.wire_under = WEDGE_WIRE_UNDER + out
+	sb.wire_drop = 0.0
+	sb.points_cap_own = true
+	sb.intake_bolt_x = WEDGE_INTAKE_BOLT_X
+	sb.intake_bolt = WEDGE_INTAKE_BOLT + out
+	sb.intake_normal = WEDGE_INTAKE_NORMAL
+	sb.head_bolt_x = WEDGE_HEAD_BOLT_X
+	sb.head_bolt = WEDGE_HEAD_BOLT + out
+	sb.head_normal = WEDGE_HEAD_NORMAL
+	sb.mount = WEDGE_MOUNT + slide
+	sb.mount_dir = WEDGE_MOUNT_DIR
+	sb.mount_banked = true
+	sb.cam = WEDGE_CAM + up
+	sb.cover_x = WEDGE_COVER_X
+	sb.seal_x = WEDGE_SEAL_X
+	sb.belt_x = WEDGE_BELT_X
+	sb.pulley_r = WEDGE_PULLEY_R
+	sb.port = WEDGE_PORT + Vector3(lift, lift, 0.0)
+	sb.valley_floor = WEDGE_FLOOR + Vector3(lift, lift, lift)
+	sb.thermostat = WEDGE_THERMOSTAT
+	sb.dist_boss_top = sb.dist.z
+	for style: String in WEDGE_HEADERS:
+		sb.headers[style] = str(WEDGE_HEADERS[style]) % deck
+	for finish: String in WEDGE_COVERS:
+		sb.covers[finish] = str(WEDGE_COVERS[finish]) % deck
+	for style: String in WEDGE_INTAKES:
+		sb.intakes[style] = str(WEDGE_INTAKES[style]) % deck
+	for style: String in WEDGE_PADS:
+		var pads: Array[Vector3] = []
+		for p: Vector3 in WEDGE_PADS[style]:
+			pads.append(p + up)
+		sb.style_pads[style] = pads
+	for p in WEDGE_BLOWER_BOLTS:
+		sb.blower_bolts.append(p + up)
+	sb.outlets["log"] = [WEDGE_LOG_OUTLETS[0] + slide, WEDGE_LOG_OUTLETS[1] + Vector3(0.0, -lift, lift)]
+	for style: String in WEDGE_COLLECTOR_ENDS:
+		var p: Vector3 = WEDGE_COLLECTOR_ENDS[style]
+		sb.outlets[style] = [Vector3(sb.bank_x(1.0, p.x), p.y, p.z), Vector3(sb.bank_x(-1.0, p.x), -p.y, p.z)]
+	sb.exhaust_run = WEDGE_EXHAUST_RUN + slide
+	sb.nodes_heads = _WEDGE_NODES_HEADS
+	sb.nodes_cover_right = _WEDGE_NODES_COVER_RIGHT
+	sb.nodes_cover_left = _WEDGE_NODES_COVER_LEFT
+	sb.nodes_intake = _WEDGE_NODES_INTAKE
+	return sb
+
 
 ## Where things are on an inline six's model: inches from the block's middle, +X back, +Y
 ## right, +Z up from the crank's height, the crank `crank_y` toward the right of the model's
@@ -1128,6 +1337,8 @@ var frame: Node3D
 var rigs: Dictionary = {}
 ## Turns about the crank: the mark is on top at 0, clockwise from the front.
 var balancer: Node3D
+## The crank pulley's radius on the engine as built, in engine units.
+var _pulley_r: float = 0.0
 ## Draw the timing marks: the line on the balancer, and the tab's notches and their
 ## numbers. Only the tune-up reads them, so other views show the bare balancer and plate;
 ## set before `build()`.
@@ -1224,6 +1435,20 @@ func _sb() -> SmallBlock:
 ## Whether the intake on is a blower.
 func has_blower() -> bool:
 	return is_sbc() and str(_view_part(GameState.SLOT_INTAKE).get("style", "")) == BLOWER
+
+
+## How far out a line of sight has to come for each unit ahead to clear the crank pulley's
+## edge and still see the timing mark's line on the balancer's face: 0 when the pulley is
+## behind the balancer or small enough not to be in the way. The flat-four's marks are on the
+## pulley itself.
+func mark_sight_slope() -> float:
+	if is_flat():
+		return 0.0
+	var face := balancer_x() - 0.198
+	var pulley_front := belt_x() - 0.06
+	if pulley_front >= face:
+		return 0.0
+	return maxf(_pulley_r + BELT_OVER - MARK_SEEN_R, 0.0) / (face - pulley_front)
 
 
 ## Where the balancer's back face is along the crank, and the crank pulley's belt line.
@@ -1463,7 +1688,8 @@ func _sb_bolt_spots(key: String) -> Array[Transform3D]:
 		GameState.HOOD_ENGINE:
 			for side: float in [1.0, -1.0]:
 				var way := Vector3(sb.mount_dir.x, sb.mount_dir.y * side, sb.mount_dir.z)
-				out.append(Transform3D(_axis_basis(way), fh(Vector3(sb.mount.x, sb.mount.y * side, sb.mount.z))))
+				var along := sb.mount.x + (side * sb.bank_shift if sb.mount_banked else 0.0)
+				out.append(Transform3D(_axis_basis(way), fh(Vector3(along, sb.mount.y * side, sb.mount.z))))
 		GameState.SLOT_HEADS:
 			var way := sb.intake_normal if sb.head_normal == Vector2.ZERO else sb.head_normal
 			for side in head_sides():
@@ -1480,14 +1706,16 @@ func _sb_bolt_spots(key: String) -> Array[Transform3D]:
 				var at := Vector3(sb.bank_x(side, -sb.intake_bolt_x * side), sb.intake_bolt.x * side, sb.intake_bolt.y)
 				out.append(Transform3D(_axis_basis(normal), fh(at)))
 		GameState.SLOT_DISTRIBUTOR:
-			out.append(Transform3D(Basis.IDENTITY, fh(sb.clamp_bolt)))
+			out.append(Transform3D(sb.dist_basis(), fh(sb.clamp_bolt)))
 		GameState.SLOT_AIR_CLEANER:
 			for slot in _view_carb_slots():
 				out.append(Transform3D(Basis.IDENTITY, carb_pad(slot) + Vector3(0.0, 0.0, _cleaner_top())))
 		_:
 			if GameState.CARB_SLOTS.has(key):
 				var four := int(_view_part(GameState.SLOT_INTAKE).get("barrels", 4)) == 4
-				var nut := Vector3(2.58, 2.58, 0.75) * FH_IN if four else Vector3(0.15, 0.21, 0.09)
+				var nut := sb.four_nut * FH_IN if four else Vector3(0.15, 0.21, 0.09)
+				if not four and sb.two_nut != Vector3.ZERO:
+					nut = sb.two_nut * FH_IN
 				for corner: Vector3 in [Vector3(-nut.x, -nut.y, nut.z), nut]:
 					out.append(Transform3D(Basis.IDENTITY, carb_pad(key) + corner))
 	return out
@@ -1831,7 +2059,12 @@ func _build_balancer(rig: Node3D, pulley_r: float) -> void:
 		mark_face.name = "MarkFace"
 		var mark_rim := _box(balancer, Vector3(0.16, 0.045, 0.012), Vector3(bx - 0.09, 0.0, BALANCER_R + 0.003), white)
 		mark_rim.name = "MarkRim"
+		# It reaches out over the tab's ticks, ahead of the pointer, so that it shows as well
+		# on an engine whose crank pulley leaves little of the balancer's face to be seen.
+		var mark_tip := _box(balancer, Vector3(0.008, 0.045, 0.1), Vector3(bx - 0.226, 0.0, BALANCER_R + 0.04), white)
+		mark_tip.name = "MarkTip"
 	# Crank pulley on the hub, in line with the belt.
+	_pulley_r = pulley_r
 	var belt := belt_x()
 	_cyl_x(balancer, pulley_r, 0.035, belt + 0.04, steel, 36)
 	_cyl_x(balancer, pulley_r - 0.06, 0.02, belt + 0.01, steel, 36)
@@ -2296,6 +2529,12 @@ func _build_two_barrel(rig: Node3D, pad: Vector3) -> void:
 	var dark := _mat("black", _BLACK, 0.0, 0.6)
 	var steel := _mat("steel", _STEEL, 0.6, 0.35)
 	_box(rig, Vector3(0.44, 0.52, 0.03), pad + Vector3(0.0, 0.0, 0.015), dark)
+	if is_sbc() and _sb().two_nut != Vector3.ZERO:
+		# Pads with their studs farther apart: the base's four feet reach out to them.
+		var stud := _sb().two_nut * FH_IN
+		for turn: float in [1.0, -1.0]:
+			var feet := _box(rig, Vector3(0.09, Vector2(stud.x, stud.y).length() * 2.0 + 0.09, stud.z - 0.012), pad + Vector3(0.0, 0.0, (stud.z - 0.012) * 0.5), zinc)
+			feet.rotation.z = turn * atan2(stud.x, stud.y)
 	_box(rig, Vector3(0.38, 0.5, 0.06), pad + Vector3(0.0, 0.0, 0.06), zinc)
 	_box(rig, Vector3(0.3, 0.32, 0.2), pad + Vector3(0.0, 0.0, 0.19), zinc)
 	# Float bowl on the front, air horn on top with its two throats.
@@ -2316,6 +2555,8 @@ func _build_distributor(rig: Node3D, part: Dictionary) -> void:
 		return
 	if is_flat() and str(part.get("cap", "black")) == "black":
 		# The stock cap is brown Bakelite, as the model has it.
+		return
+	if is_sbc() and _sb().points_cap_own and str(part.get("cap", "black")) == "black":
 		return
 	var color: Variant = _CAP_COLORS.get(str(part.get("cap", "black")), _CAP_COLORS["black"])
 	var cap_mat := _mat("cap_" + str(part.get("cap", "black")), color, 0.0, 0.35)
@@ -2507,6 +2748,8 @@ func _build_wires(rig: Node3D) -> void:
 		towers.append(base + t)
 	# Towers on the right go to the right bank, front ones to the front cylinders.
 	towers.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.y > b.y if signf(a.y) != signf(b.y) else a.x < b.x)
+	# A leaning cap's towers are matched as if it stood up, then put where they are.
+	var lean := _sb().dist_basis() if is_sbc() else Basis.IDENTITY
 	for tower in towers:
 		var best := 0
 		for i in free.size():
@@ -2516,7 +2759,7 @@ func _build_wires(rig: Node3D) -> void:
 		free.remove_at(best)
 		var points: PackedVector3Array
 		if is_sbc():
-			points = _smooth_path(_sb_wire_stops(tower, plug, plugs), 8)
+			points = _smooth_path(_sb_wire_stops(base + lean * (tower - base), plug, plugs), 8)
 		else:
 			var side := signf(plug.origin.y)
 			var out := plug.origin + plug.basis.z * 0.25
@@ -2557,7 +2800,9 @@ func _sb_wire_stops(tower: Vector3, plug: Transform3D, plugs: Array[Transform3D]
 	var x := plug.origin.x / FH_IN
 	var toward := signf(leave_x - plug.origin.x)
 	var out := plug.origin + plug.basis.z * 0.25
-	var stops := PackedVector3Array([tower, tower + Vector3(0.0, 0.0, 0.5 * FH_IN)])
+	var stops := PackedVector3Array([tower, tower + sb.dist_axis.normalized() * 0.5 * FH_IN])
+	if sb.wire_cross != Vector3.ZERO and side != signf(sb.dist_axis.y):
+		stops.append(fh(sb.wire_cross + Vector3(-0.12 * lane, 0.0, 0.3 * lane)))
 	var leave := fh(Vector3(sb.wire_leave.x, side * (sb.wire_leave.y + 0.3 * lane), sb.wire_leave.z - 0.15 * lane))
 	var over := fh(Vector3(x + 0.6 * toward, side * (sb.wire_over.x + 0.3 * lane), sb.wire_over.y - 0.1 * lane))
 	stops.append(leave)
@@ -2565,6 +2810,8 @@ func _sb_wire_stops(tower: Vector3, plug: Transform3D, plugs: Array[Transform3D]
 		stops.append((leave + over) * 0.5 - Vector3(0.0, 0.0, 0.35 * FH_IN))
 	stops.append(over)
 	stops.append(fh(Vector3(x + 0.3 * toward, side * (sb.wire_bend.x + 0.15 * lane), sb.wire_bend.y)))
+	if sb.wire_under != Vector2.ZERO:
+		stops.append(fh(Vector3(x + 0.1 * toward, side * sb.wire_under.x, sb.wire_under.y)))
 	# Hanging straight down outside the exhaust, curving in to meet the boot a little above
 	# its line, so it never dips below the boot and hooks back up.
 	stops.append(out + plug.basis.z * 0.9 * FH_IN + Vector3(0.0, 0.0, sb.wire_drop * FH_IN))
@@ -2650,7 +2897,8 @@ func distributor_base() -> Vector3:
 	return fh(_sb().dist) if is_sbc() else DISTRIBUTOR_BASE
 
 
-## Tops of the distributor cap's plug towers, from `distributor_base()`; on a flathead, where they
+## Tops of the distributor cap's plug towers, from `distributor_base()` (a leaning one's as
+## if it stood up, for matching to the plugs: `SmallBlock.dist_basis()` leans them); on a flathead, where they
 ## stand out of the cap's face, in engine units.
 func cap_towers() -> Array[Vector3]:
 	var out: Array[Vector3] = []

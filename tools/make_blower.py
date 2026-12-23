@@ -5,6 +5,7 @@
     python3 tools/make_blower.py sbf-302    # the small-block Ford's, on the 302's deck or the 351's
     python3 tools/make_blower.py hemi-426   # the 426 Hemi's
     python3 tools/make_blower.py bbc-454    # the big-block Chevy's (the 396, 427 and 454)
+    python3 tools/make_blower.py wedge-440  # the big-block Chrysler wedge's, on the 440's deck or the 383's
 
 A blower intake is everything that takes the intake's place: a low manifold bolted to the
 heads, a GMC-type Roots blower standing on it with two four-barrel pads in tandem on its
@@ -38,7 +39,7 @@ and the Hemi have theirs at the front, so their cases sit back on a box the floo
 and a long snout reaches forward over the distributor to the belt.
 
 Every part is a body of its own, drawn from numbers in this script and, for what bolts to
-the engine, from the engine's own script (make_sbc.py, make_sbf.py, make_hemi.py, make_bbc.py), in the
+the engine, from the engine's own script (make_sbc.py, make_sbf.py, make_hemi.py, make_bbc.py, make_wedge.py), in the
 engines' design frame: inches, +X toward the back, +Y right, +Z up, the crank on the X
 axis. Writes resources/engines/blower-ENGINE.sc and assets/parts/blower-ENGINE.glb, in the engine
 models' frame (engine units of 0.22 m, the crank at Z -0.36). Needs SolidCraft's command
@@ -176,6 +177,26 @@ ENGINES = {
         "manifold": "bbc",
         "box": (-9.2, 6.4, -8.6),
     },
+    # The wedge's distributor leans out at the right front (its cap back to x -8.7, the
+    # vacuum advance up to z 15.2 on the 440) and its coil stands at the left front, so the
+    # case sits back behind them as the Hemi's; the belt is ahead of the water pump
+    # pulley's raised middle (its bolts to x -17.2).
+    "wedge-440": {
+        "case": (-4.6, 15.2),
+        "belt_x": -18.9,
+        "crank_front": -15.67,
+        "manifold": "wedge",
+        "deck": "440",
+        "box": (-7.3, 8.8, -7.3),
+    },
+    "wedge-383": {
+        "case": (-4.6, 14.67),
+        "belt_x": -18.9,
+        "crank_front": -15.67,
+        "manifold": "wedge",
+        "deck": "383",
+        "box": (-7.3, 8.8, -7.3),
+    },
 }
 
 # Polished to a mirror, as the chrome air cleaner: the hood screen's reflection probe gives it
@@ -183,7 +204,8 @@ ENGINES = {
 POLISHED = {"name": "polished aluminum", "pbrMetallicRoughness": {
     "baseColorFactor": [0.9, 0.9, 0.92, 1], "metallicFactor": 1.0, "roughnessFactor": 0.12}}
 FINISHES = [
-    ("intake_manifold_bolts", STEEL), ("intake_bolts", STEEL), ("intake_manifold", CAST_ALUMINUM), ("thermostat_neck_bore", BLACK),
+    ("intake_manifold_bolts", STEEL), ("intake_bolts", STEEL), ("intake_pan_bolts", STEEL),
+    ("intake_manifold", CAST_ALUMINUM), ("thermostat_neck_bore", BLACK),
     ("thermostat_bolts", STEEL), ("thermostat", CAST_ALUMINUM), ("blower_top_floor", BLACK), ("blower_nuts", STEEL),
     ("blower_bearing_bolts", STEEL), ("blower_pulley_nut", STEEL), ("blower_belt", RUBBER),
     ("blower_idler_bracket", CAST_ALUMINUM), ("blower_idler", SATIN_ALUMINUM),
@@ -193,7 +215,8 @@ FINISHES = [
 ROUND = "r0.35"
 REDUCE_FACTORS = [
     ("intake_manifold_bolt_bosses", 1), ("intake_manifold_distributor", 1),
-    ("intake_manifold", 0), ("intake_bolts", 0), ("thermostat", 1), ("blower_bosses", 1), ("blower_nuts", 0),
+    ("intake_manifold", 0), ("intake_bolts", 0), ("intake_pan_bolts", 0),
+    ("thermostat", 1), ("blower_bosses", 1), ("blower_nuts", 0),
     ("blower_bearing_bolts", 0), ("blower_top_floor", 0), ("blower_top", 2), ("blower_snout", 1),
     ("blower_pulley", 1), ("blower_idler", 1), ("blower_crank", 1), ("blower_belt", 3), ("blower", 0),
 ]
@@ -500,6 +523,18 @@ def bbc_manifold(d, engine):
     box(d, z1 - 0.1, (fx0, fx1, B.flange_face_y() + 1.0), hx0)
 
 
+def wedge_manifold(d, engine):
+    """The Chrysler wedge's, on either deck: its valley pan, held down at each end, and the
+    flanges and bolts on the heads (make_wedge.py); the box on the pan behind the
+    distributor and coil, flaring out under the case. The thermostat is on the water pump."""
+    import make_wedge as W
+    W.DECK = W.DECKS[engine["deck"]]
+    W.valley_pan(d)
+    W.intake_flanges(d, heat=False)
+    fx0, fx1, hx0 = engine["box"]
+    box(d, W.intake_levels()[1] - 0.05, (fx0, fx1, W.flange_face_y() + 1.0), hx0)
+
+
 def box(d, z_floor, foot, head_front):
     """The manifold's box from the floor (its foot: front and back along x, half wide) up,
     flaring out to its head under the case, from head_front back to the case's back end,
@@ -521,7 +556,8 @@ def box(d, z_floor, foot, head_front):
     d.extrude(sk, "intake_manifold_top", 0.5)
 
 
-MANIFOLDS = {"sbc": sbc_manifold, "sbf": sbf_manifold, "hemi": hemi_manifold, "bbc": bbc_manifold}
+MANIFOLDS = {"sbc": sbc_manifold, "sbf": sbf_manifold, "hemi": hemi_manifold, "bbc": bbc_manifold,
+             "wedge": wedge_manifold}
 
 
 def reduce_obj(src, dst, blender):
