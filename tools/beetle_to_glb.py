@@ -31,6 +31,9 @@ What else it changes:
   * the glass, mirrors and headlight lenses as materials of their own;
   * the wheels, tires and hubcaps are left out: the game mounts its own;
   * the bumpers, with their brackets, as `bumper_front` and `bumper_rear` nodes;
+  * the engine lid, with its lamp, handle and plate, as an `engine_lid` node, and what fills
+    the engine's place under it as an `underpan` node, for the hood screen to open and hide;
+  * the wheel tubs squeezed out 12 cm on their inside faces to clear the engine;
   * the Georgia plates replaced by the game's 12 x 6 in ones, on a `plate` material;
   * the fender-top lamps and the upper part of the tail lamps as `indicator_*` nodes;
   * a working speedometer and gas gauge in place of the painted ones, and the steering
@@ -87,7 +90,16 @@ BOXES = {
     'tail_bulb': [('both', (21.0, 22.0, -55.3), (22.2, 26.6, -53.0))],
     'axles': [('one', (-25.5, 9.5, 57.0), (26.0, 18.6, 70.3)), ('one', (-25.5, 9.5, -38.0), (26.0, 18.6, -29.0))],
     'radio': [('one', (-1.0, 37.9, 34.3), (2.4, 39.5, 35.1))],
+    # The lid over the engine with its plate lamp and handle.
+    'engine_lid': [('one', (-20.0, 14.0, -64.0), (20.6, 42.3, -43.6))],
+    # What is in the way of a real engine: the flat pan under the whole car with the ends of
+    # the tailpipes, the black sheet behind the louvers and the plain bar for a back axle.
+    'underpan': [('one', (-27.5, 11.0, -71.5), (27.7, 15.0, 83.4)), ('one', (-15.5, 32.8, -53.9), (16.1, 45.4, -40.6)),
+                 ('one', (-22.5, 12.5, -36.0), (22.8, 17.5, -29.5))],
 }
+## The wheel tubs reach in to the first of these, meters off the middle, where a real
+## engine's valve covers and side carburetors are. Out to the second they are squeezed to clear them.
+TUB_IN, TUB_CLEAR, TUB_OUT = 0.295, 0.42, 0.54
 ## Fewer faces than this and it isn't a rim: tells the steering wheel's rim from its horn ring.
 RIM_FACES = 1200
 ## The tail lens's upper, turn signal part starts here (the lens is split there already).
@@ -502,6 +514,8 @@ def build(src, dst):
     groups = {name: model.group(name) for name in BOXES}
     faces = np.bincount(model.part)[model.part]
     groups['steering_rim'] &= faces > RIM_FACES
+    # The lid's handle is inside the bumper's box.
+    groups['bumper_rear'] &= ~groups['engine_lid']
 
     # Level the shell on the wheels, then to real size.
     a = math.radians(ROLL_DEG)
@@ -528,6 +542,17 @@ def build(src, dst):
     pos[steering] = (rim_mid - origin) * scale + (raw[steering] - rim_mid) * scale.mean()
     nrm = nrm / scale
     nrm /= np.maximum(np.linalg.norm(nrm, axis=-1, keepdims=True), 1e-12)
+
+    # Wheel tubs: the inside faces of the back fenders' liners.
+    tubs = (model.set == 3) & ~groups['underpan'] & (np.abs(pos[..., 0]).max(1) < 0.79) & (pos[..., 2].max(1) < -0.3) & \
+        (np.bincount(model.part)[model.part] == np.bincount(model.part).max())
+    off = np.abs(pos[tubs][..., 0])
+    squeeze = (TUB_OUT - TUB_CLEAR) / (TUB_OUT - TUB_IN)
+    inner = off < TUB_OUT
+    pos[tubs, :, 0] = np.sign(pos[tubs][..., 0]) * np.where(inner, TUB_OUT - (TUB_OUT - off) * squeeze, off)
+    lean = nrm[tubs]
+    lean[..., 0] = np.where(inner, lean[..., 0] / squeeze, lean[..., 0])
+    nrm[tubs] = lean / np.maximum(np.linalg.norm(lean, axis=-1, keepdims=True), 1e-12)
 
     out = Gltf()
 
@@ -590,7 +615,7 @@ def build(src, dst):
         lamps[f'indicator_front_{side}'] = groups['front_lamp'] & (look == 'amber') & x_side
         lamps[f'indicator_rear_{side}'] = groups['tail_lens'] & (whole[model.island] > split) & x_side
     apart = steering.copy()
-    for sel in (*lamps.values(), groups['bumper_front'], groups['bumper_rear']):
+    for sel in (*lamps.values(), groups['bumper_front'], groups['bumper_rear'], groups['engine_lid'], groups['underpan']):
         apart |= sel
 
     plates = {}
@@ -603,8 +628,14 @@ def build(src, dst):
         return primitive(p, n, uv, plate)
 
     name = os.path.splitext(os.path.basename(dst))[0]
-    roots = [out.node(name, mesh=out.mesh(name, primitives(kept & ~apart) + [plate_prim('rear')]))]
-    # The front plate hangs on the bumper; the rear one is on the engine lid.
+    roots = [out.node(name, mesh=out.mesh(name, primitives(kept & ~apart)))]
+    # The lid turns about its top edge (`hinge` in the car file). The rear plate is on it, and
+    # the front one hangs on the bumper.
+    lid = kept & groups['engine_lid']
+    top = pos[lid].reshape(-1, 3)
+    hinge = top[top[:, 1] > top[:, 1].max() - 0.01].mean(0) * (0.0, 1.0, 1.0)
+    roots.append(out.node('engine_lid', mesh=out.mesh('engine_lid', primitives(lid) + [plate_prim('rear')])))
+    roots.append(out.node('underpan', mesh=out.mesh('underpan', primitives(kept & groups['underpan']))))
     roots.append(out.node('bumper_front', mesh=out.mesh(
         'bumper_front', primitives(kept & groups['bumper_front']) + [plate_prim('front')])))
     roots.append(out.node('bumper_rear', mesh=out.mesh('bumper_rear', primitives(kept & groups['bumper_rear']))))
@@ -682,8 +713,9 @@ def build(src, dst):
     print('steering wheel hub', hub.round(3), 'axis', axis.round(3))
     for lamp, sel in lamps.items():
         print(lamp, int(sel.sum()), 'tris', pos[sel].mean((0, 1)).round(3) if sel.any() else 'MISSING')
-    for group in ('bumper_front', 'bumper_rear'):
-        print(group, int(groups[group].sum()), 'tris')
+    for group in ('bumper_front', 'bumper_rear', 'engine_lid', 'underpan'):
+        print(group, int((kept & groups[group]).sum()), 'tris in parts', np.unique(model.part[kept & groups[group]]).tolist())
+    print('lid hinge', hinge.round(3), '| tubs', int(tubs.sum()), 'tris, in to %.3f m' % np.abs(pos[tubs][..., 0]).min())
     if '--looks' in sys.argv:
         for i, kind in sorted(looks.items(), key=lambda item: item[1]):
             print(kind, i, model.island_lo[i].round(1).tolist(), model.island_hi[i].round(1).tolist())

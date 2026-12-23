@@ -11,14 +11,19 @@ extends Node3D
 ## and what it drives off the front of the engine (fan, generator or alternator,
 ## pulleys). Tune opens the timing light when the engine will run. On a car with its
 ## engine in the back the bay is the one under the lid there, seen from behind the car.
+##
+## Pointing at a part shows its bolts through whatever is in front of them, and clicking it
+## turns the camera to where they can be reached.
 
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
 const _Transaxle := preload("res://scripts/transaxle.gd")
+const _RearBay := preload("res://scripts/rear_bay.gd")
 
 ## Crank height in meters off the shop floor.
 const CRANK_Y := 0.55
 const FOCUS := Vector3(0.0, 0.82, 0.0)
+const FOCUS_REAR := Vector3(-0.12, 0.76, 0.0)
 ## How far a bolt stands proud of its hole for each turn it still needs, in engine units.
 const BOLT_PITCH := 0.06
 const BOLT_SPIN := TAU * 0.6
@@ -31,14 +36,23 @@ const BOLT_PICK_DEPTH := 0.03
 const _LAYER_PARTS := 1
 const _LAYER_BOLTS := 2
 const _LAYER_SOLID := 4
+const _LAYER_BODY := 8
 ## A part lifts this far off, in engine units, before it is put on the shelf.
 const LIFT_PART := 4.0
 const LIFT_ENGINE := 10.0
+## Out from under an open lid a part comes back and up instead, and the engine goes the way
+## it does on the real car: back off the transaxle, down, and out under the apron. Engine
+## units, along the engine and up.
+const LIFT_PART_REAR := Vector3(-2.4, 0.0, 1.8)
+const DROP_ENGINE_REAR: Array[Vector3] = [Vector3(-0.35, 0.0, 0.0), Vector3(-0.35, 0.0, -1.43), Vector3(-7.0, 0.0, -1.43)]
 ## Magnetic tray on the left fender where bolts that are out wait.
 const TRAY := Vector3(-0.42, 0.985, 0.66)
 const TRAY_STEP := 0.055
-## The same on the right-hand ledge beside a rear engine's bay.
-const TRAY_REAR := Vector3(-0.375, 0.985, 0.585)
+## A car with its engine in the back has no flat place for it, so there the bolts go on a
+## stand by the right rear fender: the middle of its top, and rows of bolts this many long.
+const TRAY_REAR := Vector3(-0.3, 0.62, 1.08)
+const TRAY_REAR_STEP := 0.05
+const TRAY_REAR_ROW := 6
 
 const T_TURN := 0.3
 const T_BOLT_OUT := 0.45
@@ -54,6 +68,15 @@ const CAM_PITCH_MAX := -0.12
 const CAM_DISTANCE_MIN := 0.5
 const CAM_DISTANCE_MAX := 2.6
 const ZOOM_STEP := 0.1
+## Behind a rear engine the camera stays between the fenders and under the open lid.
+const CAM_REAR_YAW_MIN := -2.55
+const CAM_REAR_YAW_MAX := -0.6
+const CAM_REAR_PITCH_MIN := -1.15
+## Turning to a part's bolts: how long it takes, how long they stay lit, and how far the
+## camera may be from them.
+const T_LOOK := 0.6
+const T_REVEAL := 3.0
+const LOOK_DISTANCE_MAX := 1.4
 
 ## Hood parts from the top down: the order they come off in.
 const TOP_DOWN: Array[String] = ["air_cleaner", "carb_3", "carb_2", "carb", "distributor", "intake", "heads", "cam", "engine"]
@@ -102,6 +125,8 @@ const _RATE := 22050
 
 var _engine: Node3D
 var _reflections: ReflectionProbe
+## The back of the car round a rear engine.
+var _bay: _RearBay
 ## Per part key: bolt nodes, their materials, where they go, and whether each is backing out.
 var _bolts: Dictionary = {}
 var _bolt_mats: Dictionary = {}
@@ -114,6 +139,12 @@ var _part_bodies: Dictionary = {}
 var _solid_bodies: Array[Node3D] = []
 ## What the mouse is over: [key, bolt index], [key, -1] for a part, or [].
 var _hover: Array = []
+## The part whose bolts show through what is in front of them, until `_reveal_left` runs out
+## or the mouse is on another part.
+var _reveal_key: String = ""
+var _reveal_left: float = 0.0
+var _ghost: StandardMaterial3D
+var _look: Tween
 var _busy: bool = false
 var _orbiting: bool = false
 var _yaw: float = -0.95
@@ -121,6 +152,8 @@ var _pitch: float = -0.75
 var _distance: float = 1.55
 var _nav := _MenuNav.new()
 
+var _header: Control
+var _bottom: Control
 var _engine_label: Label
 var _parts_label: Label
 var _hint: Label
@@ -168,6 +201,8 @@ func _ready() -> void:
 	GameState.update_music()
 	_build_world()
 	if _rear:
+		_yaw = -1.25
+		_pitch = -0.6
 		_build_rear_bay()
 	else:
 		_build_bay()
@@ -212,8 +247,9 @@ func _read_peek() -> void:
 			_peek_slots[key] = part
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _picker != null and not _peek:
+		_reveal_left = maxf(_reveal_left - delta, 0.0)
 		_update_hover()
 
 
@@ -227,10 +263,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
 			_orbiting = mb.pressed
+			_stop_look()
 			get_viewport().set_input_as_handled()
 			return
 		if mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 			var dir := -1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
+			_stop_look()
 			_distance = clampf(_distance + dir * ZOOM_STEP, CAM_DISTANCE_MIN, CAM_DISTANCE_MAX)
 			_update_camera()
 			get_viewport().set_input_as_handled()
@@ -250,8 +288,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and _orbiting:
 		var mm := event as InputEventMouseMotion
-		_yaw = clampf(_yaw - mm.relative.x * 0.005, CAM_YAW_MIN, CAM_YAW_MAX)
-		_pitch = clampf(_pitch - mm.relative.y * 0.005, CAM_PITCH_MIN, CAM_PITCH_MAX)
+		_yaw = clampf(_yaw - mm.relative.x * 0.005, _yaw_min(), _yaw_max())
+		_pitch = clampf(_pitch - mm.relative.y * 0.005, _pitch_min(), CAM_PITCH_MAX)
 		_update_camera()
 		get_viewport().set_input_as_handled()
 
@@ -294,8 +332,88 @@ func _handle_key(key: InputEventKey) -> void:
 
 func _update_camera() -> void:
 	var dir := Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, _pitch) * Vector3.BACK
-	_camera.global_position = FOCUS + dir * _distance
-	_camera.look_at(FOCUS, Vector3.UP)
+	var focus := FOCUS_REAR if _rear else FOCUS
+	_camera.global_position = focus + dir * _distance
+	_camera.look_at(focus, Vector3.UP)
+
+
+func _yaw_min() -> float:
+	return CAM_REAR_YAW_MIN if _rear else CAM_YAW_MIN
+
+
+func _yaw_max() -> float:
+	return CAM_REAR_YAW_MAX if _rear else CAM_YAW_MAX
+
+
+func _pitch_min() -> float:
+	return CAM_REAR_PITCH_MIN if _rear else CAM_PITCH_MIN
+
+
+func _stop_look() -> void:
+	if _look != null:
+		_look.kill()
+		_look = null
+
+
+## Lights the bolts of part `key` and turns the camera to where the most of the ones still in
+## can be clicked, or stays put when that is here. False when there is no such place.
+func _show_bolts(key: String) -> bool:
+	var left := _bolts_in(key)
+	if left.is_empty():
+		return false
+	_reveal_key = key
+	_reveal_left = T_REVEAL
+	var from := Vector3(_yaw, _pitch, _distance)
+	var near := minf(_distance, LOOK_DISTANCE_MAX)
+	var best := from
+	var best_count := _bolts_in_reach(key, left)
+	var best_turn := 0.0
+	if best_count < left.size():
+		for yaw_step in 13:
+			for pitch_step in 7:
+				_yaw = lerpf(_yaw_min(), _yaw_max(), float(yaw_step) / 12.0)
+				_pitch = lerpf(_pitch_min(), -0.25, float(pitch_step) / 6.0)
+				_distance = near
+				_update_camera()
+				var count := _bolts_in_reach(key, left)
+				var turn := absf(_yaw - from.x) + absf(_pitch - from.y)
+				if count > best_count or (count == best_count and count > 0 and best != from and turn < best_turn):
+					best = Vector3(_yaw, _pitch, _distance)
+					best_count = count
+					best_turn = turn
+	_yaw = from.x
+	_pitch = from.y
+	_distance = from.z
+	_update_camera()
+	_stop_look()
+	if best != from:
+		_look = create_tween()
+		_look.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_look.tween_method(_look_from, from, best, T_LOOK)
+	return best_count > 0
+
+
+func _look_from(at: Vector3) -> void:
+	_yaw = at.x
+	_pitch = at.y
+	_distance = at.z
+	_update_camera()
+
+
+## How many of part `key`'s bolts `which` a click could reach from where the camera is.
+func _bolts_in_reach(key: String, which: Array[int]) -> int:
+	var count := 0
+	var view := get_viewport().get_visible_rect().grow(-20.0)
+	for i in which:
+		var at: Vector3 = (_hole_bodies[key][i] as Node3D).global_position
+		if _camera.is_position_behind(at):
+			continue
+		var spot := _camera.unproject_position(at)
+		if not view.has_point(spot) or _header.get_global_rect().has_point(spot) or _bottom.get_global_rect().has_point(spot):
+			continue
+		if _target_at(spot) == [key, i]:
+			count += 1
+	return count
 
 
 # --- Bolts -------------------------------------------------------------------------
@@ -326,6 +444,27 @@ func _on_bolt(key: String, index: int) -> void:
 		return
 	_busy = false
 	_refresh_ui()
+	if turns > 0 and next == 0:
+		_show_bolts_left(key)
+
+
+## Turns to the bolts a part still has in when none of them can be reached from here.
+func _show_bolts_left(key: String) -> void:
+	if not GameState.is_hood_part_fitted(key):
+		return
+	var left := _bolts_in(key)
+	if not left.is_empty() and _bolts_in_reach(key, left) == 0:
+		_show_bolts(key)
+
+
+## The part's bolts that are in their holes, tight or not.
+func _bolts_in(key: String) -> Array[int]:
+	var out: Array[int] = []
+	var turns := GameState.hood_bolts(key)
+	for i in turns.size():
+		if turns[i] > 0:
+			out.append(i)
+	return out
 
 
 func _turn_bolt(key: String, index: int, from: int, to: int) -> void:
@@ -377,10 +516,6 @@ func _bolt_xform(key: String, index: int, turns: float) -> Transform3D:
 	return _engine.frame.global_transform * local
 
 
-func _tray() -> Vector3:
-	return TRAY_REAR if _rear else TRAY
-
-
 ## A bolt lying in the tray, its own place for each bolt of each part.
 func _tray_xform(key: String, index: int) -> Transform3D:
 	var slot := 0
@@ -391,7 +526,10 @@ func _tray_xform(key: String, index: int) -> Transform3D:
 		slot += GameState.CARB_SLOTS.size() if k == GameState.SLOT_AIR_CLEANER else _engine.bolt_spots(k).size()
 	slot += index
 	var basis := Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, PI * 0.5)
-	return Transform3D(basis.scaled(Vector3.ONE * _EngineAssembly.ENGINE_SCALE), _tray() + Vector3(TRAY_STEP * float(slot), 0.012, 0.0))
+	var at := Vector3(TRAY_STEP * float(slot), 0.012, 0.0)
+	if _rear:
+		at = Vector3(float(slot % TRAY_REAR_ROW) - float(TRAY_REAR_ROW - 1) * 0.5, 0.0, floorf(float(slot) / TRAY_REAR_ROW) - 1.0) * TRAY_REAR_STEP + Vector3(0.0, 0.012, 0.0)
+	return Transform3D(basis.scaled(Vector3.ONE * _EngineAssembly.ENGINE_SCALE), (TRAY_REAR if _rear else TRAY) + at)
 
 
 ## Makes the bolts for a part as the car has it, in or out of their holes.
@@ -527,10 +665,7 @@ func _lift_out(key: String) -> void:
 	_hint.text = "Lifting the %s off…" % str(PART_NAMES[key]).to_lower()
 	_play(_sfx_clunk)
 	if rig != null:
-		var tw := create_tween()
-		tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		tw.tween_property(rig, "position:z", LIFT_ENGINE if key == GameState.HOOD_ENGINE else LIFT_PART, T_LIFT_ENGINE if key == GameState.HOOD_ENGINE else T_LIFT)
-		await tw.finished
+		await _move_part(key, rig, false)
 		if not is_instance_valid(self):
 			return
 		rig.queue_free()
@@ -550,7 +685,6 @@ func _fit(key: String, part_id: String) -> void:
 	_close_picker()
 	_busy = true
 	_refresh_ui()
-	var lift := LIFT_ENGINE if key == GameState.HOOD_ENGINE else LIFT_PART
 	var rig: Node3D = _engine.rebuild(key)
 	if key == GameState.SLOT_INTAKE:
 		# A blower takes the fan off the front, and any other intake puts it back.
@@ -561,11 +695,7 @@ func _fit(key: String, part_id: String) -> void:
 		(_bolts[key][i] as Node3D).global_transform = _tray_xform(key, i)
 	_hint.text = "Lowering the %s in…" % str(PART_NAMES[key]).to_lower()
 	if rig != null:
-		rig.position.z = lift
-		var tw := create_tween()
-		tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(rig, "position:z", 0.0, T_LIFT_ENGINE if key == GameState.HOOD_ENGINE else T_LIFT)
-		await tw.finished
+		await _move_part(key, rig, true)
 		if not is_instance_valid(self):
 			return
 	_play(_sfx_clunk)
@@ -580,6 +710,44 @@ func _fit(key: String, part_id: String) -> void:
 	_busy = false
 	_hint.text = ""
 	_refresh_ui()
+
+
+## Takes a part's rig off the car, or with `on` brings it back from there: straight up, or
+## on a rear-engine car out from under the lid, the engine down and out below with its tin.
+func _move_part(key: String, rig: Node3D, on: bool) -> void:
+	var engine := key == GameState.HOOD_ENGINE
+	var path: Array[Vector3] = [Vector3.ZERO]
+	if not _rear:
+		path.append(Vector3(0.0, 0.0, LIFT_ENGINE if engine else LIFT_PART))
+	elif engine:
+		path.append_array(DROP_ENGINE_REAR)
+	else:
+		path.append(LIFT_PART_REAR)
+	if on:
+		path.reverse()
+	var total := 0.0
+	for i in path.size() - 1:
+		total += path[i].distance_to(path[i + 1])
+	var time := T_LIFT_ENGINE if engine else T_LIFT
+	var parts: Array[Node3D] = [rig]
+	if engine and _bay != null and _bay.tin != null:
+		_bay.tin.visible = true
+		parts.append(_bay.tin)
+	_set_part_offset(path[0], parts)
+	var tw := create_tween()
+	for i in path.size() - 1:
+		var leg := tw.tween_method(_set_part_offset.bind(parts), path[i], path[i + 1], maxf(time * path[i].distance_to(path[i + 1]) / total, 0.2))
+		leg.set_trans(Tween.TRANS_SINE).set_ease((Tween.EASE_OUT if on else Tween.EASE_IN) if path.size() == 2 else Tween.EASE_IN_OUT)
+	await tw.finished
+	if engine and not on and is_instance_valid(self) and _bay != null and _bay.tin != null:
+		_bay.tin.visible = false
+
+
+## Moves an engine part's rig, in engine units, and the bay's tin with it when that comes too.
+func _set_part_offset(offset: Vector3, parts: Array[Node3D]) -> void:
+	parts[0].position = offset
+	if parts.size() > 1:
+		_bay.place_tin(_engine.frame.global_transform.basis * offset)
 
 
 func _pause(seconds: float) -> void:
@@ -606,6 +774,11 @@ func _target_at(screen_pos: Vector2) -> Array:
 			var bolt := bolt_hit.get("collider") as Node
 			if bolt != null and bolt.has_meta(&"hood_bolt"):
 				return bolt.get_meta(&"hood_bolt")
+	if not part_hit.is_empty():
+		# The car's body over a part keeps a click on it from going through.
+		var body_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, _LAYER_BODY))
+		if not body_hit.is_empty() and from.distance_to(body_hit["position"]) < from.distance_to(part_hit["position"]):
+			return []
 	var node: Node = part_hit.get("collider") as Node if not part_hit.is_empty() else null
 	if node != null and node.has_meta(&"hood_part"):
 		return [str(node.get_meta(&"hood_part")), -1]
@@ -635,6 +808,14 @@ func _on_target(target: Array) -> void:
 			await _settle_now()
 		return
 	_hint.text = _part_hint(key)
+	# The bolts to back out next: its own, or those of the part that has to come off first.
+	var next := key
+	for step in TOP_DOWN.size():
+		var over := GameState.hood_part_blocker(next)
+		if not PART_NAMES.has(over) or over == _EngineAssembly.WIRES:
+			break
+		next = over
+	_show_bolts(next)
 
 
 func _part_hint(key: String) -> String:
@@ -659,6 +840,14 @@ func _update_hover() -> void:
 			var mats: Array = _bolt_mats[key]
 			for i in mats.size():
 				(mats[i] as StandardMaterial3D).emission_enabled = _hover.size() == 2 and str(_hover[0]) == key and int(_hover[1]) == i
+	var shown := _reveal_key if _reveal_left > 0.0 else ""
+	if shown.is_empty() and not _hover.is_empty():
+		shown = str(_hover[0])
+	for key: String in _bolt_mats.keys():
+		for mat: StandardMaterial3D in _bolt_mats[key]:
+			var pass_on: Material = _ghost if key == shown else null
+			if mat.next_pass != pass_on:
+				mat.next_pass = pass_on
 	if _hover.is_empty():
 		_tooltip.visible = false
 		return
@@ -676,7 +865,8 @@ func _target_text(target: Array) -> String:
 			return "Plug wires — pull them off"
 		if key == _EngineAssembly.FRONT:
 			return "%s — pull them off" % _upper_first(GameState.front_drive_name())
-		return "%s — %s" % [PART_NAMES[key], _part_name(key)]
+		var bolted := not GameState.hood_bolts(key).is_empty()
+		return "%s — %s%s" % [PART_NAMES[key], _part_name(key), " (click to find its bolts)" if bolted else ""]
 	var turns: int = GameState.hood_bolts(key)[index]
 	var label := _wing_nut_name(index) if key == GameState.SLOT_AIR_CLEANER else str((BOLT_NAMES_FLAT if _engine.is_flat() else BOLT_NAMES)[key][index])
 	if key == GameState.SLOT_HEADS and GameState.engine_head_count() == 1:
@@ -1110,6 +1300,7 @@ func _bolt_state(key: String) -> String:
 
 func _build_ui() -> void:
 	var header := PanelContainer.new()
+	_header = header
 	header.add_theme_stylebox_override(&"panel", _panel_style())
 	header.position = Vector2(16, 16)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1125,6 +1316,7 @@ func _build_ui() -> void:
 	info.add_child(_parts_label)
 
 	var bottom := PanelContainer.new()
+	_bottom = bottom
 	bottom.add_theme_stylebox_override(&"panel", _panel_style())
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 16.0
@@ -1250,7 +1442,7 @@ func _build_world() -> void:
 	add_child(world_env)
 	# Trouble light hung from the open hood, and a cool fill from the shop.
 	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(-0.2, 1.75, 0.25)
+	lamp.position = Vector3(-0.5, 1.5, 0.2) if _rear else Vector3(-0.2, 1.75, 0.25)
 	lamp.light_color = Color(1.0, 0.88, 0.7)
 	lamp.light_energy = 1.6
 	lamp.omni_range = 3.5
@@ -1262,6 +1454,12 @@ func _build_world() -> void:
 	fill.light_energy = 0.8
 	fill.omni_range = 5.0
 	add_child(fill)
+	# What shows a part's bolts through the engine.
+	_ghost = StandardMaterial3D.new()
+	_ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost.albedo_color = Color(1.0, 0.72, 0.2, 0.45)
+	_ghost.no_depth_test = true
 
 
 ## Chrome and polished metal need something to reflect: a dim shop, lighter overhead, with
@@ -1280,7 +1478,7 @@ static func _shop_reflections(env: Environment) -> void:
 ## finish one flat tone. It captures once, and again whenever the engine changes.
 func _build_reflections() -> void:
 	_reflections = ReflectionProbe.new()
-	_reflections.position = Vector3(0.0, 0.98, 0.0)
+	_reflections.position = Vector3(-0.35, 1.05, 0.0) if _rear else Vector3(0.0, 0.98, 0.0)
 	_reflections.size = Vector3(2.4, 2.2, 3.0)
 	_reflections.box_projection = true
 	_reflections.update_mode = ReflectionProbe.UPDATE_ONCE
@@ -1344,113 +1542,75 @@ func _build_bay() -> void:
 	_box(Vector3(TRAY_STEP * 11.5, 0.012, 0.09), TRAY + Vector3(TRAY_STEP * 5.0, 0.0, 0.0), tray)
 
 
-## The bay under the lid at the back of a rear-engine car, its back end toward the camera
-## and its right side on the left: the walls of the bay with a ledge along the top, the
-## fenders bulging out beside them, the tin that closes the gaps round the engine, the apron
-## under it, the firewall behind the back seat, and the lid propped up.
+## The back of a rear-engine car round its engine (`rear_bay.gd`), its lid open, and the
+## transaxle ahead of the engine. The player's car is up on stands, so the engine can come
+## out from below.
 func _build_rear_bay() -> void:
-	var under := _mat(Color(0.08, 0.075, 0.07), 0.2, 0.8)
-	var paint := _mat(_body_color(), 0.3, 0.4)
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var tin := _mat(Color(0.03, 0.03, 0.032), 0.2, 0.4)
-	var tray := _mat(Color(0.6, 0.6, 0.62), 0.8, 0.3)
 	var floor := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(9.0, 9.0)
+	plane.size = Vector2(12.0, 12.0)
 	floor.mesh = plane
 	floor.material_override = _mat(Color(0.32, 0.31, 0.3), 0.0, 0.9)
 	add_child(floor)
-	for side: float in [-1.0, 1.0]:
-		_box(Vector3(0.84, 0.52, 0.02), Vector3(0.0, 0.7, 0.5 * side), under)
-		_box(Vector3(0.84, 0.03, 0.17), Vector3(0.0, 0.96, 0.585 * side), paint)
-		_box(Vector3(0.84, 0.5, 0.02), Vector3(0.0, 0.71, 0.66 * side), paint)
-		_box(Vector3(0.02, 0.5, 0.17), Vector3(-0.41, 0.71, 0.585 * side), paint)
-		_box(Vector3(0.52, 0.006, 0.15), Vector3(-0.06, 0.578, 0.42 * side), tin)
-		# The fender: half a ball drawn out long, over the back wheel.
-		var fender := MeshInstance3D.new()
-		var dome := SphereMesh.new()
-		dome.radius = 1.0
-		dome.height = 1.0
-		dome.is_hemisphere = true
-		dome.radial_segments = 48
-		dome.rings = 16
-		fender.mesh = dome
-		fender.material_override = paint
-		fender.transform = Transform3D(Basis(Vector3(0.62, 0.0, 0.0), Vector3(0.0, 0.0, 0.27 * side), Vector3(0.0, 0.42, 0.0)), Vector3(0.17, 0.5, 0.66 * side))
-		add_child(fender)
-	# The apron, bowed out behind the muffler, the tailpipes under it.
-	var apron: Array[PackedVector3Array] = []
-	for y: float in [0.39, 0.42, 0.47, 0.505, 0.515]:
-		var row := PackedVector3Array()
-		for i in 25:
-			var z := lerpf(-0.67, 0.67, float(i) / 24.0)
-			var bow := 0.1 * pow(z / 0.67, 2.0)
-			row.append(Vector3(-0.5 + bow + (0.02 if y > 0.51 or y < 0.4 else 0.0), y, z))
-		apron.append(row)
-	_sheet(apron, paint)
-	# The transaxle, and the tin on either side of its housing. A rival's is taken to be in.
+	_bay = _RearBay.new()
+	_bay.name = "RearBay"
+	add_child(_bay)
+	_bay.build(CRANK_Y, GameState.hood_peek)
+	if _peek:
+		floor.position.y = _bay.position.y
+	else:
+		var stand := _mat(Color(0.45, 0.06, 0.05), 0.3, 0.5)
+		for at: Vector3 in _bay.stand_points():
+			var post := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.025
+			cone.bottom_radius = 0.11
+			cone.height = at.y
+			cone.radial_segments = 4
+			post.mesh = cone
+			post.material_override = stand
+			post.position = Vector3(at.x, at.y * 0.5, at.z)
+			add_child(post)
+		_build_tray_stand()
+		if not GameState.has_engine() and _bay.tin != null:
+			_bay.tin.visible = false
+	# A rival's transaxle is taken to be in.
 	if _peek or (GameState.has_gearbox() and _Transaxle.is_transaxle(GameState.get_equipped_gearbox())):
 		var transaxle := _Transaxle.build(["transaxle_", "axle_retainer"])
 		add_child(transaxle)
 		transaxle.position = Vector3(_Transaxle.FACE_MM * 0.001, CRANK_Y, 0.0)
+	_add_bay_solid.call_deferred()
+
+
+## The stand the bolts wait on: a tray with a rim on a post, its foot on the floor.
+func _build_tray_stand() -> void:
+	var red := _mat(Color(0.5, 0.05, 0.04), 0.2, 0.4)
+	var steel := _mat(Color(0.6, 0.6, 0.62), 0.8, 0.3)
+	var size := Vector2(TRAY_REAR_ROW + 0.8, 3.8) * TRAY_REAR_STEP
+	_box(Vector3(size.x, 0.012, size.y), TRAY_REAR, steel)
 	for side: float in [-1.0, 1.0]:
-		_box(Vector3(0.2, 0.006, 0.31), Vector3(0.31, 0.578, 0.335 * side), tin)
-	# The firewall, and the body over it up to the back window.
-	_box(Vector3(0.03, 0.7, 1.3), Vector3(0.42, 0.63, 0.0), under)
-	_box(Vector3(0.03, 0.07, 0.8), Vector3(0.415, 0.995, 0.0), paint)
-	var back: Array[PackedVector3Array] = []
-	for step in 9:
-		var t := float(step) / 8.0
-		var row := PackedVector3Array()
-		for i in 25:
-			var z := lerpf(-0.67, 0.67, float(i) / 24.0)
-			row.append(Vector3(0.4 + 0.42 * t, 0.975 + 0.3 * sin(t * 1.35) - 0.12 * t * pow(z / 0.67, 4.0), z * (1.0 - 0.08 * t)))
-		back.append(row)
-	_sheet(back, paint)
-	# The lid, hinged at its top edge and propped up: bowed both ways, wider at the bottom
-	# edge, which is up in the air now.
-	var lid: Array[PackedVector3Array] = []
-	var lining: Array[PackedVector3Array] = []
-	var way := Vector3(-cos(deg_to_rad(72.0)), sin(deg_to_rad(72.0)), 0.0)
-	var out := Vector3(way.y, -way.x, 0.0)
-	for step in 13:
-		var t := float(step) / 12.0
-		var half := lerpf(0.36, 0.47, sin(t * PI * 0.5)) * (1.0 - 0.16 * pow(t, 8.0))
-		var row := PackedVector3Array()
-		var inner := PackedVector3Array()
-		for i in 25:
-			var u := lerpf(-1.0, 1.0, float(i) / 24.0)
-			var bow := 0.11 * sin(t * PI) - 0.05 * u * u
-			var at := Vector3(0.4, 1.0, 0.0) + way * (0.72 * t) + out * bow
-			row.append(at + Vector3(0.0, 0.0, half * u))
-			inner.append(at - out * 0.015 + Vector3(0.0, 0.0, (half - 0.03) * u))
-		lid.append(row)
-		lining.append(inner)
-	_sheet(lid, paint)
-	_sheet(lining, under)
-	_box(Vector3(TRAY_STEP * 11.5, 0.012, 0.09), TRAY_REAR + Vector3(TRAY_STEP * 5.0, 0.0, 0.0), tray)
+		_box(Vector3(size.x + 0.02, 0.035, 0.01), TRAY_REAR + Vector3(0.0, 0.01, (size.y * 0.5 + 0.005) * side), red)
+		_box(Vector3(0.01, 0.035, size.y), TRAY_REAR + Vector3((size.x * 0.5 + 0.005) * side, 0.01, 0.0), red)
+	_box(Vector3(0.035, TRAY_REAR.y, 0.035), Vector3(TRAY_REAR.x, TRAY_REAR.y * 0.5, TRAY_REAR.z), steel)
+	_box(Vector3(size.x, 0.03, 0.05), Vector3(TRAY_REAR.x, 0.02, TRAY_REAR.z), red)
+	_box(Vector3(0.05, 0.03, size.y * 1.4), Vector3(TRAY_REAR.x, 0.02, TRAY_REAR.z), red)
 
 
-## A smooth sheet through a grid of points, seen from both sides.
-func _sheet(rows: Array[PackedVector3Array], mat: StandardMaterial3D) -> void:
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(0)
-	var across := rows[0].size()
-	for row in rows:
-		for p in row:
-			tool.add_vertex(p)
-	for r in rows.size() - 1:
-		for i in across - 1:
-			var a := r * across + i
-			for k: int in [a, a + across, a + 1, a + 1, a + across, a + across + 1]:
-				tool.add_index(k)
-	tool.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = tool.commit()
-	mi.material_override = mat
-	add_child(mi)
+## The car's body as a surface: it hides bolts, and stops clicks on what is behind it.
+func _add_bay_solid() -> void:
+	var faces := _bay.solid_faces()
+	if faces.is_empty():
+		return
+	var body := StaticBody3D.new()
+	body.collision_layer = _LAYER_SOLID | _LAYER_BODY
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var surface := ConcavePolygonShape3D.new()
+	surface.set_faces(faces)
+	surface.backface_collision = true
+	shape.shape = surface
+	body.add_child(shape)
+	add_child(body)
 
 
 func _body_color() -> Color:

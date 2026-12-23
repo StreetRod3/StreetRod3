@@ -32,6 +32,8 @@ The upload says 1969, but the car is a US 1967: upright headlights (new for 1967
 - **Lamps.** The fender-top lamps and the upper part of the tail lamps are the turn signals. US cars had all-red tail lamps; the game's turn signal color is amber.
 - **Plates.** The Georgia plates are replaced by the game's own.
 - **Bumpers.** Both come off with their brackets; the front plate goes with its bumper.
+- **Engine lid.** The lid, its lamp, handle and plate are a node of their own (`engine_lid`), for the hood screen to open. What fills the engine's place in the model, a flat pan, a black sheet behind the louvers, a plain bar for the back axle and the ends of the tailpipes, is in another (`underpan`), hidden while the lid is open.
+- **Wheel tubs.** The insides of the back fenders' tubs are squeezed 12 cm outward, where the 1600's valve covers and the dual Kadrons sit.
 
 ## Decisions (2026-12-22)
 

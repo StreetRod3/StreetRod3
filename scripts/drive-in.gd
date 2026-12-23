@@ -1852,6 +1852,9 @@ func _open_hood_peek() -> void:
 		"car_name": str(opp.get("car_name", "Car")),
 		"color": _opponent_color(opp),
 		"rear_engine": _rival_rear_engine(),
+		"car_file": str(opp.get("car_file", "")),
+		"bumpers_off": GameState.bumper_ends(opp.get("bumpers_off", [])),
+		"plate": GameState.opponent_plate(opp),
 	}
 	GameState.current_scene_path = GameState.SCENE_HOOD
 	# This click is still on the rival car. Changing scenes now frees that car

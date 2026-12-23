@@ -69,6 +69,7 @@
     "front": {"node": "bumper_front", "mass": 13.0},
     "rear": {"node": "bumper_rear", "mass": 12.0}
   },
+  "engine_lid": {"node": "engine_lid", "hinge": [0.0, 0.796, -1.453], "open": 118, "hide": ["underpan"]},
   "chassis": {
     "mass": 820,
     "wheelbase": 2.381,
