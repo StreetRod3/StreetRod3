@@ -3,6 +3,7 @@
 
     python3 tools/make_vw.py            # the engine in its stock dress
     python3 tools/make_vw.py --bare     # without the dress
+    python3 tools/make_vw.py kadrons    # the dual carburetors alone
 
 The Type 1 engine in its single-port 1600 form of 1968-70: 85.5 mm bore, 69 mm stroke, 137 mm
 rods, bores 112 mm apart. The left bank sits nearer the flywheel (its rods run 3, 1, 4, 2 from
@@ -35,8 +36,8 @@ on the X axis. The other engines have their flywheels at +X too, so this one has
 frame although it sits the other way round in its car. The GLB is in the frame of the other
 engine models (engine_assembly.gd): engine units of 0.22 m, the crank on its X axis at Z -0.36.
 
-Writes assets/parts/engine-vw-1600.glb, and resources/engines/engine-vw-1600.sc, the same
-meshes as a SolidCraft design.
+Writes assets/parts/STEM.glb, and resources/engines/STEM.sc, the same meshes as a SolidCraft
+design; STEM is engine-vw-1600, or vw-1600-intake-kadron for the carburetors.
 """
 import argparse
 import json
@@ -57,7 +58,7 @@ from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STEM = "engine-vw-1600"
+STEMS = {"engine": "engine-vw-1600", "kadrons": "vw-1600-intake-kadron"}
 
 BORE = 85.5
 STROKE = 69.0
@@ -140,10 +141,10 @@ FINISHES = [
     ("generator_slots", BLACK), ("generator_bolts", STEEL), ("generator_strap", STEEL), ("generator_stand", CAST_ALUMINUM), ("generator", COVER),
     ("oil_filler_cap", COVER), ("pulley_bolts", STEEL), ("pulley", STEEL), ("belt", RUBBER),
     ("distributor_cap", CAP), ("distributor", SATIN_ALUMINUM), ("coil_hardware", STEEL), ("coil", BLACK),
-    ("plug_wire", RUBBER), ("fuel_pump_nuts", STEEL), ("fuel_pump", CAST_ALUMINUM), ("fuel_line", STEEL),
-    ("intake_manifold_nuts", STEEL), ("intake_manifold", PIPE),
-    ("carburetor_hardware", STEEL), ("carburetor_solenoid", BRASS), ("carburetor_choke", BLACK), ("carburetor_butterfly", BRASS),
-    ("carburetor", SOLEX), ("carb_throat", BLACK), ("air_cleaner_element", ELEMENT), ("air_cleaner_clamp", STEEL), ("air_cleaner", COVER),
+    ("plug_wire", RUBBER), ("fuel_pump_nuts", STEEL), ("fuel_pump", CAST_ALUMINUM), ("fuel_line", STEEL), ("fuel_hoses", RUBBER), ("fuel_tee", BRASS), ("linkage_bar", SATIN_ALUMINUM), ("linkage", STEEL),
+    ("intake_manifold_nuts", STEEL), ("intake_manifold_cast", CAST_ALUMINUM), ("intake_manifold", PIPE),
+    ("carburetor_hardware", STEEL), ("carburetor_gaskets", ELEMENT), ("carburetor_body", SOLEX), ("carburetor_solenoid", BRASS), ("carburetor_choke", BLACK), ("carburetor_butterfly", BRASS),
+    ("carburetor", SOLEX), ("carb_throat", BLACK), ("air_cleaner_element", ELEMENT), ("air_cleaner_clamp", STEEL), ("air_cleaner_lid", CHROME), ("air_cleaner", COVER),
     ("exhaust_bore", BLACK), ("exhaust_hardware", STEEL), ("exhaust_tailpipes", CHROME), ("exhaust", HEADER), ("heater_hoses", HOSE),
 ]
 X, Y, Z = np.eye(3)
@@ -1050,7 +1051,7 @@ def wires(towers, coil_top):
         if i < 0:
             run += [np.array([-64.0, s * 286.0, 137.0]), end + d * 22, end]
         else:
-            run += [np.array([-64.0, s * 332.0, 146.0]), np.array([end[0] - 20, s * 332.0, 128.0]), end + d * 26, end]
+            run += [np.array([-64.0, s * 327.0, 128.0]), np.array([-60.0, s * 327.0, 44.0]), np.array([end[0] - 30, s * 327.0, 44.0]), end + d * 30, end]
         out.append(fillet_path(run, 20, 5))
         boots.append(lathe(tip - d * 14, d, [(0, 0), (0, 11), (14, 11), (18, 8.5), (32, 7.5), (32, 0)], 16))
     out.append(droop(towers[0] + a * 14, a, coil_top, em.unit((-0.8, 0.35, 0.5)), 90, 18))
@@ -1168,6 +1169,155 @@ def air_cleaner():
     top = c + Z * 73
     clamp += [bar(top, Z, 6, 8, 14, 1), plate([(-15, 0, 5), (-6, 0, 3)], top + Z * 9 + Y * 1.5, -Y, X, 3), plate([(15, 0, 5), (6, 0, 3)], top + Z * 9 + Y * 1.5, -Y, X, 3), bar(top, Z, 3, 14, 10)]
     return em.merge([pan, lid]), paper, em.merge(clamp)
+
+
+# The dual Kadrons: a one-barrel Solex 40 EIS over each head, beside the shroud.
+
+KADRON = (348.0, 158.0)     # y, z of the middle of a carburetor's base
+KADRON_STUD = 28.0          # its studs, this far out along x and y both
+CROSSBAR = (-100.0, 304.0)  # x, z of the bar that works both throttles
+CROSSBAR_ARM = 20.0
+FUEL_TEE = np.array([-51.0, 20.0, 146.0])     # against the shroud, behind the plugs' wires
+
+
+def shifted(mesh, d):
+    return mesh[0] + np.asarray(d, float), mesh[1], mesh[2]
+
+
+def mirror(mesh):
+    """A mesh on the car's other side."""
+    p, n, i = mesh
+    f = np.array([1.0, -1.0, 1.0])
+    return p * f, n * f, np.asarray(i).reshape(-1, 3)[:, ::-1].reshape(np.asarray(i).shape)
+
+
+def obround(half, r, n=16):
+    """A round-ended outline, `half` from its middle to the middle of each end along a."""
+    a = half + r
+    return divided(rounded([(-a, -r, r - 0.01), (a, -r, r - 0.01), (a, r, r - 0.01), (-a, r, r - 0.01)], n), 12)
+
+
+def kadron():
+    """The left bank's carburetor, manifold and air cleaner, x from the bank's middle."""
+    y, z = KADRON
+    c = np.array([0.0, y, z])
+    diamond = [(0, 0, 30), (KADRON_STUD, KADRON_STUD, 10), (-KADRON_STUD, -KADRON_STUD, 10)]
+    studs = [c + np.array([e * KADRON_STUD, e * KADRON_STUD, 0]) for e in (1, -1)]
+    out = {}
+    # The cast manifold, from the head's flange out and up past the shroud.
+    n = np.array([0, math.sin(INTAKE_LEAN), math.cos(INTAKE_LEAN)])
+    port = np.array([0.0, *INTAKE])
+    path = dense(fillet_path([port + n * 4, port + n * 20, c - Z * 44, c - Z * 4], 46, 8), 6)
+    f = np.linspace(0, 1, len(path))
+    out["intake_manifold_cast"] = em.merge([
+        pipe(path, np.interp(f, [0, 0.12, 0.9, 1], [24, 21.5, 27, 29]), 28, False),
+        plate([(0, 0, 25), (INTAKE_STUD_X, 0, 11), (-INTAKE_STUD_X, 0, 11)], port, n, X, 10, 1.5),
+        plate(diamond, c - Z * 10, Z, X, 10, 1.5)])
+    nuts = [nut(port + X * e * INTAKE_STUD_X + n * 10, n, 13, 7, 8) for e in (1, -1)]
+    nuts += [nut(q + Z * 35, Z, 13, 7, 6) for q in studs]
+    # Base gasket, throttle body, spacer, then the body's own foot.
+    out["carburetor_gaskets"] = em.merge([plate(diamond, c + Z * h, Z, X, t, 0.2) for h, t in ((0, 1.2), (21, 1.2), (25.8, 1.2))])
+    metal = [plate(diamond, c + Z * 1.2, Z, X, 19.8), plate(diamond, c + Z * 22.2, Z, X, 3.6, 0.3), plate(diamond, c + Z * 27, Z, X, 8)]
+    metal.append(lathe(c, Z, [(34, 28), (42, 26), (66, 26), (74, 31), (80, 33)], 36, True))
+    # The bowl on the flywheel's side, the top's flange, the gasket and the cover with its horn.
+    metal += [boxed(20, 92, y - 31, y + 31, z + 40, z + 82, 10, 5), boxed(-37, 96, y - 35, y + 35, z + 74, z + 81, 9, 1.5),
+              boxed(-37, 96, y - 35, y + 35, z + 82.4, z + 88, 9, 1.5), boxed(36, 90, y - 28, y + 28, z + 87, z + 101, 9, 5)]
+    metal.append(lathe(c, Z, [(87, 34), (98, 33), (100, 31.5), (106, 31.5), (107, 33), (111, 33), (111, 29), (80, 29)], 40))
+    for a in (-1, 1):       # webs from the foot up to the flange
+        metal.append(slab(rounded([(26, 34, 1), (30, 34, 1), (34, 75, 1), (26, 75, 1)]), c + Y * 1.5 * a - X * 60 * (a < 0), X, Z, -2.5, 2.5))
+    gasket = [boxed(-36.5, 95.5, y - 34.5, y + 34.5, z + 80.8, z + 82.6, 9, 0.2)]
+    out["carburetor_gaskets"] = em.merge([out["carburetor_gaskets"]] + gasket)
+    hard = [bar((x, y + b * 29, z + 88), Z, 4.5, 4, 10, 1) for x in (-31, 32, 90) for b in (1, -1)]
+    # The accelerator pump on the outside, square, with its lever and the rod up from the throttle.
+    q = np.array([14.0, y + 26, z + 58])
+    metal.append(slab(rect(-17, 17, -21, 21, 5), q, Z, X, -8, 14))
+    metal += [slab(rect(-18, 18, -18, 18, 5), q + Y * 14, Z, X, 0, 7, 0, 1.5), lathe(q + Y * 21, Y, [(0, 13), (3, 11), (5, 6), (9, 5), (9, 0)], 20)]
+    hard += [bar(q + np.array([a * 13.5, 21, b * 13.5]), Y, 2.8, 2.5, 8) for a in (1, -1) for b in (1, -1)]
+    hard += [plate([(0, -4, 5), (0, 36, 5)], q + Y * 29, Y, X, 2.5),
+             pipe(fillet_path([c + np.array([-49, 24, 11]), c + np.array([-49, 50, 13]), q + np.array([-16, 35, -36]), q + np.array([0, 35, -36]), q + np.array([0, 28, -36])], 6, 4), 1.9, 8)]
+    # The throttle: a shaft along the engine, its lever in front with a ball for the linkage.
+    t = c + Z * 11
+    hard += [bar(t - X * 54, X, 4, 100, 12), nut(t - X * 50.5, -X, 11, 5, 3)]
+    hard += [plate([(0, 0, 8), (-26, 0, 6), (24, 0, 5)], t - X * 46, -X, Y, 3)]
+    ball = t + np.array([-54.0, -26.0, 0.0])
+    spring = [t + np.array([-31 - 0.7 * k, 8 * math.cos(k * 0.8), 8 * math.sin(k * 0.8)]) for k in range(20)]
+    hard.append(pipe(spring, 1.0, 6))
+    # The idle screw and the jets' plugs, brass.
+    brass = [bar(np.array([-26.0, y + 14, z + 50]), em.unit((-0.8, 0.6, 0)), 4.5, 12, 10, 1), hexagon(np.array([60.0, y + 30, z + 52]), Y, 11, 6),
+             hexagon(np.array([91.0, y - 14, z + 54]), X, 10, 5)]
+    # The strainer's plug and the fuel's inlet at the bowl's end.
+    inlet = np.array([90.0, y - 10, z + 94])
+    brass += [hexagon(inlet - X * 1, X, 15, 8), bar(inlet + X * 6, X, 4.2, 24, 12, 1)]
+    out["carburetor_body"] = em.merge(metal)
+    out["carburetor_hardware"] = em.merge(hard)
+    out["carburetor_solenoid"] = em.merge(brass)
+    out["carb_throat"] = em.disc(c + Z * 82, Z, 29.5, 24)
+    out["carburetor_butterfly"] = lathe(c + Z * 82, Z, [(0, 15), (14, 15), (18, 14), (18, 12), (0, 12)], 24)
+    out["intake_manifold_nuts"] = em.merge(nuts)
+    # The air cleaner: a round-ended pan, the paper, a chrome lid held by two wing nuts.
+    a = c + Z * 104
+    out["air_cleaner_base"] = em.merge([slab(obround(20, 47), a, X, Y, 6, 11, 1, 1), slab(obround(20, 49), a, X, Y, 9.5, 17, 1, 1),
+                                        lathe(a, Z, [(-3, 33.2), (-3, 36), (7, 36)], 36)])
+    pts, nrm = divided(obround(20, 42, 24), 3.2)
+    wave = 1.8 * np.where(np.arange(len(pts)) % 2, 1.0, -1.0)[:, None]
+    out["air_cleaner_element"] = slab((pts + nrm * wave, nrm), a, X, Y, 16.5, 56, caps=(False, False))
+    out["air_cleaner_lid"] = em.merge([slab(obround(20, 49), a, X, Y, 55, 63, 1, 3), slab(obround(18, 38), a, X, Y, 62, 67, 0, 3)])
+    wing = []
+    for e in (1, -1):
+        w = a + X * e * 27 + Z * 67
+        wing += [bar(w, Z, 5, 7, 14, 1), bar(w, Z, 2.6, 12, 10)]
+        wing += [plate([(k * 13, 0, 4), (k * 5, 0, 2.5)], w + Z * 8 + Y * 1.5, -Y, X, 3) for k in (1, -1)]
+    out["air_cleaner_clamp"] = em.merge(wing)
+    return out, ball, inlet + X * 14
+
+
+def kadrons():
+    """Both sides, the bar across that works them, the fuel's hoses and the plates over the ports
+    the stock manifold's heat riser leaves open."""
+    one, ball, inlet = kadron()
+    out, steel, bars, hoses, plates = {}, [], [], [], []
+    bx, bz = CROSSBAR
+    for s, side in ((1, "left"), (-1, "right")):
+        cx = Bank(s).o[0]
+
+        def put(q):
+            return np.array([q[0] + cx, q[1] * s, q[2]])
+
+        for name, mesh in one.items():
+            out[f"{name}_{side}"] = shifted(mesh if s > 0 else mirror(mesh), (cx, 0, 0))
+        # A bracket off the cover's front screw to the bar's end, the arm and the rod down.
+        y = KADRON[0] - 26.0
+        top = KADRON[1] + 88.0
+        foot = np.array([cx - 31.0, s * (KADRON[0] - 29.0), top])
+        end = np.array([bx, s * y, bz])
+        steel.append(slab(rect(-12, 12, -8, 8, 3), foot + X * 1, X, Y, 4, 6.5))
+        steel.append(pipe(fillet_path([foot + Z * 5 - X * 6, foot + Z * 5 - X * 22, end + np.array([0, 0, -30]), end], 12, 6), 4.0, 10))
+        steel.append(lathe(end - Y * s * 9, Y * s, [(0, 0), (0, 9), (18, 9), (18, 0)], 20))
+        arm_y = s * (y - 22.0)
+        tip = np.array([bx + CROSSBAR_ARM, arm_y, bz])
+        steel.append(plate([(0, 0, 9), (CROSSBAR_ARM, 0, 5.5)], (bx, arm_y - 4, bz), Y, X, 8))
+        low = put(ball)
+        steel += [em.merge([lathe(q, d, [(-6, 0), (-6, 5), (6, 5), (6, 0)], 14) for q, d in ((low, X), (tip + Y * s * 8, Y))]), pipe([low, tip + Y * s * 8], 3.0, 10)]
+        # The hose: along the shroud's foot, between it and the manifold, up to the bowl's end.
+        e = put(inlet)
+        hoses.append(pipe(fillet_path([FUEL_TEE + Y * s * 10, np.array([FUEL_TEE[0], s * 200.0, 146.0]), np.array([FUEL_TEE[0], s * 311.0, 134.0]),
+                                       np.array([e[0] + 32, s * 311.0, 134.0]), np.array([e[0] + 32, e[1], e[2]]), e - X * 6], 20, 6), 5.5, 12))
+        plates += [plate([(0, 0, 11), (0, 22, 9), (0, -22, 9)], riser_port(s), Z, X, 4)]
+        plates += [hexagon(riser_port(s) + Y * k * 22 + Z * 4, Z, 11, 5) for k in (1, -1)]
+    half = KADRON[0] - 26.0
+    bars.append(slab(rounded([(6 * math.cos(math.radians(60 * k)), 6 * math.sin(math.radians(60 * k)), 0) for k in range(6)]), (bx, 0, bz), Z, X, -half + 6, half - 6))
+    # The cable's arm in the middle, down from the bar.
+    steel += [plate([(0, 0, 10)], (bx, 36, bz), Y, X, 8), slab(rect(-5, 5, -44, 0, 4), (bx, 40, bz), X, Z, -4, 4),
+              bar((bx, 32, bz - 38), Y, 4, 16, 10)]
+    tee = FUEL_TEE
+    pump = PUMP + Z * 70 + em.unit((0.5, 0.86, 0)) * 34
+    hoses.append(pipe(droop(pump, (0.5, 0.86, 0), tee - X * 8, -X, 24), 5.0, 12))
+    out["fuel_tee"] = em.merge([bar(tee - Y * 14, Y, 5, 28, 12), bar(tee, -X, 5, 16, 12)])
+    out["linkage_bar"] = em.merge(bars)
+    out["linkage"] = em.merge(steel)
+    out["fuel_hoses"] = em.merge(hoses)
+    out["exhaust_hardware_riser_plates"] = em.merge(plates)
+    return out
 
 
 # The exhaust: the muffler across behind the engine, fed from the near ports through the heater's
@@ -1300,13 +1450,16 @@ def finish_for(name):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("what", nargs="?", default="engine", choices=tuple(STEMS),
+                    help="the engine in its stock dress (default), or alone the dual Kadrons")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc); 'none' skips it")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--bare", action="store_true", help="only the bare engine")
     ap.add_argument("--solidcraft", default="solidcraft-cli", help="solidcraft-cli, or the SolidCraft AppImage")
     args = ap.parse_args()
-    glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", STEM + ".glb"))
-    meshes = build(args.bare)
+    stem = STEMS[args.what]
+    glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
+    meshes = kadrons() if args.what == "kadrons" else build(args.bare)
     parts = [(name, p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36]), n, i, finish_for(name))
              for name, (p, n, i) in meshes.items()]
     write_glb(glb, parts)
@@ -1314,7 +1467,7 @@ def main():
     print(f"{glb}: {len(parts)} bodies, {sum(len(i) for *_, i, _ in parts) // 3} triangles, "
           f"{np.round(allp.min(axis=0)).tolist()} to {np.round(allp.max(axis=0)).tolist()} mm")
     if args.sc != "none":
-        sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "engines", STEM + ".sc"))
+        sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "engines", stem + ".sc"))
         tool = shutil.which(args.solidcraft) or args.solidcraft
         if not os.path.exists(tool):
             sys.exit(f"no SolidCraft command line at {args.solidcraft}")
