@@ -33,7 +33,16 @@ Its carburetors are Keihins from a Harley, and it has no exhaust.
 
 ## Building it
 
-`tools/make_vw.py` draws the engine from numbers. Done: the bare engine (case, cylinders, pistons, heads, rocker gear, covers, pushrod tubes, flywheel), shown in `review/bare-engine.png`.
+`tools/make_vw.py` draws the engine from numbers.
+
+| Step | State |
+| --- | --- |
+| Bare engine: case, cylinders, pistons, heads, rocker gear, covers, pushrod tubes, flywheel | Done, `review/bare-engine.png` |
+| Stock dress: tin, shroud, fan, oil cooler, generator, belt, distributor, coil, wires, fuel pump, intake, Solex, air cleaner, muffler, heat exchangers, hoses | Done, `review/stock-engine.png` |
+| Dual Kadrons, transaxle | To do |
+| In the game | To do; the GLB is not written to `assets/parts/` until then |
+
+The SolidCraft design, `resources/engines/engine-vw-1600.sc`, holds the finished meshes as mesh bodies. It has no sketches or features to edit: to change a shape, change the script and run it again.
 
 | Choice | Why |
 | --- | --- |
@@ -41,3 +50,7 @@ Its carburetors are Keihins from a Harley, and it has no exhaust.
 | Left bank 37 mm nearer the flywheel | The CAD model's 42 mm, closed up in the same proportion; not checked against a real case |
 | Pushrod tubes spaced evenly between the banks | Both heads are the same part, turned round |
 | Stamped covers with a wire bail | The CAD model has bolt-on finned aluminum ones |
+| Oil cooler standing inside the shroud | The single-port engine's place for it; the cooler in its own housing behind the shroud came later |
+| Plain round air cleaner | The oil bath one can come later |
+| Muffler sized from the photos | Its inlets are placed to meet this engine's exhaust ports |
+| Carburetor shaped after the Solex PICT | The stock one-barrel |
