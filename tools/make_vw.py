@@ -140,7 +140,7 @@ FINISHES = [
     ("cooling_tin_screws", STEEL), ("cooling_tin", COVER), ("oil_cooler", STEEL),
     ("generator_slots", BLACK), ("generator_bolts", STEEL), ("generator_strap", STEEL), ("generator_stand", CAST_ALUMINUM), ("generator", COVER),
     ("oil_filler_cap", COVER), ("pulley_bolts", STEEL), ("pulley", STEEL), ("belt", RUBBER),
-    ("distributor_cap", CAP), ("distributor", SATIN_ALUMINUM), ("coil_hardware", STEEL), ("coil", BLACK),
+    ("distributor_cap", CAP), ("distributor", SATIN_ALUMINUM), ("coil_hardware", STEEL), ("coil_lead", RUBBER), ("coil", BLACK),
     ("plug_wire", RUBBER), ("fuel_pump_nuts", STEEL), ("fuel_pump", CAST_ALUMINUM), ("fuel_line", STEEL), ("fuel_hoses", RUBBER), ("fuel_tee", BRASS), ("linkage_bar", SATIN_ALUMINUM), ("linkage", STEEL),
     ("intake_manifold_nuts", STEEL), ("intake_manifold_cast", CAST_ALUMINUM), ("intake_manifold", PIPE),
     ("carburetor_hardware", STEEL), ("carburetor_gaskets", ELEMENT), ("carburetor_body", SOLEX), ("carburetor_solenoid", BRASS), ("carburetor_choke", BLACK), ("carburetor_butterfly", BRASS),
@@ -907,8 +907,8 @@ def pulleys():
     r = GEN_PULLEY_R
     small = [lathe(gen, -X, [(-10.5, 0), (-10.5, r - 4)] + groove(r)[1:-1] + [(10.5, r - 4), (9, r - 8), (5, 24), (5, 0)], 44),
              bar(gen + X * 32, -X, 9, 34, 16)]
-    hard = [hexagon(c - X * 3, -X, 30, 14), lathe(c - X * 3, -X, [(0, 0), (0, 25), (2.5, 25), (2.5, 0)], 28),
-            hexagon(gen - X * 5, -X, 32, 9), bar(gen - X * 14, -X, 7, 5, 14)]
+    crank_bolt = [hexagon(c - X * 3, -X, 30, 14), lathe(c - X * 3, -X, [(0, 0), (0, 25), (2.5, 25), (2.5, 0)], 28)]
+    gen_nut = [hexagon(gen - X * 5, -X, 32, 9), bar(gen - X * 14, -X, 7, 5, 14)]
     # The belt, its outer face just proud of the rims.
     circles = [(np.zeros(2), CRANK_PULLEY_R + 0.6), (np.array(FAN), GEN_PULLEY_R + 0.6)]
     d = circles[1][0] - circles[0][0]
@@ -931,7 +931,7 @@ def pulleys():
     a, b = lift(pts, BELT_X - 6.5), lift(pts, BELT_X + 6.5)
     e, f = lift(inner, BELT_X - 4), lift(inner, BELT_X + 4)
     belt = em.merge([between(a, b, n3), between(e, f, -n3), between(a, e, np.tile(-X, (k, 1))), between(b, f, np.tile(X, (k, 1)))])
-    return em.merge(crank), em.merge(small), em.merge(hard), belt
+    return em.merge(crank), em.merge(small), em.merge(crank_bolt), em.merge(gen_nut), belt
 
 
 def oil_cooler():
@@ -1054,9 +1054,10 @@ def wires(towers, coil_top):
             run += [np.array([-64.0, s * 327.0, 128.0]), np.array([-60.0, s * 327.0, 44.0]), np.array([end[0] - 30, s * 327.0, 44.0]), end + d * 30, end]
         out.append(fillet_path(run, 20, 5))
         boots.append(lathe(tip - d * 14, d, [(0, 0), (0, 11), (14, 11), (18, 8.5), (32, 7.5), (32, 0)], 16))
-    out.append(droop(towers[0] + a * 14, a, coil_top, em.unit((-0.8, 0.35, 0.5)), 90, 18))
+    # The coil's lead is on its own: the coil comes off with the shroud.
+    lead = droop(towers[0] + a * 14, a, coil_top, em.unit((-0.8, 0.35, 0.5)), 90, 18)
     boots += [lathe(t + a * 10, a, [(0, 8.5), (10, 8), (18, 5), (18, 0)], 12) for t in towers]
-    return em.merge([pipe(w, 3.6, 8) for w in out]), em.merge(boots)
+    return em.merge([pipe(w, 3.6, 8) for w in out]), em.merge(boots), pipe(lead, 3.6, 8)
 
 
 # Fuel and air.
@@ -1393,13 +1394,13 @@ def dress():
     out["fan_shroud"], out["fan_shroud_screws"] = shroud()
     out["cooling_fan"] = cooling_fan()
     out.update(generator())
-    out["pulley_crank"], out["pulley_generator"], out["pulley_bolts"], out["belt"] = pulleys()
+    out["pulley_crank"], out["pulley_generator"], out["pulley_bolts_crank"], out["pulley_bolts_generator"], out["belt"] = pulleys()
     out["oil_cooler"] = oil_cooler()
     for s, side in ((1, "left"), (-1, "right")):
         out[f"cooling_tin_{side}"], out[f"cooling_tin_seals_{side}"], out[f"cooling_tin_screws_{side}"] = tin(s)
     out["distributor"], out["distributor_cap"], out["distributor_vacuum"], out["distributor_clamp"], towers = distributor()
     out["coil"], out["coil_top"], out["coil_hardware"], coil_top = coil()
-    out["plug_wires"], out["plug_wire_boots"] = wires(towers, coil_top)
+    out["plug_wires"], out["plug_wire_boots"], out["coil_lead"] = wires(towers, coil_top)
     out["fuel_pump"], out["fuel_pump_nuts"] = fuel_pump()
     out["intake_manifold"], out["intake_manifold_flanges"], out["intake_manifold_nuts"] = intake()
     out.update(solex())

@@ -759,10 +759,13 @@ func _build_engine() -> void:
 	var rear_x := ENGINE_REAR_X
 	var sb := _EngineAssembly.small_block_of(GameState.get_equipped_engine())
 	var six := _EngineAssembly.six_of(GameState.get_equipped_engine())
+	var flat := _EngineAssembly.flat_of(GameState.get_equipped_engine())
 	if sb != null:
 		rear_x = _EngineAssembly.fh(Vector3(sb.block_back, 0.0, 0.0)).x
 	elif six != null:
 		rear_x = _EngineAssembly.fh(Vector3(six.block_back, 0.0, 0.0)).x
+	elif flat != null:
+		rear_x = flat.point(Vector3(flat.block_back, 0.0, 0.0)).x
 	engine.position = Vector3(-rear_x * ENGINE_SCALE, DRIVELINE_Y - ENGINE_CRANK_Y * ENGINE_SCALE, 0.0)
 
 

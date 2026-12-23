@@ -9,7 +9,8 @@ extends Node3D
 ## on top of it, it lifts off into spare parts. Parts puts a spare into an empty spot,
 ## its bolts in but loose. Wires pulls the plug wires or puts them back, and Belt the belt
 ## and what it drives off the front of the engine (fan, generator or alternator,
-## pulleys). Tune opens the timing light when the engine will run.
+## pulleys). Tune opens the timing light when the engine will run. On a car with its
+## engine in the back the bay is the one under the lid there, seen from behind the car.
 
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
@@ -35,6 +36,8 @@ const LIFT_ENGINE := 10.0
 ## Magnetic tray on the left fender where bolts that are out wait.
 const TRAY := Vector3(-0.42, 0.985, 0.66)
 const TRAY_STEP := 0.055
+## The same on the right-hand ledge beside a rear engine's bay.
+const TRAY_REAR := Vector3(-0.375, 0.985, 0.585)
 
 const T_TURN := 0.3
 const T_BOLT_OUT := 0.45
@@ -73,6 +76,17 @@ const BOLT_NAMES := {
 	"carb_2": ["Front carburetor nut", "Rear carburetor nut"],
 	"carb_3": ["Front carburetor nut", "Rear carburetor nut"],
 	"distributor": ["Distributor hold-down bolt"],
+}
+
+## The flat-four's: it sits with its pulley to the back of the car, and hangs on the
+## transaxle by the bolts through its flange.
+const BOLT_NAMES_FLAT := {
+	"engine": ["Left engine bolt", "Right engine bolt"],
+	"heads": ["Left head, rear nut", "Left head, front nut", "Right head, rear nut", "Right head, front nut"],
+	"intake": ["Left intake nut", "Right intake nut"],
+	"carb": ["Rear carburetor nut", "Front carburetor nut"],
+	"carb_2": ["Rear carburetor nut", "Front carburetor nut"],
+	"distributor": ["Distributor clamp bolt"],
 }
 
 ## What a rival's parts are called when the register does not know their engine. There
@@ -130,6 +144,8 @@ var _sfx_snap: AudioStreamPlayer
 var _peek: bool = false
 var _peek_name: String = ""
 var _peek_color: Color = Color.WHITE
+## The car has its engine in the back.
+var _rear: bool = false
 var _peek_engine: Dictionary = {}
 var _peek_hp: float = 0.0
 var _peek_slots: Dictionary = {}
@@ -147,9 +163,13 @@ func _ready() -> void:
 		if not GameState.has_active_car():
 			get_tree().change_scene_to_file.call_deferred(GameState.scene_garage())
 			return
+	_rear = bool(GameState.hood_peek.get("rear_engine", false)) if _peek else GameState.car_rear_engine(GameState.current_car_id)
 	GameState.update_music()
 	_build_world()
-	_build_bay()
+	if _rear:
+		_build_rear_bay()
+	else:
+		_build_bay()
 	_build_reflections()
 	_engine = _EngineAssembly.new()
 	_engine.name = "Engine"
@@ -356,6 +376,10 @@ func _bolt_xform(key: String, index: int, turns: float) -> Transform3D:
 	return _engine.frame.global_transform * local
 
 
+func _tray() -> Vector3:
+	return TRAY_REAR if _rear else TRAY
+
+
 ## A bolt lying in the tray, its own place for each bolt of each part.
 func _tray_xform(key: String, index: int) -> Transform3D:
 	var slot := 0
@@ -366,7 +390,7 @@ func _tray_xform(key: String, index: int) -> Transform3D:
 		slot += GameState.CARB_SLOTS.size() if k == GameState.SLOT_AIR_CLEANER else _engine.bolt_spots(k).size()
 	slot += index
 	var basis := Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, PI * 0.5)
-	return Transform3D(basis.scaled(Vector3.ONE * _EngineAssembly.ENGINE_SCALE), TRAY + Vector3(TRAY_STEP * float(slot), 0.012, 0.0))
+	return Transform3D(basis.scaled(Vector3.ONE * _EngineAssembly.ENGINE_SCALE), _tray() + Vector3(TRAY_STEP * float(slot), 0.012, 0.0))
 
 
 ## Makes the bolts for a part as the car has it, in or out of their holes.
@@ -496,6 +520,7 @@ func _lift_out(key: String) -> void:
 		_engine.rigs.erase(_EngineAssembly.FRONT)
 	if key == GameState.SLOT_DISTRIBUTOR:
 		_engine.rebuild(_EngineAssembly.WIRES)
+	_engine.rebuild_joins(key)
 	if key == GameState.SLOT_INTAKE:
 		_engine.rebuild(_EngineAssembly.FRONT)
 	_hint.text = "Lifting the %s off…" % str(PART_NAMES[key]).to_lower()
@@ -615,6 +640,8 @@ func _part_hint(key: String) -> String:
 	var blocker := GameState.hood_part_blocker(key)
 	if blocker == "wires":
 		return "Pull the plug wires off before the %s can come out." % str(PART_NAMES[key]).to_lower()
+	if blocker == "front":
+		return "Pull the %s off first." % GameState.front_drive_name()
 	if not blocker.is_empty():
 		return "Take the %s off first." % str(PART_NAMES[blocker]).to_lower()
 	return "Back its bolts out and it lifts off."
@@ -647,10 +674,10 @@ func _target_text(target: Array) -> String:
 		if key == _EngineAssembly.WIRES:
 			return "Plug wires — pull them off"
 		if key == _EngineAssembly.FRONT:
-			return "Belt and %s — pull them off" % GameState.charger_name()
+			return "%s — pull them off" % _upper_first(GameState.front_drive_name())
 		return "%s — %s" % [PART_NAMES[key], _part_name(key)]
 	var turns: int = GameState.hood_bolts(key)[index]
-	var label := _wing_nut_name(index) if key == GameState.SLOT_AIR_CLEANER else str(BOLT_NAMES[key][index])
+	var label := _wing_nut_name(index) if key == GameState.SLOT_AIR_CLEANER else str((BOLT_NAMES_FLAT if _engine.is_flat() else BOLT_NAMES)[key][index])
 	if key == GameState.SLOT_HEADS and GameState.engine_head_count() == 1:
 		label = ["Head, front bolt", "Head, rear bolt"][index % 2]
 	if turns == 0:
@@ -665,6 +692,8 @@ func _wing_nut_name(index: int) -> String:
 	var nuts := GameState.hood_bolt_count(GameState.SLOT_AIR_CLEANER)
 	if nuts == 1:
 		return "Air cleaner wing nut"
+	if _engine.is_flat():
+		return "%s air cleaner wing nut" % ("Left" if index == 0 else "Right")
 	return "%s air cleaner wing nut" % ("Front" if index == 0 else ("Rear" if index == nuts - 1 else "Middle"))
 
 
@@ -800,9 +829,16 @@ func _on_front_pressed() -> void:
 	_play(_sfx_snap)
 	_engine.rebuild(_EngineAssembly.FRONT)
 	_refresh_part_bodies()
-	var what := "Belt and %s" % GameState.charger_name()
+	var what := _upper_first(GameState.front_drive_name())
 	_hint.text = "%s on." % what if GameState.front_drive else "%s off." % what
 	_refresh_ui()
+	# What was under the shroud with its bolts already out comes off now.
+	if not GameState.front_drive:
+		await _settle_now()
+
+
+static func _upper_first(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)
 
 
 ## Lifts off whatever is free to come off, keeping the screen busy while it goes.
@@ -906,7 +942,7 @@ func _open_picker() -> void:
 			_picker_rows.add_child(_ui_label("None in spare parts. The newspaper sells them.", 15))
 		for part in spares:
 			_picker_rows.add_child(_picker_row(key, part))
-	if not GameState.has_engine():
+	if not GameState.has_engine() and (not _rear or not GameState.fitted_mounts().is_empty()):
 		_add_mounts_rows()
 	if spots.is_empty():
 		_picker_note.text = "Everything is on. Take a part off to put a different one on."
@@ -1015,13 +1051,13 @@ func _refresh_ui() -> void:
 			continue
 		var name := _part_name(key)
 		if key == GameState.HOOD_ENGINE:
-			name = "mounts"
+			name = "bolts" if _engine.is_flat() else "mounts"
 		lines.append("%s: %s (%s)" % [PART_NAMES[key], name, _bolt_state(key)])
 	for part in GameState.fitted_mounts():
 		lines.append("Engine mounts: %s" % GameState.fits_text(part))
 	if GameState.has_engine():
 		lines.append("Plug wires: %s" % ("on" if GameState.plug_wires else "off"))
-		lines.append("Belt and %s: %s" % [GameState.charger_name(), "on" if GameState.front_drive else "off"])
+		lines.append("%s: %s" % [_upper_first(GameState.front_drive_name()), "on" if GameState.front_drive else "off"])
 	_parts_label.text = "\n".join(lines)
 	_wires_btn.text = "Wires off (W)" if GameState.plug_wires else "Wires on (W)"
 	_front_btn.text = "Belt off (B)" if GameState.front_drive else "Belt on (B)"
@@ -1305,6 +1341,110 @@ func _build_bay() -> void:
 	hood.add_child(lining)
 	# Parts tray on the left fender for the bolts that are out.
 	_box(Vector3(TRAY_STEP * 11.5, 0.012, 0.09), TRAY + Vector3(TRAY_STEP * 5.0, 0.0, 0.0), tray)
+
+
+## The bay under the lid at the back of a rear-engine car, its back end toward the camera
+## and its right side on the left: the walls of the bay with a ledge along the top, the
+## fenders bulging out beside them, the tin that closes the gaps round the engine, the apron
+## under it, the firewall behind the back seat, and the lid propped up.
+func _build_rear_bay() -> void:
+	var under := _mat(Color(0.08, 0.075, 0.07), 0.2, 0.8)
+	var paint := _mat(_body_color(), 0.3, 0.4)
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tin := _mat(Color(0.03, 0.03, 0.032), 0.2, 0.4)
+	var tray := _mat(Color(0.6, 0.6, 0.62), 0.8, 0.3)
+	var floor := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(9.0, 9.0)
+	floor.mesh = plane
+	floor.material_override = _mat(Color(0.32, 0.31, 0.3), 0.0, 0.9)
+	add_child(floor)
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(0.84, 0.52, 0.02), Vector3(0.0, 0.7, 0.5 * side), under)
+		_box(Vector3(0.84, 0.03, 0.17), Vector3(0.0, 0.96, 0.585 * side), paint)
+		_box(Vector3(0.84, 0.5, 0.02), Vector3(0.0, 0.71, 0.66 * side), paint)
+		_box(Vector3(0.02, 0.5, 0.17), Vector3(-0.41, 0.71, 0.585 * side), paint)
+		_box(Vector3(0.52, 0.006, 0.15), Vector3(-0.06, 0.578, 0.42 * side), tin)
+		# The fender: half a ball drawn out long, over the back wheel.
+		var fender := MeshInstance3D.new()
+		var dome := SphereMesh.new()
+		dome.radius = 1.0
+		dome.height = 1.0
+		dome.is_hemisphere = true
+		dome.radial_segments = 48
+		dome.rings = 16
+		fender.mesh = dome
+		fender.material_override = paint
+		fender.transform = Transform3D(Basis(Vector3(0.62, 0.0, 0.0), Vector3(0.0, 0.0, 0.27 * side), Vector3(0.0, 0.42, 0.0)), Vector3(0.17, 0.5, 0.66 * side))
+		add_child(fender)
+	# The apron, bowed out behind the muffler, the tailpipes under it.
+	var apron: Array[PackedVector3Array] = []
+	for y: float in [0.39, 0.42, 0.47, 0.505, 0.515]:
+		var row := PackedVector3Array()
+		for i in 25:
+			var z := lerpf(-0.67, 0.67, float(i) / 24.0)
+			var bow := 0.1 * pow(z / 0.67, 2.0)
+			row.append(Vector3(-0.5 + bow + (0.02 if y > 0.51 or y < 0.4 else 0.0), y, z))
+		apron.append(row)
+	_sheet(apron, paint)
+	# The tin over the transaxle.
+	_box(Vector3(0.2, 0.006, 0.98), Vector3(0.31, 0.578, 0.0), tin)
+	# The firewall, and the body over it up to the back window.
+	_box(Vector3(0.03, 0.7, 1.3), Vector3(0.42, 0.63, 0.0), under)
+	_box(Vector3(0.03, 0.07, 0.8), Vector3(0.415, 0.995, 0.0), paint)
+	var back: Array[PackedVector3Array] = []
+	for step in 9:
+		var t := float(step) / 8.0
+		var row := PackedVector3Array()
+		for i in 25:
+			var z := lerpf(-0.67, 0.67, float(i) / 24.0)
+			row.append(Vector3(0.4 + 0.42 * t, 0.975 + 0.3 * sin(t * 1.35) - 0.12 * t * pow(z / 0.67, 4.0), z * (1.0 - 0.08 * t)))
+		back.append(row)
+	_sheet(back, paint)
+	# The lid, hinged at its top edge and propped up: bowed both ways, wider at the bottom
+	# edge, which is up in the air now.
+	var lid: Array[PackedVector3Array] = []
+	var lining: Array[PackedVector3Array] = []
+	var way := Vector3(-cos(deg_to_rad(72.0)), sin(deg_to_rad(72.0)), 0.0)
+	var out := Vector3(way.y, -way.x, 0.0)
+	for step in 13:
+		var t := float(step) / 12.0
+		var half := lerpf(0.36, 0.47, sin(t * PI * 0.5)) * (1.0 - 0.16 * pow(t, 8.0))
+		var row := PackedVector3Array()
+		var inner := PackedVector3Array()
+		for i in 25:
+			var u := lerpf(-1.0, 1.0, float(i) / 24.0)
+			var bow := 0.11 * sin(t * PI) - 0.05 * u * u
+			var at := Vector3(0.4, 1.0, 0.0) + way * (0.72 * t) + out * bow
+			row.append(at + Vector3(0.0, 0.0, half * u))
+			inner.append(at - out * 0.015 + Vector3(0.0, 0.0, (half - 0.03) * u))
+		lid.append(row)
+		lining.append(inner)
+	_sheet(lid, paint)
+	_sheet(lining, under)
+	_box(Vector3(TRAY_STEP * 11.5, 0.012, 0.09), TRAY_REAR + Vector3(TRAY_STEP * 5.0, 0.0, 0.0), tray)
+
+
+## A smooth sheet through a grid of points, seen from both sides.
+func _sheet(rows: Array[PackedVector3Array], mat: StandardMaterial3D) -> void:
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	var across := rows[0].size()
+	for row in rows:
+		for p in row:
+			tool.add_vertex(p)
+	for r in rows.size() - 1:
+		for i in across - 1:
+			var a := r * across + i
+			for k: int in [a, a + across, a + 1, a + 1, a + across, a + across + 1]:
+				tool.add_index(k)
+	tool.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = tool.commit()
+	mi.material_override = mat
+	add_child(mi)
 
 
 func _body_color() -> Color:

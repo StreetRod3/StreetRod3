@@ -14,8 +14,11 @@ extends RefCounted
 ## `model.ground_clearance` is how far the body's lowest point sits above the
 ## floor when it is snapped there, for bodies without wheels of their own.
 ##
-## `make` is who built the car ("GM", "Ford", "Chrysler"): its engine must be that make unless the
-## car has mounts for another one, and so must its rear end.
+## `make` is who built the car ("GM", "Ford", "Chrysler", "VW"): its engine must be that make
+## unless the car has mounts for another one, and so must its rear end.
+##
+## `rear_engine` is true for a car with its engine behind the back axle, like the Beetle: the
+## engine is looked at under the lid at the back, and no other make's engine or mounts fit.
 ##
 ## `wheels.size` multiplies the size of whatever wheels are fitted, for a car
 ## whose tires are bigger or smaller than the wheel parts draw them (1 if left out).
@@ -142,6 +145,7 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	result.id = str(root.get("id", ""))
 	result.name = str(root.get("name", ""))
 	result.make = str(root.get("make", ""))
+	result.rear_engine = bool(root.get("rear_engine", false))
 	if result.id.is_empty():
 		result.errors.append("Car is missing an id.")
 	_parse_model(root, result)
@@ -512,6 +516,7 @@ static func _empty_result() -> Dictionary:
 		"id": "",
 		"name": "",
 		"make": "",
+		"rear_engine": false,
 		"register": "",
 		"model": {},
 		"wheels": {},

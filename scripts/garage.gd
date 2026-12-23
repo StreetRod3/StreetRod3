@@ -3506,7 +3506,7 @@ func _place_bay_targets() -> void:
 		return
 	var origin := box.position
 	var size := box.size
-	var hood := GameState.hood_click_box(box)
+	var hood := GameState.hood_click_box(box, GameState.car_rear_engine(GameState.current_car_id))
 	_hood.global_position = hood.get_center()
 	_hood_shape.size = hood.size
 	_place_bumper_targets(body)

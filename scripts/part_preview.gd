@@ -38,7 +38,8 @@ static func _hood(part: Dictionary) -> Node3D:
 	var slot := str(part.get("slot", ""))
 	var engine := {"model": _ENGINE_MODEL, "heads": 2, "family": _EngineAssembly.SB_FAMILY}
 	# Parts for several families, and the ones for any engine, are shown on the small-block.
-	var family := GameState.engine_family(part)
+	# A part can name the engine whose own it is drawn as (`shown_on`: the one-barrels).
+	var family := str(part.get("shown_on", GameState.engine_family(part)))
 	if family.is_empty():
 		family = _EngineAssembly.SB_FAMILY
 	for listed: Dictionary in GameState.ENGINES:

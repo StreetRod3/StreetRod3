@@ -31,6 +31,11 @@
     "chevy-bbc": {
       "name": "Chevy big-block",
       "make": "GM"
+    },
+    "vw-flat4": {
+      "name": "VW flat-four",
+      "make": "VW",
+      "layout": "FLAT FOUR"
     }
   },
   "engines": [
@@ -280,6 +285,23 @@
       "vmax": 274,
       "cid": 454,
       "model": "res://assets/parts/engine-bbc-454.glb"
+    },
+    {
+      "id": "vw-1600",
+      "make": "VW",
+      "family": "vw-flat4",
+      "name": "1600 flat-four",
+      "price": 300,
+      "hp": 57,
+      "vmax": 140,
+      "cid": 97,
+      "heads": 2,
+      "badge": "1600",
+      "model": "res://assets/parts/engine-vw-1600.glb",
+      "charger": "generator",
+      "stock": {
+        "carb": "carb-solex"
+      }
     }
   ],
   "transmissions": [
@@ -332,6 +354,16 @@
       "shift_time": 0.07,
       "top_speed": 1.08,
       "ratios": [3.55, 2.22, 1.58, 1.18, 0.76]
+    },
+    {
+      "id": "gb_vw4",
+      "make": "VW",
+      "name": "VW 4-speed transaxle",
+      "price": 260,
+      "automatic": false,
+      "shift_time": 0.18,
+      "top_speed": 0.95,
+      "ratios": [3.8, 2.06, 1.26, 0.89]
     }
   ],
   "wheels": [
@@ -493,6 +525,16 @@
       "finish": "finned",
       "hp": 22,
       "vmax": 3
+    },
+    {
+      "id": "heads-vw-stock",
+      "slot": "heads",
+      "family": "vw-flat4",
+      "name": "VW cylinder heads",
+      "price": 160,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
     }
   ],
   "intake": [
@@ -709,6 +751,32 @@
       "price": 1650,
       "hp": 95,
       "vmax": 7
+    },
+    {
+      "id": "intake-vw-stock",
+      "slot": "intake",
+      "family": "vw-flat4",
+      "name": "VW single-port intake",
+      "price": 60,
+      "stock": true,
+      "style": "vw",
+      "carbs": 1,
+      "barrels": 1,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "intake-vw-kadron",
+      "slot": "intake",
+      "family": "vw-flat4",
+      "name": "VW dual Kadron intakes",
+      "price": 280,
+      "style": "vw-kadron",
+      "carbs": 2,
+      "barrels": 1,
+      "model": "res://assets/parts/vw-1600-intake-kadron.glb",
+      "hp": 10,
+      "vmax": 4
     }
   ],
   "fuel": [
@@ -762,11 +830,24 @@
     {
       "id": "carb-1bbl",
       "slot": "carb",
+      "shown_on": "chevy-stovebolt",
       "style": "1bbl",
       "barrels": 1,
       "cfm": 180,
       "name": "One-barrel carburetor",
       "price": 60,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "carb-solex",
+      "slot": "carb",
+      "shown_on": "vw-flat4",
+      "style": "1bbl",
+      "barrels": 1,
+      "cfm": 130,
+      "name": "Solex one-barrel carburetor",
+      "price": 50,
       "hp": 0,
       "vmax": 0
     },
@@ -860,6 +941,18 @@
       "drift": 1.0,
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "dist-vw",
+      "slot": "distributor",
+      "family": "vw-flat4",
+      "name": "VW distributor",
+      "price": 50,
+      "stock": true,
+      "cap": "black",
+      "drift": 1.0,
+      "hp": 0,
+      "vmax": 0
     }
   ],
   "cam": [
@@ -912,6 +1005,17 @@
       "family": "chrysler-slant6",
       "name": "Slant six camshaft",
       "price": 90,
+      "stock": true,
+      "style": "stock",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "cam-vw-stock",
+      "slot": "cam",
+      "family": "vw-flat4",
+      "name": "VW camshaft",
+      "price": 80,
       "stock": true,
       "style": "stock",
       "hp": 0,
@@ -1050,6 +1154,17 @@
       "model": "res://assets/parts/slant6-headers.glb",
       "hp": 18,
       "vmax": 3
+    },
+    {
+      "id": "manifold-vw-stock",
+      "slot": "manifold",
+      "family": "vw-flat4",
+      "name": "VW exhaust and heater boxes",
+      "price": 70,
+      "stock": true,
+      "style": "log",
+      "hp": 0,
+      "vmax": 0
     }
   ],
   "exhaust": [
@@ -1150,6 +1265,18 @@
       "ratio": 4.56,
       "accel": 1.28,
       "top_speed": 0.86
+    },
+    {
+      "id": "diff-vw",
+      "slot": "differential",
+      "make": "VW",
+      "stock": true,
+      "style": "iron",
+      "name": "VW 4.12 final drive",
+      "price": 140,
+      "ratio": 4.12,
+      "accel": 1.6,
+      "top_speed": 1.0
     }
   ],
   "suspension": [

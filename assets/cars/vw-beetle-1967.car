@@ -1,7 +1,8 @@
 {
   "id": "vw-beetle-1967",
   "name": "VW Beetle 1967",
-  "make": "GM",
+  "make": "VW",
+  "rear_engine": true,
   "model": {
     "path": "res://assets/cars/vw-beetle-1967.glb",
     "position": [0.0, 0.222, 0.0],
@@ -35,8 +36,8 @@
     ]
   },
   "parts": {
-    "engine": "chevy-216",
-    "transmission": "gb_man3",
+    "engine": "vw-1600",
+    "transmission": "gb_vw4",
     "wheels": "wheel-std"
   },
   "driver": {

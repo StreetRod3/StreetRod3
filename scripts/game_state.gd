@@ -571,11 +571,18 @@ func load_parts_register() -> void:
 # distributor, and exhaust manifolds fit only their engine family. The rules are checked
 # when a part goes on, so a car from an older save keeps what it has.
 
-## Who built the car `instance_or_model` ("GM", "Ford", "Chrysler"), or "" if it does not say.
+## Who built the car `instance_or_model` ("GM", "Ford", "Chrysler", "VW"), or "" if it does not say.
 func car_make(instance_or_model: String) -> String:
 	if instance_or_model == current_car_id and not car_spec.is_empty():
 		return str(car_spec.get("make", ""))
 	return str(_CarFile.load_path(car_file_path(instance_or_model)).get("make", ""))
+
+
+## Whether the engine of the car `instance_or_model` is behind its back axle.
+func car_rear_engine(instance_or_model: String) -> bool:
+	if instance_or_model == current_car_id and not car_spec.is_empty():
+		return bool(car_spec.get("rear_engine", false))
+	return bool(_CarFile.load_path(car_file_path(instance_or_model)).get("rear_engine", false))
 
 
 func family_name(family: String) -> String:
@@ -590,6 +597,21 @@ func family_make(family: String) -> String:
 
 static func engine_family(engine: Dictionary) -> String:
 	return str(engine.get("family", ""))
+
+
+## An engine's layout as a tune-up sticker has it: "V8", "SIX", or what its family's row says.
+func engine_layout(engine: Dictionary) -> String:
+	var row: Variant = FAMILIES.get(engine_family(engine), {})
+	var layout := str((row as Dictionary).get("layout", "")) if typeof(row) == TYPE_DICTIONARY else ""
+	if not layout.is_empty():
+		return layout
+	return "SIX" if heads_on(engine) == 1 else "V8"
+
+
+## Whether `engine`'s fan shroud sits over its cylinders and heads, as on the VW: the front
+## drive has to come off before the intake and the heads.
+func shroud_over_heads(engine: Dictionary) -> bool:
+	return engine_family(engine) == "vw-flat4"
 
 
 func engine_make(engine: Dictionary) -> String:
@@ -626,7 +648,12 @@ func engine_fits_car(engine: Dictionary, make: String, mounted: Array[String]) -
 func engine_fit_trouble(engine: Dictionary) -> String:
 	var make := car_make(current_car_id)
 	if not engine_fits_car(engine, make, mounted_families(equipped_part_ids)):
-		return "A %s won't go in a %s car without engine mounts for it." % [family_name(engine_family(engine)), make]
+		var family := engine_family(engine)
+		if car_rear_engine(current_car_id):
+			return "A %s won't fit in the back of a %s." % [family_name(family), make]
+		if mounts_for(family).is_empty():
+			return "A %s only goes in a %s." % [family_name(family), family_make(family)]
+		return "A %s won't go in a %s car without engine mounts for it." % [family_name(family), make]
 	var box_make := str(get_equipped_gearbox().get("make", "")) if has_gearbox() else ""
 	var engine_mk := engine_make(engine)
 	if not box_make.is_empty() and not engine_mk.is_empty() and box_make != engine_mk:
@@ -955,7 +982,7 @@ func engine_trouble() -> String:
 	if not plug_wires:
 		return "The plug wires are off."
 	if not front_drive:
-		return "The belt and %s are off." % charger_name()
+		return "The %s are off." % front_drive_name()
 	if slot_part(SLOT_MANIFOLD).is_empty():
 		return "There are no exhaust manifolds."
 	return ""
@@ -971,7 +998,11 @@ func engine_head_count(engine: Dictionary = {}) -> int:
 ## glass and the nose. A box around the whole front sticks out past the body and catches
 ## clicks on what sits behind the car when the camera is low. The garage and the drive-in
 ## both use this.
-static func hood_click_box(car: AABB) -> AABB:
+## `rear` is a car with its engine in the back: the lid under the back window.
+static func hood_click_box(car: AABB, rear: bool = false) -> AABB:
+	if rear:
+		var lid := car.position + Vector3(car.size.x * 0.25, car.size.y * 0.42, car.size.z * 0.04)
+		return AABB(lid, Vector3(car.size.x * 0.5, car.size.y * 0.26, car.size.z * 0.12))
 	var at := car.position + Vector3(car.size.x * 0.22, car.size.y * 0.48, car.size.z * 0.68)
 	return AABB(at, Vector3(car.size.x * 0.56, car.size.y * 0.14, car.size.z * 0.14))
 
@@ -1041,7 +1072,7 @@ func carb_slots() -> Array[String]:
 
 
 ## What has to come off before the part under the hood at `key` can: a slot, "wires",
-## or "" when nothing is in the way.
+## "front" (the belt and fan shroud), or "" when nothing is in the way.
 func hood_part_blocker(key: String) -> String:
 	match key:
 		HOOD_ENGINE:
@@ -1056,12 +1087,16 @@ func hood_part_blocker(key: String) -> String:
 			# The plugs are in the heads.
 			if plug_wires:
 				return "wires"
+			if front_drive and shroud_over_heads(get_equipped_engine()):
+				return "front"
 		SLOT_INTAKE:
 			for slot in CARB_SLOTS:
 				if not slot_part(slot).is_empty():
 					return slot
 			if not slot_part(SLOT_DISTRIBUTOR).is_empty():
 				return SLOT_DISTRIBUTOR
+			if front_drive and shroud_over_heads(get_equipped_engine()):
+				return "front"
 		SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3:
 			if not slot_part(SLOT_AIR_CLEANER).is_empty():
 				return SLOT_AIR_CLEANER
@@ -1081,6 +1116,8 @@ func hood_spot_trouble(key: String) -> String:
 		return "Take the old one off first."
 	if key == SLOT_CAM:
 		return "Take the cylinder heads off first." if not slot_part(SLOT_HEADS).is_empty() else ""
+	if (key == SLOT_HEADS or key == SLOT_INTAKE) and front_drive and shroud_over_heads(get_equipped_engine()):
+		return "Take the %s off first." % front_drive_name()
 	if key == SLOT_HEADS:
 		return "Put a camshaft in first." if slot_part(SLOT_CAM).is_empty() else ""
 	if slot_part(SLOT_HEADS).is_empty():
@@ -1143,7 +1180,8 @@ func fit_engine(engine_id: String) -> String:
 	equipped_engine_id = engine_id
 	engine_bolts = {HOOD_ENGINE: _loose_bolts(HOOD_ENGINE)}
 	plug_wires = false
-	front_drive = true
+	# A fan shroud over the heads waits until they are on.
+	front_drive = not shroud_over_heads(get_equipped_engine())
 	_sync_record_from_active()
 	refresh_car_stats()
 	return ""
@@ -1188,6 +1226,8 @@ func fit_mounts(part_id: String) -> String:
 func mounts_fit_trouble(part: Dictionary) -> String:
 	var family := engine_family(part)
 	var make := car_make(current_car_id)
+	if car_rear_engine(current_car_id):
+		return "There is no room for a %s in the back of a %s." % [family_name(family), make]
 	if family_make(family) == make:
 		return "A %s car takes a %s without engine mounts." % [make, family_name(family)]
 	if mounted_families(equipped_part_ids).has(family):
@@ -1247,6 +1287,13 @@ func remove_hood_part(key: String) -> String:
 ## What the engine's belt drives to charge: "generator" or "alternator".
 func charger_name(engine: Dictionary = {}) -> String:
 	return str((get_equipped_engine() if engine.is_empty() else engine).get("charger", "alternator"))
+
+
+## The belt and what comes off the front of the engine with it, as the player reads it.
+func front_drive_name() -> String:
+	if shroud_over_heads(get_equipped_engine()):
+		return "belt, %s and fan shroud" % charger_name()
+	return "belt and %s" % charger_name()
 
 
 ## Puts the belt and what it drives back on the front of the engine, or pulls them off.
@@ -3474,7 +3521,7 @@ func listing_detail(kind: String, item: Dictionary) -> String:
 func part_detail(part: Dictionary) -> String:
 	var fits := fits_text(part)
 	if bool(part.get("mounts", false)):
-		return "puts a %s in any car" % fits
+		return "puts a %s in any front-engine car" % fits
 	var detail := _part_stats_text(part)
 	return detail if fits.is_empty() else "%s   for %s" % [detail, fits]
 

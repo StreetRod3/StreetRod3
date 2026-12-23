@@ -770,7 +770,7 @@ func _build_engine() -> void:
 	# A flathead's and a small-block's exhaust is the manifold slot's, drawn with it; and
 	# with the belt off, what it drives is off too.
 	var off: Array[String] = []
-	if _is_flathead() or _is_sbc() or _is_six():
+	if _is_flathead() or _is_sbc() or _is_six() or _is_flat():
 		off.append("exhaust")
 	if not GameState.front_drive:
 		off.append_array(_FRONT_NODES)
@@ -806,6 +806,12 @@ func _six_layout(engine: Dictionary = {}) -> _EngineAssembly.SixLayout:
 			return null
 		engine = GameState.get_equipped_engine()
 	return _EngineAssembly.six_of(engine)
+
+
+## Whether the fitted engine is a flat-four (the VW). This screen still has the engine in
+## the front of the car, where a Beetle's is not.
+func _is_flat() -> bool:
+	return GameState.has_engine() and _EngineAssembly.flat_of(GameState.get_equipped_engine()) != null
 
 
 ## The six a manifold part is drawn on: the fitted engine when it is of the part's family,
@@ -854,7 +860,10 @@ func _part_layout(part: Dictionary) -> _EngineAssembly.SmallBlock:
 ## face (a flathead's bell housing) at `_engine_rear`.
 func _engine_xform(flathead: bool = _is_flathead(), sb: _EngineAssembly.SmallBlock = _small_block(), six: _EngineAssembly.SixLayout = _six_layout()) -> Transform3D:
 	var rear_x := ENGINE_REAR_X
-	if flathead:
+	var flat := _EngineAssembly.flat_of(GameState.get_equipped_engine()) if _is_flat() else null
+	if flat != null:
+		rear_x = flat.point(Vector3(flat.block_back, 0.0, 0.0)).x
+	elif flathead:
 		rear_x = _EngineAssembly.fh(Vector3(_FH_BELL_BACK, 0.0, 0.0)).x
 	elif sb != null:
 		rear_x = _EngineAssembly.fh(Vector3(sb.block_back, 0.0, 0.0)).x
@@ -1128,6 +1137,9 @@ func build_preview(part: Dictionary) -> Node3D:
 	var slot := str(part.get("slot", ""))
 	match slot:
 		GameState.SLOT_MANIFOLD:
+			if GameState.engine_family(part) == _EngineAssembly.VW_FAMILY:
+				_build_flat_exhaust(rig)
+				return rig
 			if _part_six(part) != null:
 				_build_six_manifold(rig, part)
 				return rig
@@ -1182,6 +1194,9 @@ func _rebuild_rig(slot: String) -> Node3D:
 	var style := str(part.get("style", ""))
 	match slot:
 		GameState.SLOT_MANIFOLD:
+			if GameState.engine_family(part) == _EngineAssembly.VW_FAMILY:
+				_build_flat_exhaust(rig)
+				return rig
 			if _part_six(part) != null:
 				_build_six_manifold(rig, part)
 				return rig
@@ -1295,6 +1310,21 @@ func _build_six_manifold(rig: Node3D, part: Dictionary) -> void:
 			node.get_parent().remove_child(node)
 			node.free()
 	model.transform = _engine_xform(false, null, six)
+	rig.add_child(model)
+
+
+## The flat-four's exhaust out of its engine's model: muffler, tailpipes and heater boxes in
+## one, bolted to the heads.
+func _build_flat_exhaust(rig: Node3D) -> void:
+	var packed := load(_EngineAssembly.VW_MODEL) as PackedScene
+	if packed == null:
+		return
+	var model := packed.instantiate() as Node3D
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		if not str(node.name).begins_with("exhaust"):
+			node.get_parent().remove_child(node)
+			node.free()
+	model.transform = _engine_xform()
 	rig.add_child(model)
 
 

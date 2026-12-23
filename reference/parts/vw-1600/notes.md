@@ -40,8 +40,9 @@ Its carburetors are Keihins from a Harley, and it has no exhaust.
 | Bare engine: case, cylinders, pistons, heads, rocker gear, covers, pushrod tubes, flywheel | Done, `review/bare-engine.png` |
 | Stock dress: tin, shroud, fan, oil cooler, generator, belt, distributor, coil, wires, fuel pump, intake, Solex, air cleaner, muffler, heat exchangers, hoses | Done, `review/stock-engine.png` |
 | Dual Kadrons with manifolds, linkage, fuel hoses and air cleaners (`make_vw.py kadrons`) | Done, `review/kadrons.png` |
-| Transaxle | Waiting for references |
-| In the game | To do; the GLB is not written to `assets/parts/` until then |
+| Transaxle | To do, on the general layout below |
+| In the game: the parts, the hood and timing screens | Done, `review/hood-screen.png` |
+| In the game: the under-car and transmission screens | To do with the transaxle |
 
 The SolidCraft designs, `engine-vw-1600.sc` and `vw-1600-intake-kadron.sc` in `resources/engines/`, hold the finished meshes as mesh bodies. They have no sketches or features to edit: to change a shape, change the script and run it again.
 
@@ -70,4 +71,18 @@ The engine's meshes against the body's outer skin, with the engine's flywheel fa
 | 10 cm | Everything fits | Stock air cleaner 6 cm out, Kadron cleaners 3 cm |
 | 14 cm | Stock air cleaner 7 cm out, Kadron cleaners 5 cm | Stock air cleaner 9 cm out, Kadron cleaners 11 cm |
 
-Needed from the transaxle's references: the distance from the axle's center to the face the engine bolts to, and the crank's height against the axle's.
+Placed by the FBX car below, the engine's face goes about 8 cm behind the axle with the crank about 2.5 cm above it or less. There the stock air cleaner and the Kadrons both clear the body.
+
+## Layout from the FBX car
+
+General idea only, read off the full-size FBX of a whole car; none of its meshes are used.
+
+| | Size or place |
+| --- | --- |
+| Axle's center to the engine's face | 80 to 96 mm |
+| Crank above the axle | About 53 mm |
+| Flange to the engine | Round plate, 145 mm radius |
+| Case ahead of the flange | About 350 mm long, tapering from 113 mm half-width at the axle to 72 mm at the nose |
+| Side plates at the axles | Round, 52 mm radius |
+| Axle tubes | 20 mm radius, out to 585 mm from the middle, with a flared boot at each end (36 mm radius at the case, 40 mm at the wheel) |
+| Torsion bar tube | 32 mm radius, across the car ahead of the nose |
