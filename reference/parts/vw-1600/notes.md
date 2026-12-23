@@ -8,6 +8,7 @@
 | `complete-package-1.snapshot.5.zip` (GrabCAD) | GrabCAD: private use; commercial use needs the designer's permission | Measurements only; do not commit |
 | `beetle-carburetor.zip` (Mark Burhop, GrabCAD, https://grabcad.com/library/beetle-carburetor) | The same | Measurements only; do not commit |
 | Product photos | The shop's | Look only |
+| Volkswagen Type 3 Parts Book (TheSamba.com's scans, see below) | Volkswagen's; no license given | Look only; do not commit the scans |
 
 ## Measured from the CAD model
 
@@ -27,6 +28,16 @@ Its carburetors are Keihins from a Harley, and it has no exhaust.
 - Carburetor: a Solex PICT on the manifold, drawn after `beetle-carburetor.zip`. The game's "One-barrel carburetor" part gets this shape on the VW.
 - Air cleaner: a plain round one. The stock oil-bath cleaner is for later.
 
+## The factory parts book
+
+Volkswagen's own Type 3 Parts Book, scanned by TheSamba.com: https://www.thesamba.com/vw/archives/manuals/type3_parts_book. It has exploded drawings and part numbers for the whole car. The Type 3 is not the Beetle, but its swing-axle gearbox is nearly the same, and it lists many parts by the Beetle's own numbers (111 and 113). Each main group is a PDF of its own; the page also has the later supplements and a Karmann Ghia Type 34 parts list.
+
+| Section | Pages | Used for |
+| --- | --- | --- |
+| [Group 3, Transmission](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_3_Transmission.pdf) | 3-2, illustration 20 | The case and its ribs, the gear carrier, the gearshift housing, the final drive covers, the plugs, the mounts; the counts of nuts and studs |
+| [Group 5, Rear axle](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_5_Rear_Axle_Differential.pdf) | 5-2, illustration 25 | The axle tubes, their retainers and boots, the wheel bearings' housings |
+| [Group 1, Engine](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_1_Engine.pdf) | | Not used yet; the Type 3 engine has its fan on the crank, so the cooling differs |
+
 ## Upgrade
 
 - Dual Kadrons (Brosol / Solex 40-44 EIS, one single barrel over each head): exploded view in `s-l1600.jpg`, https://www.ebay.com/itm/114470504839
@@ -40,11 +51,11 @@ Its carburetors are Keihins from a Harley, and it has no exhaust.
 | Bare engine: case, cylinders, pistons, heads, rocker gear, covers, pushrod tubes, flywheel | Done, `review/bare-engine.png` |
 | Stock dress: tin, shroud, fan, oil cooler, generator, belt, distributor, coil, wires, fuel pump, intake, Solex, air cleaner, muffler, heat exchangers, hoses | Done, `review/stock-engine.png` |
 | Dual Kadrons with manifolds, linkage, fuel hoses and air cleaners (`make_vw.py kadrons`) | Done, `review/kadrons.png` |
-| Transaxle | To do, on the general layout below |
+| Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`) | Modeled, `review/transaxle.png`; to be reviewed before it goes in the game |
 | In the game: the parts, the hood and timing screens | Done, `review/hood-screen.png` |
 | In the game: the under-car and transmission screens | To do with the transaxle |
 
-The SolidCraft designs, `engine-vw-1600.sc` and `vw-1600-intake-kadron.sc` in `resources/engines/`, hold the finished meshes as mesh bodies. They have no sketches or features to edit: to change a shape, change the script and run it again.
+The SolidCraft designs, `engine-vw-1600.sc`, `vw-1600-intake-kadron.sc` and `vw-transaxle.sc` in `resources/engines/`, hold the finished meshes as mesh bodies. They have no sketches or features to edit: to change a shape, change the script and run it again.
 
 | Choice | Why |
 | --- | --- |
@@ -60,6 +71,9 @@ The SolidCraft designs, `engine-vw-1600.sc` and `vw-1600-intake-kadron.sc` in `r
 | Kadrons stand outside the shroud, on manifolds leaning out | The shroud is wider than the ports are apart |
 | Hex bar across the shroud works both throttles | The linkage sold with the kits |
 | Plates over the heat riser's ports | The stock manifold's riser comes off with it |
+| Transaxle's axle 150 mm ahead of the engine's face, 55 mm below the crank | Read off the proportions of the parts book's drawing; the FBX car has it at 80 to 96 mm, which leaves no room for the clutch behind the final drive |
+| Transaxle's other sizes estimated | The parts book gives shapes, counts and thread sizes, but no dimensions of the castings |
+| Square mount strap under the housing | The Type 3's, from the drawing; not checked against a Beetle's |
 
 ## Fit in the Beetle
 

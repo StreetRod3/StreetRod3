@@ -4,6 +4,7 @@
     python3 tools/make_vw.py            # the engine in its stock dress
     python3 tools/make_vw.py --bare     # without the dress
     python3 tools/make_vw.py kadrons    # the dual carburetors alone
+    python3 tools/make_vw.py transaxle  # the gearbox and the swing axles alone
 
 The Type 1 engine in its single-port 1600 form of 1968-70: 85.5 mm bore, 69 mm stroke, 137 mm
 rods, bores 112 mm apart. The left bank sits nearer the flywheel (its rods run 3, 1, 4, 2 from
@@ -27,6 +28,11 @@ follows the cylinders is closed up to Volkswagen's 112 here.
                 and their belt, the distributor, coil and wires, the fuel pump
   intake        the single-port manifold with its heat riser, the Solex, a round air cleaner
   exhaust       the muffler with its two tailpipes, the heat exchangers, the heater hoses
+  transaxle     the swing-axle gearbox of 1961-68: the one-piece ribbed case with the clutch's
+                housing, the gear carrier, the gearshift housing with the front mount, the final
+                drive covers, the axle tubes in their boots out to the wheel bearings, the
+                starter, the clutch's release bearing and cable, the strap it hangs in. Drawn
+                after the parts book in reference/parts/vw-1600/notes.md
 
 Every part is a mesh of its own, drawn from numbers in this script; to change the engine,
 change the numbers and run it again.
@@ -37,7 +43,7 @@ frame although it sits the other way round in its car. The GLB is in the frame o
 engine models (engine_assembly.gd): engine units of 0.22 m, the crank on its X axis at Z -0.36.
 
 Writes assets/parts/STEM.glb, and resources/engines/STEM.sc, the same meshes as a SolidCraft
-design; STEM is engine-vw-1600, or vw-1600-intake-kadron for the carburetors.
+design; STEM is engine-vw-1600, vw-1600-intake-kadron for the carburetors, or vw-transaxle.
 """
 import argparse
 import json
@@ -58,7 +64,7 @@ from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STEMS = {"engine": "engine-vw-1600", "kadrons": "vw-1600-intake-kadron"}
+STEMS = {"engine": "engine-vw-1600", "kadrons": "vw-1600-intake-kadron", "transaxle": "vw-transaxle"}
 
 BORE = 85.5
 STROKE = 69.0
@@ -146,6 +152,11 @@ FINISHES = [
     ("carburetor_hardware", STEEL), ("carburetor_gaskets", ELEMENT), ("carburetor_body", SOLEX), ("carburetor_solenoid", BRASS), ("carburetor_choke", BLACK), ("carburetor_butterfly", BRASS),
     ("carburetor", SOLEX), ("carb_throat", BLACK), ("air_cleaner_element", ELEMENT), ("air_cleaner_clamp", STEEL), ("air_cleaner_lid", CHROME), ("air_cleaner", COVER),
     ("exhaust_bore", BLACK), ("exhaust_hardware", STEEL), ("exhaust_tailpipes", CHROME), ("exhaust", HEADER), ("heater_hoses", HOSE),
+    ("transaxle_case", CASE), ("transaxle_carrier", CASE), ("transaxle_nose", CASE), ("transaxle_cover_nuts", STEEL), ("transaxle_cover", CASE),
+    ("transaxle_mount_rubber", RUBBER), ("transaxle_mount_plates", COVER), ("transaxle_cradle_rubber", RUBBER), ("transaxle_cradle_strap", COVER),
+    ("transaxle_clutch_lever", CAST_IRON), ("transaxle_clutch_conduit", COVER), ("transaxle_starter_nose", CASE), ("transaxle_starter_flange", CAST_ALUMINUM),
+    ("transaxle_starter_motor", COVER), ("transaxle_starter_cap", CAP), ("transaxle", STEEL),
+    ("axle_retainer", CAST_IRON), ("axle_boot", RUBBER), ("axle_tube", COVER), ("axle_housing", CAST_IRON), ("axle_bearing_cap", CAST_IRON), ("axle", STEEL),
 ]
 X, Y, Z = np.eye(3)
 
@@ -1411,6 +1422,426 @@ def dress():
 
 # Building.
 
+# The transaxle: the four-speed swing-axle gearbox with the clutch's housing in one with it.
+
+AXLE = (318.0, -55.0)           # x, z of the wheels' axis; the crank is above it and behind it
+BELL_X = (168.0, 181.0)         # the housing's rim, against the engine's flange
+CARRIER_X = 563.0               # the case's front end, where the gear carrier is bolted on
+SHIFT_X = 607.0                 # the carrier's front, with the gearshift housing on it
+MOUNT_X = 672.0                 # the front rubber mount's face
+DRIVE_Y = 88.0                  # the seat of the final drive covers
+DRIVE_R = 104.0
+STARTER = (-130.0, 75.0)
+RAYS = np.linspace(0, 2 * math.pi, 144, endpoint=False)
+# Along the case: x, half its width, its top and bottom, the corners' radius.
+TUNNEL = ((212, 72, 64, -138, 30), (318, 70, 60, -146, 28), (420, 80, 68, -140, 28), (CARRIER_X, 86, 74, -136, 28))
+CARRIER_NUTS = ((40, 74), (84, 38), (90, -30), (84, -100), (38, -138))      # y, z; one of each side
+CARRIER_CORNERS = ((60, 48, 28), (61, -111, 28))     # y, z, r: the flanges' corners, over the case's
+SHIFT_NUTS = ((36, 66), (66, 22), (64, -46), (40, -104))
+
+
+def polar(outline):
+    """How far an outline round the origin reaches along each of RAYS."""
+    pts = outline[0]
+    a, b = pts, np.roll(pts, -1, axis=0)
+    out = []
+    for t in RAYS:
+        d = np.array([math.cos(t), math.sin(t)])
+        e = b - a
+        den = d[0] * e[:, 1] - d[1] * e[:, 0]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r = (a[:, 0] * e[:, 1] - a[:, 1] * e[:, 0]) / den
+            k = (a[:, 0] * d[1] - a[:, 1] * d[0]) / den
+        out.append(r[(k >= -1e-6) & (k <= 1 + 1e-6) & (r > 0)].max())
+    return np.array(out)
+
+
+def round_x(x, r):
+    """A ring of points r from the crank's axis along each of RAYS, at x (each a number or one a ray)."""
+    x, r = np.broadcast_to(x, RAYS.shape), np.broadcast_to(r, RAYS.shape)
+    return np.c_[x, r * np.cos(RAYS), r * np.sin(RAYS)]
+
+
+def skin(rows, inward=False):
+    """A smooth surface over closed rings of as many points, seen from outside, or from inside."""
+    g = np.array(rows, float)
+    k, m = g.shape[:2]
+    n = np.cross(np.gradient(g, axis=0), np.roll(g, -1, axis=1) - np.roll(g, 1, axis=1))
+    n /= np.maximum(np.linalg.norm(n, axis=2), 1e-9)[:, :, None]
+    if ((n * (g - g.mean(axis=(0, 1)))).sum() < 0) != inward:
+        n = -n
+    tris = []
+    for a in range(k - 1):
+        for b in range(m):
+            c = (b + 1) % m
+            tris += [[a * m + b, a * m + c, a * m + m + c], [a * m + b, a * m + m + c, a * m + m + b]]
+    return em.orient(g.reshape(-1, 3), n.reshape(-1, 3), tris)
+
+
+def ring(outer, inner, normal):
+    """The flat face between two rings of as many points."""
+    return between(np.asarray(outer), np.asarray(inner), np.tile(np.asarray(normal, float), (len(outer), 1)))
+
+
+def rail(path, normals, width, height, root=3.0, closed=False):
+    """A cast rib along a path on a surface with those normals."""
+    p, n = np.asarray(path, float), np.asarray(normals, float)
+    t = (np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)) if closed else np.gradient(p, axis=0)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    b = np.cross(t, n)
+    b /= np.linalg.norm(b, axis=1)[:, None]
+    lo0, hi0 = p - b * width / 2 - n * root, p - b * width * 0.32 + n * height
+    hi1, lo1 = p + b * width * 0.32 + n * height, p + b * width / 2 - n * root
+    m = len(p)
+    parts = []
+    for q0, q1, nr in ((lo0, hi0, -b), (hi0, hi1, n), (hi1, lo1, b)):
+        tris = []
+        for k in range(m if closed else m - 1):
+            c = (k + 1) % m
+            tris += [[k, c, m + c], [k, m + c, m + k]]
+        parts.append(em.orient(np.vstack([q0, q1]), np.vstack([nr, nr]), tris))
+    if not closed:
+        for k, s in ((0, -1.0), (-1, 1.0)):
+            parts.append(em.orient(np.array([lo0[k], hi0[k], hi1[k], lo1[k]]), np.tile(t[k] * s, (4, 1)), [[0, 1, 2], [0, 2, 3]]))
+    return em.merge(parts)
+
+
+def tunnel_r(x):
+    """The gear case's reach along each of RAYS at x."""
+    q = [np.interp(x, [s[0] for s in TUNNEL], [s[k] for s in TUNNEL]) for k in range(1, 5)]
+    return polar(rounded([(q[0], q[1], q[3]), (q[0], q[2], q[3]), (-q[0], q[2], q[3]), (-q[0], q[1], q[3])], 8))
+
+
+def housing():
+    """The clutch's housing: the rim, its outside sweeping in to the gear case, and its hollow inside."""
+    side = np.abs(np.cos(RAYS))
+    up = np.clip(np.sin(RAYS), 0, None) ** 2
+    down = np.clip(-np.sin(RAYS), 0, None) ** 2
+
+    def flat(r, at):
+        return np.minimum(r, at / np.maximum(side, 1e-6))
+
+    x0, x1 = BELL_X
+    rim, neck, mouth = flat(FLANGE_R, FLANGE_SIDE), flat(156, 141.5), flat(152, 139.5)
+    parts = [skin([round_x(x0 + 1.5, rim), round_x(x1 - 2, rim)]),
+             between(round_x(x0 + 1.5, rim), round_x(x0, rim - 1.5), round_x(-math.sqrt(0.5), math.sqrt(0.5))),
+             between(round_x(x1 - 2, rim), round_x(x1, rim - 2), round_x(math.sqrt(0.5), math.sqrt(0.5))),
+             ring(round_x(x0, rim - 1.5), round_x(x0, mouth), -X), ring(round_x(x1, rim - 2), round_x(x1, neck - 1), X)]
+    rows, ends = [round_x(x1 - 1, neck)], tunnel_r(230.0) - 5
+    for s in np.linspace(0, 1, 15):
+        g = (1 - up) * (1 - math.cos(s * math.pi / 2)) + up * s
+        rows.append(round_x(194 + (18 + 85 * up + 26 * down) * math.sin(s * math.pi / 2), neck + (ends - neck) * g))
+    outside = rows
+    parts.append(skin(rows))
+    rows = [round_x(x0, mouth), round_x(192.0, mouth)]
+    for s in np.linspace(0, 1, 13)[1:]:
+        rows.append(round_x(192 + (11 + 14 * up + 10 * down) * math.sin(s * math.pi / 2),
+                            mouth + (66 - mouth) * (1 - math.cos(s * math.pi / 2))))
+    rows.append(round_x(209, 40))
+    parts.append(skin(rows, inward=True))
+    # Ribs over the outside, from the rim to the gear case.
+    g = np.array(outside)
+    for deg in (52, 76, 104, 142, 218, 246, 294, 322):
+        k = int(np.argmin(abs(RAYS - math.radians(deg))))
+        p = g[:, k]
+        n = np.cross(np.gradient(p, axis=0), g[:, k + 1] - g[:, k - 1])
+        n /= np.linalg.norm(n, axis=1)[:, None]
+        parts.append(rail(p, n * np.sign((n[2] * p[2]).sum()), 7, 6))
+    return parts
+
+
+def bell_bolts():
+    """The bosses on the rim and what holds the engine to them: two bolts above, two studs below."""
+    bosses, nuts = [], []
+    for s in (1, -1):
+        for y, z in ((99.0, 110.0), (95.0, -116.0)):
+            bosses.append(bar((BELL_X[1] - 1, s * y, z), X, 14, 7, 24, 2))
+            out = 6.0 + (15.0 if s < 0 < z else 0.0)         # the starter's ear is under this one
+            nuts.append(nut((BELL_X[1] + out, s * y, z), X, 17, 8, 6))
+    return bosses, nuts
+
+
+def gear_case():
+    """The gear case with the final drive across it, ribbed in squares."""
+    xs = np.linspace(TUNNEL[0][0], CARRIER_X, 46)
+    parts = [skin([round_x(x, tunnel_r(x)) for x in xs])]
+    ax, az = AXLE
+    for s in (1, -1):
+        parts.append(lathe((ax, 0, az), s * Y, [(0, 94), (68, 94), (74, 99), (74, DRIVE_R - 1.5), (75.5, DRIVE_R), (DRIVE_Y - 1.2, DRIVE_R),
+                                               (DRIVE_Y - 0.2, DRIVE_R - 1)], 72))
+        # Bosses behind the rim for the covers' studs.
+        for k in range(8):
+            t = math.radians(22.5 + 45 * k)
+            parts.append(bar((ax + 93 * math.cos(t), s * 62, az + 93 * math.sin(t)), s * Y, 10, 15, 16))
+    # The ribs: rings round it, and rails along it.
+    for x in (432.0, 477.0, 522.0):
+        r = tunnel_r(x)
+        p = round_x(x, r)
+        t = np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)
+        n = np.cross(t, X)
+        n /= np.linalg.norm(n, axis=1)[:, None]
+        parts.append(rail(p, n * np.sign((n * (p - [x, 0, -35])).sum()), 6, 6, closed=True))
+    run = np.linspace(255, CARRIER_X, 16)
+    rs = {float(x): tunnel_r(x) for x in run}
+    for deg in (8, 62, 90, 118, 172, 218, 246, 270, 294, 322):
+        k = int(np.argmin(abs(RAYS - math.radians(deg))))
+        xx = run if 40 < deg < 140 else run[run > 400]
+        p = np.array([round_x(x, rs[float(x)])[k] for x in xx])
+        q = np.array([round_x(x, rs[float(x)])[(k + 1) % len(RAYS)] - round_x(x, rs[float(x)])[k - 1] for x in xx])
+        n = np.cross(q, X)
+        n /= np.linalg.norm(n, axis=1)[:, None]
+        parts.append(rail(p, n * np.sign((n * p).sum()), 6, 6))
+    # The front flange.
+    parts.append(plate([(s * q[0], q[1], (*q, 11)[2]) for q in CARRIER_NUTS + CARRIER_CORNERS for s in (1, -1)], (CARRIER_X - 11, 0, 0), X, Y, 11))
+    # Seats for the plugs: the filler on the left, a drain under each half.
+    parts += [lathe((478, 74, -62), Y, [(0, 24), (16, 24), (18, 22), (18, 0)], 32),
+              lathe((478, 0, -128), -Z, [(0, 23), (15, 23), (17, 21), (17, 0)], 32),
+              lathe((ax, 0, az - 88), -Z, [(0, 23), (13, 23), (15, 21), (15, 0)], 32)]
+    return parts
+
+
+def plug(base, axis):
+    """A drain or filler plug with its hexagon socket."""
+    a = em.unit(axis)
+    base = np.asarray(base, float)
+    e1, e2 = em.frame(a)
+    r = 17 / math.sqrt(3)
+    face = lathe(base, a, [(0, 14), (3, 14), (4, 13), (4, 9.6)], 32)
+    well = lathe(base + a * 4, -a, [(0, r), (7, r)], 6)
+    n = well[1] * -1
+    return em.merge([face, em.orient(well[0], n, np.asarray(well[2]).reshape(-1, 3)), em.disc(base - a * 3, a, r, 6)])
+
+
+def carrier():
+    """The gear carrier and the gearshift housing in front of it, with their nuts."""
+    a, b = [], []
+    x0, x1 = CARRIER_X, SHIFT_X
+    lobes = [(s * q[0], q[1], (*q, 11)[2]) for q in CARRIER_NUTS + CARRIER_CORNERS for s in (1, -1)]
+    a.append(plate(lobes, (x0 + 0.8, 0, 0), X, Y, 10.2, 1.2))
+    small = [(s * y, z, 10) for y, z in SHIFT_NUTS for s in (1, -1)]
+    big = polar(rounded([(82, 72, 26), (82, -132, 26), (-82, -132, 26), (-82, 72, 26)], 8))
+    end = polar(rounded([(58, 62, 24), (58, -104, 24), (-58, -104, 24), (-58, 62, 24)], 8))
+    a.append(skin([round_x(x0 + 8 + 30 * s, big + (end - big) * s ** 1.4) for s in np.linspace(0, 1, 9)]))
+    a.append(ring(round_x(x0 + 38, end), round_x(x0 + 38, 2), X))
+    a.append(plate(small, (x1 - 10, 0, 0), X, Y, 10))
+    for y, z in ((0, 70), (0, -128), (76, -66), (-76, -66), (74, 6), (-74, 6)):
+        d = em.unit([0.0, y, z])
+        a.append(gusset([(x0 + 6, -16, 0), (x0 + 6, 8, 2), (x1 - 8, -4, 2), (x1 - 8, -22, 0)], X, d, (0, y, z), 6))
+    b.append(plate(small, (x1 + 0.8, 0, 0), X, Y, 9.2, 1.2))
+    nose = polar(rounded([(54, 58, 20), (54, -96, 20), (-54, -96, 20), (-54, 58, 20)], 8))
+    tip = polar(rounded([(26, 50, 16), (30, -22, 16), (-30, -22, 16), (-26, 50, 16)], 8))
+    rows = [round_x(x1 + 8 + 30 * s, nose + (tip - nose) * s ** 1.3) for s in np.linspace(0, 1, 11)]
+    rows.append(round_x(x1 + 41, tip - 4))
+    b += [skin(rows), em.merge([ring(rows[-1], round_x(x1 + 41, 2), X)])]
+    # The shift rod's tube, stepped, with webs onto the housing.
+    b.append(lathe((x1 + 30, 0, 22), X, [(0, 23), (62, 23), (65, 20), (65, 17), (106, 17), (108, 15.5), (108, 9.5), (90, 9.5)], 32))
+    b.append(gusset([(x1 + 9, 54, 0), (x1 + 9, 62, 3), (x1 + 88, 41, 3), (x1 + 88, 30, 0)], X, Z, (0, 0, 0), 7))
+    for s in (1, -1):
+        b.append(gusset([(x1 + 9, 40, 0), (x1 + 9, 56, 3), (x1 + 80, 21, 3), (x1 + 80, 12, 0)], X, s * Y, (0, 0, 22), 7))
+    # The web under the nose with the front mount's plate.
+    b.append(gusset([(x1 + 6, -40, 0), (x1 + 6, -100, 4), (MOUNT_X - 32, -112, 4), (MOUNT_X - 32, -26, 4)], X, Z, (0, 0, 0), 12))
+    b.append(slab(rect(-46, 46, -112, -36, 10), (0, 0, 0), Y, Z, MOUNT_X - 40, MOUNT_X - 30, 1.5, 1.5))
+    for s in (1, -1):
+        b.append(gusset([(x1 + 6, -52, 0), (x1 + 6, -92, 4), (MOUNT_X - 36, -98, 2), (MOUNT_X - 36, -48, 2)], X, Z, (0, s * 32, 0), 7))
+    nuts = [nut((x0 + 11, s * y, z), X, 13, 6.5, 6) for y, z in CARRIER_NUTS for s in (1, -1)]
+    nuts += [nut((x1 + 10, s * y, z), X, 11, 5.5, 5) for y, z in SHIFT_NUTS for s in (1, -1)]
+    return a, b, nuts
+
+
+def front_mount():
+    """The front rubber mount: a block between two plates, and its nuts on the web."""
+    x = MOUNT_X
+    metal = [slab(rect(-50, 50, -116, -32, 14), (0, 0, 0), Y, Z, x - 29.5, x - 25, 1, 1),
+             slab(rect(-62, 62, -108, -40, 32), (0, 0, 0), Y, Z, x - 4, x, 1, 1)]
+    rubber = [slab(rect(-44, 44, -110, -38, 12), (0, 0, 0), Y, Z, x - 25.2, x - 3.8)]
+    nuts = [nut((x - 40, s * 18, -98), -X, 15, 7, 6) for s in (1, -1)]
+    nuts += [bar((x - 1, s * 51, -74), X, 5, 22, 14, 1) for s in (1, -1)]
+    return metal, rubber, nuts
+
+
+def final_drive_cover(s):
+    """A ribbed cover over the final drive, with its eight nuts; the clutch cable's lug is on the left one."""
+    ax, az = AXLE
+    c = np.array([ax, 0.0, az])
+    a = s * Y
+    R = DRIVE_R
+    body = [lathe(c, a, [(DRIVE_Y + 0.2, R - 1), (DRIVE_Y + 1.2, R), (95, R), (97, R - 2), (97, 88), (94, 84), (96, 74), (101, 68),
+                         (109, 66), (111, 64), (111, 30)], 72)]
+    nuts = []
+    for k in range(8):
+        t = math.radians(22.5 + 45 * k)
+        d = np.array([math.cos(t), 0, math.sin(t)])
+        body.append(lathe(c + d * 93, a, [(90, 11.5), (100, 11.5), (101.5, 10), (101.5, 0)], 20))
+        nuts.append(nut(c + d * 93 + a * 101.5, a, 13, 6.5, 5))
+    for k in range(16):
+        t = math.radians(22.5 * k)
+        d = np.array([math.cos(t), 0, math.sin(t)])
+        far = 82 if k % 2 else 99
+        body.append(gusset([(60, 92, 0), (60, 108, 1), (70, 107, 2), (far, 98.5 if k % 2 == 0 else 100, 2), (far, 92, 0)], d, a, c, 5.5))
+    if s > 0:
+        body.append(plate([(72, -78, 12), (96, -106, 12), (56, -84, 8)], c + a * 91, a, X, 9))
+    return body, nuts
+
+
+def axle_tube(s):
+    """A swinging axle tube: its retainer on the cover, the boot, the tube, the wheel bearing's housing."""
+    ax, az = AXLE
+    c = np.array([ax, 0.0, az])
+    a = s * Y
+    out = {}
+    six = [(56 * math.cos(math.radians(60 * k + 30)), 56 * math.sin(math.radians(60 * k + 30)), 10) for k in range(6)]
+    out["retainer"] = [plate(six, c + a * 111.8, a, X, 6, 1),
+                       lathe(c, a, [(116, 52), (120, 51), (126, 46), (131, 44), (152, 44), (152, 40), (140, 40)], 48)]
+    out["nuts"] = [nut(c + a * 117.8 + np.array([p, 0, q]), a, 13, 6.5, 4) for p, q, _ in six]
+    # The boot: a cuff on the retainer, three folds, a cuff on the tube, the seam it is split along.
+    prof = [(136, 44.3), (136, 47.5), (156, 47.5), (160, 46), (164, 41), (168, 40), (174, 46), (180, 49), (186, 46), (191, 38.5), (196, 37.5),
+            (202, 42), (208, 45), (214, 42), (219, 35.5), (224, 34.5), (229, 38), (235, 40), (241, 37), (246, 31.5), (250, 30.5), (270, 30.5), (270, 27.3)]
+    out["boot"] = [lathe(c, a, prof, 40, smooth=True)]
+    back = -X if s > 0 else -X
+    seam = [(136, 40), (136, 56, 3), (176, 57, 3), (246, 41, 3), (270, 38, 3), (270, 28)]
+    out["boot"].append(slab(rounded([(p[0], p[1], p[2] if len(p) > 2 else 0) for p in seam], 3), c, a, back, -5, 5, 1, 1, 2))
+    screws = [bar(c + a * h + back * r - s * Z * 6 * 1.0, s * Z, 3.2, 12.4, 10) for h, r in ((166, 52.5), (188, 49.5), (210, 44.8), (232, 40), (254, 36))]
+    out["clamps"] = [lathe(c, a, [(141, 47), (141, 48.6), (150, 48.6), (150, 47)], 40),
+                     lathe(c, a, [(256, 30), (256, 31.8), (264, 31.8), (264, 30)], 40)] + screws
+    for h, r in ((145.5, 48), (260, 31.5)):
+        out["clamps"] += [bar(c + a * h + Z * (r + 3.5) - X * 9, X, 3.2, 18, 10), hexagon(c + a * h + Z * (r + 3.5) - X * 9, -X, 7, 4)]
+    out["tube"] = [lathe(c, a, [(120, 27), (505, 27)], 32), lathe(c, a, [(498, 27.5), (498, 33), (512, 35)], 32)]
+    # The bearing's housing: square in front of the wheel, a flange for the spring plate, the shock absorber's lug.
+    h = [lathe(c, a, [(500, 35), (524, 37), (536, 46), (572, 46)], 40),
+         plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], c + a * 560, a, X, 14, 1.5),
+         plate([(34, 38, 14), (34, -38, 14), (62, 34, 12), (62, -34, 12), (0, 40, 8), (0, -40, 8)], c + a * 518, a, X, 11, 1.5)]
+    for dy in (522.0, 552.0):
+        h.append(plate([(-20, 30 * s, 14), (-34, 92 * s, 13)], c + a * dy, a, X, 9, 1.5))
+    out["housing"] = h
+    out["bearing_cap"] = [plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], c + a * 574.8, a, X, 6, 1),
+                          lathe(c, a, [(580, 46), (590, 45), (592, 43), (592, 27), (584, 26)], 40)]
+    out["nuts"] += [hexagon(c + a * 580.8 + np.array([p * 42, 0, q * 42]), a, 14, 6) for p in (1, -1) for q in (1, -1)]
+    out["shaft"] = [lathe(c, a, [(560, 24), (598, 24), (600, 22), (600, 17), (640, 17), (640, 12), (662, 12), (664, 10.5), (664, 0)], 32)]
+    for k in range(24):
+        t = 2 * math.pi * k / 24
+        d = np.array([math.cos(t), 0, math.sin(t)])
+        out["shaft"].append(gusset([(601, 15, 0), (601, 18.6, 0.5), (639, 18.6, 0.5), (639, 15, 0)], a, d, c, 2.2))
+    return out
+
+
+def clutch_release():
+    """In the housing the input shaft and the release bearing on its fork, the cross shaft over them;
+    outside on the left the lever, the cable and its bracket."""
+    x, z = 228.0, 54.0
+    seat = lathe((217, 0, 0), -X, [(-6, 52), (0, 52), (2, 50), (2, 34), (6, 32), (6, 14)], 48)
+    studs = [nut((215, 43 * math.cos(math.radians(d)), 43 * math.sin(math.radians(d))), -X, 11, 5, 4) for d in (215, 270, 325)]
+    shaft = [lathe((222, 0, 0), -X, [(0, 13), (10, 13), (11, 11.5), (31, 11.5), (32, 8), (40.5, 8), (41.5, 7), (41.5, 0)], 28)]
+    for k in range(22):
+        t = 2 * math.pi * k / 22
+        shaft.append(gusset([(191, 10, 0), (191, 12.8, 0.4), (210, 12.8, 0.4), (210, 10, 0)], X, (0, math.cos(t), math.sin(t)), (0, 0, 0), 1.7))
+    bearing = [lathe((206, 0, 0), -X, [(0, 17), (0, 31), (4, 33), (10, 33), (11, 30), (11, 19), (10, 17), (0, 17)], 40)]
+    fork = [bar((x - 9, -84, z), Y, 9, 202, 20, 1)]
+    for s in (1, -1):
+        fork.append(gusset([(z + 11, -6, 5), (z + 11, 6, 5), (0, 9, 4), (-9, 7, 4), (-9, -5, 4)], Z, X, (207, s * 36.5, 0), 5))
+        fork.append(bar((205, s * 31, 0), s * Y, 5, 11, 14))
+    lever = [lathe((x - 9, 112, z), Y, [(0, 0), (0, 13), (14, 13), (14, 0)], 24),
+             plate([(0, 0, 13), (-6, 66, 9)], (x - 9, 122, z), -Y, X, 7, 1)]
+    boss = [lathe((x - 9, 60, z), Y, [(0, 21), (44, 21), (47, 18), (47, 0)], 28)]
+    tip, eye = np.array([x - 15, 118.5, z + 66]), np.array([AXLE[0] + 96, 118.5, AXLE[1] + 146])
+    d = em.unit(eye - tip)
+    cable = [pipe([tip - d * 26, eye], 2.6, 10), bar(tip - d * 26, d, 4.5, 16, 12), hexagon(tip - d * 12, d, 13, 7)]
+    # The cable's tube bows down from its bracket and forward into the tunnel.
+    path = droop(eye, d, np.array([760.0, 52.0, -20.0]), em.unit([-1.0, 0.45, 0.3]), 150)
+    conduit = [pipe(path, 7.5, 14), bar(eye - d * 4, d, 10.5, 24, 20, 1)]
+    k = np.array([AXLE[0] + 84, 100.0, AXLE[1] + 92])
+    bracket = [gusset([(-24, -18, 7), (24, -4, 7), (22, 46, 8), (4, 50, 8)], X, Z, k + [0, 3, 0], 5),
+               bar(eye + d * 2, d, 14, 10, 20, 1)]
+    bolts = [hexagon((AXLE[0] + 72, 105.5, AXLE[1] + 84), Y, 13, 5), hexagon((AXLE[0] + 96, 105.5, AXLE[1] + 100), Y, 13, 5)]
+    return {"input_seat": [seat], "input_studs": studs, "input_shaft": shaft, "release_bearing": bearing,
+            "clutch_fork": fork, "clutch_lever": lever, "clutch_boss": boss, "clutch_cable": cable + bracket + bolts, "clutch_conduit": conduit}
+
+
+def starter():
+    """The starter up on the right, its solenoid over it."""
+    y, z = STARTER
+    sy, sz = y - 30.0, z + 59.0
+    x = BELL_X[1] + 12
+    # The housing's nose for it: outside the flywheel only its outer part shows.
+    rim = [(y + 40 * math.cos(t), z + 40 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 72, endpoint=False)]
+    rim = [q if math.hypot(*q) > 154 else tuple(np.array(q) * 154 / math.hypot(*q)) for q in rim]
+    d = np.roll(rim, -1, axis=0) - np.roll(rim, 1, axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    nose = [slab((np.array(rim), np.c_[d[:, 1], -d[:, 0]]), (0, 0, 0), Y, Z, BELL_X[1] - 1, x - 0.2, 0, 1, caps=(False, True))]
+    teeth = [(r * math.cos(2 * math.pi * (k + q) / 9), r * math.sin(2 * math.pi * (k + q) / 9), 0.6)
+             for k in range(9) for q, r in ((0.0, 8.5), (0.22, 11.5), (0.42, 11.5), (0.64, 8.5))]
+    pinion = [slab(rounded(teeth, 2), (0, y, z), Y, Z, 182.5, 193, 1, 0, 2)]
+    flange = [plate([(0, 0, 42), (-99.0 - y, 110 - z, 14), (-26, -40, 13)], (x, y, z), X, Y, 9, 1.2),
+              lathe((x, y, z), X, [(8, 36), (28, 36), (34, 38.5)], 40)]
+    flange.append(gusset([(0, -14, 0), (62, -14, 0), (62, 14, 0), (0, 14, 0)], em.unit([0, sy - y, sz - z]),
+                         np.cross(X, em.unit([0, sy - y, sz - z])), (x + 23, y, z), 20))
+    motor = [lathe((x, y, z), X, [(33, 37), (34, 38.5), (150, 38.5), (152, 37)], 40),
+             lathe((x, y, z), X, [(151, 36), (152, 38), (172, 38), (177, 34), (178, 16), (184, 14), (185, 12), (185, 0)], 40),
+             lathe((x + 11, sy, sz), X, [(0, 0), (0, 24), (2, 26.5), (20, 26.5), (21, 25), (89, 25), (89, 0)], 36)]
+    cap = [lathe((x + 100, sy, sz), X, [(0, 25), (14, 23), (18, 19), (18, 0)], 28)]
+    posts = [hexagon((x + 118, sy + dy, sz + dz), X, 11, 5) for dy, dz in ((-9, 7), (9, 7))]
+    posts += [bar((x + 118, sy + dy, sz + dz), X, 3.2, 14, 12) for dy, dz in ((-9, 7), (9, 7))]
+    for t in (0.6, 2.2):        # the through bolts' heads
+        posts.append(hexagon((x + 177, y + 27 * math.cos(t), z + 27 * math.sin(t)), X, 8, 5))
+    posts.append(nut((x + 9, y - 26, z - 40), X, 17, 8, 6))
+    strap = pipe(fillet_path([(x + 128, sy + 9, sz + 7), (x + 134, sy + 9, sz + 7), (x + 140, y - 6, z + 48), (x + 150, y - 2, z + 36)], 6, 5), 3.2, 10)
+    return {"starter_nose": nose, "starter_pinion": pinion, "starter_flange": flange, "starter_motor": motor, "starter_cap": cap, "starter_hardware": posts, "starter_lead": [strap]}
+
+
+def cradle():
+    """The rear mount: a strap under the housing between the frame's horns, on two rubber blocks."""
+    x0, x1 = 187.0, 227.0
+    path = path2([(-204, 2), (-204, -34), (-150, -128), (-74, -182), (74, -182), (150, -128), (204, -34), (204, 2)],
+                 20, 8)
+    strap = [sheet(path, (0, 0, 0), Y, Z, x0, x1, 5.0)]
+    rubber, bolts = [], []
+    for s in (1, -1):
+        u = em.unit(np.array([0, 54.0 * s, 94.0]))          # along the strap where the block lies on it
+        w = np.cross(X, u) * s                              # in toward the housing
+        w = w if w @ np.array([0, -s, 1.0]) > 0 else -w
+        c = np.array([(x0 + x1) / 2, s * 169.5, -94.0]) + w * 3.0
+        v = np.cross(w, X)
+        rubber.append(slab(rect(-19, 19, -30, 30, 6), c, X, np.cross(w, X), 0, 24, 1, 1))
+        strap.append(slab(rect(-19, 19, -33, 33, 5), c + w * 24, X, v, 0, 4, 0.8, 0.8))
+        for k in (-20, 20):
+            bolts.append(hexagon(c + v * k - w * 7, -w, 13, 6))
+        bolts += [hexagon((x, s * 206.5, -14), s * Y, 17, 8) for x in ((x0 + x1) / 2,)]
+    return strap, rubber, bolts
+
+
+def transaxle():
+    """{name: mesh} in millimeters: the gearbox alone, in the engine's frame, bolted to its flange."""
+    bosses, bell_nuts = bell_bolts()
+    gears, shift, nuts = carrier()
+    mount_metal, mount_rubber, mount_nuts = front_mount()
+    strap, blocks, strap_bolts = cradle()
+    ax, az = AXLE
+    clutch = clutch_release()
+    out = {
+        "transaxle_case": em.merge(housing() + bosses + gear_case() + clutch.pop("clutch_boss") + clutch.pop("input_seat")),
+        "transaxle_carrier": em.merge(gears),
+        "transaxle_nose": em.merge(shift),
+        "transaxle_nuts": em.merge(nuts + clutch.pop("input_studs")),
+        "transaxle_bell_nuts": em.merge(bell_nuts),
+        "transaxle_plugs": em.merge([plug((478, 92, -62), Y), plug((478, 0, -145), -Z), plug((ax, 0, az - 103), -Z)]),
+        "transaxle_mount_plates": em.merge(mount_metal),
+        "transaxle_mount_rubber": em.merge(mount_rubber),
+        "transaxle_mount_nuts": em.merge(mount_nuts),
+        "transaxle_cradle_strap": em.merge(strap),
+        "transaxle_cradle_rubber": em.merge(blocks),
+        "transaxle_cradle_bolts": em.merge(strap_bolts),
+        "transaxle_shift_rod": em.merge([bar((SHIFT_X + 100, 0, 22), X, 9, 44, 20, 1.5)]),
+    }
+    for name, parts in {**clutch, **starter()}.items():
+        out[f"transaxle_{name}"] = em.merge(parts)
+    for s, side in ((1, "left"), (-1, "right")):
+        body, cover_nuts = final_drive_cover(s)
+        out[f"transaxle_cover_{side}"] = em.merge(body)
+        out[f"transaxle_cover_nuts_{side}"] = em.merge(cover_nuts)
+        for name, parts in axle_tube(s).items():
+            out[f"axle_{name}_{side}"] = em.merge(parts)
+    return out
+
+
 def build(bare=False):
     """{name: mesh} in millimeters: the bare engine, and its stock dress unless `bare`."""
     out = {} if bare else dress()
@@ -1452,7 +1883,7 @@ def finish_for(name):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", nargs="?", default="engine", choices=tuple(STEMS),
-                    help="the engine in its stock dress (default), or alone the dual Kadrons")
+                    help="the engine in its stock dress (default), or alone the dual Kadrons or the transaxle")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc); 'none' skips it")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--bare", action="store_true", help="only the bare engine")
@@ -1460,7 +1891,7 @@ def main():
     args = ap.parse_args()
     stem = STEMS[args.what]
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
-    meshes = kadrons() if args.what == "kadrons" else build(args.bare)
+    meshes = {"kadrons": kadrons, "transaxle": transaxle}.get(args.what, lambda: build(args.bare))()
     parts = [(name, p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36]), n, i, finish_for(name))
              for name, (p, n, i) in meshes.items()]
     write_glb(glb, parts)
