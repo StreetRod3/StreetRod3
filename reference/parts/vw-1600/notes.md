@@ -40,7 +40,7 @@ Its carburetors are Keihins from a Harley, and it has no exhaust.
 | Bare engine: case, cylinders, pistons, heads, rocker gear, covers, pushrod tubes, flywheel | Done, `review/bare-engine.png` |
 | Stock dress: tin, shroud, fan, oil cooler, generator, belt, distributor, coil, wires, fuel pump, intake, Solex, air cleaner, muffler, heat exchangers, hoses | Done, `review/stock-engine.png` |
 | Dual Kadrons with manifolds, linkage, fuel hoses and air cleaners (`make_vw.py kadrons`) | Done, `review/kadrons.png` |
-| Transaxle | To do |
+| Transaxle | Waiting for references |
 | In the game | To do; the GLB is not written to `assets/parts/` until then |
 
 The SolidCraft designs, `engine-vw-1600.sc` and `vw-1600-intake-kadron.sc` in `resources/engines/`, hold the finished meshes as mesh bodies. They have no sketches or features to edit: to change a shape, change the script and run it again.
@@ -59,3 +59,15 @@ The SolidCraft designs, `engine-vw-1600.sc` and `vw-1600-intake-kadron.sc` in `r
 | Kadrons stand outside the shroud, on manifolds leaning out | The shroud is wider than the ports are apart |
 | Hex bar across the shroud works both throttles | The linkage sold with the kits |
 | Plates over the heat riser's ports | The stock manifold's riser comes off with it |
+
+## Fit in the Beetle
+
+The engine's meshes against the body's outer skin, with the engine's flywheel face set at different distances behind the rear axle. The crank is at axle height, 0.33 m, or 4 cm above it.
+
+| Face behind the axle | Crank at 0.33 m | Crank at 0.37 m |
+| --- | --- | --- |
+| 5 cm | Everything fits | Everything fits |
+| 10 cm | Everything fits | Stock air cleaner 6 cm out, Kadron cleaners 3 cm |
+| 14 cm | Stock air cleaner 7 cm out, Kadron cleaners 5 cm | Stock air cleaner 9 cm out, Kadron cleaners 11 cm |
+
+Needed from the transaxle's references: the distance from the axle's center to the face the engine bolts to, and the crank's height against the axle's.
