@@ -251,6 +251,15 @@
       "hp": 290.0,
       "color": [0.13, 0.2, 0.36, 1.0],
       "car_file": "res://assets/cars/shelby-cobra-1965.car"
+    },
+    {
+      "id": "vw-beetle-1967",
+      "name": "1967 VW Beetle",
+      "price": 600,
+      "vmax": 140.0,
+      "hp": 57.0,
+      "color": [0.36, 0.53, 0.64, 1.0],
+      "car_file": "res://assets/cars/vw-beetle-1967.car"
     }
   ]
 }

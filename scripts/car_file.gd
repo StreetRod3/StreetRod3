@@ -14,8 +14,15 @@ extends RefCounted
 ## `model.ground_clearance` is how far the body's lowest point sits above the
 ## floor when it is snapped there, for bodies without wheels of their own.
 ##
-## `make` is who built the car ("GM", "Ford", "Chrysler"): its engine must be that make unless the
-## car has mounts for another one, and so must its rear end.
+## `make` is who built the car ("GM", "Ford", "Chrysler", "VW"): its engine must be that make
+## unless the car has mounts for another one, and so must its rear end.
+##
+## `rear_engine` is true for a car with its engine behind the back axle, like the Beetle: the
+## engine is looked at under the lid at the back, and no other make's engine or mounts fit.
+##
+## `engine_lid` opens that lid on the car's own model for the hood screen: `node` is the lid,
+## `hinge` a point it turns about in the body's space, `open` how far up in degrees, and
+## `hide` the nodes that fill the engine's place in the model, not shown with the lid open.
 ##
 ## `wheels.size` multiplies the size of whatever wheels are fitted, for a car
 ## whose tires are bigger or smaller than the wheel parts draw them (1 if left out).
@@ -142,6 +149,7 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	result.id = str(root.get("id", ""))
 	result.name = str(root.get("name", ""))
 	result.make = str(root.get("make", ""))
+	result.rear_engine = bool(root.get("rear_engine", false))
 	if result.id.is_empty():
 		result.errors.append("Car is missing an id.")
 	_parse_model(root, result)
@@ -149,6 +157,7 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	_parse_parts(root, result)
 	_parse_chassis(root, result)
 	_parse_bumpers(root, result)
+	_parse_engine_lid(root, result)
 	_parse_plates(root, result)
 	_parse_turn_signals(root, result)
 	_parse_driver(root, result)
@@ -383,6 +392,25 @@ static func _parse_bumpers(root: Dictionary, result: Dictionary) -> void:
 		}
 
 
+static func _parse_engine_lid(root: Dictionary, result: Dictionary) -> void:
+	var block: Variant = root.get("engine_lid", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		result.errors.append("Car engine_lid must be an object.")
+		return
+	var lid: Dictionary = block
+	if lid.is_empty():
+		return
+	if str(lid.get("node", "")).is_empty():
+		result.errors.append("Car engine_lid needs a node.")
+		return
+	var hide: Array[String] = []
+	var names: Variant = lid.get("hide", [])
+	if names is Array:
+		for name: Variant in names as Array:
+			hide.append(str(name))
+	result.engine_lid = {"node": str(lid["node"]), "hinge": _vec3(lid.get("hinge", [0.0, 0.0, 0.0])), "open": float(lid.get("open", 90.0)), "hide": hide}
+
+
 static func _parse_plates(root: Dictionary, result: Dictionary) -> void:
 	var plates: Variant = root.get("plates", {})
 	if typeof(plates) != TYPE_DICTIONARY:
@@ -512,6 +540,7 @@ static func _empty_result() -> Dictionary:
 		"id": "",
 		"name": "",
 		"make": "",
+		"rear_engine": false,
 		"register": "",
 		"model": {},
 		"wheels": {},
@@ -519,6 +548,7 @@ static func _empty_result() -> Dictionary:
 		"transmission": {},
 		"chassis": {},
 		"bumpers": {},
+		"engine_lid": {},
 		"plates": {},
 		"turn_signals": {},
 		"driver": {},

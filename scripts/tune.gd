@@ -94,7 +94,7 @@ func _process(delta: float) -> void:
 		_flashing = true
 		var off := float(absi(GameState.engine_tune - GameState.engine_sweet_tune()))
 		var wander := _rng.randf_range(-1.0, 1.0) * off * WANDER_PER_STEP
-		_engine.balancer.rotation.x = _EngineAssembly.mark_angle(float(GameState.timing_degrees()) + wander)
+		_engine.balancer.rotation.x = _engine.mark_turn(float(GameState.timing_degrees()) + wander)
 	elif _flashing and _since_flash > FLASH_TIME:
 		_flashing = false
 	_strobe.light_energy = 5.0 if _flashing else 0.0
@@ -209,7 +209,7 @@ func _box(size: Vector3, pos: Vector3, mat: Material) -> void:
 
 ## The point on the timing tab where the marks are, in meters.
 func _tab_point() -> Vector3:
-	var a := _EngineAssembly.mark_angle(10.0)
+	var a: float = _engine.mark_turn(10.0)
 	var r := _EngineAssembly.BALANCER_R
 	var local := Vector3(_engine.balancer_x() - 0.2, -r * sin(a), _EngineAssembly.CRANK_Z + r * cos(a))
 	return _engine.frame.global_transform * local
@@ -237,7 +237,7 @@ func _build_pointer() -> void:
 	red.emission_enabled = true
 	red.emission = Color(1.0, 0.12, 0.06)
 	red.emission_energy_multiplier = 1.6
-	var a := _EngineAssembly.mark_angle(float(GameState.timing_degrees(GameState.engine_sweet_tune())))
+	var a: float = _engine.mark_turn(float(GameState.timing_degrees(GameState.engine_sweet_tune())))
 	var x: float = _engine.balancer_x() - 0.215
 	var pointer := Node3D.new()
 	pointer.name = "Pointer"
@@ -397,7 +397,7 @@ func _build_ui() -> void:
 	_ui.add_child(sticker)
 	var lines := VBoxContainer.new()
 	sticker.add_child(lines)
-	for text: String in ["ENGINE TUNE-UP", "%d CU. IN. %s" % [GameState.engine_cid(), "SIX" if GameState.engine_head_count() == 1 else "V8"], "Timing  %d° BTDC" % GameState.timing_degrees(GameState.engine_sweet_tune()), "at idle"]:
+	for text: String in ["ENGINE TUNE-UP", "%d CU. IN. %s" % [GameState.engine_cid(), GameState.engine_layout(GameState.get_equipped_engine())], "Timing  %d° BTDC" % GameState.timing_degrees(GameState.engine_sweet_tune()), "at idle"]:
 		var label := Label.new()
 		label.text = text
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE

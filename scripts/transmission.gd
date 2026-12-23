@@ -7,6 +7,7 @@ extends Node3D
 
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
+const _Transaxle := preload("res://scripts/transaxle.gd")
 
 ## Engine models are built about four and a half times real size.
 const ENGINE_SCALE := 0.22
@@ -35,8 +36,20 @@ const JACK_POST_BASE := 0.1
 const CROSSMEMBER_IN := Vector3(0.82, DRIVELINE_Y - 0.1025, 0.0)
 ## Unbolted and laid on the floor, out of the jack's way.
 const CROSSMEMBER_OUT := Vector3(0.9, 0.0225, -1.0)
+## A transaxle hangs in a strap that comes out the same way. The frame is close ahead of
+## its nose, so it goes forward only as far as the input shaft needs to come out.
+const STRAP_IN := Vector3(0.0, DRIVELINE_Y, 0.0)
+const STRAP_OUT := Vector3(0.35, 0.187, 1.0)
+const TRANSAXLE_SLIDE := 0.03
+## The frame's tube ahead of a transaxle, further off here than on the car: the shift rod's
+## housing reaches over it, and would not come down past it with the engine in.
+const TUBE_X := 0.73
 const T_CROSSMEMBER := 0.8
 const FOCUS := Vector3(0.2, DRIVELINE_Y - 0.05, 0.0)
+## Side on, where the axle and the exhaust leave both nuts in sight.
+const REAR_YAW := -0.04
+const REAR_PITCH := 0.16
+const REAR_DISTANCE := 1.1
 
 const T_TURN := 0.32
 const T_BOLT_OUT := 0.5
@@ -84,6 +97,14 @@ var _loosening: Array[bool] = []
 var _hover: int = -1
 var _busy: bool = false
 var _orbiting: bool = false
+## A car with its engine in the back: the transaxle's nuts are on the car's left, so the
+## camera stands on that side (-Z) and everything set out for it is turned over.
+var _rear: bool = false
+var _side: float = 1.0
+var _slide_back: float = SLIDE_BACK
+var _cross_in := CROSSMEMBER_IN
+var _cross_out := CROSSMEMBER_OUT
+var _jack_park := JACK_PARK
 var _yaw: float = 0.5
 var _pitch: float = 0.3
 var _distance: float = 1.55
@@ -112,8 +133,21 @@ func _ready() -> void:
 	if not GameState.has_active_car():
 		get_tree().change_scene_to_file.call_deferred(GameState.scene_garage())
 		return
+	_rear = _Transaxle.in_car()
+	if _rear:
+		_side = -1.0
+		_slide_back = TRANSAXLE_SLIDE
+		_cross_in = STRAP_IN
+		_cross_out = STRAP_OUT
+		_jack_park.z = -JACK_PARK.z
+		_yaw = REAR_YAW
+		_pitch = REAR_PITCH
+		_distance = REAR_DISTANCE
 	_build_world()
-	_build_bay()
+	if _rear:
+		_build_rear_bay()
+	else:
+		_build_bay()
 	_build_engine()
 	_build_jack()
 	_build_bolts()
@@ -166,7 +200,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and _orbiting:
 		var mm := event as InputEventMouseMotion
-		_yaw = clampf(_yaw + mm.relative.x * 0.005, CAM_YAW_MIN, CAM_YAW_MAX)
+		_yaw = clampf(_yaw + mm.relative.x * 0.005 * _side, CAM_YAW_MIN, CAM_YAW_MAX)
 		_pitch = clampf(_pitch + mm.relative.y * 0.005, CAM_PITCH_MIN, CAM_PITCH_MAX)
 		_update_camera()
 		get_viewport().set_input_as_handled()
@@ -198,6 +232,7 @@ func _handle_key(key: InputEventKey) -> void:
 
 func _update_camera() -> void:
 	var dir := Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, _pitch) * Vector3.BACK
+	dir.z *= _side
 	_camera.global_position = FOCUS + dir * _distance
 	_camera.look_at(FOCUS, Vector3.UP)
 
@@ -287,7 +322,7 @@ func _bolt_xform(index: int, turns: float) -> Transform3D:
 
 ## A bolt lying on the floor under the bellhousing.
 func _bolt_floor(index: int) -> Transform3D:
-	var spot := Vector3(0.1 + 0.08 * float(index), 0.021, _holes[index].z + 0.12)
+	var spot := Vector3(0.1 + 0.08 * float(index), 0.021, _holes[index].z + 0.12 * _side)
 	return Transform3D(Basis(Vector3.UP, 0.5 + 1.1 * float(index)), spot)
 
 
@@ -370,11 +405,11 @@ func _drop_gearbox() -> void:
 	if not is_instance_valid(self):
 		return
 	_rig.reparent(_cradle, true)
-	await _slide_crossmember(CROSSMEMBER_OUT)
-	await _roll_jack(Vector3(_rig_seat.x + SLIDE_BACK, 0.0, 0.0), T_SLIDE)
+	await _slide_crossmember(_cross_out)
+	await _roll_jack(Vector3(_rig_seat.x + _slide_back, 0.0, 0.0), T_SLIDE)
 	_play(_sfx_clunk)
 	await _lift_cradle(JACK_LOW, T_JACK_LIFT)
-	await _roll_jack(JACK_PARK, T_JACK_ROLL)
+	await _roll_jack(_jack_park, T_JACK_ROLL)
 	if not is_instance_valid(self):
 		return
 	_hint.text = ""
@@ -398,19 +433,19 @@ func _raise_gearbox(gearbox_id: String) -> void:
 	_rig = _build_gearbox(GameState.get_equipped_gearbox())
 	_cradle.add_child(_rig)
 	_rig.position = -_rig_seat
-	await _roll_jack(Vector3(_rig_seat.x + SLIDE_BACK, 0.0, 0.0), T_JACK_ROLL)
+	await _roll_jack(Vector3(_rig_seat.x + _slide_back, 0.0, 0.0), T_JACK_ROLL)
 	await _lift_cradle(DRIVELINE_Y + _rig_seat.y, T_JACK_LIFT * 1.2)
 	await _roll_jack(Vector3(_rig_seat.x, 0.0, 0.0), T_SLIDE)
 	if not is_instance_valid(self):
 		return
 	_play(_sfx_clunk)
-	await _slide_crossmember(CROSSMEMBER_IN)
+	await _slide_crossmember(_cross_in)
 	if not is_instance_valid(self):
 		return
 	_rig.reparent(self, true)
 	await _pause(T_PAUSE)
 	await _lift_cradle(JACK_LOW, T_JACK_LIFT * 0.8)
-	await _roll_jack(JACK_PARK, T_JACK_ROLL)
+	await _roll_jack(_jack_park, T_JACK_ROLL)
 	for i in _bolts.size():
 		if not is_instance_valid(self):
 			return
@@ -688,14 +723,14 @@ func _build_world() -> void:
 	add_child(world_env)
 	# Work light on a stand beside the camera, and a cool fill from the shop beyond.
 	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0.55, 0.8, 0.75)
+	lamp.position = Vector3(0.55, 0.8, 0.75 * _side)
 	lamp.light_color = Color(1.0, 0.86, 0.66)
 	lamp.light_energy = 1.5
 	lamp.omni_range = 3.5
 	lamp.shadow_enabled = true
 	add_child(lamp)
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(1.6, 0.6, 1.6)
+	fill.position = Vector3(1.6, 0.6, 1.6 * _side)
 	fill.light_color = Color(0.7, 0.78, 0.95)
 	fill.light_energy = 0.9
 	fill.omni_range = 5.0
@@ -708,6 +743,20 @@ func _build_bay() -> void:
 	var under := _mat(_UNDERBODY, 0.2, 0.8)
 	var frame := _mat(Color(0.12, 0.12, 0.12), 0.4, 0.6)
 	var paint := _mat(GameState.car_color, 0.3, 0.4)
+	_build_shop(concrete)
+	# Floor pan, frame rails, and the rocker panels in the car's paint.
+	_box(self, Vector3(4.2, 0.03, 1.6), Vector3(0.1, DRIVELINE_Y + 0.34, 0.0), under)
+	for side: float in [-1.0, 1.0]:
+		_box(self, Vector3(4.0, 0.1, 0.07), Vector3(0.1, DRIVELINE_Y + 0.17, 0.42 * side), frame)
+		_box(self, Vector3(4.2, 0.16, 0.04), Vector3(0.1, DRIVELINE_Y + 0.27, 0.8 * side), paint)
+	# Transmission crossmember under the tail housing, out while the bellhousing is empty.
+	_crossmember = _box(self, Vector3(0.06, 0.045, 0.86), CROSSMEMBER_IN, _mat(Color(0.3, 0.3, 0.31), 0.6, 0.45))
+	if not GameState.has_gearbox():
+		_crossmember.position = CROSSMEMBER_OUT
+
+
+## The floor, the lift's posts well out to the sides, and a drip pan under the engine.
+func _build_shop(concrete: Material) -> void:
 	var lift := _mat(Color(0.16, 0.3, 0.55), 0.3, 0.5)
 	var floor := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -715,18 +764,8 @@ func _build_bay() -> void:
 	floor.mesh = plane
 	floor.material_override = concrete
 	add_child(floor)
-	# Floor pan, frame rails, and the rocker panels in the car's paint.
-	_box(self, Vector3(4.2, 0.03, 1.6), Vector3(0.1, DRIVELINE_Y + 0.34, 0.0), under)
 	for side: float in [-1.0, 1.0]:
-		_box(self, Vector3(4.0, 0.1, 0.07), Vector3(0.1, DRIVELINE_Y + 0.17, 0.42 * side), frame)
-		_box(self, Vector3(4.2, 0.16, 0.04), Vector3(0.1, DRIVELINE_Y + 0.27, 0.8 * side), paint)
-		# Posts of the two-post lift, well out to the sides.
 		_box(self, Vector3(0.24, 2.6, 0.24), Vector3(-0.45, 1.3, 1.75 * side), lift)
-	# Transmission crossmember under the tail housing, out while the bellhousing is empty.
-	_crossmember = _box(self, Vector3(0.06, 0.045, 0.86), CROSSMEMBER_IN, _mat(Color(0.3, 0.3, 0.31), 0.6, 0.45))
-	if not GameState.has_gearbox():
-		_crossmember.position = CROSSMEMBER_OUT
-	# Drip pan under the engine.
 	var pan := MeshInstance3D.new()
 	var pan_mesh := CylinderMesh.new()
 	pan_mesh.top_radius = 0.32
@@ -736,6 +775,55 @@ func _build_bay() -> void:
 	pan.material_override = _mat(Color(0.2, 0.19, 0.17), 0.5, 0.5)
 	pan.position = Vector3(-0.4, 0.02, -0.05)
 	add_child(pan)
+
+
+## The back of a car with its engine there: the frame's horns round the transaxle, the floor
+## pan ahead of it, and the swing axles, which stay up on the car with the wheels and drums
+## off. The strap under the housing and the bracket at the nose come out with it.
+func _build_rear_bay() -> void:
+	var under := _mat(_UNDERBODY, 0.2, 0.8)
+	var frame := _mat(Color(0.05, 0.05, 0.055), 0.4, 0.5)
+	var paint := _mat(GameState.car_color, 0.3, 0.4)
+	_build_shop(_mat(Color(0.32, 0.31, 0.3), 0.0, 0.9))
+	var y := DRIVELINE_Y
+	# The torsion bars' tube across the car, the tunnel and the floor pan ahead of it.
+	# (Cut short on the camera's side, and that side's spring plate off, to see in.)
+	var tube := _cylinder_x(self, 0.036, 0.036, 0.78, 0.0, frame)
+	tube.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	tube.position = Vector3(TUBE_X, y + _Transaxle.TUBE.y, 0.14)
+	_box(self, Vector3(1.5, 0.19, 0.16), Vector3(TUBE_X + 0.78, y - 0.015, 0.0), under)
+	_box(self, Vector3(1.5, 0.02, 1.15), Vector3(TUBE_X + 0.78, y - 0.11, 0.0), under)
+	# The body over it: the shelf behind the back seat, the firewall, the bay's sides.
+	_box(self, Vector3(1.25, 0.02, 1.2), Vector3(0.82, y + 0.36, 0.0), under)
+	_box(self, Vector3(0.02, 0.5, 1.2), Vector3(0.24, y + 0.6, 0.0), under)
+	_box(self, Vector3(1.4, 0.02, 1.4), Vector3(-0.4, y + 0.72, 0.0), under)
+	_box(self, Vector3(1.6, 0.62, 0.02), Vector3(-0.1, y + 0.42, 0.62), under)
+	_box(self, Vector3(1.9, 0.12, 0.04), Vector3(1.4, y - 0.02, 0.62), paint)
+	for side: float in [-1.0, 1.0]:
+		# A horn each side, arching over the axle to the strap's end.
+		var horn: Array[Vector3] = [
+			Vector3(TUBE_X, y - 0.05, 0.13 * side), Vector3(0.46, y + 0.03, 0.2 * side), Vector3(0.24, y + 0.06, 0.225 * side),
+			Vector3(0.12, y + 0.045, 0.225 * side), Vector3(0.02, y - 0.005, 0.223 * side)]
+		for i in horn.size() - 1:
+			_bar(self, horn[i], horn[i + 1], 0.02, frame)
+	# The far side's spring plate, which the bearing housing hangs on.
+	var plate_from := Vector3(TUBE_X, y + _Transaxle.TUBE.y, _Transaxle.PLATE_Z)
+	var plate_to := Vector3(_Transaxle.AXLE.x - 0.03, y + _Transaxle.AXLE.y, _Transaxle.PLATE_Z)
+	_box(self, Vector3(plate_from.x - plate_to.x, 0.06, 0.008), (plate_from + plate_to) * 0.5, frame)
+	# A lamp hung by the nuts, up between the axle and the cylinder head.
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0.12, y + 0.16, -0.42)
+	lamp.light_color = Color(1.0, 0.86, 0.66)
+	lamp.light_energy = 0.5
+	lamp.omni_range = 0.8
+	add_child(lamp)
+	var axles := _Transaxle.build(["axle_"], ["axle_retainer"])
+	add_child(axles)
+	axles.position.y = y
+	_crossmember = _Transaxle.build(_Transaxle.STRAP)
+	add_child(_crossmember)
+	_box(_crossmember, Vector3(0.012, 0.1, 0.36), Vector3(0.52, -0.074, 0.0), frame)
+	_crossmember.position = _cross_in if GameState.has_gearbox() else _cross_out
 
 
 func _build_engine() -> void:
@@ -759,10 +847,13 @@ func _build_engine() -> void:
 	var rear_x := ENGINE_REAR_X
 	var sb := _EngineAssembly.small_block_of(GameState.get_equipped_engine())
 	var six := _EngineAssembly.six_of(GameState.get_equipped_engine())
+	var flat := _EngineAssembly.flat_of(GameState.get_equipped_engine())
 	if sb != null:
 		rear_x = _EngineAssembly.fh(Vector3(sb.block_back, 0.0, 0.0)).x
 	elif six != null:
 		rear_x = _EngineAssembly.fh(Vector3(six.block_back, 0.0, 0.0)).x
+	elif flat != null:
+		rear_x = flat.point(Vector3(flat.block_back, 0.0, 0.0)).x
 	engine.position = Vector3(-rear_x * ENGINE_SCALE, DRIVELINE_Y - ENGINE_CRANK_Y * ENGINE_SCALE, 0.0)
 
 
@@ -793,7 +884,7 @@ func _build_jack() -> void:
 	for fx: float in [-0.16, 0.16]:
 		for fz: float in [-0.09, 0.09]:
 			_box(_cradle, Vector3(0.02, 0.07, 0.02), Vector3(fx, 0.02, fz), red)
-	_jack.position = JACK_PARK
+	_jack.position = _jack_park
 	_set_cradle(JACK_LOW)
 
 
@@ -801,6 +892,8 @@ func _build_bolts() -> void:
 	for i in BOLT_ANGLES.size():
 		var angle := BOLT_ANGLES[i]
 		var hole := Vector3(FLANGE_T, DRIVELINE_Y + BOLT_RING_R * sin(angle), BOLT_RING_R * cos(angle))
+		if _rear:
+			hole = _Transaxle.NUTS[i] + Vector3(0.0, DRIVELINE_Y, 0.0)
 		_holes.append(hole)
 		var head_mat := _mat(Color(0.78, 0.66, 0.3), 0.8, 0.3)
 		head_mat.emission = Color(0.95, 0.62, 0.22)
@@ -834,6 +927,10 @@ func build_preview(box: Dictionary) -> Node3D:
 ## A gearbox for `box`: bellhousing, case, tail housing. Automatics are iron with a
 ## pan, manuals aluminum with a rib per gear and a shifter, racing boxes black and red.
 func _build_gearbox(box: Dictionary) -> Node3D:
+	if _Transaxle.is_transaxle(box):
+		var whole := _Transaxle.build(["transaxle_", "axle_retainer"], _Transaxle.STRAP + _Transaxle.LEFT_NUTS)
+		_rig_seat = _Transaxle.JACK_SEAT
+		return whole
 	var rig := Node3D.new()
 	rig.name = "Gearbox"
 	var ratios: Variant = box.get("ratios", [])
@@ -913,6 +1010,13 @@ func _cylinder_x(parent: Node3D, r_front: float, r_back: float, length: float, x
 	mi.position = Vector3(x0 + length * 0.5, y, z)
 	parent.add_child(mi)
 	return mi
+
+
+## A round bar from `a` to `b`.
+func _bar(parent: Node3D, a: Vector3, b: Vector3, radius: float, mat: Material) -> void:
+	var bar := _cylinder_x(parent, radius, radius, a.distance_to(b) + radius * 0.6, 0.0, mat, 0.0, 0.0, 16)
+	bar.position = (a + b) * 0.5
+	bar.quaternion = Quaternion(Vector3.UP, (b - a).normalized())
 
 
 func _mat(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:

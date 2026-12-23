@@ -74,6 +74,7 @@ With the city map up close, 1 drives to the drive-in, 2 to the gas station, and 
 
 | Where | Key | Does |
 | --- | --- | --- |
+| Under the hood | Click a part | Turn to its bolts |
 | Under the hood | P | Parts |
 | Under the hood | W | Plug wires on or off |
 | Under the hood | B | Belt and generator or alternator on or off |
