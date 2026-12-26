@@ -41,7 +41,14 @@
   },
   "options": {
     "engines": ["v8-283", "v8-327", "chevy-396", "chevy-427"],
-    "transmissions": ["gb_man3", "gb_man4", "gb_auto3"]
+    "transmissions": ["gb_man3", "gb_man4", "gb_auto3"],
+    "parts": {
+      "differential": ["diff-308", "diff-355"],
+      "exhaust": ["exhaust-single", "exhaust-dual"]
+    },
+    "hot_rod": {
+      "chance": 0.15
+    }
   },
   "driver": {
     "position": [0.374, 1.2, 0.05]

@@ -43,7 +43,15 @@
   },
   "options": {
     "engines": ["chevy-235", "v8-283"],
-    "transmissions": ["gb_man3", "gb_man4", "gb_auto3"]
+    "transmissions": ["gb_man3", "gb_man4", "gb_auto3"],
+    "parts": {
+      "differential": ["diff-308", "diff-355", "diff-411"],
+      "springs": ["springs-stock", "springs-heavy"]
+    },
+    "hot_rod": {
+      "chance": 0.15,
+      "engines": ["v8-283", "v8-327", "v8-350"]
+    }
   },
   "driver": {
     "position": [0.4, 1.56, 0.0]

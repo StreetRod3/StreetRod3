@@ -47,7 +47,12 @@
   },
   "options": {
     "engines": ["chevy-216", "chevy-235"],
-    "transmissions": ["gb_man3", "gb_auto3"]
+    "transmissions": ["gb_man3", "gb_auto3"],
+    "hot_rod": {
+      "chance": 0.2,
+      "engines": ["chevy-235", "v8-265", "v8-283"],
+      "transmissions": ["gb_man3", "gb_man4"]
+    }
   },
   "driver": {
     "position": [0.37, 1.25, 0.08]

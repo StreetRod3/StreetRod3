@@ -30,6 +30,17 @@ const _CAR_LINES: Array[String] = [
 	"A real screamer",
 	"Solid as they come",
 ]
+## The same, for a car that has been built up.
+const _HOT_ROD_LINES: Array[String] = [
+	"Built, not bought",
+	"Hot rod, needs a driver",
+	"All the goodies",
+	"Not for beginners",
+	"Money in the motor",
+	"Ready for the strip",
+	"Project done, time to sell",
+	"Neighbors hate it",
+]
 
 @onready var _cash: Label = %CashLabel
 @onready var _parts_list: VBoxContainer = %PartsList
@@ -52,6 +63,7 @@ var _nav := _MenuNav.new()
 ## The line each car drew for this visit, so a refresh does not change the ad.
 var _car_lines: Dictionary = {}
 var _line_bag: Array[String] = []
+var _hot_rod_bag: Array[String] = []
 var _preview_car_id: String = ""
 var _preview_part_id: String = ""
 var _preview_copy: int = -1
@@ -224,10 +236,12 @@ func _car_line(car_id: String) -> String:
 	var saved := str(_car_lines.get(car_id, ""))
 	if not saved.is_empty():
 		return saved
-	if _line_bag.is_empty():
-		_line_bag.append_array(_CAR_LINES)
-		_line_bag.shuffle()
-	var line := str(_line_bag.pop_back())
+	var hot_rod := GameState.newspaper_car_is_hot_rod(car_id)
+	var bag := _hot_rod_bag if hot_rod else _line_bag
+	if bag.is_empty():
+		bag.append_array(_HOT_ROD_LINES if hot_rod else _CAR_LINES)
+		bag.shuffle()
+	var line := str(bag.pop_back())
 	_car_lines[car_id] = line
 	return line
 
@@ -306,6 +320,8 @@ func _show_car_preview(car_id: String) -> void:
 		_preview_subject.visible = false
 	if _preview_pivot != null:
 		_preview_pivot.visible = true
+		var wheel_id := str(GameState.newspaper_car_record(car_id).get("wheel_id", ""))
+		_preview_pivot.call(&"apply_wheel_set", GameState.listing_by_id(GameState.WHEELS, wheel_id))
 	_preview_mount.rotation = Vector3.ZERO
 	_frame_car_camera()
 	_seat_preview_car()

@@ -39,6 +39,15 @@
     "transmission": "gb_auto3",
     "wheels": "wheel-std"
   },
+  "options": {
+    "engines": [
+      "v8-265",
+      {"id": "v8-265", "parts": ["intake-dualquad"]}
+    ],
+    "parts": {
+      "exhaust": ["exhaust-single", "exhaust-dual"]
+    }
+  },
   "driver": {
     "position": [0.447, 1.16, 0.09]
   },

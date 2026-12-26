@@ -50,7 +50,20 @@
     "wheels": "wheel-c1"
   },
   "options": {
-    "transmissions": ["gb_auto3", "gb_man3", "gb_man4"]
+    "engines": [
+      "v8-283",
+      {"id": "v8-283", "parts": ["intake-dualquad"]}
+    ],
+    "transmissions": ["gb_auto3", "gb_man3", "gb_man4"],
+    "parts": {
+      "differential": ["diff-308", "diff-355", "diff-411", "diff-456"],
+      "exhaust": ["exhaust-single", "exhaust-dual"]
+    },
+    "hot_rod": {
+      "chance": 0.2,
+      "engines": ["v8-283", "v8-327"],
+      "transmissions": ["gb_man4", "gb_man5"]
+    }
   },
   "driver": {
     "position": [0.25, 1, 0]

@@ -39,7 +39,14 @@
     "wheels": "wheel-c1"
   },
   "options": {
-    "transmissions": ["gb_auto3-ford", "gb_man3-ford"]
+    "transmissions": ["gb_auto3-ford", "gb_man3-ford"],
+    "parts": {
+      "differential": ["diff-308-ford", "diff-355-ford"],
+      "exhaust": ["exhaust-single", "exhaust-dual"]
+    },
+    "hot_rod": {
+      "chance": 0.15
+    }
   },
   "driver": {
     "position": [-0.448, 1.049, -0.817]
