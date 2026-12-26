@@ -79,11 +79,13 @@ const T_REVEAL := 3.0
 const LOOK_DISTANCE_MAX := 1.4
 
 ## Hood parts from the top down: the order they come off in.
-const TOP_DOWN: Array[String] = ["air_cleaner", "carb_3", "carb_2", "carb", "distributor", "intake", "heads", "cam", "engine"]
+const TOP_DOWN: Array[String] = ["air_cleaner", "carb_3", "carb_2", "carb", "distributor", "intake", "covers", "heads", "barrels", "cam", "engine"]
 const PART_NAMES := {
 	"engine": "Engine",
 	"cam": "Camshaft",
+	"barrels": "Cylinders",
 	"heads": "Cylinder heads",
+	"covers": "Valve covers",
 	"intake": "Intake manifold",
 	"carb": "Carburetor",
 	"carb_2": "Second carburetor",
@@ -588,7 +590,9 @@ func _build_bolts(key: String) -> void:
 func _make_bolt(key: String, mat: Material) -> Node3D:
 	var bolt := Node3D.new()
 	bolt.name = "Bolt_%s" % key
-	_cyl(bolt, 0.03, 0.3, -0.3, mat, 8)
+	# The flat-four's carburetors stand on thin flanges that show from below.
+	var shank := 0.1 if _engine.is_flat() and GameState.CARB_SLOTS.has(key) else 0.3
+	_cyl(bolt, 0.03, shank, -shank, mat, 8)
 	_cyl(bolt, 0.1, 0.015, 0.0, mat, 16)
 	if key == GameState.SLOT_AIR_CLEANER:
 		_cyl(bolt, 0.055, 0.09, 0.015, mat, 12)
@@ -632,7 +636,7 @@ func _settle() -> void:
 		for key in TOP_DOWN:
 			if not GameState.is_hood_part_fitted(key) or not GameState.hood_part_blocker(key).is_empty():
 				continue
-			# A part with no bolts (the camshaft) waits to be clicked.
+			# A part with no bolts (the camshaft, the cylinders, the valve covers) waits to be clicked.
 			var bolts := GameState.hood_bolts(key)
 			if bolts.is_empty() or bolts.max() > 0:
 				continue
@@ -648,12 +652,13 @@ func _lift_out(key: String) -> void:
 		return
 	var rig: Node3D = _engine.rigs.get(key, null)
 	_engine.rigs.erase(key)
-	# A camshaft still in the block comes up with the engine, and so does the belt and
-	# what it drives on the front.
-	if key == GameState.HOOD_ENGINE and _engine.rigs.has(GameState.SLOT_CAM):
-		(_engine.rigs[GameState.SLOT_CAM] as Node3D).reparent(rig, false)
-		_engine.rigs.erase(GameState.SLOT_CAM)
-		_build_bolts(GameState.SLOT_CAM)
+	# A camshaft and cylinders still in the block come up with the engine, and so does the
+	# belt and what it drives on the front.
+	for inside: String in [GameState.SLOT_CAM, GameState.SLOT_BARRELS]:
+		if key == GameState.HOOD_ENGINE and _engine.rigs.has(inside):
+			(_engine.rigs[inside] as Node3D).reparent(rig, false)
+			_engine.rigs.erase(inside)
+			_build_bolts(inside)
 	if key == GameState.HOOD_ENGINE and _engine.rigs.has(_EngineAssembly.FRONT):
 		(_engine.rigs[_EngineAssembly.FRONT] as Node3D).reparent(rig, false)
 		_engine.rigs.erase(_EngineAssembly.FRONT)
@@ -802,7 +807,7 @@ func _on_target(target: Array) -> void:
 	var bolts := GameState.hood_bolts(key)
 	if not _busy and GameState.hood_part_blocker(key).is_empty() and (bolts.is_empty() or bolts.max() <= 0):
 		if bolts.is_empty():
-			# A part with no bolts (the camshaft) lifts out itself, which settling leaves to the click.
+			# A part with no bolts lifts out itself, which settling leaves to the click.
 			await _lift_now(key)
 		else:
 			await _settle_now()
@@ -815,6 +820,10 @@ func _on_target(target: Array) -> void:
 		if not PART_NAMES.has(over) or over == _EngineAssembly.WIRES:
 			break
 		next = over
+	# What is in the way has no bolts to find (the valve covers): it comes off itself.
+	if not _busy and next != key and GameState.hood_bolts(next).is_empty() and GameState.hood_part_blocker(next).is_empty():
+		await _lift_now(next)
+		return
 	_show_bolts(next)
 
 
@@ -910,9 +919,12 @@ func _refresh_part_bodies() -> void:
 			continue
 		_solid_bodies.append(_solid_body(rig))
 		# The heads are one part but a box each, so the one box does not take in the
-		# whole top of the engine between them; the front drive a box for each piece
-		# (belt, fan, generator, pulleys), so it does not cover the front of the engine.
-		var pieces: Array = rig.get_children() if key == GameState.SLOT_HEADS else [rig]
+		# whole top of the engine between them, and so are the cylinders and the covers of
+		# an engine with a pair on each side; the front drive a box for each piece (belt,
+		# fan, generator, pulleys), so it does not cover the front of the engine.
+		var pieces: Array = [rig]
+		if key in [GameState.SLOT_HEADS, GameState.SLOT_BARRELS, GameState.SLOT_COVERS]:
+			pieces = rig.get_children().filter(func(piece: Node) -> bool: return str(piece.name) != "Pistons")
 		# A blower's too: its belt runs down the front past the crank.
 		if key == _EngineAssembly.FRONT or (key == GameState.SLOT_INTAKE and _engine.has_blower()):
 			pieces = rig.find_children("*", "MeshInstance3D", true, false)
@@ -1047,6 +1059,9 @@ func _lift_now(key: String) -> void:
 	_busy = true
 	_refresh_ui()
 	await _lift_out(key)
+	# What was under it with its bolts already out comes off now.
+	if is_instance_valid(self):
+		await _settle()
 	if not is_instance_valid(self):
 		return
 	_busy = false
@@ -1099,12 +1114,9 @@ func _open_spots() -> Array[String]:
 	var out: Array[String] = []
 	if not GameState.has_engine():
 		return [GameState.HOOD_ENGINE]
-	for key in GameState.HOOD_SLOTS:
-		if GameState.is_hood_part_fitted(key):
-			continue
-		if GameState.CARB_SLOTS.has(key) and not GameState.carb_slots().has(key) and key != GameState.SLOT_CARB:
-			continue
-		out.append(key)
+	for key in GameState.active_slots():
+		if GameState.HOOD_SLOTS.has(key) and not GameState.is_hood_part_fitted(key):
+			out.append(key)
 	return out
 
 
@@ -1235,9 +1247,10 @@ func _refresh_ui() -> void:
 	else:
 		_engine_label.text = "No engine"
 	var lines: Array[String] = []
-	for key: String in ["engine", "cam", "heads", "intake", "carb", "carb_2", "carb_3", "distributor", "air_cleaner"]:
+	var active := GameState.active_slots()
+	for key: String in ["engine"] + GameState.HOOD_SLOTS:
 		if not GameState.is_hood_part_fitted(key):
-			if key == GameState.HOOD_ENGINE or (GameState.has_engine() and (not GameState.CARB_SLOTS.has(key) or GameState.carb_slots().has(key))):
+			if key == GameState.HOOD_ENGINE or active.has(key):
 				lines.append("%s: none" % PART_NAMES[key])
 			continue
 		var name := _part_name(key)
@@ -1288,7 +1301,7 @@ func _refresh_peek_ui() -> void:
 
 func _bolt_state(key: String) -> String:
 	var bolts := GameState.hood_bolts(key)
-	# The camshaft has none.
+	# The camshaft, the cylinders and the valve covers have none.
 	if bolts.is_empty():
 		return "in place"
 	if bolts.min() >= GameState.GEARBOX_BOLT_TIGHT:

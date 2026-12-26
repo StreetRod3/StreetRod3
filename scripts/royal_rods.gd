@@ -28,7 +28,7 @@ const _STOCK_BOTTOM := {
 	"engine": 0.095, "transmission": 0.09, "carb": 0.13, "heads": 0.12,
 	"intake": 0.145, "manifold": 0.145, "distributor": 0.13, "air_cleaner": 0.23,
 	"cam": 0.205, "exhaust": 0.205, "muffler": 0.15, "shocks": 0.205,
-	"differential": 0.12, "springs": 0.1175,
+	"differential": 0.12, "springs": 0.1175, "covers": 0.12, "barrels": 0.12,
 }
 
 @onready var _camera: Camera3D = $Camera3D
@@ -197,8 +197,8 @@ func _build_store() -> void:
 	]
 	for i in _WALL_POSTERS.size():
 		_build_poster("WallPoster%d" % (i + 1), _WALL_POSTERS[i], poster_positions[i], 1.15, -PI / 2.0)
-	_build_shelf(-4.55, ["engine", "transmission", "carb", "heads", "intake", "distributor", "air_cleaner"])
-	_build_shelf(4.55, ["cam", "manifold", "exhaust", "muffler", "differential", "springs", "shocks"])
+	_build_shelf(-4.55, ["engine", "transmission", "carb", "heads", "intake", "distributor", "air_cleaner", "covers"])
+	_build_shelf(4.55, ["cam", "manifold", "exhaust", "muffler", "differential", "springs", "shocks", "barrels"])
 	_build_wheel_stand(-5.65, -1.0, "wheels")
 	_build_wheel_stand(-5.65, 1.4, "tires")
 	_build_clerk()
@@ -349,6 +349,16 @@ func _shelf_stock(x: float, y: float, kind: String) -> void:
 			"heads":
 				_box(Vector3(0.42, 0.18, 0.24), at + Vector3(0, 0.21, 0), _METAL)
 				_box(Vector3(0.36, 0.07, 0.25), at + Vector3(0, 0.34, 0), Color(0.35, 0.35, 0.33))
+			"covers":
+				for i in 2:
+					_box(Vector3(0.42, 0.08, 0.13), at + Vector3(0, 0.16, -0.08 + 0.16 * float(i)), _METAL)
+					for fin: float in [-0.04, 0.0, 0.04]:
+						_box(Vector3(0.38, 0.03, 0.015), at + Vector3(0, 0.215, -0.08 + 0.16 * float(i) + fin), _METAL.lightened(0.3))
+			"barrels":
+				for offset: float in [-0.11, 0.11]:
+					_cylinder(0.075, 0.26, at + Vector3(offset, 0.25, 0), _METAL)
+					for fin in 5:
+						_cylinder(0.1, 0.02, at + Vector3(offset, 0.16 + 0.045 * float(fin), 0), _METAL.darkened(0.25))
 			"intake", "manifold":
 				_box(Vector3(0.4, 0.15, 0.26), at + Vector3(0, 0.22, 0), _METAL)
 				for offset: float in [-0.13, 0.0, 0.13]:
@@ -377,6 +387,10 @@ func _filter_name(kind: String) -> String:
 			return "Carburetors"
 		"heads":
 			return "Cylinder heads"
+		"covers":
+			return "Valve covers"
+		"barrels":
+			return "Cylinders"
 		"tires":
 			return "Tires"
 		"intake":

@@ -267,7 +267,7 @@ func _run() -> void:
 	var register: Variant = JSON.parse_string(register_file.get_as_text())
 	assert(register is Dictionary)
 	var group_filters := {
-		"heads": ["heads"], "intake": ["intake"], "fuel": ["carb", "air_cleaner"],
+		"cylinders": ["barrels"], "heads": ["heads", "covers"], "intake": ["intake"], "fuel": ["carb", "air_cleaner"],
 		"ignition": ["distributor"], "cam": ["cam"], "tires": ["tires"],
 		"headers": ["manifold"], "exhaust": ["exhaust", "muffler"],
 		"differential": ["differential"], "suspension": ["springs", "shocks"],

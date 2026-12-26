@@ -67,6 +67,8 @@ const T_LOWER := 0.5
 const T_SLIDE := 0.7
 const T_PAUSE := 0.15
 
+## What is changed here: the parts under the car, and the engine's that are reached from it.
+const SLOTS: Array[String] = GameState.UNDER_CAR_SLOTS + GameState.HOOD_SLOTS_FROM_BELOW
 const SLOT_NAMES := {
 	"manifold": "Exhaust manifolds",
 	"exhaust": "Exhaust",
@@ -75,6 +77,7 @@ const SLOT_NAMES := {
 	"differential": "Rear end",
 	"springs": "Springs",
 	"shocks": "Shocks",
+	"covers": "Valve covers",
 }
 const SLOT_PLURALS := {
 	"manifold": "exhaust manifolds",
@@ -84,6 +87,7 @@ const SLOT_PLURALS := {
 	"differential": "rear ends",
 	"springs": "springs",
 	"shocks": "shocks",
+	"covers": "valve covers",
 }
 const SLOT_KEYS := {
 	"manifold": "1",
@@ -93,6 +97,7 @@ const SLOT_KEYS := {
 	"differential": "5",
 	"springs": "6",
 	"shocks": "7",
+	"covers": "8",
 }
 const _SLOT_KEYCODES := {
 	KEY_1: "manifold",
@@ -102,6 +107,7 @@ const _SLOT_KEYCODES := {
 	KEY_5: "differential",
 	KEY_6: "springs",
 	KEY_7: "shocks",
+	KEY_8: "covers",
 }
 
 const _IRON := Color(0.22, 0.2, 0.19)
@@ -186,7 +192,7 @@ func _ready() -> void:
 	_build_chassis()
 	_build_engine()
 	_build_driveline()
-	for slot in GameState.UNDER_CAR_SLOTS:
+	for slot in SLOTS:
 		_rebuild_rig(slot)
 	_build_zones()
 	_build_sounds()
@@ -369,7 +375,7 @@ func _open_picker(slot: String) -> void:
 	var spares := GameState.spare_slot_parts(slot)
 	for part in spares:
 		_picker_rows.add_child(_picker_row(str(part.get("name", "Part")), GameState.part_detail(part), "Fit", str(part.get("id", ""))))
-	if GameState.REMOVABLE_SLOTS.has(slot) and not fitted.is_empty():
+	if GameState.REMOVABLE_SLOTS.has(slot) and not GameState.HOOD_SLOTS.has(slot) and not fitted.is_empty():
 		if slot == GameState.SLOT_EXHAUST:
 			_picker_rows.add_child(_picker_row("Take the exhaust off", "Open headers: loud, and the mufflers come off too", "Remove", ""))
 		else:
@@ -506,7 +512,7 @@ func _on_done_pressed() -> void:
 
 func _refresh_ui() -> void:
 	var active := GameState.active_slots()
-	for slot in GameState.UNDER_CAR_SLOTS:
+	for slot in SLOTS:
 		var part := GameState.slot_part(slot)
 		var label: Label = _part_labels[slot]
 		label.visible = active.has(slot)
@@ -546,7 +552,7 @@ func _build_ui() -> void:
 	info.add_theme_constant_override(&"separation", 4)
 	header.add_child(info)
 	info.add_child(_ui_label("Under the car — %s" % GameState.car_name, 22))
-	for slot in GameState.UNDER_CAR_SLOTS:
+	for slot in SLOTS:
 		var line := _ui_label("", 16)
 		_part_labels[slot] = line
 		info.add_child(line)
@@ -570,7 +576,7 @@ func _build_ui() -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override(&"separation", 12)
 	rows.add_child(bar)
-	for slot in GameState.UNDER_CAR_SLOTS:
+	for slot in SLOTS:
 		var btn := Button.new()
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(_open_picker.bind(slot))
@@ -889,6 +895,12 @@ func _build_engine() -> void:
 	var off: Array[String] = []
 	if _is_flathead() or _is_sbc() or _is_six() or _is_flat():
 		off.append("exhaust")
+	var flat := _EngineAssembly.flat_of(GameState.get_equipped_engine())
+	if flat != null:
+		# The heater hoses go with the exhaust, the covers are a slot here, and the
+		# cylinders are a part.
+		for nodes: Array[String] in [flat.nodes_heater, flat.nodes_covers, flat.nodes_barrels, flat.nodes_pistons]:
+			off.append_array(nodes)
 	if not GameState.front_drive:
 		off.append_array(_FRONT_NODES)
 	for node in engine.find_children("*", "MeshInstance3D", true, false):
@@ -899,6 +911,9 @@ func _build_engine() -> void:
 				break
 	add_child(engine)
 	engine.transform = _engine_xform()
+	var barrels := GameState.slot_part(GameState.SLOT_BARRELS)
+	if flat != null and not barrels.is_empty():
+		_flat_nodes(self, str(barrels.get("model", _EngineAssembly.VW_MODEL)), flat.nodes_barrels + flat.nodes_pistons)
 
 
 ## Whether `engine` (the fitted one when empty) is a Ford flathead.
@@ -1284,8 +1299,9 @@ func _build_zones() -> void:
 			_zone(GameState.SLOT_SHOCKS, Vector3(0.26, 0.4, 0.12), Vector3(axle_x + 0.1, (FRAME_Y + AXLE_Y) * 0.5, _SHOCK_Z * 0.95 * side))
 
 
-## The hot spots of a car with its engine in the back: the muffler across the back and the
-## heater boxes either side of the engine, the final drive with its axles, and the springs and
+## The hot spots of a car with its engine in the back: the muffler across the back, the
+## heater boxes either side of the engine and the valve covers outside them, the final
+## drive with its axles, and the springs and
 ## shock absorbers at each wheel.
 func _build_rear_zones() -> void:
 	_zone(GameState.SLOT_MANIFOLD, Vector3(0.24, 0.18, 0.72), _on_transaxle(Vector3(-0.41, -0.152, 0.0)))
@@ -1293,7 +1309,9 @@ func _build_rear_zones() -> void:
 	var tube := _on_transaxle(_Transaxle.TUBE)
 	_zone(GameState.SLOT_DIFFERENTIAL, Vector3(0.24, 0.24, 0.5), axle)
 	for side: float in [-1.0, 1.0]:
-		_zone(GameState.SLOT_MANIFOLD, Vector3(0.36, 0.18, 0.18), _on_transaxle(Vector3(-0.17, -0.16, 0.285 * side)))
+		_zone(GameState.SLOT_MANIFOLD, Vector3(0.36, 0.18, 0.1), _on_transaxle(Vector3(-0.17, -0.16, 0.245 * side)))
+		if GameState.active_slots().has(GameState.SLOT_COVERS):
+			_zone(GameState.SLOT_COVERS, Vector3(0.2, 0.14, 0.09), _engine_xform() * _EngineAssembly.flat_of(GameState.get_equipped_engine()).point(Vector3(21.0 - 19.0 * side, -340.0 * side, -44.0)))
 		_zone(GameState.SLOT_DIFFERENTIAL, Vector3(0.1, 0.1, 0.22), Vector3(axle.x, axle.y, 0.36 * side))
 		_zone(GameState.SLOT_SPRINGS, Vector3(axle.x - tube.x, 0.11, 0.07), Vector3((axle.x + tube.x) * 0.5 - 0.04, axle.y, 0.5 * side))
 		_zone(GameState.SLOT_SPRINGS, Vector3(0.24, 0.26, 0.11), Vector3(_front_x - 0.1, AXLE_Y, 0.48 * side))
@@ -1326,7 +1344,7 @@ func build_preview(part: Dictionary) -> Node3D:
 	match slot:
 		GameState.SLOT_MANIFOLD:
 			if GameState.engine_family(part) == _EngineAssembly.VW_FAMILY:
-				_build_flat_exhaust(rig)
+				_build_flat_exhaust(rig, part, false)
 				return rig
 			if _part_six(part) != null:
 				_build_six_manifold(rig, part)
@@ -1383,11 +1401,12 @@ func _rebuild_rig(slot: String) -> Node3D:
 	var rig := Node3D.new()
 	rig.name = "Rig_%s" % slot
 	add_child(rig)
+	_rigs[slot] = rig
 	var style := str(part.get("style", ""))
 	match slot:
 		GameState.SLOT_MANIFOLD:
 			if GameState.engine_family(part) == _EngineAssembly.VW_FAMILY:
-				_build_flat_exhaust(rig)
+				_build_flat_exhaust(rig, part, GameState.front_drive)
 				return rig
 			if _part_six(part) != null:
 				_build_six_manifold(rig, part)
@@ -1410,7 +1429,10 @@ func _rebuild_rig(slot: String) -> Node3D:
 			_build_springs(rig, style)
 		GameState.SLOT_SHOCKS:
 			_build_shocks(rig, style)
-	_rigs[slot] = rig
+		GameState.SLOT_COVERS:
+			var covers := _flat_nodes(rig, str(part.get("model", _EngineAssembly.VW_MODEL)), ["valve_cover"])
+			if covers != null:
+				_EngineAssembly.finish_covers(covers, part)
 	return rig
 
 
@@ -1508,19 +1530,36 @@ func _build_six_manifold(rig: Node3D, part: Dictionary) -> void:
 	rig.add_child(model)
 
 
-## The flat-four's exhaust out of its engine's model: muffler, tailpipes and heater boxes in
-## one, bolted to the heads.
-func _build_flat_exhaust(rig: Node3D) -> void:
-	var packed := load(_EngineAssembly.VW_MODEL) as PackedScene
-	if packed == null:
+## The flat-four's exhaust: the stock one out of its engine's model, with the hoses from its
+## heater boxes up to the shroud, or a header and what ends it, from the part's own model,
+## with the caps on the shroud's necks. Hoses and caps are there only with the shroud on.
+func _build_flat_exhaust(rig: Node3D, part: Dictionary, shroud: bool) -> void:
+	var nodes: Array[String] = ["exhaust"]
+	if shroud:
+		nodes.append("heater_hoses")
+	var model := _flat_nodes(rig, str(part.get("model", _EngineAssembly.VW_MODEL)), nodes)
+	if model == null or shroud:
 		return
+	for node in model.find_children("exhaust_caps*", "MeshInstance3D", true, false):
+		node.get_parent().remove_child(node)
+		node.free()
+
+
+## The nodes of the flat-four's model at `path` whose names begin with any of `prefixes`,
+## placed as the engine is.
+func _flat_nodes(rig: Node3D, path: String, prefixes: Array[String]) -> Node3D:
+	var packed := load(path) as PackedScene
+	if packed == null:
+		push_warning("Engine model missing: %s" % path)
+		return null
 	var model := packed.instantiate() as Node3D
 	for node in model.find_children("*", "MeshInstance3D", true, false):
-		if not str(node.name).begins_with("exhaust"):
+		if not prefixes.any(func(prefix: String) -> bool: return str(node.name).begins_with(prefix)):
 			node.get_parent().remove_child(node)
 			node.free()
 	model.transform = _engine_xform()
 	rig.add_child(model)
+	return model
 
 
 func _build_model_manifold(rig: Node3D, side: float, path: String, sb: _EngineAssembly.SmallBlock) -> void:

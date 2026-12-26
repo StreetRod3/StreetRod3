@@ -439,6 +439,40 @@
       "mass": 28
     }
   ],
+  "cylinders": [
+    {
+      "id": "barrels-vw-stock",
+      "slot": "barrels",
+      "family": "vw-flat4",
+      "name": "VW cylinders and pistons",
+      "price": 90,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "barrels-vw-88",
+      "slot": "barrels",
+      "family": "vw-flat4",
+      "name": "88 mm slip-in big-bore kit",
+      "price": 130,
+      "cid": 102,
+      "model": "res://assets/parts/vw-1600-big-bore-88.glb",
+      "hp": 4,
+      "vmax": 2
+    },
+    {
+      "id": "barrels-vw-94",
+      "slot": "barrels",
+      "family": "vw-flat4",
+      "name": "94 mm big-bore kit, machined to fit",
+      "price": 420,
+      "cid": 117,
+      "model": "res://assets/parts/vw-1600-big-bore-94.glb",
+      "hp": 16,
+      "vmax": 7
+    }
+  ],
   "heads": [
     {
       "id": "heads-iron",
@@ -569,6 +603,47 @@
       "name": "VW cylinder heads",
       "price": 160,
       "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "heads-vw-ported",
+      "slot": "heads",
+      "family": "vw-flat4",
+      "name": "Ported VW cylinder heads",
+      "price": 240,
+      "hp": 8,
+      "vmax": 3
+    },
+    {
+      "id": "covers-vw-stock",
+      "slot": "covers",
+      "family": "vw-flat4",
+      "name": "VW valve covers",
+      "price": 12,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-vw-finned",
+      "slot": "covers",
+      "family": "vw-flat4",
+      "name": "Black finned VW valve covers",
+      "price": 36,
+      "finish": "black",
+      "model": "res://assets/parts/vw-1600-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-vw-polished",
+      "slot": "covers",
+      "family": "vw-flat4",
+      "name": "Polished finned VW valve covers",
+      "price": 40,
+      "finish": "polished",
+      "model": "res://assets/parts/vw-1600-valve-covers-finned.glb",
       "hp": 0,
       "vmax": 0
     }
@@ -849,6 +924,22 @@
       "model": "res://assets/parts/vw-1600-intake-kadron.glb",
       "hp": 10,
       "vmax": 4
+    },
+    {
+      "id": "intake-vw-ida",
+      "slot": "intake",
+      "family": "vw-flat4",
+      "name": "VW dual Weber intakes",
+      "price": 160,
+      "style": "vw-ida",
+      "carbs": 2,
+      "barrels": 2,
+      "pattern": "ida",
+      "cfm_used": 0.25,
+      "stacks": true,
+      "model": "res://assets/parts/vw-1600-intake-ida.glb",
+      "hp": 8,
+      "vmax": 3
     }
   ],
   "fuel": [
@@ -922,6 +1013,20 @@
       "price": 50,
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "carb-weber-ida",
+      "slot": "carb",
+      "shown_on": "vw-flat4",
+      "style": "ida",
+      "pattern": "ida",
+      "barrels": 2,
+      "cfm": 420,
+      "name": "Weber 48 IDA carburetor",
+      "price": 170,
+      "model": "res://assets/parts/vw-1600-intake-ida.glb",
+      "hp": 14,
+      "vmax": 5
     },
     {
       "id": "air-cleaner-stock",
@@ -1025,6 +1130,18 @@
       "drift": 1.0,
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "dist-vw-009",
+      "slot": "distributor",
+      "family": "vw-flat4",
+      "name": "Bosch 009 distributor",
+      "price": 70,
+      "cap": "red",
+      "drift": 0.7,
+      "model": "res://assets/parts/vw-1600-distributor-009.glb",
+      "hp": 3,
+      "vmax": 1
     }
   ],
   "cam": [
@@ -1092,6 +1209,16 @@
       "style": "stock",
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "cam-vw-racing",
+      "slot": "cam",
+      "family": "vw-flat4",
+      "name": "VW racing camshaft",
+      "price": 160,
+      "style": "racing",
+      "hp": 8,
+      "vmax": 4
     }
   ],
   "tires": [
@@ -1237,6 +1364,30 @@
       "style": "log",
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "header-vw-muffler",
+      "slot": "manifold",
+      "family": "vw-flat4",
+      "name": "VW header and muffler",
+      "price": 130,
+      "style": "header",
+      "model": "res://assets/parts/vw-1600-header-muffler.glb",
+      "loud_db": 2,
+      "hp": 8,
+      "vmax": 3
+    },
+    {
+      "id": "header-vw-stinger",
+      "slot": "manifold",
+      "family": "vw-flat4",
+      "name": "VW header with a stinger",
+      "price": 140,
+      "style": "header",
+      "model": "res://assets/parts/vw-1600-header-stinger.glb",
+      "loud_db": 6,
+      "hp": 10,
+      "vmax": 4
     }
   ],
   "exhaust": [
@@ -1349,6 +1500,17 @@
       "ratio": 4.12,
       "accel": 1.6,
       "top_speed": 1.0
+    },
+    {
+      "id": "diff-vw-437",
+      "slot": "differential",
+      "make": "VW",
+      "style": "iron",
+      "name": "VW 4.37 final drive",
+      "price": 190,
+      "ratio": 4.37,
+      "accel": 1.7,
+      "top_speed": 0.94
     }
   ],
   "suspension": [

@@ -17,8 +17,8 @@ extends RefCounted
 ##
 ## Bolt-on parts sit in the register under groups (`PART_GROUPS`) so the file reads by
 ## kind; the groups are only for the file. Loaded, they are one list, `parts`, and each
-## entry's `slot` says what it bolts to (the `fuel` group has carburetors and air
-## cleaners, `exhaust` has exhausts and mufflers, `suspension` springs and shocks). An id
+## entry's `slot` says what it bolts to (the `heads` group has valve covers too, `fuel`
+## has carburetors and air cleaners, `exhaust` has exhausts and mufflers, `suspension` springs and shocks). An id
 ## must be unique across all the groups.
 
 const ENGINES := "engines"
@@ -26,7 +26,7 @@ const TRANSMISSIONS := "transmissions"
 const WHEELS := "wheels"
 const PARTS := "parts"
 const PART_GROUPS: Array[String] = [
-	"heads", "intake", "fuel", "ignition", "cam", "tires", "headers", "exhaust",
+	"cylinders", "heads", "intake", "fuel", "ignition", "cam", "tires", "headers", "exhaust",
 	"differential", "suspension", "mounts",
 ]
 const FAMILIES := "families"

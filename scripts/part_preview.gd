@@ -49,6 +49,10 @@ static func _hood(part: Dictionary) -> Node3D:
 	var asm := _EngineAssembly.new()
 	asm.show_spec(engine, {slot: part})
 	asm.rebuild(slot)
+	if slot == GameState.SLOT_COVERS and asm.rigs.has(slot):
+		# Side by side with their faces to the camera, not an engine's width apart.
+		var left := (asm.rigs[slot] as Node3D).get_child(0) as Node3D
+		left.transform = Transform3D(Basis(Vector3.BACK, PI), Vector3(248.0 * _EngineAssembly.FlatLayout.MM, 0.0, 0.0))
 	return asm
 
 

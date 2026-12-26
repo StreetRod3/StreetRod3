@@ -1205,16 +1205,10 @@ class FlatLayout:
 	var pad: Vector3
 	var carb_top: float
 	var cleaner_top: float
-	## Intakes with a carburetor on each side, by style: the pads, left one first.
-	var twin_pads: Dictionary = {}
-	## Their air horns' and cleaners' tops, over the pads.
-	var twin_carb_top: float
-	var twin_cleaner_top: float
-	## Hold-down nuts from the pad: across the one carburetor, and on a twin's corner studs.
-	var carb_nut: Vector3
-	var twin_nut: Vector3
-	## A twin's cleaner's nut stands off the middle of its lid.
-	var twin_wing: Vector3
+	## The one carburetor's hold-down nuts from its pad, rear one first.
+	var carb_nuts: Array[Vector3]
+	## Intakes with a carburetor on each side, by style.
+	var twins: Dictionary[String, FlatTwin] = {}
 	var belt_x: float
 	## The crank pulley's front rim and radius: the timing mark is on it.
 	var pulley_front: float
@@ -1232,9 +1226,12 @@ class FlatLayout:
 	var intake_dir: Vector3
 	var right_shift: float
 	var mounts: Array[Vector3]
-	var nodes_heads: Array[String] = ["cylinder_head", "valve_cover", "spark_plug", "cooling_tin"]
+	var nodes_heads: Array[String] = ["cylinder_head", "spark_plug", "cooling_tin"]
+	var nodes_covers: Array[String] = ["valve_cover"]
+	var nodes_barrels: Array[String] = ["engine_block_cylinder"]
+	var nodes_pistons: Array[String] = ["cylinder_bores", "piston"]
 	var nodes_intake: Array[String] = ["intake_manifold"]
-	var nodes_carb: Array[String] = ["carburetor", "carb_throat", "fuel_line"]
+	var nodes_carb: Array[String] = ["carburetor", "carb_throat", "fuel_line", "velocity_stack"]
 	var nodes_cleaner: Array[String] = ["air_cleaner"]
 	var nodes_distributor: Array[String] = ["distributor"]
 	var nodes_wires: Array[String] = ["plug_wire"]
@@ -1242,6 +1239,10 @@ class FlatLayout:
 	var nodes_front: Array[String] = ["belt", "generator", "pulley_generator", "pulley_bolts_generator", "cooling_fan", "fan_shroud", "oil_filler_cap", "heater_hoses", "coil"]
 	var nodes_balancer: Array[String] = ["pulley_crank", "pulley_bolts_crank"]
 	var nodes_exhaust: Array[String] = ["exhaust"]
+	## The hoses from the shroud to the stock exhaust's heater boxes, and what closes the
+	## shroud's necks with a header on, in the header's model.
+	var nodes_heater: Array[String] = ["heater_hoses"]
+	var nodes_heater_caps: Array[String] = ["exhaust_caps"]
 	## What joins a pair of carburetors, in their intake's model.
 	var nodes_linkage: Array[String] = ["linkage", "fuel_tee", "fuel_hoses"]
 
@@ -1252,9 +1253,23 @@ class FlatLayout:
 	## Everything the long block leaves to the other parts' rigs.
 	func nodes_off_block() -> Array[String]:
 		var out: Array[String] = []
-		for nodes: Array[String] in [nodes_heads, nodes_intake, nodes_carb, nodes_cleaner, nodes_distributor, nodes_wires, nodes_front, nodes_balancer, nodes_exhaust]:
+		for nodes: Array[String] in [nodes_barrels, nodes_pistons, nodes_heads, nodes_covers, nodes_intake, nodes_carb, nodes_cleaner, nodes_distributor, nodes_wires, nodes_front, nodes_balancer, nodes_exhaust]:
 			out.append_array(nodes)
 		return out
+
+
+## A flat-four's intake with a carburetor on each side, in millimeters from its pads.
+class FlatTwin:
+	extends RefCounted
+	## Left one first.
+	var pads: Array[Vector3]
+	## The air horns' and the cleaners' tops.
+	var carb_top: float
+	var cleaner_top: float
+	## The left one's hold-down nuts, rear one first; the right's are mirrored.
+	var nuts: Array[Vector3]
+	## The cleaner's nut stands off the middle of its lid.
+	var wing: Vector3
 
 
 const VW_FAMILY := "vw-flat4"
@@ -1281,12 +1296,21 @@ static func _vw_layout() -> FlatLayout:
 	vw.pad = Vector3(-92.0, 24.0, 206.0)
 	vw.carb_top = 304.0
 	vw.cleaner_top = 377.0
-	vw.twin_pads = {"vw-kadron": [Vector3(40.0, 348.0, 158.0), Vector3(3.0, -348.0, 158.0)]}
-	vw.twin_carb_top = 104.0
-	vw.twin_cleaner_top = 171.0
-	vw.carb_nut = Vector3(39.0, 0.0, 9.0)
-	vw.twin_nut = Vector3(28.0, 28.0, 35.0)
-	vw.twin_wing = Vector3(-27.0, 0.0, 0.0)
+	vw.carb_nuts = [Vector3(-39.0, 0.0, 9.0), Vector3(39.0, 0.0, 9.0)]
+	var kadron := FlatTwin.new()
+	kadron.pads = [Vector3(40.0, 348.0, 158.0), Vector3(3.0, -348.0, 158.0)]
+	kadron.carb_top = 104.0
+	kadron.cleaner_top = 171.0
+	kadron.nuts = [Vector3(-28.0, -28.0, 35.0), Vector3(28.0, 28.0, 35.0)]
+	kadron.wing = Vector3(-27.0, 0.0, 0.0)
+	vw.twins["vw-kadron"] = kadron
+	# The Webers' outer nuts, one under each barrel.
+	var weber := FlatTwin.new()
+	weber.pads = [Vector3(40.0, 364.0, 156.0), Vector3(3.0, -364.0, 156.0)]
+	weber.carb_top = 182.0
+	weber.cleaner_top = 182.0
+	weber.nuts = [Vector3(-82.5, 32.0, 10.4), Vector3(82.5, 32.0, 10.4)]
+	vw.twins["vw-ida"] = weber
 	vw.belt_x = -203.0
 	vw.pulley_front = -214.0
 	vw.pulley_r = 88.0
@@ -1416,9 +1440,15 @@ func _flat() -> FlatLayout:
 	return flat_of(_view_engine())
 
 
-## Whether the flat-four's intake on has a carburetor on each side.
-func _flat_twin() -> bool:
-	return _flat().twin_pads.has(str(_view_part(GameState.SLOT_INTAKE).get("style", "")))
+## The flat-four's intake on when it has a carburetor on each side, else null.
+func _flat_twin() -> FlatTwin:
+	return _flat().twins.get(str(_view_part(GameState.SLOT_INTAKE).get("style", "")), null)
+
+
+## The model of the header on the flat-four, or "" with the stock exhaust or none.
+func _flat_header() -> String:
+	var path := str(_view_part(GameState.SLOT_MANIFOLD).get("model", ""))
+	return path if ResourceLoader.exists(path) else ""
 
 
 ## Whether the engine on view is a small-block drawn from its own model (the Chevy's or
@@ -1560,8 +1590,12 @@ func rebuild(key: String) -> Node3D:
 			_build_front(rig)
 		GameState.SLOT_CAM:
 			_build_cam(rig, _view_part(key))
+		GameState.SLOT_BARRELS:
+			_build_flat_barrels(rig, _view_part(key))
 		GameState.SLOT_HEADS:
 			_build_heads(rig, _view_part(key))
+		GameState.SLOT_COVERS:
+			_build_flat_covers(rig, _view_part(key))
 		GameState.SLOT_INTAKE:
 			_build_intake(rig, _view_part(key))
 		GameState.SLOT_DISTRIBUTOR:
@@ -1577,6 +1611,9 @@ func rebuild(key: String) -> Node3D:
 
 
 func _present(key: String) -> bool:
+	# Only the flat-four's cylinders and covers are apart from the block and the heads.
+	if GameState.FAMILY_ONLY_SLOTS.has(key) and not is_flat():
+		return false
 	if key == FRONT:
 		return _view_fitted(GameState.HOOD_ENGINE) and _view_front()
 	if key == WIRES:
@@ -1739,18 +1776,18 @@ func _flat_bolt_spots(key: String) -> Array[Transform3D]:
 		GameState.SLOT_DISTRIBUTOR:
 			out.append(Transform3D(_axis_basis(layout.dist_axis), layout.point(layout.dist_bolt)))
 		GameState.SLOT_AIR_CLEANER:
-			var wing := layout.twin_wing * FlatLayout.MM if _flat_twin() else Vector3.ZERO
+			var twin := _flat_twin()
+			var wing := twin.wing * FlatLayout.MM if twin != null else Vector3.ZERO
 			for slot in _view_carb_slots():
 				out.append(Transform3D(Basis.IDENTITY, carb_pad(slot) + wing + Vector3(0.0, 0.0, _cleaner_top())))
 		_:
 			if GameState.CARB_SLOTS.has(key):
 				var pad := carb_pad(key)
-				var nut := layout.twin_nut if _flat_twin() else layout.carb_nut
+				var twin := _flat_twin()
 				# The studs are mirrored on the right.
-				if pad.y < 0.0:
-					nut.y = -nut.y
-				for corner: Vector3 in [Vector3(-nut.x, -nut.y, nut.z), nut]:
-					out.append(Transform3D(Basis.IDENTITY, pad + corner * FlatLayout.MM))
+				var way := Vector3(1.0, -1.0 if pad.y < 0.0 else 1.0, 1.0)
+				for nut: Vector3 in (twin.nuts if twin != null else layout.carb_nuts):
+					out.append(Transform3D(Basis.IDENTITY, pad + nut * way * FlatLayout.MM))
 	return out
 
 
@@ -1763,7 +1800,9 @@ func _flat_side(p: Vector3, side: float) -> Vector3:
 func pads_for(style: String) -> Array[Vector3]:
 	if is_flat():
 		var both: Array[Vector3] = []
-		for p: Vector3 in _flat().twin_pads.get(style, [_flat().pad]):
+		var twin: FlatTwin = _flat().twins.get(style, null)
+		var at: Array[Vector3] = [_flat().pad]
+		for p in (twin.pads if twin != null else at):
 			both.append(_flat().point(p))
 		return both
 	if is_six():
@@ -1811,7 +1850,8 @@ func carb_pad(slot: String) -> Vector3:
 func _carb_height() -> float:
 	if is_flat():
 		var flat := _flat()
-		return (flat.twin_carb_top if _flat_twin() else flat.carb_top - flat.pad.z) * FlatLayout.MM
+		var twin := _flat_twin()
+		return (twin.carb_top if twin != null else flat.carb_top - flat.pad.z) * FlatLayout.MM
 	var four := int(_view_part(GameState.SLOT_INTAKE).get("barrels", 4)) == 4
 	if is_six():
 		var layout := _six()
@@ -1827,7 +1867,8 @@ func _carb_height() -> float:
 func _cleaner_top() -> float:
 	if is_flat():
 		var flat := _flat()
-		return (flat.twin_cleaner_top if _flat_twin() else flat.cleaner_top - flat.pad.z) * FlatLayout.MM
+		var twin := _flat_twin()
+		return (twin.cleaner_top if twin != null else flat.cleaner_top - flat.pad.z) * FlatLayout.MM
 	if is_six() and _six_stock_cleaner():
 		var layout := _six()
 		if _six_four():
@@ -1913,7 +1954,11 @@ func _build_engine(rig: Node3D) -> void:
 ## pulleys; on the others the water pump pulley, the alternator on its bracket, and the belt.
 func _build_front(rig: Node3D) -> void:
 	if is_flat():
-		_add_model_filtered(rig, _model_path(), func(n: String) -> bool: return _begins_any(n, _flat().nodes_front) and n != "coil_lead")
+		var flat := _flat()
+		var header := _flat_header()
+		_add_model_filtered(rig, _model_path(), func(n: String) -> bool: return _begins_any(n, flat.nodes_front) and n != "coil_lead" and (header.is_empty() or not _begins_any(n, flat.nodes_heater)))
+		if not header.is_empty():
+			_add_model_filtered(rig, header, func(n: String) -> bool: return _begins_any(n, flat.nodes_heater_caps))
 		return
 	if is_six():
 		_add_model_nodes(rig, _six().nodes_front, true)
@@ -1991,7 +2036,7 @@ func _build_flat_block(rig: Node3D) -> void:
 	_add_model_nodes(rig, layout.nodes_off_block(), false)
 	# A rival's parts do not list an exhaust: theirs is on with the heads.
 	if not _view_part(GameState.SLOT_MANIFOLD).is_empty() or (_spec_on and _view_fitted(GameState.SLOT_HEADS)):
-		_add_model_nodes(rig, layout.nodes_exhaust, true)
+		_add_model_filtered(rig, _part_model(_view_part(GameState.SLOT_MANIFOLD)), func(n: String) -> bool: return _begins_any(n, layout.nodes_exhaust) and not _begins_any(n, layout.nodes_heater_caps))
 	balancer = Node3D.new()
 	balancer.name = "Balancer"
 	balancer.position = Vector3(0.0, 0.0, CRANK_Z)
@@ -2276,7 +2321,47 @@ func _build_six_head(rig: Node3D, part: Dictionary) -> void:
 		_add_model_filtered(head, headers, func(n: String) -> bool: return n.begins_with("exhaust"))
 
 
-## The flat-four's heads, each with its valve cover, plugs, pushrod tubes and the tin over
+## The flat-four's cylinders, each side's two in a node of its own, and the pistons in them:
+## the engine's, or a big-bore kit's from its own model.
+func _build_flat_barrels(rig: Node3D, part: Dictionary) -> void:
+	var layout := _flat()
+	var path := _part_model(part)
+	for side: float in [1.0, -1.0]:
+		var pair := Node3D.new()
+		pair.name = "Barrels_%d" % int(side)
+		rig.add_child(pair)
+		var bank := "_left_" if side > 0.0 else "_right_"
+		_add_model_filtered(pair, path, func(n: String) -> bool: return _begins_any(n, layout.nodes_barrels) and n.contains(bank))
+	var pistons := Node3D.new()
+	pistons.name = "Pistons"
+	rig.add_child(pistons)
+	_add_model_filtered(pistons, path, func(n: String) -> bool: return _begins_any(n, layout.nodes_pistons))
+
+
+## The flat-four's valve covers, each in a node of its own.
+func _build_flat_covers(rig: Node3D, part: Dictionary) -> void:
+	var layout := _flat()
+	for side: float in [1.0, -1.0]:
+		var cover := Node3D.new()
+		cover.name = "Cover_%d" % int(side)
+		rig.add_child(cover)
+		var bank := "_left" if side > 0.0 else "_right"
+		_add_model_filtered(cover, _part_model(part), func(n: String) -> bool: return _begins_any(n, layout.nodes_covers) and n.ends_with(bank))
+	finish_covers(rig, part)
+
+
+## Finned covers are black between the fins as modeled; the polished ones are bright all over.
+static func finish_covers(covers: Node3D, part: Dictionary) -> void:
+	if str(part.get("finish", "")) != "polished":
+		return
+	var bright: Material = null
+	for node in covers.find_children("valve_cover_finned*", "MeshInstance3D", true, false):
+		bright = (node as MeshInstance3D).get_active_material(0)
+	for node in covers.find_children("valve_cover_recess*", "MeshInstance3D", true, false):
+		(node as MeshInstance3D).material_override = bright
+
+
+## The flat-four's heads, each with its valve gear, plugs, pushrod tubes and the tin over
 ## its cylinders.
 func _build_flat_heads(rig: Node3D) -> void:
 	var nodes := _flat().nodes_heads
@@ -2452,7 +2537,7 @@ func _build_sbc_intake(rig: Node3D, style: String) -> void:
 
 func _build_carb(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
 	if is_flat():
-		_build_flat_carb(rig, pad)
+		_build_flat_carb(rig, part, pad)
 		return
 	if is_six() and int(part.get("barrels", 4)) == 1:
 		var six_carb := _add_model_nodes(rig, _six().nodes_carb, true)
@@ -2479,13 +2564,14 @@ func _build_carb(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
 
 
 ## The flat-four's carburetor: the stock one from the engine's model, or the one of a pair
-## from their intake's model that stands on `pad`, with what joins the two once both are on.
-func _build_flat_carb(rig: Node3D, pad: Vector3) -> void:
+## that stands on `pad`, from its own model or their intake's, with what joins the two once
+## both are on.
+func _build_flat_carb(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
 	var layout := _flat()
-	if not _flat_twin():
+	if _flat_twin() == null and not part.has("model"):
 		_add_model_nodes(rig, layout.nodes_carb, true)
 		return
-	var path := _part_model(_view_part(GameState.SLOT_INTAKE))
+	var path := _part_model(part if part.has("model") else _view_part(GameState.SLOT_INTAKE))
 	var bank := "_left" if pad.y > 0.0 else "_right"
 	_add_model_filtered(rig, path, func(n: String) -> bool: return _begins_any(n, layout.nodes_carb) and n.ends_with(bank))
 	if pad.y < 0.0 and _view_fitted(GameState.SLOT_CARB):
@@ -2550,6 +2636,9 @@ func _build_two_barrel(rig: Node3D, pad: Vector3) -> void:
 
 
 func _build_distributor(rig: Node3D, part: Dictionary) -> void:
+	if is_flat() and part.has("model"):
+		_add_model_filtered(rig, _part_model(part), func(n: String) -> bool: return _begins_any(n, _flat().nodes_distributor))
+		return
 	var model := _add_model_nodes(rig, _six().nodes_distributor if is_six() else _NODES_DISTRIBUTOR, true)
 	if model == null:
 		return
@@ -2602,7 +2691,7 @@ func _build_air_cleaner(rig: Node3D, part: Dictionary) -> void:
 		pads.append(carb_pad(GameState.SLOT_CARB))
 	if is_flat():
 		# Stock or chrome, the cleaners are the model's: a bigger one would foul the shroud.
-		var path := _part_model(_view_part(GameState.SLOT_INTAKE)) if _flat_twin() else _model_path()
+		var path := _part_model(_view_part(GameState.SLOT_INTAKE)) if _flat_twin() != null else _model_path()
 		var own := _add_model_filtered(rig, path, func(n: String) -> bool: return _begins_any(n, _flat().nodes_cleaner))
 		if own != null and chrome:
 			for node in own.find_children("air_cleaner*", "MeshInstance3D", true, false):
