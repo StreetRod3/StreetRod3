@@ -17,6 +17,11 @@ extends RefCounted
 ## `make` is who built the car ("GM", "Ford", "Chrysler", "VW"): its engine must be that make
 ## unless the car has mounts for another one, and so must its rear end.
 ##
+## `options` lists what the newspaper may sell the car with: `engines` and `transmissions`,
+## each a list of ids from the parts register. Each ad draws one of each, all as likely as
+## one another; an id listed twice comes up twice as often. A list left out means always
+## the one in `parts`, which is also what the car's price in the cars register is for.
+##
 ## `rear_engine` is true for a car with its engine behind the back axle, like the Beetle: the
 ## engine is looked at under the lid at the back, and no other make's engine or mounts fit.
 ##
@@ -81,6 +86,8 @@ const _PartsRegister := preload("res://scripts/parts_register.gd")
 ## Most points a cove outline may have (car_paint_mask.gdshader's cove_outline).
 const COVE_POINTS_MAX := 24
 
+## The lists `options` may have, and the parts register category each draws on.
+const OPTION_LISTS := {"engines": _PartsRegister.ENGINES, "transmissions": _PartsRegister.TRANSMISSIONS}
 ## The two ends a bumper can be on.
 const BUMPER_ENDS: Array[String] = ["front", "rear"]
 const CAMERA_MODES: Array[String] = ["far", "close", "cockpit", "bumper"]
@@ -329,6 +336,7 @@ static func _parse_parts(root: Dictionary, result: Dictionary) -> void:
 		return
 	result.engine = _resolve(register, _PartsRegister.ENGINES, block.get("engine", ""), "engine")
 	result.transmission = _resolve(register, _PartsRegister.TRANSMISSIONS, block.get("transmission", ""), "transmission")
+	_parse_options(root, register, result)
 	var wheel_part := _resolve(register, _PartsRegister.WHEELS, block.get("wheels", ""), "wheels")
 	if str(result.engine.get("id", "")).is_empty():
 		result.errors.append("Car engine was not found in the parts register.")
@@ -344,6 +352,36 @@ static func _parse_parts(root: Dictionary, result: Dictionary) -> void:
 	wheels["part"] = str(wheel_part.get("id", ""))
 	if str(wheels.get("path", "")).is_empty():
 		result.errors.append("Wheel part '%s' is missing a path." % str(wheel_part.get("id", "")))
+
+
+## Reads `options` once the register is known to be good. Every option has to be one the
+## car takes without engine mounts, so it must be the car's make.
+static func _parse_options(root: Dictionary, register: Dictionary, result: Dictionary) -> void:
+	var block: Variant = root.get("options", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		result.errors.append("Car options must be an object.")
+		return
+	var make := str(root.get("make", ""))
+	for key: String in (block as Dictionary).keys():
+		if not OPTION_LISTS.has(key):
+			result.errors.append("Car options has engines and transmissions, not %s." % key)
+			continue
+		var listed: Variant = (block as Dictionary)[key]
+		if typeof(listed) != TYPE_ARRAY:
+			result.errors.append("Car options '%s' must be a list." % key)
+			continue
+		var ids: Array[String] = []
+		for item: Variant in listed as Array:
+			var part: Dictionary = _PartsRegister.find(register, str(OPTION_LISTS[key]), str(item))
+			if part.is_empty():
+				result.errors.append("Car option '%s' was not found in the parts register's %s." % [str(item), key])
+				continue
+			var part_make := str(part.get("make", ""))
+			if not make.is_empty() and not part_make.is_empty() and part_make != make:
+				result.errors.append("Car option '%s' is for a %s, not a %s." % [str(item), part_make, make])
+				continue
+			ids.append(str(item))
+		result.options[key] = ids
 
 
 static func _resolve(register: Dictionary, category: String, part_id: Variant, label: String) -> Dictionary:
@@ -546,6 +584,7 @@ static func _empty_result() -> Dictionary:
 		"wheels": {},
 		"engine": {},
 		"transmission": {},
+		"options": {},
 		"chassis": {},
 		"bumpers": {},
 		"engine_lid": {},

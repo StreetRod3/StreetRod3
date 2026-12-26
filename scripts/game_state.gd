@@ -485,6 +485,10 @@ var owned_book_ids: Array[String] = []
 var car_spec: Dictionary = {}
 ## Paint for each listing during the current newspaper visit.
 var newspaper_colors: Dictionary = {}
+## The engine and transmission each listing has during the current newspaper visit, by car
+## id, as {"engine", "transmission", "price"}: drawn from the car file's `options`. The
+## price is worked out once here, as the page is rebuilt after every purchase.
+var newspaper_builds: Dictionary = {}
 ## Wear of each copy the paper is selling, by "kind:id". One copy is 0 to 50 percent
 ## worn. Half the time there are two: the first 0 to 15, the second 15 to 50.
 var newspaper_wear: Dictionary = {}
@@ -777,12 +781,14 @@ func stock_slot_parts(engine_id: String, make: String) -> Dictionary:
 	return slots
 
 
-## Names of the parts a car from the paper comes with: the engine, the gearbox, the
-## wheels, then each slot that has something in it.
-func stock_part_names(model_id: String) -> Array[String]:
+## Names of the parts a car comes with: the engine, the gearbox, the wheels, then each slot
+## that has something in it. The stock engine and gearbox, unless others are named.
+func stock_part_names(model_id: String, engine_id: String = "", gearbox_id: String = "") -> Array[String]:
 	var names: Array[String] = []
-	var engine_id := _stock_part_id(model_id, "engine")
-	var gearbox_id := _stock_part_id(model_id, "transmission")
+	if engine_id.is_empty():
+		engine_id = _stock_part_id(model_id, "engine")
+	if gearbox_id.is_empty():
+		gearbox_id = _stock_part_id(model_id, "transmission")
 	if gearbox_id.is_empty():
 		gearbox_id = DEFAULT_GEARBOX_ID
 	_append_part_name(names, "engine", engine_id)
@@ -1445,12 +1451,10 @@ func _ensure_stock_fitment() -> void:
 	var wheels: Variant = car_spec.get("wheels", {})
 	if typeof(wheels) == TYPE_DICTIONARY:
 		wheel_id = str((wheels as Dictionary).get("part", wheel_id))
-	if equipped_engine_id != NO_ENGINE_ID:
-		if not engine_id.is_empty() and not owned_engine_ids.has(engine_id):
-			owned_engine_ids.append(engine_id)
-		if equipped_engine_id.is_empty() or listing_by_id(ENGINES, equipped_engine_id).is_empty():
-			equipped_engine_id = engine_id
-	# Wheels sold stay sold: whatever is fitted is owned already (`_own_fitted_parts()`).
+	# A stock engine or set of wheels that is not on the car is not the player's: it was sold,
+	# or the car came with another. Whatever is fitted is owned already (`_own_fitted_parts()`).
+	if equipped_engine_id != NO_ENGINE_ID and (equipped_engine_id.is_empty() or listing_by_id(ENGINES, equipped_engine_id).is_empty()):
+		equipped_engine_id = engine_id
 	if equipped_wheel_id != NO_WHEEL_ID and (equipped_wheel_id.is_empty() or listing_by_id(WHEELS, equipped_wheel_id).is_empty()):
 		equipped_wheel_id = wheel_id
 
@@ -1768,6 +1772,45 @@ func roll_newspaper_colors() -> void:
 		if car_id.is_empty():
 			continue
 		newspaper_colors[car_id] = _random_paint()
+
+
+## Draws the engine and transmission each car in the paper has, from its file's `options`.
+func roll_newspaper_builds() -> void:
+	newspaper_builds.clear()
+	for car in USED_CARS:
+		var car_id := str(car.get("id", ""))
+		if car_id.is_empty():
+			continue
+		newspaper_builds[car_id] = {
+			"engine": _draw_option(car_id, "engines", "engine"),
+			"transmission": _draw_option(car_id, "transmissions", "transmission"),
+		}
+		newspaper_builds[car_id]["price"] = _record_value(newspaper_car_record(car_id))
+
+
+func _draw_option(model_id: String, list: String, slot: String) -> String:
+	var options: Dictionary = _CarFile.load_path(car_file_path(model_id)).get("options", {})
+	var ids: Array = options.get(list, [])
+	return _stock_part_id(model_id, slot) if ids.is_empty() else str(ids.pick_random())
+
+
+## The car `car_id` as the paper is selling it, as a record for the garage.
+func newspaper_car_record(car_id: String) -> Dictionary:
+	var build: Dictionary = newspaper_builds.get(car_id, {})
+	return _make_car_record(car_id, newspaper_color(car_id), str(build.get("engine", "")), str(build.get("transmission", "")))
+
+
+## What the paper asks for the car `car_id`: its price in the cars register is with the
+## stock engine and transmission, and another costs what it would add to the car's value.
+func newspaper_car_price(car_id: String) -> int:
+	var build: Dictionary = newspaper_builds.get(car_id, {})
+	return int(build["price"]) if build.has("price") else _record_value(newspaper_car_record(car_id))
+
+
+## Names of the parts on the car `car_id` in the paper, for its ad.
+func newspaper_car_part_names(car_id: String) -> Array[String]:
+	var build: Dictionary = newspaper_builds.get(car_id, {})
+	return stock_part_names(car_id, str(build.get("engine", "")), str(build.get("transmission", "")))
 
 
 func roll_newspaper_wear() -> void:
@@ -4465,7 +4508,7 @@ func buy_or_select_car(model_id: String) -> String:
 		return "That car is not listed."
 	if owned_car_ids.size() >= MAX_OWNED_CARS:
 		return "The garage holds %d cars." % MAX_OWNED_CARS
-	var price := int(car.get("price", 0))
+	var price := newspaper_car_price(model_id)
 	if money < price:
 		return "Not enough cash."
 	if has_active_car() and not has_wheels():
@@ -4473,7 +4516,7 @@ func buy_or_select_car(model_id: String) -> String:
 	if has_active_car():
 		_sync_record_from_active()
 	money -= price
-	current_car_id = _add_owned_car(model_id, newspaper_color(model_id))
+	current_car_id = _add_owned_record(newspaper_car_record(model_id))
 	_install_car(current_car_id)
 	return ""
 
@@ -4576,7 +4619,10 @@ func car_value(instance_id: String) -> int:
 	var stored: Variant = car_records.get(instance_id, null)
 	if typeof(stored) != TYPE_DICTIONARY:
 		return 0
-	var rec: Dictionary = stored
+	return _record_value(stored)
+
+
+func _record_value(rec: Dictionary) -> int:
 	var model_id := str(rec.get("model_id", ""))
 	var listed := int(listing_by_id(USED_CARS, model_id).get("price", 0))
 	var value := listed + _mounts_price(_record_mounts(rec)) - _mounts_price(_stock_mounts(model_id))
@@ -4709,9 +4755,13 @@ func _install_car(instance_id: String) -> void:
 	refresh_car_stats()
 
 
-func _make_car_record(model_id: String, paint: Color) -> Dictionary:
-	var engine_id := _stock_part_id(model_id, "engine")
-	var gearbox_id := _stock_part_id(model_id, "transmission")
+## A car as it comes from the factory, with the stock engine and gearbox unless others are
+## named. The engine brings its own stock parts.
+func _make_car_record(model_id: String, paint: Color, engine_id: String = "", gearbox_id: String = "") -> Dictionary:
+	if engine_id.is_empty():
+		engine_id = _stock_part_id(model_id, "engine")
+	if gearbox_id.is_empty():
+		gearbox_id = _stock_part_id(model_id, "transmission")
 	var wheel_id := _stock_part_id(model_id, "wheels")
 	if gearbox_id.is_empty():
 		gearbox_id = DEFAULT_GEARBOX_ID

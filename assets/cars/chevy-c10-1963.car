@@ -41,6 +41,10 @@
     "transmission": "gb_man3",
     "wheels": "wheel-c1"
   },
+  "options": {
+    "engines": ["chevy-235", "v8-283"],
+    "transmissions": ["gb_man3", "gb_man4", "gb_auto3"]
+  },
   "driver": {
     "position": [0.4, 1.56, 0.0]
   },

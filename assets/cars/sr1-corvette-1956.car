@@ -47,6 +47,9 @@
     "transmission": "gb_auto3",
     "wheels": "wheel-c1"
   },
+  "options": {
+    "transmissions": ["gb_auto3", "gb_man3"]
+  },
   "driver": {
     "position": [-0.32, 0.94, -0.755]
   },

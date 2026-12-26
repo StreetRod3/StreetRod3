@@ -118,6 +118,31 @@ A `.car` file with `rear_engine` true has its engine behind the back axle (`car_
 
 A register entry with `families` or `makes` as a list stands for one copy per family or make. The first copy keeps the entry's id, so old saves still find it; the rest are `<id>-<family>` or `<id>-<make>`, and each keeps the entry's id as `base`. The Ford Y-block is a stand-in drawn with the Chevy model, with Ford copies of the Chevy speed parts, until a Ford one is modeled; the Ford small-block has its own models and some speed parts of its own, and Ford copies of the rest. `stock_slot_parts()` gives what a car comes with: the engine family's stock parts, the make's stock rear end, and anything the engine names under `stock` (the flathead's two-barrel). Rivals keep their swapped engines without mounts, and their hood parts become their engine family's copies (`_refit_family_parts()`).
 
+#### Engines and transmissions a car can come with
+
+The newspaper sells each car with an engine and a transmission drawn from what its `.car` file allows. The lists go in an `options` block next to `parts`:
+
+```json
+"parts": {
+  "engine": "chrysler-383",
+  "transmission": "gb_man4-chrysler",
+  "wheels": "wheel-c1"
+},
+"options": {
+  "engines": ["chrysler-383", "chrysler-440", "chrysler-426-hemi"],
+  "transmissions": ["gb_man4-chrysler", "gb_auto3-chrysler"]
+}
+```
+
+- **Ids** are the ones in `assets/parts/parts.register`. An entry there with `makes` has one id per make: `gb_man4` is the GM one, and the others are `gb_man4-ford` and `gb_man4-chrysler`.
+- **Every option must be the car's make**, since a car from the paper has no engine mounts. A wrong make or an unknown id is an error when the file loads.
+- **Odds** are the same for every id in a list. List an id twice to make it come up twice as often.
+- **A list left out** means the car always has the one in `parts`.
+- **`parts` is the stock car**: what the `price` in `cars.register` is for, and what a rival has when the ladder names nothing else. Keep it in the lists.
+- **The asking price** is the listed price plus what the drawn parts cost over the stock ones, or less if they are cheaper (`newspaper_car_price()`). It is the same sum as `car_value()`, so a car is worth what was paid for it.
+
+The draw is made each time the paper is opened (`roll_newspaper_builds()`), along with the paint. `tests/newspaper_builds_test.gd` checks every car's options and prints each build with its price.
+
 ### Garage
 
 `garage.gd` raycasts from the orbit camera. Colliders carry a `garage_interact` meta tag:

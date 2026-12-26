@@ -36,9 +36,13 @@
     ]
   },
   "parts": {
-    "engine": "chrysler-426-hemi",
+    "engine": "chrysler-440",
     "transmission": "gb_man4-chrysler",
     "wheels": "wheel-std"
+  },
+  "options": {
+    "engines": ["chrysler-440", "chrysler-426-hemi"],
+    "transmissions": ["gb_man4-chrysler", "gb_auto3-chrysler"]
   },
   "driver": {
     "position": [0.4, 1.11, -0.2]

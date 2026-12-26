@@ -42,6 +42,10 @@
     "transmission": "gb_man4-chrysler",
     "wheels": "wheel-c1"
   },
+  "options": {
+    "engines": ["chrysler-383", "chrysler-440", "chrysler-426-hemi"],
+    "transmissions": ["gb_man4-chrysler", "gb_auto3-chrysler"]
+  },
   "driver": {
     "position": [0.4, 1.12, -0.45]
   },

@@ -69,6 +69,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_frame_car_camera()
 	GameState.roll_newspaper_colors()
+	GameState.roll_newspaper_builds()
 	GameState.roll_newspaper_wear()
 	_build_no_room_bubble()
 	_show_section(SECTION_INDEX)
@@ -233,7 +234,7 @@ func _car_line(car_id: String) -> String:
 
 func _make_car_card(car: Dictionary) -> Control:
 	var car_id := str(car.get("id", ""))
-	var price := int(car.get("price", 0))
+	var price := GameState.newspaper_car_price(car_id)
 	var box := _card()
 	box.set_meta(&"car_id", car_id)
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -242,7 +243,7 @@ func _make_car_card(car: Dictionary) -> Control:
 		box.modulate = Color(0.96, 0.84, 0.58, 1)
 	box.add_child(_heading(str(car.get("name", "Car"))))
 	var bits: Array[String] = [_car_line(car_id)]
-	bits.append_array(GameState.stock_part_names(car_id))
+	bits.append_array(GameState.newspaper_car_part_names(car_id))
 	box.add_child(_body(", ".join(bits)))
 	var btn := _ink_button()
 	btn.text = "Buy — $%d" % price

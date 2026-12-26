@@ -38,6 +38,9 @@
     "transmission": "gb_auto3-ford",
     "wheels": "wheel-c1"
   },
+  "options": {
+    "transmissions": ["gb_auto3-ford", "gb_man3-ford"]
+  },
   "driver": {
     "position": [-0.448, 1.049, -0.817]
   },
