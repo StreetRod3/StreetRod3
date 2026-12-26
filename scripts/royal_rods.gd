@@ -201,6 +201,7 @@ func _build_store() -> void:
 	_build_shelf(4.55, ["cam", "manifold", "exhaust", "muffler", "differential", "springs", "shocks", "barrels"])
 	_build_wheel_stand(-5.65, -1.0, "wheels")
 	_build_wheel_stand(-5.65, 1.4, "tires")
+	_build_mounts_stand(5.6, 0.9)
 	_build_clerk()
 	_box(Vector3(5.5, 1.2, 1.1), Vector3(0, 0.6, -0.8), _WOOD)
 	_box(Vector3(5.7, 0.13, 1.3), Vector3(0, 1.27, -0.8), Color(0.68, 0.61, 0.48))
@@ -328,6 +329,32 @@ func _build_wheel_stand(x: float, z: float, kind: String) -> void:
 	stand.position.y = -0.65
 
 
+## Engine mounts on a low bench along the right wall, under the posters: they fit no slot of
+## their own, so they have no place on the shelves behind the counter.
+func _build_mounts_stand(x: float, z: float) -> void:
+	var stand := Node3D.new()
+	stand.name = "Stand_mounts"
+	stand.position = Vector3(x, 0.0, z)
+	stand.rotation.y = -PI / 2.0
+	add_child(stand)
+	var first := get_child_count()
+	for y: float in [0.3, 0.85]:
+		_box(Vector3(1.9, 0.07, 0.7), Vector3(0.0, y, 0.0), _WOOD.lightened(0.1))
+	for dx: float in [-0.9, 0.9]:
+		for dz: float in [-0.3, 0.3]:
+			_box(Vector3(0.08, 0.85, 0.08), Vector3(dx, 0.425, dz), _METAL)
+	_label_3d(_filter_name("mounts").to_upper(), Vector3(0.0, 0.62, 0.37), 34, 0.006, _CREAM)
+	_add_display("mounts", Vector3(0.0, 0.7, 0.0), Vector3(1.95, 1.4, 0.8))
+	while get_child_count() > first:
+		get_child(first).reparent(stand, false)
+	for shelf: Array in [[0.885, [-0.48, 0.48]], [0.335, [-0.48, 0.48]]]:
+		for dx: float in shelf[1]:
+			var pair := _PartPreview.mounts()
+			pair.scale = Vector3.ONE * 2.2
+			pair.position = Vector3(dx, float(shelf[0]), 0.0)
+			stand.add_child(pair)
+
+
 func _shelf_stock(x: float, y: float, kind: String) -> void:
 	if not _STOCK_BOTTOM.has(kind):
 		push_error("No shelf stock model for '%s'." % kind)
@@ -413,6 +440,8 @@ func _filter_name(kind: String) -> String:
 			return "Springs"
 		"shocks":
 			return "Shocks"
+		"mounts":
+			return "Engine mounts"
 	return "New parts"
 
 
@@ -613,7 +642,9 @@ func _build_ui() -> void:
 		_catalog_list.add_child(heading)
 		for part: Dictionary in group[2]:
 			var kind := str(group[1])
-			var filter := str(part.get("slot", "")) if kind == "part" else kind
+			var filter := kind
+			if kind == "part":
+				filter = "mounts" if bool(part.get("mounts", false)) else str(part.get("slot", ""))
 			var row := PanelContainer.new()
 			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

@@ -708,3 +708,5 @@ The Beetle has speed parts. There are dual Weber 48 IDAs with velocity stacks on
 The VW's cylinders are a part of their own under the hood: with the heads off they slide off the case, and they come off before the camshaft. So are its valve covers, which are only for looks: the stamped stock ones, or finned aluminum ones, black between the fins or polished all over. Covers are changed from under the car (8), where they can be reached, and they come off under the hood on the way to the heads, showing the rockers. A saved game with a Beetle in it gets the stock cylinders and covers, on the car or with a spare engine.
 
 Swapping the exhaust under a car with a six or a VW engine takes the old one down. It used to stay in place, with the new one drawn through it, until the screen was opened again.
+
+Royal Rods has a bench of engine mounts along its right wall, under the posters. Clicking it lists only the mounts, which used to be found only in the full parts list, and their picture there shows a pair of mounts instead of a plain block.

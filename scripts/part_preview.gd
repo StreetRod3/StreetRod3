@@ -78,7 +78,75 @@ static func _part(part: Dictionary) -> Node3D:
 		return _hood(part)
 	if GameState.UNDER_CAR_SLOTS.has(slot):
 		return _under(part)
+	if bool(part.get("mounts", false)):
+		return mounts()
 	return _block()
+
+
+## A pair of engine mounts, left and right: a bracket that welds to the frame, the rubber on
+## its slope, and the plate over it that bolts to the block.
+static func mounts() -> Node3D:
+	var root := Node3D.new()
+	for side: float in [-1.0, 1.0]:
+		var mount := Node3D.new()
+		mount.position.x = 0.1 * side
+		mount.rotation.y = PI * 0.5 * (side - 1.0)
+		root.add_child(mount)
+		var bracket := _finish(Color(0.09, 0.09, 0.1), 0.4, 0.45)
+		var steel := _finish(Color(0.62, 0.62, 0.64), 0.7, 0.35)
+		var rubber := _finish(Color(0.05, 0.05, 0.05), 0.0, 0.9)
+		# The frame's side: a foot, a back wall, and the sloped seat on two gussets.
+		_piece(mount, _box(Vector3(0.13, 0.008, 0.12)), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.004, 0.0)), bracket)
+		_piece(mount, _box(Vector3(0.008, 0.085, 0.12)), Transform3D(Basis.IDENTITY, Vector3(0.061, 0.0425, 0.0)), bracket)
+		var slope := Transform3D(Basis(Vector3.BACK, deg_to_rad(32.0)), Vector3(0.002, 0.05, 0.0))
+		_piece(mount, _box(Vector3(0.14, 0.008, 0.12)), slope, bracket)
+		for z: float in [-0.056, 0.056]:
+			var gusset := PrismMesh.new()
+			gusset.size = Vector3(0.118, 0.074, 0.008)
+			gusset.left_to_right = 1.0
+			_piece(mount, gusset, Transform3D(Basis.IDENTITY, Vector3(0.002, 0.045, z)), bracket)
+		# On the seat: the rubber between its two plates, and the block's plate above.
+		_piece(mount, _box(Vector3(0.084, 0.005, 0.084)), slope * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0065, 0.0)), steel)
+		_piece(mount, _box(Vector3(0.076, 0.034, 0.076)), slope * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.026, 0.0)), rubber)
+		_piece(mount, _box(Vector3(0.084, 0.005, 0.084)), slope * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0455, 0.0)), steel)
+		_piece(mount, _box(Vector3(0.1, 0.008, 0.15)), slope * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.052, 0.0)), bracket)
+		_piece(mount, _rod(0.0065, 0.03, 16), slope * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.068, 0.0)), steel)
+		_piece(mount, _rod(0.0125, 0.011, 6), slope * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0615, 0.0)), steel)
+		for z: float in [-0.06, 0.06]:
+			_piece(mount, _rod(0.0095, 0.008, 6), slope * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.06, z)), steel)
+	return root
+
+
+static func _finish(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.metallic = metallic
+	mat.roughness = roughness
+	return mat
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
+
+
+static func _rod(radius: float, height: float, sides: int) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
+	mesh.rings = 1
+	return mesh
+
+
+static func _piece(parent: Node3D, mesh: Mesh, at: Transform3D, mat: Material) -> void:
+	var piece := MeshInstance3D.new()
+	piece.mesh = mesh
+	piece.transform = at
+	piece.material_override = mat
+	parent.add_child(piece)
 
 
 static func _wheel(part: Dictionary) -> Node3D:
