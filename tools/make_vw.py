@@ -5,6 +5,8 @@
     python3 tools/make_vw.py --bare     # without the dress
     python3 tools/make_vw.py kadrons    # the dual carburetors alone
     python3 tools/make_vw.py transaxle  # the gearbox and the swing axles alone
+    python3 tools/make_vw.py PART       # a speed part alone: idas, covers, stinger, muffler,
+                                        # distributor, bigbore88 or bigbore94
 
 The Type 1 engine in its single-port 1600 form of 1968-70: 85.5 mm bore, 69 mm stroke, 137 mm
 rods, bores 112 mm apart. The left bank sits nearer the flywheel (its rods run 3, 1, 4, 2 from
@@ -34,6 +36,17 @@ follows the cylinders is closed up to Volkswagen's 112 here.
                 starter, the clutch's release bearing and cable, the strap it hangs in. Drawn
                 after the parts book in reference/parts/vw-1600/notes.md
 
+The speed parts bolt on in place of the stock ones:
+
+  idas          two Weber 48 IDAs, each on a manifold that joins its two barrels at the head's
+                one port, the bar across that works them
+  covers        cast covers bolted to the rocker posts: polished fins, rim and sides, black
+                between the fins
+  stinger       a four-into-one header, the front ports' tubes crossing over behind the engine,
+  muffler       with a megaphone or a muffler on its collector
+  distributor   centrifugal advance only: no vacuum can, the condenser on its side
+  bigbore       four barrels and pistons of 88 mm (1,679 cc) or 94 mm (1,915 cc)
+
 Every part is a mesh of its own, drawn from numbers in this script; to change the engine,
 change the numbers and run it again.
 
@@ -43,7 +56,7 @@ frame although it sits the other way round in its car. The GLB is in the frame o
 engine models (engine_assembly.gd): engine units of 0.22 m, the crank on its X axis at Z -0.36.
 
 Writes assets/parts/STEM.glb, and resources/engines/STEM.sc, the same meshes as a SolidCraft
-design; STEM is engine-vw-1600, vw-1600-intake-kadron for the carburetors, or vw-transaxle.
+design; STEM is engine-vw-1600 for the engine, and as in STEMS for the rest.
 """
 import argparse
 import json
@@ -64,7 +77,10 @@ from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STEMS = {"engine": "engine-vw-1600", "kadrons": "vw-1600-intake-kadron", "transaxle": "vw-transaxle"}
+STEMS = {"engine": "engine-vw-1600", "kadrons": "vw-1600-intake-kadron", "transaxle": "vw-transaxle",
+         "idas": "vw-1600-intake-ida", "covers": "vw-1600-valve-covers-finned", "stinger": "vw-1600-header-stinger",
+         "muffler": "vw-1600-header-muffler", "distributor": "vw-1600-distributor-009",
+         "bigbore88": "vw-1600-big-bore-88", "bigbore94": "vw-1600-big-bore-94"}
 
 BORE = 85.5
 STROKE = 69.0
@@ -133,25 +149,31 @@ CAP = mat("distributor_cap", (0.10, 0.045, 0.03), 0.0, 0.35)        # brown Bake
 PIPE = mat("manifold_paint", (0.33, 0.35, 0.33), 0.35, 0.5)         # the manifold's grey-green primer
 SOLEX = mat("solex", (0.52, 0.50, 0.44), 0.75, 0.42)                # its zinc, gone dull
 BRASS = mat("brass", (0.72, 0.53, 0.24), 0.9, 0.3)
+POLISHED = mat("polished_aluminum", (0.82, 0.82, 0.81), 0.9, 0.26)
+CRINKLE = mat("cover_black", (0.018, 0.018, 0.019), 0.0, 0.55)      # the paint between the fins
+CORK = mat("cork", (0.20, 0.11, 0.06), 0.0, 0.9)
+RED_CAP = mat("distributor_cap_red", (0.33, 0.045, 0.03), 0.0, 0.35)
+WIRE = mat("condenser_wire", (0.02, 0.16, 0.10), 0.0, 0.5)
+WEBER = mat("weber", (0.42, 0.42, 0.41), 0.6, 0.5)
 HOSE = mat("hose", (0.17, 0.165, 0.155), 0.1, 0.85)
 FINISHES = [
     ("engine_block_hole", BLACK), ("engine_block_stud", STEEL), ("engine_block_bolt", STEEL),
     ("engine_block_cylinder_top", MACHINED), ("engine_block_cylinder", BARREL), ("engine_block", CASE),
     ("cylinder_bores", MACHINED), ("piston", CAST_ALUMINUM), ("cylinder_head_hole", BLACK),
     ("cylinder_head_stud", STEEL), ("cylinder_head_rockers", STEEL), ("cylinder_head_tube", TUBE), ("cylinder_head", CAST_ALUMINUM),
-    ("valve_cover_bail", STEEL), ("valve_cover", COVER), ("spark_plug_base", STEEL), ("spark_plug_tip", STEEL),
+    ("valve_cover_bail", STEEL), ("valve_cover_bolts", STEEL), ("valve_cover_gasket", CORK), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED), ("valve_cover", COVER), ("spark_plug_base", STEEL), ("spark_plug_tip", STEEL),
     ("spark_plug", PORCELAIN), ("oil_pump", CASE), ("oil_strainer_bolt", STEEL), ("oil_strainer", STEEL),
     ("crank_snout", STEEL), ("flywheel", CAST_IRON),
     ("fan_shroud_screws", STEEL), ("fan_shroud", COVER), ("cooling_fan", SATIN_ALUMINUM), ("cooling_tin_seals", RUBBER),
     ("cooling_tin_screws", STEEL), ("cooling_tin", COVER), ("oil_cooler", STEEL),
     ("generator_slots", BLACK), ("generator_bolts", STEEL), ("generator_strap", STEEL), ("generator_stand", CAST_ALUMINUM), ("generator", COVER),
     ("oil_filler_cap", COVER), ("pulley_bolts", STEEL), ("pulley", STEEL), ("belt", RUBBER),
-    ("distributor_cap", CAP), ("distributor", SATIN_ALUMINUM), ("coil_hardware", STEEL), ("coil_lead", RUBBER), ("coil", BLACK),
+    ("distributor_cap_red", RED_CAP), ("distributor_cap", CAP), ("distributor_wire", WIRE), ("distributor_condenser", STEEL), ("distributor", SATIN_ALUMINUM), ("coil_hardware", STEEL), ("coil_lead", RUBBER), ("coil", BLACK),
     ("plug_wire", RUBBER), ("fuel_pump_nuts", STEEL), ("fuel_pump", CAST_ALUMINUM), ("fuel_line", STEEL), ("fuel_hoses", RUBBER), ("fuel_tee", BRASS), ("linkage_bar", SATIN_ALUMINUM), ("linkage", STEEL),
     ("intake_manifold_nuts", STEEL), ("intake_manifold_cast", CAST_ALUMINUM), ("intake_manifold", PIPE),
     ("carburetor_hardware", STEEL), ("carburetor_gaskets", ELEMENT), ("carburetor_body", SOLEX), ("carburetor_solenoid", BRASS), ("carburetor_choke", BLACK), ("carburetor_butterfly", BRASS),
-    ("carburetor", SOLEX), ("carb_throat", BLACK), ("air_cleaner_element", ELEMENT), ("air_cleaner_clamp", STEEL), ("air_cleaner_lid", CHROME), ("air_cleaner", COVER),
-    ("exhaust_bore", BLACK), ("exhaust_hardware", STEEL), ("exhaust_tailpipes", CHROME), ("exhaust", HEADER), ("heater_hoses", HOSE),
+    ("carburetor_weber", WEBER), ("carburetor_screen", BLACK), ("carburetor", SOLEX), ("carb_throat", BLACK), ("velocity_stack", POLISHED), ("air_cleaner_element", ELEMENT), ("air_cleaner_clamp", STEEL), ("air_cleaner_lid", CHROME), ("air_cleaner", COVER),
+    ("exhaust_bore", BLACK), ("exhaust_hardware", STEEL), ("exhaust_tailpipes", CHROME), ("exhaust_stinger", POLISHED), ("exhaust_caps", COVER), ("exhaust", HEADER), ("heater_hoses", HOSE),
     ("transaxle_case", CASE), ("transaxle_carrier", CASE), ("transaxle_nose", CASE), ("transaxle_cover_nuts", STEEL), ("transaxle_cover_hole", BLACK), ("transaxle_cover", CASE),
     ("transaxle_mount_rubber", RUBBER), ("transaxle_mount_plates", COVER), ("transaxle_cradle_rubber", RUBBER), ("transaxle_cradle_strap", COVER),
     ("transaxle_clutch_lever", CAST_IRON), ("transaxle_clutch_conduit", COVER), ("transaxle_starter_nose", CASE), ("transaxle_starter_flange", CAST_ALUMINUM),
@@ -466,27 +488,27 @@ def bore_x(s, i):
     return BANK_X[s] + i * PITCH / 2
 
 
-def cylinder(s, i):
+def cylinder(s, i, bore=BORE, barrel=BARREL_R):
     c = np.array([bore_x(s, i), 0.0, 0.0])
     out = Y * s
     v = np.cross(out, X)        # so the outline's (x, v) extrudes outward
-    wall = lathe(c + out * CASE_Y, out, [(-1, 53), (3, 53), (3, BARREL_R), (DECK_Y - CASE_Y, BARREL_R)], 40)
+    wall = lathe(c + out * CASE_Y, out, [(-1, 53), (3, 53), (3, barrel), (DECK_Y - CASE_Y, barrel)], 40)
     fins = []
     first, last = CASE_Y + 7.0, DECK_Y - 4.0
     for k in range(FINS):
         h = first + (last - first) * k / (FINS - 1)
         r = FIN_R - (6.0, 3.0, 1.0)[k] if k < 3 else FIN_R
         fins.append(slab(circle(r, 40, FIN_SIDE), c, X, v, h - 1.1, h + 1.1))
-    top = em.annulus(c + out * DECK_Y, out, BORE / 2, BARREL_R, 40)
+    top = em.annulus(c + out * DECK_Y, out, bore / 2, barrel, 40)
     return em.merge([wall] + fins), top
 
 
-def pistons():
+def pistons(bore=BORE):
     walls, crowns = [], []
     for (s, i), at_top in TDC.items():
         deck = np.array([bore_x(s, i), s * DECK_Y, 0.0]) / 25.4
         depth = em.piston_depth(0 if at_top else 180, STROKE / 25.4, ROD / 25.4, 0.05)
-        wall, crown = em.bore_and_piston(deck, Y * s, BORE / 25.4, depth, STROKE / 25.4 + 0.9)
+        wall, crown = em.bore_and_piston(deck, Y * s, bore / 25.4, depth, STROKE / 25.4 + 0.9)
         walls.append((wall[0] * 25.4, *wall[1:]))
         crowns.append((crown[0] * 25.4, *crown[1:]))
     return em.merge(walls), em.merge(crowns)
@@ -1062,7 +1084,8 @@ def wires(towers, coil_top):
         if i < 0:
             run += [np.array([-64.0, s * 286.0, 137.0]), end + d * 22, end]
         else:
-            run += [np.array([-64.0, s * 327.0, 128.0]), np.array([-60.0, s * 327.0, 44.0]), np.array([end[0] - 30, s * 327.0, 44.0]), end + d * 30, end]
+            x = -64.0 if s > 0 else -76.0       # round the front of a Weber's manifold
+            run += [np.array([x, s * 327.0, 128.0]), np.array([x + 4.0, s * 327.0, 44.0]), np.array([end[0] - 30, s * 327.0, 44.0]), end + d * 30, end]
         out.append(fillet_path(run, 20, 5))
         boots.append(lathe(tip - d * 14, d, [(0, 0), (0, 11), (14, 11), (18, 8.5), (32, 7.5), (32, 0)], 16))
     # The coil's lead is on its own: the coil comes off with the shroud.
@@ -1398,6 +1421,367 @@ def exhaust():
         bores.append(em.disc(at - X * 180, -X, 17.6, 20))
     return {"exhaust_muffler": em.merge(body), "exhaust_flanges": em.merge(flanges), "exhaust_hardware": em.merge(hard),
             "exhaust_tailpipes": em.merge(tails), "exhaust_bore": em.merge(bores), "heater_hoses": em.merge(shells)}
+
+
+# The speed parts.
+
+# The dual Webers: a 48 IDA over each head. Their flanges are Weber's: bores 120 mm apart, the
+# studs of each 45 mm apart along the engine and 64 across.
+
+IDA = (364.0, 156.0)        # y, z of the middle of a carburetor's base
+IDA_BORE = 60.0             # its barrels, this far either way along the engine
+IDA_STUD = (22.5, 32.0)
+IDA_TOP = 103.0             # the top of its cover over the base
+
+
+def ida():
+    """The left bank's Weber and manifold, x from the bank's middle."""
+    y, z = IDA
+    c = np.array([0.0, y, z])
+    out = {}
+    n = np.array([0, math.sin(INTAKE_LEAN), math.cos(INTAKE_LEAN)])
+    port = np.array([0.0, *INTAKE])
+    cast = [plate([(0, 0, 25), (INTAKE_STUD_X, 0, 11), (-INTAKE_STUD_X, 0, 11)], port, n, X, 11, 1.5)]
+    nuts = [nut(port + X * e * INTAKE_STUD_X + n * 11, n, 13, 7, 8) for e in (1, -1)]
+    metal, hard, brass, throats, stacks, gaskets, screens = [], [], [], [], [], [], []
+    for e in (1, -1):
+        q = c + X * e * IDA_BORE
+        ears = [(0, 0, 34), (e * IDA_STUD[0], IDA_STUD[1], 10), (-e * IDA_STUD[0], -IDA_STUD[1], 10)]
+        # The runner, out of the head's port and over to its barrel, and its flange.
+        path = droop(port + n * 4, n, q - Z * 5, -Z, 52, 24)
+        f = np.linspace(0, 1, len(path))
+        cast.append(pipe(path, np.interp(f, [0, 0.15, 0.7, 1], [23, 22.5, 26, 29]), 28, False))
+        cast.append(plate(ears, q - Z * 11, Z, X, 11, 1.5))
+        gaskets.append(plate(ears, q, Z, X, 1.4, 0.2))
+        metal.append(plate(ears, q + Z * 1.4, Z, X, 9))
+        for a, b, _ in ears[1:]:
+            nuts.append(nut(q + np.array([a, b, 10.4]), Z, 13, 7, 6))
+        # The barrel: waisted at the throttle, a band at the top; the shaft's bosses.
+        metal.append(lathe(q, Z, [(8, 31), (32, 30.5), (38, 33), (84, 33), (86, 35), (92, 35)], 40))
+        metal.append(bar(q + np.array([-e * 20, 0, 20]), X * e, 11, 58, 20, 1.5))
+        # The top: the horn's seat, the stack with its rolled lip, the small venturi inside.
+        metal.append(lathe(q, Z, [(IDA_TOP - 2, 34), (IDA_TOP + 5, 32), (IDA_TOP + 5, 28)], 40))
+        s0 = IDA_TOP + 5
+        flare = [(s0 + 58 + 14 * math.sin(t), 27.5 + 11 * (1 - math.cos(t))) for t in np.linspace(0, math.pi / 2, 8)]
+        lip = [(s0 + 72 + 1.6 * math.sin(t), 38.5 + 1.6 * (1 - math.cos(t)) - 0.8) for t in (0.8, 1.6, 2.4, 3.1)]
+        inner = [(h + 1.4 * k / 7, r - 1.6 + 1.2 * k / 7) for k, (h, r) in enumerate(flare)][::-1]
+        stacks.append(lathe(q, Z, [(s0, 27.5)] + flare + lip[:3] + inner + [(s0 - 22, 25.9)], 44, True))
+        stacks.append(lathe(q, Z, [(s0 - 3, 33), (s0 + 3, 33), (s0 + 3, 27)], 40))
+        throats.append(em.disc(q + Z * (s0 - 21), Z, 26.5, 32))
+        metal.append(lathe(q, Z, [(s0 - 20, 9), (s0 + 34, 9), (s0 + 34, 7), (s0 - 8, 6.5)], 20))
+        metal.append(bar(q + Z * (s0 + 4) - Y * 26, Y, 4, 52, 10))
+        for a in (1, -1):       # the tabs that hold the stack down
+            tab = q + np.array([a * 26, -a * 24, s0 + 1])
+            brass += [plate([(0, 0, 6), (-a * 9, a * 8, 4)], tab, Z, X, 2.4), nut(tab + Z * 2.4, Z, 9, 5, 4)]
+        # Brass on the outside: the idle jet's holder up high, the mixture screw and the progression
+        # plug low down.
+        brass.append(hexagon(q + np.array([e * 8, 32, 70]), Y, 11, 7))
+        brass.append(bar(q + np.array([e * 8, 39, 70]), Y, 3.4, 5, 10, 1))
+        brass.append(pipe([q + np.array([-e * 16, 24, 26]), q + np.array([-e * 21, 47, 32])], 3.2, 10))
+        brass.append(lathe(q + np.array([-e * 21, 47, 32]), em.unit((-e * 5, 23, 6)), [(0, 0), (0, 5.5), (7, 5.5), (7, 0)], 14))
+        brass.append(hexagon(q + np.array([e * 14, 28, 44]), Y, 9, 6))
+    # The web where the runners part.
+    crotch = rounded([(-40, z - 42, 3), (0, 84, 10), (40, z - 42, 3), (24, z - 58, 6), (0, 68, 6), (-24, z - 58, 6)][::-1], 4)
+    lean = (y - port[1] - 26) / (z - 40 - 84)
+    p, m, i = slab(crotch, (0, 0, 0), X, Z, -7, 7, 1.5, 1.5, 2)
+    cast.append((p + Y * (port[1] + 26 + np.clip(p[:, 2] - 84, -20, 60) * lean)[:, None], m, i))
+    # Between the barrels: the float bowl over the web, its plugs; the cover on its gasket.
+    metal += [boxed(-34, 34, y - 27, y + 27, z + 16, z + 91, 9, 4), boxed(-38, 38, y - 7, y + 7, z + 2, z + 20, 3, 2),
+              boxed(-24, 24, y + 20, y + 33, z + 24, z + 62, 6, 3)]
+    gaskets.append(plate([(IDA_BORE, 0, 35.6), (-IDA_BORE, 0, 35.6)], c + Z * 91.4, Z, X, 1.6, 0.2))
+    metal += [plate([(IDA_BORE, 0, 36), (-IDA_BORE, 0, 36)], c + Z * 93, Z, X, IDA_TOP - 93, 1.5),
+              boxed(-22, 22, y - 20, y + 32, z + IDA_TOP - 1, z + IDA_TOP + 5, 8, 1.5)]
+    brass.append(slab(rect(-19, 19, y - 14, y + 29, 8), (0, 0, z), X, Y, IDA_TOP + 4, IDA_TOP + 6.4, 0, 0.8))
+    screens.append(slab(rect(-16, 16, y - 11, y + 26, 6), (0, 0, z), X, Y, IDA_TOP + 6, IDA_TOP + 7.6, 0, 1.2))
+    hard += [bar((a, y + b * 31, z + IDA_TOP), Z, 4.5, 4, 10, 1) for a in (-28, 28) for b in (1, -1)]
+    brass += [hexagon(c + np.array([a, 33, 52]), Y, 13, 6) for a in (-12, 12)]
+    # The accelerator pump's rod, down to the lever on the throttle's shaft.
+    hard += [bar(c + np.array([0, 31, 66]), Z, 3, 30, 10), plate([(0, 0, 6), (0, 20, 4)], c + np.array([-3, 0, 14]), X, Y, 3)]
+    shaft = c + Z * 20
+    hard += [bar(shaft - X * 112, X, 4, 216, 12), nut(shaft - X * 109, -X, 11, 5, 3), nut(shaft + X * 98, X, 11, 5, 3)]
+    hard.append(plate([(0, 0, 8), (-26, 0, 6), (24, 0, 5)], shaft - X * 103, -X, Y, 3))
+    hard.append(pipe([shaft + np.array([-99 + 0.7 * k, 8 * math.cos(k * 0.8), 8 * math.sin(k * 0.8)]) for k in range(16)], 1.0, 6))
+    ball = shaft + np.array([-111.0, -26.0, 0.0])
+    # The fuel's banjo on the side toward the shroud.
+    inlet = c + np.array([0, -29.0, IDA_TOP - 1])
+    metal.append(bar(inlet, Z, 9, 8, 18, 1))
+    brass += [lathe(inlet + Z * 8, Z, [(0, 0), (0, 10), (12, 10), (12, 0)], 20), hexagon(inlet + Z * 20, Z, 15, 7), bar(inlet + Z * 14 - X * 8, -X, 4.4, 20, 12, 1)]
+    out["intake_manifold_cast"] = em.merge(cast)
+    out["intake_manifold_nuts"] = em.merge(nuts)
+    out["carburetor_gaskets"] = em.merge(gaskets)
+    out["carburetor_weber"] = em.merge(metal)
+    out["carburetor_hardware"] = em.merge(hard)
+    out["carburetor_solenoid"] = em.merge(brass)
+    out["carburetor_screen"] = em.merge(screens)
+    out["carb_throat"] = em.merge(throats)
+    out["velocity_stack"] = em.merge(stacks)
+    return out, ball, inlet + Z * 14 - X * 14
+
+
+def riser_plates():
+    """The plates over the ports the stock manifold's heat riser leaves open."""
+    out = [plate([(0, 0, 11), (0, 22, 9), (0, -22, 9)], riser_port(s), Z, X, 4) for s in (1, -1)]
+    return out + [hexagon(riser_port(s) + Y * k * 22 + Z * 4, Z, 11, 5) for s in (1, -1) for k in (1, -1)]
+
+
+def idas():
+    """Both sides, the round bar across that works them, and the fuel's hoses."""
+    one, ball, inlet = ida()
+    out, steel, hoses = {}, [], []
+    bx, bz = CROSSBAR
+    half = IDA[0] - 46.0
+    for s, side in ((1, "left"), (-1, "right")):
+        cx = Bank(s).o[0]
+        for name, mesh in one.items():
+            out[f"{name}_{side}"] = shifted(mesh if s > 0 else mirror(mesh), (cx, 0, 0))
+        # A bracket off the front of the carburetor to the bar's end, the arm and the rod down.
+        foot = np.array([cx - IDA_BORE - 31.0, s * (IDA[0] - 12.0), IDA[1] + 72.0])
+        end = np.array([bx, s * half, bz])
+        steel += [bar(foot, -X, 10, 7, 18, 1), hexagon(foot - X * 7, -X, 11, 5)]
+        steel.append(pipe(fillet_path([foot - X * 4 + Z * 6, foot - X * 4 + Z * 24, end - Z * 34, end], 14, 6), 4.0, 10))
+        steel.append(lathe(end - Y * s * 9, Y * s, [(0, 0), (0, 10), (18, 10), (18, 0)], 20))
+        arm_y = s * (half - 22.0)
+        tip = np.array([bx + CROSSBAR_ARM, arm_y, bz])
+        steel.append(plate([(0, 0, 10), (CROSSBAR_ARM, 0, 5.5)], (bx, arm_y - 4, bz), Y, X, 8))
+        low = np.array([ball[0] + cx, ball[1] * s, ball[2]])
+        steel += [em.merge([lathe(q, d, [(-6, 0), (-6, 5), (6, 5), (6, 0)], 14) for q, d in ((low, X), (tip + Y * s * 8, Y))]), pipe([low, tip + Y * s * 8], 3.0, 10)]
+        # The hose: along the shroud's foot, up between it and the carburetor, back to the banjo.
+        e = np.array([inlet[0] + cx, inlet[1] * s, inlet[2]])
+        hoses.append(pipe(fillet_path([FUEL_TEE + Y * s * 10, np.array([FUEL_TEE[0], s * 311.0, FUEL_TEE[2]]), np.array([FUEL_TEE[0], s * 311.0, e[2]]),
+                                       np.array([e[0] - 14, e[1], e[2]]), e + X * 6], 16, 6), 5.5, 12))
+    chrome = lathe((bx, -half + 6, bz), Y, [(0, 0), (0, 6.4), (2 * half - 12, 6.4), (2 * half - 12, 0)], 20)
+    steel += [plate([(0, 0, 11)], (bx, 36, bz), Y, X, 8), slab(rect(-5, 5, -44, 0, 4), (bx, 40, bz), X, Z, -4, 4),
+              bar((bx, 32, bz - 38), Y, 4, 16, 10)]
+    tee = FUEL_TEE
+    pump = PUMP + Z * 70 + em.unit((0.5, 0.86, 0)) * 34
+    hoses.append(pipe(droop(pump, (0.5, 0.86, 0), tee - X * 8, -X, 24), 5.0, 12))
+    out["fuel_tee"] = em.merge([bar(tee - Y * 14, Y, 5, 28, 12), bar(tee, -X, 5, 16, 12)])
+    out["linkage_bar"] = chrome
+    out["linkage"] = em.merge(steel)
+    out["fuel_hoses"] = em.merge(hoses)
+    out["exhaust_hardware_riser_plates"] = em.merge(riser_plates())
+    return out
+
+
+# The finned covers, bolted through to the rocker shaft's posts instead of held by the bail.
+
+FINNED_Y = 346.0            # the cover's rim
+FINNED_FACE = 338.0         # the black face inside it
+FIN_TOP = 353.0
+FIN_Z = tuple(-44.0 + 9.0 * k for k in range(-3, 4))
+COVER_BOLT = (56.0, -44.0)  # x, z: the rocker posts
+
+
+def reach(outline, z):
+    """How far an outline in (x, z) goes either way along x at a height."""
+    pts = outline[0]
+    a, b = pts, np.roll(pts, -1, axis=0)
+    hit = (a[:, 1] - z) * (b[:, 1] - z) <= 0
+    a, b = a[hit], b[hit]
+    d = np.where(abs(b[:, 1] - a[:, 1]) < 1e-9, 1.0, b[:, 1] - a[:, 1])
+    x = a[:, 0] + (b[:, 0] - a[:, 0]) * np.clip((z - a[:, 1]) / d, 0, 1)
+    return x.min(), x.max()
+
+
+def covers():
+    out = {}
+    wide = box_outline(1)
+    rim = box_outline(-4)
+    for s, side in ((1, "left"), (-1, "right")):
+        b = Bank(s)
+
+        def lift(q, y):
+            return np.array([b.at(a, y, h) for a, h in q])
+
+        up = b.way(0, 1, 0)
+        m = len(rim[0])
+        ways = np.array([b.way(a, 0, h) for a, h in rim[1]])
+        # The side, its top edge eased, and the polished rim round the face.
+        outer = lift(wide[0], BOX_Y + 6)
+        side_n = np.array([b.way(a, 0, h) for a, h in wide[1]])
+        edge = box_outline(-0.5)
+        bright = [b.across(box_outline(5), BOX_Y + 2.4, BOX_Y + 8, 0, 2.5, 3), between(outer, lift(wide[0], FINNED_Y - 1.5), side_n),
+                  between(lift(wide[0], FINNED_Y - 1.5), lift(edge[0], FINNED_Y), em_unit(side_n + up)),
+                  between(lift(edge[0], FINNED_Y), lift(rim[0], FINNED_Y), np.tile(up, (m, 1)))]
+        face = lift(rim[0], FINNED_FACE)
+        black = [between(lift(rim[0], FINNED_Y), face, -ways),
+                 em.orient(np.vstack([face.mean(axis=0), face]), np.tile(up, (m + 1, 1)), [[0, 1 + k, 1 + (k + 1) % m] for k in range(m)])]
+        # The fins run past both ends of the cover and down them a little way.
+        for z in FIN_Z:
+            x0, x1 = reach(wide, z)
+            x0, x1 = x0 - 5, x1 + 5
+            pts, nrm = rounded([(x0, FIN_TOP - 26, 3), (x1, FIN_TOP - 26, 3), (x1, FIN_TOP, 5), (x0, FIN_TOP, 5)], 4)
+            a = np.array([b.at(p, q, z - 2.1) for p, q in pts])
+            d = np.array([b.at(p, q, z + 2.1) for p, q in pts])
+            n3 = np.array([b.way(p, q, 0) for p, q in nrm])
+            bright.append(between(a, d, n3))
+            for row, k in ((a, -1.0), (d, 1.0)):
+                black.append(em.orient(np.vstack([row.mean(axis=0), row]), np.tile(Z * k, (len(row) + 1, 1)),
+                                       [[0, 1 + j, 1 + (j + 1) % len(row)] for j in range(len(row))]))
+        bolts = []
+        for e in (1, -1):
+            at = b.at(e * COVER_BOLT[0], 0, COVER_BOLT[1])
+            bright.append(lathe(at, up, [(FINNED_FACE - 1, 14.5), (FIN_TOP + 0.6, 14.5), (FIN_TOP + 1.4, 13.7), (FIN_TOP + 1.4, 9.6), (FIN_TOP - 5, 9.6)], 32))
+            bolts += [lathe(at, up, [(FIN_TOP - 6, 9.8), (FIN_TOP - 3.5, 9.8), (FIN_TOP - 3.5, 0)], 24), hexagon(at + up * (FIN_TOP - 3.5), up, 13, 7)]
+        out[f"valve_cover_finned_{side}"] = em.merge(bright)
+        out[f"valve_cover_recess_{side}"] = em.merge(black)
+        out[f"valve_cover_bolts_{side}"] = em.merge(bolts)
+        out[f"valve_cover_gasket_{side}"] = b.across(box_outline(3), BOX_Y, BOX_Y + 2.4)
+    return out
+
+
+# The header: the ports by the pulley send their tubes across to the other side under the
+# pulley, round and back; the far ports' come along under the cylinders. All four meet in the
+# collector behind the pulley.
+
+TUBE_R = 17.5
+COLLECTOR = (-326.0, -178.0)    # x where the tubes go in, z of its middle
+COLLECTOR_LONG = 62.0
+COLLECTOR_R = 27.0
+CROSS_Z = -112.0
+RETURN_Z = COLLECTOR[1] + TUBE_R + 0.5
+UNDER_Z = COLLECTOR[1] - TUBE_R - 0.5
+
+
+def smooth(t):
+    return t * t * (3 - 2 * t)
+
+
+def header():
+    """The tubes, their flanges, the collector and its flange; caps on the shroud's heater necks."""
+    cx, cz = COLLECTOR
+    tubes, flanges, hard, caps = [], [], [], []
+    stud = [(y - EXHAUST[0], z - EXHAUST[1]) for y, z in EXHAUST_STUDS]
+    for s in (1, -1):
+        b = Bank(s)
+        u = b.way(0, 1, 0)
+        for e in (1, -1):
+            p = b.at(e * (HEAD_HALF + 5), *EXHAUST)
+            k = X * e
+            sd = 1.0 if np.cross(k, u) @ Z > 0 else -1.0
+            flanges.append(plate([(0, 0, 23)] + [(a, c * sd, 10) for a, c in stud], p, k, u, 8, 1))
+            hard += [nut(p + u * a + Z * c + k * 8, k, 13, 7, 8) for a, c in stud]
+        near = b.at(-HEAD_HALF - 5, *EXHAUST)
+        # The left tube crosses in front of the right one and comes back in front of it too.
+        cross_x, back_x = (-198.0, -240.0) if s > 0 else (-238.0, -278.0)
+        tubes.append(pipe(fillet_path([near, near - X * (70 if s > 0 else 72), (cross_x, s * 128.0, CROSS_Z), (cross_x, -s * 196.0, CROSS_Z),
+                                       (back_x, -s * 196.0, RETURN_Z), (back_x, -s * (TUBE_R + 0.5), RETURN_Z), (cx - 4, -s * (TUBE_R + 0.5), RETURN_Z)], 46, 10), TUBE_R, 22, False))
+        far = b.at(HEAD_HALF + 5, *EXHAUST)
+        y = 258.0
+        tubes.append(pipe(fillet_path([far, far + X * 48, far + np.array([48, s * 14, -100]), (far[0] - 30, s * y, UNDER_Z), (-112.0, s * y, UNDER_Z),
+                                       (-262.0, s * (TUBE_R + 0.5), UNDER_Z), (cx - 4, s * (TUBE_R + 0.5), UNDER_Z)], 52, 10), TUBE_R, 22, False))
+        # Where the far tube slips together, with its clamp.
+        x = -84.0
+        tubes.append(lathe((x + 30, s * y, UNDER_Z), -X, [(0, TUBE_R), (0, TUBE_R + 2), (52, TUBE_R + 2), (54, TUBE_R)], 24))
+        hard += [lathe((x + 24, s * y, UNDER_Z), -X, [(0, TUBE_R + 2), (0, TUBE_R + 4.5), (13, TUBE_R + 4.5), (13, TUBE_R + 2)], 24),
+                 nut((x + 17.5, s * y + 5, UNDER_Z - 24), Y, 11, 6, 8), boxed(x + 12, x + 23, s * y - 8, s * y + 5, UNDER_Z - 29, UNDER_Z - 18, 2, 1)]
+        # The port for the stock manifold's heat riser, on top of the near tube.
+        top = riser_port(s)
+        flanges.append(plate([(0, 0, 14), (0, 22, 9), (0, -22, 9)], top - Z * 6, Z, X, 6))
+        tubes.append(pipe([top - Z * 4, (top[0], top[1], EXHAUST[1])], 11, 14, False))
+        neck = np.array([SHROUD_X[0] - 31, s * SPIGOT[0], SPIGOT[1]])
+        caps.append(lathe(neck + X * 16, -X, [(0, 27.4), (0, 29.5), (17, 29.5), (19, 27), (19, 20), (17, 18), (17, 0)], 32))
+    # The collector: from square round the four to one round pipe.
+    t = np.linspace(0, 2 * math.pi, 64, endpoint=False)
+    d = np.c_[np.cos(t), np.sin(t)]
+    square = polar(rect(-37.5, 37.5, -37.5, 37.5, 19, 8))[np.round(t / (2 * math.pi) * len(RAYS)).astype(int) % len(RAYS)]
+    rows = []
+    for k in range(11):
+        f = k / 10
+        rows.append((cx + 6 - f * COLLECTOR_LONG, square * (1 - smooth(f)) + COLLECTOR_R * smooth(f)))
+    p3 = np.array([[np.r_[x, d[j] * r[j] + (0, cz)] for j in range(64)] for x, r in rows])
+    du = np.gradient(p3, axis=0)
+    dv = (np.roll(p3, -1, axis=1) - np.roll(p3, 1, axis=1)) / 2
+    n3 = np.cross(du, dv)
+    n3 *= np.sign((n3[..., 1:] * d[None]).sum(-1))[..., None]
+    n3 /= np.linalg.norm(n3, axis=-1)[..., None]
+    tris = [q for r in range(10) for j in range(64) for q in ([r * 64 + j, r * 64 + (j + 1) % 64, (r + 1) * 64 + (j + 1) % 64],
+                                                             [r * 64 + j, (r + 1) * 64 + (j + 1) % 64, (r + 1) * 64 + j])]
+    tubes.append(em.orient(p3.reshape(-1, 3), n3.reshape(-1, 3), tris))
+    lid = p3[0]
+    tubes.append(em.orient(np.vstack([lid.mean(axis=0), lid]), np.tile(X, (65, 1)), [[0, 1 + j, 1 + (j + 1) % 64] for j in range(64)]))
+    end = cx + 6 - COLLECTOR_LONG
+    bolts = [(38 * math.cos(a), 38 * math.sin(a)) for a in np.radians((90, 210, 330))]
+    ring = [(0, 0, 33)] + [(a, c, 8.5) for a, c in bolts]
+    flanges += [plate(ring, (end, 0, cz), -X, Y, 6, 0.8), plate(ring, (end - 7, 0, cz), -X, Y, 6, 0.8)]
+    # plate() draws b along (-X) x Y, which is -Z.
+    for a, c in bolts:
+        hard += [hexagon((end, a, cz - c), X, 13, 6), nut((end - 13, a, cz - c), -X, 13, 7, 5)]
+    return ({"exhaust_header": em.merge(tubes), "exhaust_flanges": em.merge(flanges), "exhaust_hardware": em.merge(hard), "exhaust_caps": em.merge(caps)},
+            np.array([end - 13, 0.0, cz]))
+
+
+STINGER = (340.0, 49.0)         # its length and its mouth's radius
+
+
+def stinger():
+    out, at = header()
+    long, r = STINGER
+    a = em.unit((-1.0, 0.0, 0.05))
+    out["exhaust_stinger"] = lathe(at + X * 2, a, [(0, COLLECTOR_R), (18, COLLECTOR_R), (long, r), (long + 2, r + 1.2), (long + 4, r), (long + 3, r - 1.6), (18, COLLECTOR_R - 1.8)], 48, True)
+    out["exhaust_bore"] = em.disc(at + X * 2 + a * 60, a, COLLECTOR_R + 1.2, 32)
+    return out
+
+
+CANISTER = (-446.0, -186.0, -66.0, -330.0)      # x and z of its middle, y where it starts and ends
+
+
+def muffler():
+    out, at = header()
+    x, z, y0, y1 = CANISTER
+    pipes = [pipe(fillet_path([at + X * 2, (x, 0.0, z), (x, y0 - 10, z)], 42, 10), 25.0, 24, False),
+             pipe(fillet_path([(x, y1 + 8, z), (x, y1 - 48, z), (x - 66, y1 - 48, z)], 32, 8), 22.0, 22, False)]
+    can = []
+    # An oval can across the car, its ends rolled over the shell.
+    outline = divided(rounded([(-46, -54, 44), (46, -54, 44), (46, 54, 44), (-46, 54, 44)], 10), 14)      # z, x
+    can.append(slab(outline, (x, 0, z), Z, X, y1, y0, caps=(False, False)))
+    for y in (y0, y1 + 9):
+        big = divided(rounded([(-48.5, -56.5, 46), (48.5, -56.5, 46), (48.5, 56.5, 46), (-48.5, 56.5, 46)], 10), 14)
+        can.append(slab(big, (x, 0, z), Z, X, y - 9, y, 2.5, 2.5, 3))
+    out["exhaust_muffler"] = em.merge(can + pipes)
+    tip = np.array([x - 58.0, y1 - 48.0, z])
+    out["exhaust_tailpipes"] = lathe(tip, -X, [(0, 22), (0, 25.5), (70, 25.5), (71.5, 24.5), (70, 23.5), (32, 23.5)], 32)
+    out["exhaust_bore"] = em.disc(tip - X * 34, -X, 24, 28)
+    # A strap from the collector's flange holds the can up.
+    out["exhaust_hardware"] = em.merge([out["exhaust_hardware"], sheet([(at[0] + 6, at[2] + 40), (at[0] - 20, at[2] + 52), (x + 10, z + 48)], (0, -84.0, 0), X, Z, -10, 10, 3)])
+    return out
+
+
+# The distributor with centrifugal advance only.
+
+def distributor_009():
+    _, cap, _, clamp, _ = distributor()
+    a = DIST_AXIS
+    body = [lathe(dist_at(38), a, [(0, 13), (14, 13), (14, 16), (20, 16), (23, 20), (30, 26), (40, 30.5), (75, 31), (76, 33), (80, 33), (80, 0)], 32)]
+    # The condenser on its side, held by a strap, its green lead round to the points' terminal.
+    side = -np.cross(a, X)
+    away = em.unit(-X * 0.75 + side * -0.66)
+    along = em.unit(np.cross(a, away))
+    mid = dist_at(98) + away * 42
+    can = [lathe(mid - along * 17, along, [(0, 0), (0, 8.5), (1.5, 9.5), (30, 9.5), (31, 8.5), (31, 0)], 24)]
+    strap = [lathe(mid - along * 6, along, [(0, 9.4), (0, 10.8), (12, 10.8), (12, 9.4)], 24),
+             slab(rect(-6, 6, -9, 9, 2, 2), mid - away * 13, along, a, -2, 4) if np.cross(along, a) @ away > 0 else
+             slab(rect(-9, 9, -6, 6, 2, 2), mid - away * 13, a, along, -2, 4)]
+    tail = mid + along * 14
+    end = dist_at(104) + em.unit(along * 0.8 + away * 0.6) * 31
+    lead = pipe(droop(tail, along, end, em.unit(along * 0.8 + away * 0.6), 16, 14), 1.5, 8)
+    strap.append(bar(tail, along, 3, 4, 10))
+    strap.append(hexagon(end - em.unit(along * 0.8 + away * 0.6) * 2, em.unit(along * 0.8 + away * 0.6), 7, 4))
+    return {"distributor": em.merge(body), "distributor_cap_red": cap, "distributor_clamp": clamp, "distributor_condenser": em.merge(can + strap), "distributor_wire": lead}
+
+
+def big_bore(bore):
+    """Four barrels and their pistons. The 94s are thicker, for a case and heads opened up to
+    take them; the 88s slip into the stock ones."""
+    barrel = BARREL_R if bore < 90 else 51.0
+    out = {}
+    out["cylinder_bores"], out["piston"] = pistons(bore)
+    for s, side in ((1, "left"), (-1, "right")):
+        for i, end in ((1, "back"), (-1, "front")):
+            wall, top = cylinder(s, i, bore, barrel)
+            out[f"engine_block_cylinder_{side}_{end}"] = wall
+            out[f"engine_block_cylinder_top_{side}_{end}"] = top
+    return out
 
 
 def dress():
@@ -1891,7 +2275,7 @@ def finish_for(name):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", nargs="?", default="engine", choices=tuple(STEMS),
-                    help="the engine in its stock dress (default), or alone the dual Kadrons or the transaxle")
+                    help="the engine in its stock dress (default), or one other part alone")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc); 'none' skips it")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--bare", action="store_true", help="only the bare engine")
@@ -1899,7 +2283,9 @@ def main():
     args = ap.parse_args()
     stem = STEMS[args.what]
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
-    meshes = {"kadrons": kadrons, "transaxle": transaxle}.get(args.what, lambda: build(args.bare))()
+    alone = {"kadrons": kadrons, "transaxle": transaxle, "idas": idas, "covers": covers, "stinger": stinger, "muffler": muffler,
+             "distributor": distributor_009, "bigbore88": lambda: big_bore(88.0), "bigbore94": lambda: big_bore(94.0)}
+    meshes = alone.get(args.what, lambda: build(args.bare))()
     parts = [(name, p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36]), n, i, finish_for(name))
              for name, (p, n, i) in meshes.items()]
     write_glb(glb, parts)
