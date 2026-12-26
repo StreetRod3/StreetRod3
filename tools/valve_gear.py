@@ -2,6 +2,7 @@
 """Draw what an engine's valve covers hide, and finned covers for it.
 
     python3 tools/valve_gear.py sbc --out DIR     # DIR/sbc-valve-gear.glb and both kinds of covers
+    python3 tools/valve_gear.py bbc-454 --out DIR # the big-block's
 
 The covers are a part of their own, so the heads show without them: the springs under their
 retainers, the rockers, the pushrods up to them. Each engine's gear is drawn from numbers in
@@ -13,6 +14,13 @@ which has the whole valve train: stamped rockers on studs, each a trough with a 
 its end for the pushrod, on a ball under a nut. Its finned covers follow the dimension sheet in
 reference/parts/chevy-sbc/valve-covers: with plain fins the whole way across, or with the
 sheet's Chevrolet script between short fins. The script needs shapely and mapbox_earcut.
+
+The big-block Chevy's valves are canted: the intakes' stems lean 26 degrees off the bores
+toward the valley and the exhausts' 17, each 4 degrees along the bank away from the other, so
+the rockers stand in two rows. They alternate along the bank, exhaust first on the left. The
+rockers are the small-block's drawn out to the big-block's 1.7 to 1, a guide plate under each
+cylinder's two studs, and its covers are the small-block's to its own rail, with a flat for
+the oil filler or the breather.
 """
 import argparse
 import math
@@ -23,6 +31,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine_meshes as em  # noqa: E402
+import make_bbc as bbc  # noqa: E402
 import make_sbc as sbc  # noqa: E402
 from make_flathead import STEEL  # noqa: E402
 from make_vw import CORK, CRINKLE, POLISHED, bar, between, hexagon, lathe  # noqa: E402
@@ -32,9 +41,12 @@ SPRING_STEEL = {"name": "spring steel", "pbrMetallicRoughness": {
     "baseColorFactor": [0.2, 0.21, 0.23, 1], "metallicFactor": 0.7, "roughnessFactor": 0.4}}
 ROCKER_STEEL = {"name": "rocker steel", "pbrMetallicRoughness": {
     "baseColorFactor": [0.5, 0.49, 0.47, 1], "metallicFactor": 0.8, "roughnessFactor": 0.36}}
-FINISHES = [("rocker_springs", SPRING_STEEL), ("rocker_arms", ROCKER_STEEL), ("rocker_holes", sbc.BLACK),
+BARE_IRON = {"name": "bare iron", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.3, 0.28, 0.26, 1], "metallicFactor": 0.5, "roughnessFactor": 0.6}}
+FINISHES = [("rocker_casting", BARE_IRON), ("rocker_springs", SPRING_STEEL), ("rocker_arms", ROCKER_STEEL), ("rocker_holes", sbc.BLACK),
             ("rocker", STEEL), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED),
-            ("valve_cover_gasket", CORK), ("valve_bolt", STEEL)]
+            ("valve_cover_gasket", CORK), ("valve_cover_breather", sbc.BLACK), ("valve_cover_filler_neck", sbc.CHROME),
+            ("oil_filler", sbc.BLACK), ("valve_bolt", STEEL)]
 
 
 class Rail:
@@ -114,17 +126,26 @@ STAMPED = [
     (4.31, 0.26, 1.18, 1.10, 1.10, 0.88, 0.88)]
 
 
-def stamped_rocker(rail, valve_x, stud, rod_x):
+def stamped_rocker(rail, valve_x, stud, rod_x, size=(1.0, 1.0, 1.0), lift=0.0, pivot=3.21):
     """A stamped rocker over the valve at valve_x, its middle on the stud (x, c), out to the
-    pushrod at rod_x: a trough, with the pushrod's cup standing in its far end."""
+    pushrod at rod_x: a trough, with the pushrod's cup standing in its far end. The sections are
+    the small-block's, its stud at pivot; size stretches them out to the valve, out to the
+    pushrod and in width for another engine's, and lift raises them."""
+    kv, kr, kw = size
+
+    def at_c(c):
+        return stud[1] - 0.08 + (c - pivot) * (kv if c < pivot else kr)
+
+    turn = pivot + 0.08
     rows = []
     c0, c1 = STAMPED[0][0], 4.0
     wall = 0.055
     for c, w, top, f0, f1, b0, b1 in STAMPED:
-        if c <= stud[1]:
-            x = valve_x + (stud[0] - valve_x) * (c - c0) / (stud[1] - c0)
+        if c <= turn:
+            x = valve_x + (stud[0] - valve_x) * (c - c0) / (turn - c0)
         else:
-            x = stud[0] + (rod_x - stud[0]) * (c - stud[1]) / (c1 - stud[1])
+            x = stud[0] + (rod_x - stud[0]) * (c - turn) / (c1 - turn)
+        w *= kw
         rc = min(0.11, w * 0.45)
         half = [(w, top)]
         for k in range(4):
@@ -140,16 +161,34 @@ def stamped_rocker(rail, valve_x, stud, rod_x):
             inner.append((wi - ri + ri * math.cos(t), min(f0 + ri - ri * math.sin(t), top - 0.01)))
         inner += [((wi - ri) * q, f1 + (f0 - f1) * q * q) for q in (0.66, 0.33)]
         over = [(-a, b) for a, b in inner] + [(0.0, f1)] + inner[::-1]
-        rows.append([rail.at(x + a, c, b) for a, b in under + over])
+        rows.append([rail.at(x + a, at_c(c), b + lift) for a, b in under + over])
     p, tris = loft(rows)
     # The way round is told by the skin's own volume.
     q = p[tris]
     if np.einsum("ij,ij->i", q[:, 0] - p.mean(axis=0), np.cross(q[:, 1] - p.mean(axis=0), q[:, 2] - p.mean(axis=0))).sum() < 0:
         tris = tris[:, ::-1]
     skin = creased(p, tris)
-    dome = lathe(rail.at(rod_x, 4.0, 0.86), rail.way(0, -0.16, 0.987),
+    dome = lathe(rail.at(rod_x, at_c(4.0), 0.86 + lift), rail.way(0, -0.16, 0.987),
                  [(0, 0.21), (0.05, 0.205)] + [(0.05 + 0.205 * math.sin(t), 0.205 * math.cos(t)) for t in np.linspace(0.25, math.pi / 2, 5)], 14, True)
     return em.merge([skin, dome])
+
+
+def valve_stack(seat, lean, springs, steel, wide=1.0, extra=0.0):
+    """A valve's spring on its seat, the stem up through its retainer and keepers, the seal
+    under it. The small-block's, or wide times that across and extra taller."""
+    springs.append(spring(seat + lean * 0.04, lean, 0.545 * wide, 0.17 * wide, 1.66 + extra, 5.2))
+    steel.append(lathe(seat, lean, [(0, 0.63 * wide), (0.05, 0.63 * wide), (0.05, 0.3)], 24))
+    steel.append(bar(seat, lean, 0.17, 1.955 + extra, 14, 0.02))
+    steel.append(lathe(seat + lean * 0.05, lean, [(0, 0.33), (0.62, 0.33), (0.72, 0.2)], 16))
+    steel.append(lathe(seat + lean * (1.42 + extra), lean, [(u, r * wide if r > 0.3 else r) for u, r in (
+        (0, 0.4), (0.2, 0.44), (0.24, 0.625), (0.32, 0.625), (0.38, 0.59), (0.4, 0.42), (0.5, 0.36), (0.5, 0.27), (0.44, 0.17))], 24))
+
+
+def stud_stack(foot, up, steel):
+    """A rocker's stud screwed into the head at foot, with the ball it turns on and the nut."""
+    steel += [hexagon(foot, up, 0.62, 0.36), lathe(foot + up * 0.36, up, [(0, 0.3), (0.12, 0.21), (1.92, 0.2), (1.98, 0.17), (1.98, 0)], 14)]
+    steel.append(lathe(foot + up * 0.92, up, [(0, 0.2), (0.07, 0.31), (0.2, 0.345), (0.43, 0.345), (0.43, 0.2)], 20))
+    steel += [hexagon(foot + up * 1.36, up, 0.61, 0.4), lathe(foot + up * 1.76, up, [(0, 0.29), (0.07, 0.26), (0.07, 0.2)], 14)]
 
 
 def stud_gear(rail, valves, studs, rods, spec):
@@ -160,21 +199,10 @@ def stud_gear(rail, valves, studs, rods, spec):
     floor = spec["floor"]
     for vx, sx, rx in zip(valves, studs, rods):
         c0, u0 = spec["seat"]
-        seat = rail.at(vx, c0, u0)
-        springs.append(spring(seat + lean * 0.04, lean, 0.545, 0.17, 1.66, 5.2))
-        steel.append(lathe(seat, lean, [(0, 0.63), (0.05, 0.63), (0.05, 0.3)], 24))
-        # The valve's stem up through the retainer, its keepers, the seal under it.
-        steel.append(bar(seat, lean, 0.17, 1.955, 14, 0.02))
-        steel.append(lathe(seat + lean * 0.05, lean, [(0, 0.33), (0.62, 0.33), (0.72, 0.2)], 16))
-        steel.append(lathe(seat + lean * 1.42, lean, [(0, 0.4), (0.2, 0.44), (0.24, 0.625), (0.32, 0.625), (0.38, 0.59), (0.4, 0.42),
-                                                    (0.5, 0.36), (0.5, 0.27), (0.44, 0.17)], 24))
+        valve_stack(rail.at(vx, c0, u0), lean, springs, steel)
         sc = spec["stud_c"]
         up = rail.way(0, *em.unit(spec["stud_lean"]))
-        foot = rail.at(sx, sc - 0.16 * 0.95, floor)
-        steel += [hexagon(foot, up, 0.62, 0.36), lathe(foot + up * 0.36, up, [(0, 0.3), (0.12, 0.21), (1.92, 0.2), (1.98, 0.17), (1.98, 0)], 14)]
-        ball = foot + up * 0.92
-        steel.append(lathe(ball, up, [(0, 0.2), (0.07, 0.31), (0.2, 0.345), (0.43, 0.345), (0.43, 0.2)], 20))
-        steel += [hexagon(foot + up * 1.36, up, 0.61, 0.4), lathe(foot + up * 1.76, up, [(0, 0.29), (0.07, 0.26), (0.07, 0.2)], 14)]
+        stud_stack(rail.at(sx, sc - 0.16 * 0.95, floor), up, steel)
         arms.append(stamped_rocker(rail, vx, (sx, sc + 0.08), rx))
         top = rail.at(rx, 4.0, 0.9)
         run = (0.9 - floor) / em.unit(spec["rod_lean"])[1]
@@ -298,9 +326,10 @@ def cover_ring(half, c0, c1, r, bolts, notch, seg=8):
     return pts
 
 
-def finned_cover(rail, flange, bolts, fins, spec, script=0):
+def finned_cover(rail, flange, bolts, fins, spec, script=0, flat=None):
     """One finned cover: {part: mesh}. With script, 1 or -1 for which way along x it reads,
-    the Chevrolet script stands between short fins in the middle rows."""
+    the Chevrolet script stands between short fins in the middle rows. The fins stop short of
+    a round flat (x, c, radius) as high as they are."""
     fc0, fc1, fh, _ = flange
     g, ft = spec["gasket"], spec["flange"]
     d0, d1, de = spec["draft"]
@@ -350,6 +379,15 @@ def finned_cover(rail, flange, bolts, fins, spec, script=0):
             bars += [(rows_[k], -half, -x), (rows_[k], x, half)]
         base = rows_[-1]
         bright.append(raised(script_shape(), lambda x, y, u: rail.at(x * script, base + y, g + u), rail.u, face - 0.02, spec["fin"] - 0.012))
+    if flat:
+        fx, fc, fr = flat
+        cut = []
+        for c, x0, x1 in bars:
+            gap = fr + 0.17
+            reach = math.sqrt(max(gap ** 2 - (c - fc) ** 2, 0.0))
+            cut += [(c, x0, x1)] if not reach else [(c, a, b) for a, b in ((x0, min(x1, fx - reach)), (max(x0, fx + reach), x1)) if b - a > 0.8]
+        bars = cut
+        bright.append(lathe(rail.at(fx, fc, g + face - 0.05), rail.u, [(0, fr), (spec["fin"] - face, fr), (spec["fin"] - face + 0.05, fr - 0.06), (spec["fin"] - face + 0.05, 0)], 36))
     for c, x0, x1 in bars:
         # Each a bar of trapezoid section with its ends rounded over, its top polished.
         foot, tip = 0.105, 0.065
@@ -393,7 +431,131 @@ def sbc_meshes():
     return {"valve-gear": gear, "valve-covers-finned": plain, "valve-covers-script": script}
 
 
-ENGINES = {"sbc": sbc_meshes}
+# The big-block Chevy.
+
+# For the two kinds of valve, in the rail's frame: how far along from the bore the stem's top is,
+# where across and how high; its lean; how far along the stud and the pushrod's top are; the
+# pushrod's lean. The rail falls 20 degrees toward the valley, so the intakes' stems lean 6
+# degrees that way off its up and the exhausts' 3 the other.
+BBC_VALVES = {"in": {"top": (1.35, 2.9, 0.9), "lean": (0.07, 0.103, 0.992), "stud": 1.19, "rod": 1.1, "rod_lean": (0.0, -0.25, 0.968)},
+              "ex": {"top": (1.35, 1.6, 0.9), "lean": (0.07, -0.054, 0.996), "stud": 1.19, "rod": 1.1, "rod_lean": (0.0, -0.45, 0.893)}}
+BBC_STEM = 2.1          # the seat to the stem's top
+BBC_ROCKER = (1.2, 1.1, 1.08)       # against the small-block's: out to the valve, to the pushrod, across
+BBC_PIVOT = 1.43        # the stem's top to the stud, across
+BBC_STUD_FOOT = -1.04   # on the guide plates
+BBC_PLATE_T = 0.09
+BBC_FINNED_FLANGE = (0.05, 6.34, 10.6, 0.1)
+BBC_FINS = [3.2 + 0.375 * k for k in range(-5, 6)]
+BBC_FLAT = (8.4, 3.2, 1.0)          # the oil filler's on the left cover, the breather's on the right
+
+
+def placed(rail, shape, u, up=1.0):
+    """A flat shape in the rail's frame at height u, facing up (or down)."""
+    import mapbox_earcut
+    pieces = []
+    for poly in (shape.geoms if hasattr(shape, "geoms") else [shape]):
+        rings = [np.array(q.coords)[:-1, :2] for q in [poly.exterior, *poly.interiors]]
+        flat = np.vstack(rings)
+        idx = mapbox_earcut.triangulate_float64(flat, np.cumsum([len(q) for q in rings]).astype(np.uint32)).reshape(-1, 3)
+        pieces.append(em.orient([rail.at(x, c, u) for x, c in flat], [rail.u * up] * len(flat), idx.tolist()))
+    return em.merge(pieces)
+
+
+def pocket_casting(rail, pocket, bolts, rail_edge):
+    """The bare iron the paint does not reach: the pocket's floor and walls, just inside the cut
+    in the head, and the rail's top round it out to rail_edge (half long, c from, to)."""
+    from shapely.geometry import Polygon, box
+    cut = Polygon(sbc.rocker_pocket_outline(pocket, bolts))
+    inside = cut.buffer(-0.015, join_style=2)
+    half, c0, c1 = rail_edge
+    xy = np.array(inside.exterior.coords)
+    floor = -pocket[5] + 0.015
+    walls = []
+    way = 1 if inside.exterior.is_ccw else -1
+    p, t = [], []
+    for k, (x, c) in enumerate(xy):
+        p += [rail.at(x, c, floor), rail.at(x, c, 0.012)]
+    for k in range(len(xy) - 1):
+        t += [[2 * k, 2 * k + 1, 2 * k + 3], [2 * k, 2 * k + 3, 2 * k + 2]]
+    p, t = np.array(p), np.array(t)
+    a = xy[1] - xy[0]
+    inward = rail.way(-a[1] * way, a[0] * way, 0.0)
+    if np.cross(p[t[0][1]] - p[t[0][0]], p[t[0][2]] - p[t[0][0]]) @ inward < 0:
+        t = t[:, ::-1]
+    walls.append(creased(p, t))
+    return em.merge([placed(rail, inside, floor), placed(rail, box(-half, c0, half, c1).difference(inside), 0.012), *walls])
+
+
+def bbc_gear(rail, turn):
+    """A bank's gear: {part: mesh}. turn is 1 on the left bank, -1 on the right, whose head is
+    the same one turned round."""
+    from shapely.geometry import LineString, Point
+    from shapely.ops import unary_union
+    springs, arms, steel, holes = [], [], [], []
+    casting = [pocket_casting(rail, bbc.ROCKER_POCKET, bbc.COVER_BOLTS, (10.2, 0.03, 6.36))]
+    floor = -bbc.ROCKER_POCKET[5] + 0.015
+    boss = BBC_STUD_FOOT - BBC_PLATE_T
+    for bore in bbc.BORE_X:
+        plate, slots = [], []
+        studs = []
+        for kind, along in (("ex", -1), ("in", 1)):
+            v = BBC_VALVES[kind]
+            k = along * turn
+            x = bore + v["top"][0] * k
+            lean = em.unit(rail.way(v["lean"][0] * k, *v["lean"][1:]))
+            top = rail.at(x, *v["top"][1:])
+            seat = top - lean * BBC_STEM
+            valve_stack(seat, lean, springs, steel, 1.2, BBC_STEM - 1.955)
+            low = (seat - rail.o) @ rail.u
+            casting.append(lathe(seat - lean * (low - floor + 0.1), lean, [(0, 0.86), (low - floor + 0.06, 0.86), (low - floor + 0.1, 0.8), (low - floor + 0.1, 0)], 28))
+            pivot = (bore + v["stud"] * k, v["top"][1] + BBC_PIVOT)
+            rod_x = bore + v["rod"] * k
+            lift = v["top"][2] - 1.07
+            arms.append(stamped_rocker(rail, x, (pivot[0], pivot[1] + 0.08), rod_x, BBC_ROCKER, lift))
+            stud_stack(rail.at(*pivot, BBC_STUD_FOOT), rail.u, steel)
+            casting.append(lathe(rail.at(*pivot, floor), rail.u, [(0, 0.5), (0.06, 0.44), (boss - floor, 0.42), (boss - floor, 0)], 24))
+            studs.append(pivot)
+            rl = np.array(v["rod_lean"][1:])
+            cup = np.array([pivot[1] + (4.0 - 3.21) * BBC_ROCKER[1], 0.9 + lift])
+            foot = cup - rl * (cup[1] - floor) / rl[1]
+            way = em.unit(rail.way(0.0, *rl))
+            steel.append(bar(rail.at(rod_x, *foot), way, 0.19, (cup[1] - floor) / em.unit(rl)[1] + 0.06, 12))
+            holes.append(em.disc(rail.at(rod_x, foot[0], floor + 0.006), rail.u, 0.27, 16))
+            at_plate = cup - rl * (cup[1] - BBC_STUD_FOOT) / rl[1]
+            plate.append(LineString([pivot, (rod_x, at_plate[0] + 0.1)]).buffer(0.34))
+            slots.append(LineString([(rod_x, at_plate[0] - 0.12), (rod_x, at_plate[0] + 1.0)]).buffer(0.13))
+        shape = unary_union(plate + [LineString(studs).buffer(0.4)]).difference(unary_union(slots)).simplify(0.01)
+        steel.append(raised(shape, lambda x, y, u: rail.at(x, y, u), rail.u, boss, BBC_STUD_FOOT - 0.012))
+        steel.append(placed(rail, shape, boss, -1.0))
+    # Where the oil runs back down, at each end.
+    for x in (-9.35, 9.35):
+        holes.append(em.disc(rail.at(x, 4.6, floor + 0.006), rail.u, 0.32, 20))
+    return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
+
+
+def bbc_meshes():
+    """The big-block's gear, its finned covers and those with the script: {stem: {name: mesh}}."""
+    gear, plain, script = {}, {}, {}
+    for s in (1, -1):
+        o, across, up = bbc.rail_frame(s)
+        rail = Rail(bbc.p3(bbc.bank_x(s, 0.0), o), bbc.v3(across), bbc.v3(up))
+        for part, mesh in bbc_gear(rail, -s).items():
+            gear[f"cylinder_head_{s}_rocker_{part}"] = mesh
+        flat = (BBC_FLAT[0] * s, *BBC_FLAT[1:])
+        top = rail.at(flat[0], flat[1], FINNED["gasket"] + FINNED["fin"] - 0.01)
+        for covers, reads in ((plain, 0), (script, -s)):
+            for part, mesh in finned_cover(rail, BBC_FINNED_FLANGE, bbc.COVER_BOLTS, BBC_FINS, FINNED, reads, flat).items():
+                covers[f"valve_bolt_{s}_{part[5:]}" if part.startswith("bolt_") else f"valve_cover_{part}_{s}"] = mesh
+            if s < 0:
+                covers["valve_cover_filler_neck"] = lathe(top, rail.u, [(0, 0.72), (0.25, 0.72)], 32)
+                covers["oil_filler_cap"] = lathe(top + rail.u * 0.22, rail.u, [(0, 0.7), (0, 0.92), (0.05, 0.95), (0.4, 0.95), (0.5, 0.86), (0.5, 0)], 40)
+            else:
+                covers["valve_cover_breather_neck"] = lathe(top, rail.u, [(0, 0.6), (0.3, 0.6)], 32)
+                covers["valve_cover_breather"] = lathe(top + rail.u * 0.25, rail.u, [(0, 0.6), (0, 0.92), (0.05, 0.95), (0.65, 0.95), (0.75, 0.86), (0.75, 0)], 40)
+    return {"valve-gear": gear, "valve-covers-finned": plain, "valve-covers-script": script}
+
+
+ENGINES = {"sbc": sbc_meshes, "bbc-454": bbc_meshes}
 
 
 def finish_for(name):

@@ -42,3 +42,21 @@ The 396, 402, 427 and 454 share the 9.80 in deck, so one model serves them all.
 | Oil pan | the rail at the crank's height, the pan about 4.6 in each side of the middle, 4.9 in deep at the front and 9.2 in deep in the sump at the back, the step down just behind the middle |
 
 Not from the model, which is a blower engine: the cast-iron intake with one square-flange four-barrel, the 14 inch air cleaner, the coil on the intake, the thermostat housing on the intake's front, the cast-iron exhaust manifolds, the fuel pump at the right front and the starter on the right, as Chevrolet laid them out about 1970.
+
+## Valve gear and covers
+
+`tools/valve_gear.py bbc-454` draws the rocker gear the covers hide and two styles of finned cover for each head; `tools/make_bbc.py` cuts the pocket in the heads that the gear stands in. The reference model has no valve gear, so this is drawn from published figures where there are any and by proportion where there are none.
+
+| Feature | Where it comes from |
+| --- | --- |
+| Valve order | Front to back, exhaust first on the left bank and intake first on the right, the same head turned round; from a Corvette forum post |
+| Valve angles | 26 degrees for the intakes and 17 for the exhausts, each canted 4 degrees along the bank. The factory angles are not checked against a source; aftermarket heads that move the valves 2 degrees list 24 and 15 with the same cant (Dart, BluePrint) |
+| Rockers | Stamped, 1.7 to 1, on studs, with a guide plate for each cylinder's two pushrods (Chevrolet Performance). Their length is the small-block's drawn out by eye |
+| Springs' height, pocket depth (1.3 in) | By eye, to fit under the stock covers |
+| Finned covers | The small-block's, from the dimension sheet in `../chevy-sbc/valve-covers/`, to this engine's rail, with eleven fins and eight bolts; a round flat for the oil filler (left) or the breather (right) |
+
+Every cover clears the gear by at least 0.25 inch, and the finned ones clear the stock manifolds, both headers and the blower.
+
+| Models | State |
+| --- | --- |
+| Rocker gear, plain finned and Chevrolet script covers in black or polished | For review, `review/valve-gear-and-covers.png`; not in the game yet |

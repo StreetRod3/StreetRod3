@@ -83,7 +83,7 @@ from make_flathead import (  # noqa: E402
     crease_normals, hull_outline, inch, outline_commands, read_tris, skp)
 from make_sbc import (  # noqa: E402
     BLENDER_REDUCE, CHROME, FILTER, FILTER_CAN, HEADER, SBC, ccw, hose_neck, lerp,
-    p3, tube_path, unit, v3)
+    p3, rocker_pocket_outline, tube_path, unit, v3)
 from make_sbf import grooves, rise_path, shrunk  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
@@ -171,6 +171,9 @@ COVER_BOLT_X = (-7.7, -2.5, 2.5, 7.7)
 COVER_BOLT_C = (0.22, 6.17)
 COVER_BOLTS = [(x, c) for c in COVER_BOLT_C for x in COVER_BOLT_X]
 DIMPLE_R = 0.5
+# What the covers hide (tools/valve_gear.py) stands in a pocket in each head's top, inside the
+# rail, round the cover bolts' bosses: as make_sbc.py's ROCKER_POCKET.
+ROCKER_POCKET = (9.9, 0.5, 6.0, 0.9, 0.7, 1.3, 0.34)
 FILLER = (-7.6, 3.4)        # the oil filler on the left cover (x, c), the breather on the right
 BREATHER = (7.6, 3.4)
 
@@ -608,6 +611,20 @@ def cover_top(s, x, c, flange_t=None):
     p = p3(bank_x(s, x), rail_point(s, c, flange_t + lift))
     n = unit(v3(up) - slope * v3(across))
     return p, n
+
+
+def rocker_pockets(d):
+    """The pockets cut in the heads' tops for the rocker gear."""
+    for s in (1, -1):
+        o, across, up = rail_frame(s)
+        origin = p3(bank_x(s, 0.0), o)
+        sk, to2d = d.plane(origin, (1, 0, 0), v3(up), f"Rocker pocket {s}")
+        outline = rocker_pocket_outline(ROCKER_POCKET, COVER_BOLTS)
+        d.poly(ccw([to2d(origin + np.array([x, 0, 0]) + c * v3(across)) for x, c in outline]))
+        d.finish()
+        # From a little above the rail, or rounding can leave a skin over the pocket.
+        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(ROCKER_POCKET[5] + 0.05), direction="negative",
+                       start_offset=inch(0.05), operation="cut", targets=[f"cylinder_head_{s}"], name=f"Rocker pocket cut {s}"))
 
 
 def valve_covers(d):
@@ -1587,6 +1604,7 @@ def main():
         block(d)
         deck(d)
         heads(d)
+        rocker_pockets(d)
         valve_covers(d)
         intake(d)
         air_cleaner(d, carburetor(d, PAD_X, 0))
