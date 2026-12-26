@@ -178,8 +178,9 @@ const SLOT_CARB_3 := "carb_3"
 const SLOT_DISTRIBUTOR := "distributor"
 const SLOT_AIR_CLEANER := "air_cleaner"
 const CARB_SLOTS: Array[String] = [SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3]
-## Hood parts that are changed from under the car, where they can be reached. They come off
-## under the hood too, on the way to what is under them.
+## Hood parts that are changed from under a car with a flat engine, where they can be
+## reached (`slot_from_below()`). They come off under the hood too, on the way to what is
+## under them.
 const HOOD_SLOTS_FROM_BELOW: Array[String] = [SLOT_COVERS]
 const HOOD_SLOTS: Array[String] = [SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER]
 ## Slots whose parts bolt to the engine and fit only its family (`PartsRegister`).
@@ -195,8 +196,12 @@ const ALL_SLOTS: Array[String] = [
 ## Slot id for an empty slot. The exhaust, the mufflers, and everything under the hood
 ## can come off for good.
 const NO_PART_ID := "none"
-## 3: the VW's cylinders and valve covers are parts of their own.
-const SAVE_VERSION := 3
+## 3: the VW's cylinders and valve covers are parts of their own. 4: the small-block
+## Chevy's valve covers are.
+const SAVE_VERSION := 4
+## The save version from which each engine family has its `FAMILY_ONLY_SLOTS`. Engines in
+## older saves had those parts on them, unlisted.
+const FAMILY_ONLY_SINCE := {"vw-flat4": 3, "chevy-sbc": 4}
 const REMOVABLE_SLOTS: Array[String] = [
 	SLOT_EXHAUST, SLOT_MUFFLER, SLOT_MUFFLER_LEFT, SLOT_TIRES,
 	SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER,
@@ -226,8 +231,9 @@ const STOCK_SLOT_PARTS := {
 const HOOD_ENGINE := "engine"
 ## Bolts holding each part under the hood. They turn like the bellhousing bolts, out
 ## (0) to `GEARBOX_BOLT_TIGHT`. The heads have `HEAD_BOLTS` each, the air cleaner one per
-## carburetor (`hood_bolt_count()`). The camshaft, the cylinders and the valve covers have
-## none: with nothing in the way they lift off when clicked.
+## carburetor (`hood_bolt_count()`). The camshaft, the cylinders and a flat engine's valve
+## covers have none: with nothing in the way they lift off when clicked. Other valve covers
+## have `COVER_BOLTS` each.
 const HOOD_BOLT_COUNTS := {
 	HOOD_ENGINE: 2,
 	SLOT_CAM: 0,
@@ -242,6 +248,7 @@ const HOOD_BOLT_COUNTS := {
 	SLOT_AIR_CLEANER: 1,
 }
 const HEAD_BOLTS := 2
+const COVER_BOLTS := 2
 ## Condition of a part, 0 to 1. Parts from the paper are 0 to 50 percent worn; parts that
 ## come with a car start somewhere in the used range; everything on the car wears a little
 ## each race.
@@ -654,6 +661,12 @@ func family_has_slot(family: String, slot: String) -> bool:
 	return not family.is_empty() and not _stock_part_where(slot, "family", family).is_empty()
 
 
+## Whether the part at hood slot `slot` on an engine of `family` is changed from under the
+## car: a flat engine's valve covers, out at its sides. The others' are on top.
+func slot_from_below(slot: String, family: String) -> bool:
+	return HOOD_SLOTS_FROM_BELOW.has(slot) and family == "vw-flat4"
+
+
 func engine_make(engine: Dictionary) -> String:
 	var make := str(engine.get("make", ""))
 	return make if not make.is_empty() else family_make(engine_family(engine))
@@ -1053,6 +1066,8 @@ func engine_trouble() -> String:
 		return "The cylinder heads are loose."
 	if family_has_slot(family, SLOT_COVERS) and slot_part(SLOT_COVERS).is_empty():
 		return "There are no valve covers."
+	if family_has_slot(family, SLOT_COVERS) and not is_hood_part_bolted(SLOT_COVERS):
+		return "The valve covers are loose."
 	if slot_part(SLOT_INTAKE).is_empty():
 		return "There is no intake manifold."
 	if not is_hood_part_bolted(SLOT_INTAKE):
@@ -1099,11 +1114,14 @@ static func heads_on(engine: Dictionary) -> int:
 	return clampi(int(engine.get("heads", 2)), 1, 2)
 
 
-## How many bolts hold a part under the hood: `HEAD_BOLTS` on each head, a wing nut on
-## each carburetor's air cleaner, and `HOOD_BOLT_COUNTS` for the rest.
+## How many bolts hold a part under the hood: `HEAD_BOLTS` on each head, `COVER_BOLTS` on
+## each valve cover (a flat engine's are held by a spring wire), a wing nut on each
+## carburetor's air cleaner, and `HOOD_BOLT_COUNTS` for the rest.
 func hood_bolt_count(key: String) -> int:
 	if key == SLOT_HEADS:
 		return HEAD_BOLTS * engine_head_count()
+	if key == SLOT_COVERS and not slot_from_below(key, engine_family(get_equipped_engine())):
+		return COVER_BOLTS * engine_head_count()
 	if key == SLOT_AIR_CLEANER:
 		return maxi(carb_slots().size(), 1)
 	return int(HOOD_BOLT_COUNTS.get(key, 0))
@@ -1190,6 +1208,15 @@ func hood_part_blocker(key: String) -> String:
 				return "wires"
 			if front_drive and shroud_over_heads(get_equipped_engine()):
 				return "front"
+		SLOT_COVERS:
+			# The air cleaner's rim and the plug wires are over them, unless they are out at
+			# the engine's sides.
+			if slot_from_below(key, engine_family(get_equipped_engine())):
+				return ""
+			if not slot_part(SLOT_AIR_CLEANER).is_empty():
+				return SLOT_AIR_CLEANER
+			if plug_wires:
+				return "wires"
 		SLOT_INTAKE:
 			for slot in CARB_SLOTS:
 				if not slot_part(slot).is_empty():
@@ -1233,6 +1260,11 @@ func hood_spot_trouble(key: String) -> String:
 		return ""
 	if slot_part(SLOT_HEADS).is_empty():
 		return "Put the cylinder heads on first."
+	if key == SLOT_COVERS and not slot_from_below(key, engine_family(get_equipped_engine())):
+		if not slot_part(SLOT_AIR_CLEANER).is_empty():
+			return "Take the air cleaner off first."
+		if plug_wires:
+			return "Pull the plug wires off first."
 	if key == SLOT_INTAKE or key == SLOT_COVERS:
 		return ""
 	if slot_part(SLOT_INTAKE).is_empty():
@@ -1825,8 +1857,7 @@ func load_game(slot: int) -> bool:
 			owned_gearbox_ids.append(equipped_gearbox_id)
 	_load_saved_cars(d)
 	_own_fitted_parts()
-	if int(d.get("version", 0)) < 3:
-		_grant_family_only_parts()
+	_grant_family_only_parts(int(d.get("version", 0)))
 	if has_active_car():
 		load_player_car()
 		_sync_record_from_active()
@@ -3923,7 +3954,7 @@ func fit_slot_part(part_id: String, slot: String = "") -> String:
 	var kind := part_slot(part_id)
 	if kind.is_empty():
 		return "That part does not go under the car."
-	if is_hood_kind(kind) and not HOOD_SLOTS_FROM_BELOW.has(kind):
+	if is_hood_kind(kind) and not slot_from_below(kind, engine_family(listing_by_id(PARTS, part_id))):
 		return "That part goes on under the hood."
 	if slot.is_empty():
 		slot = kind
@@ -5327,7 +5358,7 @@ func _load_saved_cars(d: Dictionary) -> void:
 				model = instance_id
 			else:
 				model = _migrate_car_id(model)
-			car_records[instance_id] = _record_from_save(row_d, model)
+			car_records[instance_id] = _record_from_save(row_d, model, int(d.get("version", 0)))
 			_grant_swap_mounts(car_records[instance_id])
 			_note_instance_serial(instance_id)
 	var kept: Array[String] = []
@@ -5367,18 +5398,35 @@ func _grant_swap_mounts(rec: Dictionary, own: bool = true) -> void:
 		owned_part_ids.append(mounts)
 
 
-## A spare engine from a save before its family had `FAMILY_ONLY_SLOTS` had those parts on it.
-func _grant_family_only_parts() -> void:
+## Whether an engine of `family` in a save of `version` is from before the family had its
+## `FAMILY_ONLY_SLOTS`.
+func _before_family_only(family: String, version: int) -> bool:
+	return version < int(FAMILY_ONLY_SINCE.get(family, 0))
+
+
+## A spare engine from a save before its family had `FAMILY_ONLY_SLOTS` had those parts on
+## it.
+func _grant_family_only_parts(version: int) -> void:
 	for engine in spare_engines():
+		if not _before_family_only(engine_family(engine), version):
+			continue
 		var engine_id := str(engine.get("id", ""))
 		var stock := stock_slot_parts(engine_id, "")
 		for slot in FAMILY_ONLY_SLOTS:
 			if str(stock[slot]) != NO_PART_ID:
 				for i in free_spare_count("engine", engine_id):
 					owned_part_ids.append(str(stock[slot]))
+	# A car with its heads off had its valve covers on them, in spare parts.
+	for rec: Dictionary in car_records.values():
+		var engine_id := str(rec["engine_id"])
+		var covers := str(stock_slot_parts(engine_id, "")[SLOT_COVERS])
+		if covers != NO_PART_ID and str(rec["slot_parts"][SLOT_HEADS]) == NO_PART_ID \
+				and _before_family_only(engine_family(listing_by_id(ENGINES, engine_id)), version):
+			owned_part_ids.append(covers)
 
 
-func _record_from_save(row: Dictionary, model_id: String) -> Dictionary:
+## A car from a save of `version`.
+func _record_from_save(row: Dictionary, model_id: String, version: int = SAVE_VERSION) -> Dictionary:
 	var rec := {
 		"model_id": model_id,
 		"color": _color_from_save(row.get("color", null), car_color),
@@ -5406,6 +5454,9 @@ func _record_from_save(row: Dictionary, model_id: String) -> Dictionary:
 	_move_record_bolt_ons_to_slots(rec)
 	var listed: Variant = row.get("slot_parts", {})
 	if typeof(listed) == TYPE_DICTIONARY:
+		# An empty slot in a save from before the family had it is not a part taken off.
+		if _before_family_only(engine_family(listing_by_id(ENGINES, str(rec["engine_id"]))), version):
+			listed = {}
 		_fill_family_only(rec["slot_parts"], str(rec["engine_id"]), listed)
 	if rec["engine_id"] == NO_ENGINE_ID:
 		_clear_record_engine_parts(rec)

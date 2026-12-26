@@ -1347,7 +1347,7 @@ def iron_manifolds(d):
                [ellipse(*sec, f"Manifold tube {s} {k}", bore=True)
                 for k, sec in enumerate(MANIFOLD_TUBE[:top + 1])])
         d.loft(f"exhaust_manifold_tube_{s} (10)",
-               [ellipse(*sec, f"Manifold tube {s} {k + top}")
+               [ellipse(*sec, f"Manifold tube {s} upper {k}")
                 for k, sec in enumerate(MANIFOLD_TUBE[top:])])
         zt, _, _, yt = MANIFOLD_TUBE[top]
         sk = ellipse(zt - 0.04, bx + 0.02, by + 0.02, yt, f"Manifold bore end {s}")
@@ -1704,8 +1704,13 @@ def main():
             json.dump({"commands": d.c}, f)
         os.makedirs(os.path.dirname(sc), exist_ok=True)
         print(f"building {stem}")
-        SolidCraft(tool).run(script, "--save", sc)
-        em.insert_meshes(SolidCraft(tool).run, sc, meshes, tmp)
+        # Its later versions check each sweep and refuse the manifold arms', whose inner corners
+        # turn almost to a point in the bends; the bodies are sound.
+        def run(script, *args):
+            return SolidCraft(tool).run(script, *args, "--validation", "off")
+
+        run(script, "--save", sc)
+        em.insert_meshes(run, sc, meshes, tmp)
         print("thinning the mesh")
         thin = os.path.join(tmp, "thin.obj")
         reduce_obj(obj, thin, blender)

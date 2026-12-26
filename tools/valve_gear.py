@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw what an engine's valve covers hide, and finned covers for it.
 
-    python3 tools/valve_gear.py sbc --out DIR     # DIR/sbc-valve-gear.glb and the covers
+    python3 tools/valve_gear.py sbc --out DIR     # DIR/sbc-valve-gear.glb and both kinds of covers
 
 The covers are a part of their own, so the heads show without them: the springs under their
 retainers, the rockers, the pushrods up to them. Each engine's gear is drawn from numbers in
@@ -11,7 +11,8 @@ edge toward the valley, u up off it. The meshes are exact, in inches, as engine_
 The small-block Chevy's numbers are measured from the CAD of a 1965 L79 327 (tools/l79_to_glb.py),
 which has the whole valve train: stamped rockers on studs, each a trough with a cup pressed in
 its end for the pushrod, on a ball under a nut. Its finned covers follow the dimension sheet in
-reference/parts/chevy-sbc/valve-covers, with plain fins the whole way across and no script.
+reference/parts/chevy-sbc/valve-covers: with plain fins the whole way across, or with the
+sheet's Chevrolet script between short fins. The script needs shapely and mapbox_earcut.
 """
 import argparse
 import math
@@ -203,6 +204,71 @@ SBC_FINNED_BOLTS = [(x, 0.36 if c < 2 else c) for x, c in sbc.COVER_BOLTS]
 SBC_FINS = [2.47 + 0.345 * k for k in range(-3, 4)]    # across, from the flange's outer edge
 
 
+# The Chevrolet script, traced from the dimension sheet as strokes with round ends, in its
+# pixels (y down): (points, half the stroke's width). Its scale, its middle and baseline.
+SCRIPT_SCALE = 192.7
+SCRIPT_MID = (1347.0, 196.0)
+_E = [([(770, 194), (806, 156), (834, 126), (864, 126)], 13), ([(812, 160), (838, 160), (846, 144)], 11), ([(800, 180), (826, 180)], 13)]
+SCRIPT = [
+    ([(344, 80), (322, 60), (285, 52), (225, 61), (150, 83), (85, 112), (52, 140), (44, 166), (60, 188), (94, 196), (506, 196)], 15),
+    ([(506, 196), (560, 68)], 14), ([(542, 128), (566, 124), (573, 150), (560, 190)], 13),
+    ([(564, 196), (1284, 196)], 15), *_E,
+    ([(1034, 190), (1060, 124)], 13), ([(1082, 188), (1128, 124)], 14),
+    ([(1284, 196), (1342, 122), (1378, 122), (1390, 138), (1370, 188)], 14), ([(1374, 196), (2660, 196)], 15),
+    ([(1572, 172), (1572, 148), (1588, 126), (1612, 124), (1632, 142), (1634, 168), (1636, 190)], 12), ([(1572, 168), (1548, 192)], 12),
+    ([(1862, 190), (1918, 68)], 14), *[([(x + 1328, y) for x, y in pts], w) for pts, w in _E],
+    ([(2388, 188), (2440, 68)], 14), ([(2388, 116), (2466, 116)], 13)]
+# The short fins beside it: the row, and how far out from the middle each starts.
+SCRIPT_FINS = {1: 7.1, 0: 7.3, -1: 7.5}
+
+
+def script_shape():
+    """The script as one shape in inches, its baseline on y = 0 and its middle on x = 0."""
+    from shapely.geometry import LineString
+    from shapely.ops import unary_union
+    ink = unary_union([LineString([((x - SCRIPT_MID[0]) / SCRIPT_SCALE, (SCRIPT_MID[1] - y) / SCRIPT_SCALE) for x, y in pts])
+                       .buffer(w / SCRIPT_SCALE, quad_segs=4) for pts, w in SCRIPT])
+    return ink.simplify(0.005)
+
+
+def raised(shape, at, up, u0, u1, bevel=0.02):
+    """A flat shape standing up from u0 to u1, its top edge bevelled; at(x, y, u) places it."""
+    import mapbox_earcut
+    from shapely.geometry import MultiPolygon, Point
+    pieces = []
+    top = shape.buffer(-bevel, join_style=2).simplify(0.003)
+
+    def each(sh):
+        return [g for g in (sh.geoms if isinstance(sh, MultiPolygon) else [sh]) if g.area > 1e-4]
+
+    for poly in each(shape):
+        for ring in [poly.exterior, *poly.interiors]:
+            xy = np.array(ring.coords)
+            for (a, b) in zip(xy, xy[1:]):
+                n2 = np.array([b[1] - a[1], a[0] - b[0]]) / max(np.linalg.norm(b - a), 1e-9)
+                if poly.buffer(1e-6).contains(Point(*((a + b) / 2 + n2 * 0.002))):
+                    n2 = -n2
+                n = em.unit(at(*n2, 0.0) - at(0.0, 0.0, 0.0))
+                pieces.append(em.orient([at(*a, u0), at(*b, u0), at(*b, u1), at(*a, u1)], [n] * 4, [[0, 1, 2], [0, 2, 3]]))
+    for poly in each(top):
+        rings = [np.array(q.coords)[:-1] for q in [poly.exterior, *poly.interiors]]
+        flat = np.vstack(rings)
+        idx = mapbox_earcut.triangulate_float64(flat, np.cumsum([len(q) for q in rings]).astype(np.uint32)).reshape(-1, 3)
+        pieces.append(em.orient([at(x, y, u1 + bevel * 0.6) for x, y in flat], [up] * len(flat), idx.tolist()))
+    # The bevel between the two outlines, as a skirt under the top's edge.
+    for poly in each(top):
+        for ring in [poly.exterior, *poly.interiors]:
+            xy = np.array(ring.coords)
+            for a, b in zip(xy, xy[1:]):
+                e = np.array([b[1] - a[1], a[0] - b[0]]) / max(np.linalg.norm(b - a), 1e-9)
+                if poly.contains(Point(*((a + b) / 2 + e * 0.002))):
+                    e = -e
+                n = em.unit(em.unit(at(*e, 0.0) - at(0.0, 0.0, 0.0)) + up)
+                pieces.append(em.orient([at(*a, u1 + bevel * 0.6), at(*b, u1 + bevel * 0.6), at(*(b + e * bevel), u1), at(*(a + e * bevel), u1)],
+                                        [n] * 4, [[0, 1, 2], [0, 2, 3]]))
+    return em.merge(pieces)
+
+
 def cover_ring(half, c0, c1, r, bolts, notch, seg=8):
     """A cover's outline at one height: a rounded rectangle, pressed in round each bolt."""
     pts, nrm = [], []
@@ -232,8 +298,9 @@ def cover_ring(half, c0, c1, r, bolts, notch, seg=8):
     return pts
 
 
-def finned_cover(rail, flange, bolts, fins, spec):
-    """One finned cover: {part: mesh}."""
+def finned_cover(rail, flange, bolts, fins, spec, script=0):
+    """One finned cover: {part: mesh}. With script, 1 or -1 for which way along x it reads,
+    the Chevrolet script stands between short fins in the middle rows."""
     fc0, fc1, fh, _ = flange
     g, ft = spec["gasket"], spec["flange"]
     d0, d1, de = spec["draft"]
@@ -275,32 +342,36 @@ def finned_cover(rail, flange, bolts, fins, spec):
     under = pts[0]
     black.append(em.orient(np.vstack([under.mean(axis=0), under]), np.tile(-rail.u, (m + 1, 1)), [[0, 1 + k, 1 + (k + 1) % m] for k in range(m)]))
     half = fh - spec["inset"] - de * (top - ft) - rnd + 0.05
-    for c in fins:
+    bars = [(c, -half, half) for c in fins]
+    if script:
+        rows_ = {round(k - (len(fins) - 1) / 2): c for k, c in enumerate(fins)}
+        bars = [(c, -half, half) for k, c in rows_.items() if k not in SCRIPT_FINS]
+        for k, x in SCRIPT_FINS.items():
+            bars += [(rows_[k], -half, -x), (rows_[k], x, half)]
+        base = rows_[-1]
+        bright.append(raised(script_shape(), lambda x, y, u: rail.at(x * script, base + y, g + u), rail.u, face - 0.02, spec["fin"] - 0.012))
+    for c, x0, x1 in bars:
         # Each a bar of trapezoid section with its ends rounded over, its top polished.
         foot, tip = 0.105, 0.065
-        out, cap = [], []
-        for w, u, h in ((foot, face - 0.06, half), (tip + 0.012, spec["fin"] - 0.012, half - 0.07), (tip, spec["fin"], half - 0.085)):
-            line = [(h - w + w * math.cos(a), w * math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 7)]
-            out.append([rail.at(x, c + y, g + u) for x, y in line + [(-x, -y) for x, y in line]])
-        n = len(out[0])
-        t2 = [t for i in range(2) for k in range(n) for t in ([i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n], [i * n + k, (i + 1) * n + (k + 1) % n, (i + 1) * n + k])]
-        q = np.array(out).reshape(-1, 3)
-        side = np.repeat(np.array([em.unit((v - rail.at(0, c, 0)) @ rail.c * rail.c + 0.25 * rail.u) if abs((v - rail.at(0, c, 0)) @ rail.x) < half - 0.12
-                                   else em.unit(np.sign((v - rail.at(0, c, 0)) @ rail.x) * rail.x + 0.3 * rail.u) for v in q]), 1, axis=0)
-        lower = [t for t in t2 if max(t) < 2 * n]
-        upper = [[v for v in t] for t in t2 if min(t) >= n]
-        black.append(em.orient(q, side, lower))
-        bright.append(em.orient(q, side, upper))
-        rim = np.array(out[-1])
-        bright.append(em.orient(np.vstack([rim.mean(axis=0), rim]), np.tile(rail.u, (n + 1, 1)), [[0, 1 + k, 1 + (k + 1) % n] for k in range(n)]))
+        rings, ways = [], []
+        for w, u, inset in ((foot, face - 0.06, 0.0), (tip + 0.012, spec["fin"] - 0.012, 0.07), (tip, spec["fin"], 0.085)):
+            ts = np.linspace(-math.pi / 2, math.pi / 2, 7)
+            line = [(x1 - inset - w + w * math.cos(a), w * math.sin(a), math.cos(a), math.sin(a)) for a in ts]
+            line += [(x0 + inset + w - w * math.cos(a), -w * math.sin(a), -math.cos(a), -math.sin(a)) for a in ts]
+            rings.append(np.array([rail.at(x, c + y, g + u) for x, y, _, _ in line]))
+            ways = np.array([em.unit(rail.way(a, b, 0.25)) for _, _, a, b in line])
+        black.append(between(rings[0], rings[1], ways))
+        bright.append(between(rings[1], rings[2], np.array([em.unit(w + rail.u) for w in ways])))
+        n = len(rings[2])
+        bright.append(em.orient(np.vstack([rings[2].mean(axis=0), rings[2]]), np.tile(rail.u, (n + 1, 1)), [[0, 1 + k, 1 + (k + 1) % n] for k in range(n)]))
     gasket = np.array([[rail.at(x, c, u) for x, c in flange_ring(0.02)] for u in (0.0, g)])
     gn = np.array([rail.way(*em.unit([x / fh, (c - (fc0 + fc1) / 2) / ((fc1 - fc0) / 2), 0]))
                    if abs(x) > fh - 0.8 else rail.way(0, math.copysign(1, c - 2), 0) for x, c in flange_ring(0.02)])
-    hard = []
-    for x, c in bolts:
-        hard += [lathe(rail.at(x, c, g + ft), rail.u, [(0, 0.2), (0.04, 0.2), (0.05, 0.18), (0.05, 0)], 18),
-                 hexagon(rail.at(x, c, g + ft + 0.05), rail.u, 0.34, 0.2)]
-    return {"finned": em.merge(bright), "recess": em.merge(black), "gasket": between(gasket[0], gasket[1], gn), "bolts": em.merge(hard)}
+    out = {"finned": em.merge(bright), "recess": em.merge(black), "gasket": between(gasket[0], gasket[1], gn)}
+    for i, (x, c) in enumerate(bolts):
+        out[f"bolt_{i}"] = em.merge([lathe(rail.at(x, c, g + ft), rail.u, [(0, 0.2), (0.04, 0.2), (0.05, 0.18), (0.05, 0)], 18),
+                 hexagon(rail.at(x, c, g + ft + 0.05), rail.u, 0.34, 0.2)])
+    return out
 
 
 def sbc_rail(s):
@@ -309,16 +380,17 @@ def sbc_rail(s):
 
 
 def sbc_meshes():
-    """The small-block's gear and its finned covers: ({name: mesh}, {name: mesh})."""
-    gear, covers = {}, {}
+    """The small-block's gear, its finned covers and those with the script: {stem: {name: mesh}}."""
+    gear, plain, script = {}, {}, {}
     for s in (1, -1):
         rail = sbc_rail(s)
         rows = [[v * -s for v in row][::-s] for row in (SBC_VALVES, SBC_STUDS, SBC_RODS)]
         for part, mesh in stud_gear(rail, *rows, SBC_GEAR).items():
             gear[f"cylinder_head_{s}_rocker_{part}"] = mesh
-        for part, mesh in finned_cover(rail, SBC_FINNED_FLANGE, SBC_FINNED_BOLTS, SBC_FINS, FINNED).items():
-            covers[f"valve_bolt_{s}" if part == "bolts" else f"valve_cover_{part}_{s}"] = mesh
-    return gear, covers
+        for covers, reads in ((plain, 0), (script, -s)):
+            for part, mesh in finned_cover(rail, SBC_FINNED_FLANGE, SBC_FINNED_BOLTS, SBC_FINS, FINNED, reads).items():
+                covers[f"valve_bolt_{s}_{part[5:]}" if part.startswith("bolt_") else f"valve_cover_{part}_{s}"] = mesh
+    return {"valve-gear": gear, "valve-covers-finned": plain, "valve-covers-script": script}
 
 
 ENGINES = {"sbc": sbc_meshes}
@@ -339,7 +411,7 @@ def main():
     ap.add_argument("engine", choices=sorted(ENGINES))
     ap.add_argument("--out", required=True, help="folder for the GLBs")
     args = ap.parse_args()
-    for stem, meshes in zip(("valve-gear", "valve-covers-finned"), ENGINES[args.engine]()):
+    for stem, meshes in ENGINES[args.engine]().items():
         path = os.path.join(args.out, f"{args.engine}-{stem}.glb")
         parts = to_game(meshes)
         write_glb(path, parts)

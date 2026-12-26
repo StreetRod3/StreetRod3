@@ -710,3 +710,7 @@ The VW's cylinders are a part of their own under the hood: with the heads off th
 Swapping the exhaust under a car with a six or a VW engine takes the old one down. It used to stay in place, with the new one drawn through it, until the screen was opened again.
 
 Royal Rods has a bench of engine mounts along its right wall, under the posters. Clicking it lists only the mounts, which used to be found only in the full parts list, and their picture there shows a pair of mounts instead of a plain block.
+
+The small-block Chevy's valve covers are a part of their own now, only for looks: the stock chrome ones, finned aluminum ones, or finned ones with the Chevrolet script, the last two either black between the fins or polished all over. They change under the hood. The air cleaner and the plug wires come off first, then two bolts on each cover, and under them are the rockers, springs and pushrods in their pockets in the heads. The engine doesn't run with the covers off or loose. The paper and Royal Rods sell them, and hot rods with better heads sometimes wear a set. A saved game with a small-block in it gets the stock covers, on the car or with a spare engine.
+
+Chrome parts no longer look black in the pictures in the paper and at Royal Rods. The picture had nothing around it for the chrome to reflect.

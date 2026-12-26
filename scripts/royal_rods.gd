@@ -732,6 +732,7 @@ func _build_part_preview() -> Control:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.9, 0.86, 0.78)
 	environment.ambient_light_energy = 0.65
+	_PartPreview.light_chrome(environment)
 	var env := WorldEnvironment.new()
 	env.environment = environment
 	world.add_child(env)

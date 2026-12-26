@@ -214,7 +214,21 @@ const SB_OUTLETS := {
 }
 const SB_EXHAUST_RUN := Vector3(9.0, 10.5, 6.0)
 ## Each bank's head and what goes on with it, by name with the bank after it.
-const _SB_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "valve_bolt", "spark_plug", "cylinder_head_holes", "valve_cover_body", "valve_cover_top", "valve_bolt_bar", "spark_plug_base", "spark_plug_tip"]
+const _SB_NODES_HEADS: Array[String] = ["cylinder_head", "spark_plug", "cylinder_head_holes", "spark_plug_base", "spark_plug_tip"]
+## The valve covers, a part of their own: the stamped ones in the engine's model and the
+## finned ones in theirs. What is under them is in a model of its own.
+const _SB_NODES_COVERS: Array[String] = ["valve_cover", "valve_bolt", "valve_cover_body", "valve_cover_top", "valve_bolt_bar", "valve_cover_finned", "valve_cover_recess", "valve_cover_gasket"]
+const SB_VALVE_GEAR := "res://assets/parts/sbc-valve-gear.glb"
+## The covers' inner bolts, along from their bank's middle and in and up on the right, and
+## how far the bolts' way up leans out. The hood screen draws these two on each cover, so
+## the models' own there (the third and fourth of each cover's four) are left out.
+const SB_COVER_BOLT_X := 4.4
+const SB_COVER_BOLT := Vector2(5.828, 11.655)
+const SB_COVER_NORMAL := Vector2(0.517, 0.856)
+## From the head to the bolts' seats: over the stamped covers' flange and spreader bars, and
+## over the finned covers' gasket and thicker flange.
+const SB_COVER_SEAT := 0.16
+const SB_COVER_SEAT_FINNED := 0.45
 const _SB_NODES_INTAKE: Array[String] = ["intake_manifold", "thermostat", "oil_filler"]
 ## The coil stands on the stock intake but comes off with the wires.
 const _SB_NODES_COIL: Array[String] = ["ignition_coil"]
@@ -613,6 +627,14 @@ class SmallBlock:
 	var outlets: Dictionary = {}
 	var exhaust_run: Vector3
 	var nodes_heads: Array[String]
+	## Valve covers that are a part of their own (`GameState.SLOT_COVERS`): their nodes, the
+	## model of what is under them, and their bolts as `head_bolt_x` and on have the heads'.
+	## None on the engines whose covers are on their heads.
+	var nodes_covers: Array[String] = []
+	var valve_gear: String = ""
+	var cover_bolt_x: float
+	var cover_bolt: Vector2
+	var cover_normal: Vector2
 	## The stock intake's style (its model is the engine's), the pads of intakes whose
 	## pads are not the stock one's (by style, in inches), how many carburetors the stock
 	## air cleaner covers, and where the engine's badge lies on it from the first pad.
@@ -644,7 +666,7 @@ class SmallBlock:
 	## Everything the long block leaves to the other parts' rigs.
 	func nodes_off_block() -> Array[String]:
 		var out: Array[String] = []
-		for nodes: Array[String] in [nodes_heads, nodes_cover_right, nodes_cover_left, nodes_intake, _SB_NODES_COIL, _SB_NODES_CARB, _SB_NODES_DISTRIBUTOR, _SB_NODES_CLEANER, _SB_NODES_FRONT, _SB_NODES_BALANCER, _SB_NODES_EXHAUST]:
+		for nodes: Array[String] in [nodes_heads, nodes_covers, nodes_cover_right, nodes_cover_left, nodes_intake, _SB_NODES_COIL, _SB_NODES_CARB, _SB_NODES_DISTRIBUTOR, _SB_NODES_CLEANER, _SB_NODES_FRONT, _SB_NODES_BALANCER, _SB_NODES_EXHAUST]:
 			out.append_array(nodes)
 		return out
 
@@ -729,6 +751,11 @@ static func _chevy_layout() -> SmallBlock:
 		sb.outlets[style] = [Vector3(sb.bank_x(1.0, p.x), p.y, p.z), Vector3(sb.bank_x(-1.0, p.x), -p.y, p.z)]
 	sb.exhaust_run = SB_EXHAUST_RUN
 	sb.nodes_heads = _SB_NODES_HEADS
+	sb.nodes_covers = _SB_NODES_COVERS
+	sb.valve_gear = SB_VALVE_GEAR
+	sb.cover_bolt_x = SB_COVER_BOLT_X
+	sb.cover_bolt = SB_COVER_BOLT
+	sb.cover_normal = SB_COVER_NORMAL
 	sb.nodes_intake = _SB_NODES_INTAKE
 	return sb
 
@@ -1595,7 +1622,10 @@ func rebuild(key: String) -> Node3D:
 		GameState.SLOT_HEADS:
 			_build_heads(rig, _view_part(key))
 		GameState.SLOT_COVERS:
-			_build_flat_covers(rig, _view_part(key))
+			if is_flat():
+				_build_flat_covers(rig, _view_part(key))
+			else:
+				_build_sb_covers(rig, _view_part(key))
 		GameState.SLOT_INTAKE:
 			_build_intake(rig, _view_part(key))
 		GameState.SLOT_DISTRIBUTOR:
@@ -1611,8 +1641,9 @@ func rebuild(key: String) -> Node3D:
 
 
 func _present(key: String) -> bool:
-	# Only the flat-four's cylinders and covers are apart from the block and the heads.
-	if GameState.FAMILY_ONLY_SLOTS.has(key) and not is_flat():
+	# Only the flat-four's cylinders are apart from the block, and only a few engines'
+	# covers from the heads.
+	if GameState.FAMILY_ONLY_SLOTS.has(key) and not is_flat() and not (key == GameState.SLOT_COVERS and is_sbc() and not _sb().nodes_covers.is_empty()):
 		return false
 	if key == FRONT:
 		return _view_fitted(GameState.HOOD_ENGINE) and _view_front()
@@ -1733,6 +1764,12 @@ func _sb_bolt_spots(key: String) -> Array[Transform3D]:
 				var normal := Vector3(0.0, way.x * side, way.y)
 				for x: float in [-sb.head_bolt_x, sb.head_bolt_x]:
 					out.append(Transform3D(_axis_basis(normal), fh(Vector3(sb.bank_x(side, x), sb.head_bolt.x * side, sb.head_bolt.y))))
+		GameState.SLOT_COVERS:
+			var seat := SB_COVER_SEAT if str(_view_part(key).get("model", "")).is_empty() else SB_COVER_SEAT_FINNED
+			for side in head_sides():
+				var normal := Vector3(0.0, sb.cover_normal.x * side, sb.cover_normal.y)
+				for x: float in [-sb.cover_bolt_x, sb.cover_bolt_x]:
+					out.append(Transform3D(_axis_basis(normal), fh(Vector3(sb.bank_x(side, x), sb.cover_bolt.x * side, sb.cover_bolt.y) + normal * seat)))
 		GameState.SLOT_INTAKE:
 			if has_blower():
 				for p in sb.blower_bolts:
@@ -2253,8 +2290,9 @@ func head_sides() -> Array[float]:
 	return sides
 
 
-## Each head with its valve cover, in a node of its own (`Head_1`, `Head_-1`) so the
-## hood screen can tell them apart. Aluminum heads are left bare.
+## Each head in a node of its own (`Head_1`, `Head_-1`) so the hood screen can tell them
+## apart, with its valve cover, or its valve gear where the covers are a part of their own.
+## Aluminum heads are left bare.
 func _build_heads(rig: Node3D, part: Dictionary) -> void:
 	if is_flat():
 		_build_flat_heads(rig)
@@ -2283,6 +2321,8 @@ func _build_heads(rig: Node3D, part: Dictionary) -> void:
 				nodes.append("%s_%s" % [prefix, bank])
 			nodes.append_array(sb.nodes_cover_right if side > 0.0 else sb.nodes_cover_left)
 			_build_sbc_exhaust(head, side)
+			if not sb.valve_gear.is_empty():
+				_add_model_filtered(head, sb.valve_gear, func(n: String) -> bool: return first_number(n) == bank)
 			# Covers of their own (the Ford's finned ones) in place of the engine's.
 			var covers := str(sb.covers.get(finish, ""))
 			if not covers.is_empty() and ResourceLoader.exists(covers):
@@ -2347,6 +2387,21 @@ func _build_flat_covers(rig: Node3D, part: Dictionary) -> void:
 		rig.add_child(cover)
 		var bank := "_left" if side > 0.0 else "_right"
 		_add_model_filtered(cover, _part_model(part), func(n: String) -> bool: return _begins_any(n, layout.nodes_covers) and n.ends_with(bank))
+	finish_covers(rig, part)
+
+
+## The small-block's valve covers, each in a node of its own, from the part's model or the
+## engine's own, less the bolts the hood screen turns.
+func _build_sb_covers(rig: Node3D, part: Dictionary) -> void:
+	for side in head_sides():
+		var cover := Node3D.new()
+		cover.name = "Cover_%d" % int(side)
+		rig.add_child(cover)
+		var nodes: Array[String] = []
+		for prefix in _sb().nodes_covers:
+			nodes.append("%s_%d" % [prefix, int(side)])
+		var turned: Array[String] = ["valve_bolt_%d_2" % int(side), "valve_bolt_%d_3" % int(side)]
+		_add_model_filtered(cover, _part_model(part), func(n: String) -> bool: return _begins_any(n, nodes) and not turned.has(n))
 	finish_covers(rig, part)
 
 

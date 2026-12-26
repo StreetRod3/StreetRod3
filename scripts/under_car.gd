@@ -306,7 +306,7 @@ func _slot_at(screen_pos: Vector2) -> String:
 			slot = GameState.SLOT_MUFFLER
 		elif slot == GameState.SLOT_MUFFLER:
 			return ""
-	return slot if GameState.active_slots().has(slot) else ""
+	return slot if _slots_here().has(slot) else ""
 
 
 func _update_hover() -> void:
@@ -364,7 +364,7 @@ func _slot_name(slot: String) -> String:
 
 
 func _open_picker(slot: String) -> void:
-	if _busy or slot.is_empty() or not GameState.active_slots().has(slot):
+	if _busy or slot.is_empty() or not _slots_here().has(slot):
 		return
 	_picker_slot = slot
 	_picker_title.text = "Spare %s" % SLOT_PLURALS[slot]
@@ -511,7 +511,7 @@ func _on_done_pressed() -> void:
 
 
 func _refresh_ui() -> void:
-	var active := GameState.active_slots()
+	var active := _slots_here()
 	for slot in SLOTS:
 		var part := GameState.slot_part(slot)
 		var label: Label = _part_labels[slot]
@@ -877,6 +877,13 @@ func _on_transaxle(p: Vector3) -> Vector3:
 	return _transaxle_xform() * p
 
 
+## The slots with something to change on this screen: a front engine's valve covers are the
+## hood screen's.
+func _slots_here() -> Array[String]:
+	var family := GameState.engine_family(GameState.get_equipped_engine())
+	return GameState.active_slots().filter(func(slot: String) -> bool: return slot != GameState.SLOT_COVERS or GameState.slot_from_below(slot, family))
+
+
 func _build_engine() -> void:
 	if not GameState.has_engine():
 		return
@@ -903,6 +910,11 @@ func _build_engine() -> void:
 			off.append_array(nodes)
 	if not GameState.front_drive:
 		off.append_array(_FRONT_NODES)
+	# Covers changed under the hood are drawn as the car has them, on the engine.
+	var sb := _small_block()
+	var covers := GameState.slot_part(GameState.SLOT_COVERS)
+	if sb != null:
+		off.append_array(sb.nodes_covers)
 	for node in engine.find_children("*", "MeshInstance3D", true, false):
 		for prefix in off:
 			if str(node.name).begins_with(prefix):
@@ -911,6 +923,10 @@ func _build_engine() -> void:
 				break
 	add_child(engine)
 	engine.transform = _engine_xform()
+	if sb != null and not sb.nodes_covers.is_empty() and not covers.is_empty():
+		var model := _flat_nodes(self, str(covers.get("model", path)), sb.nodes_covers)
+		if model != null:
+			_EngineAssembly.finish_covers(model, covers)
 	var barrels := GameState.slot_part(GameState.SLOT_BARRELS)
 	if flat != null and not barrels.is_empty():
 		_flat_nodes(self, str(barrels.get("model", _EngineAssembly.VW_MODEL)), flat.nodes_barrels + flat.nodes_pistons)
@@ -1310,7 +1326,7 @@ func _build_rear_zones() -> void:
 	_zone(GameState.SLOT_DIFFERENTIAL, Vector3(0.24, 0.24, 0.5), axle)
 	for side: float in [-1.0, 1.0]:
 		_zone(GameState.SLOT_MANIFOLD, Vector3(0.36, 0.18, 0.1), _on_transaxle(Vector3(-0.17, -0.16, 0.245 * side)))
-		if GameState.active_slots().has(GameState.SLOT_COVERS):
+		if _slots_here().has(GameState.SLOT_COVERS):
 			_zone(GameState.SLOT_COVERS, Vector3(0.2, 0.14, 0.09), _engine_xform() * _EngineAssembly.flat_of(GameState.get_equipped_engine()).point(Vector3(21.0 - 19.0 * side, -340.0 * side, -44.0)))
 		_zone(GameState.SLOT_DIFFERENTIAL, Vector3(0.1, 0.1, 0.22), Vector3(axle.x, axle.y, 0.36 * side))
 		_zone(GameState.SLOT_SPRINGS, Vector3(axle.x - tube.x, 0.11, 0.07), Vector3((axle.x + tube.x) * 0.5 - 0.04, axle.y, 0.5 * side))
@@ -1396,7 +1412,7 @@ func _preview_shock(rig: Node3D, style: String) -> void:
 ## Builds the rig for what is in `slot` now, or nothing for an empty slot.
 func _rebuild_rig(slot: String) -> Node3D:
 	var part := GameState.slot_part(slot)
-	if part.is_empty():
+	if part.is_empty() or (slot == GameState.SLOT_COVERS and not _slots_here().has(slot)):
 		return null
 	var rig := Node3D.new()
 	rig.name = "Rig_%s" % slot

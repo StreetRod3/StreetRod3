@@ -13,16 +13,17 @@ No links were given for these.
 
 ## Valve gear and covers
 
-`tools/valve_gear.py sbc` draws the rocker gear the covers hide and a finned cover for each head; `tools/make_sbc.py` cuts the pocket in the heads that the gear stands in.
+`tools/valve_gear.py sbc` draws the rocker gear the covers hide and two styles of finned cover for each head; `tools/make_sbc.py` cuts the pocket in the heads that the gear stands in.
 
 | Part | From |
 | --- | --- |
 | Valves, springs, retainers, studs, stamped rockers, pushrods | Measured from the L79 assembly, which has the whole valve train |
 | Pocket in the heads | The L79's, but 8.85 inches to each side of the middle instead of 9.42: the heads' bevelled ends take no cut |
-| Finned covers | `valve-covers/valve-cover-dimensions.png`, with seven plain fins and no script; the flange and bolts sit about 0.1 inch further in, clear of the cast manifolds |
+| Finned covers | `valve-covers/valve-cover-dimensions.png`, with seven plain fins, or the Chevrolet script between short ones as on the sheet; the flange and bolts sit about 0.1 inch further in, clear of the cast manifolds |
 
 | Step | State |
 | --- | --- |
-| Rocker gear, finned covers in black or polished | Drawn, `review/valve-gear-and-covers.png`; not in the game yet |
+| Rocker gear, plain finned covers in black or polished | In the game, `review/valve-gear-and-covers.png` |
+| Chevrolet script covers in black or polished | In the game, `review/script-covers.png` |
 
-`make_sbc.py` no longer builds the whole engine with the SolidCraft installed on 2026-12-26: it refuses the sweep of `exhaust_manifold_arm_1_0` (a cusp in the path). The heads alone build.
+SolidCraft 0.49.1 and 0.66.0 both refuse the sweeps of the cast manifolds' arms (a cusp at the inside of the bends), so `make_sbc.py` turns that check off (`--validation off`). A full build takes well over ten minutes. The model in the game is the one from November with the new heads put in; nothing else in it changed.

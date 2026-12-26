@@ -646,6 +646,60 @@
       "model": "res://assets/parts/vw-1600-valve-covers-finned.glb",
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "covers-sbc-stock",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Small-block valve covers",
+      "price": 24,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbc-finned",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Black finned small-block valve covers",
+      "price": 56,
+      "finish": "black",
+      "model": "res://assets/parts/sbc-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbc-polished",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Polished finned small-block valve covers",
+      "price": 60,
+      "finish": "polished",
+      "model": "res://assets/parts/sbc-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbc-script",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Black Chevrolet script valve covers",
+      "price": 64,
+      "finish": "black",
+      "model": "res://assets/parts/sbc-valve-covers-script.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbc-script-polished",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Polished Chevrolet script valve covers",
+      "price": 68,
+      "finish": "polished",
+      "model": "res://assets/parts/sbc-valve-covers-script.glb",
+      "hp": 0,
+      "vmax": 0
     }
   ],
   "intake": [

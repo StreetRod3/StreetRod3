@@ -13,6 +13,21 @@ const _WEAR_SHADER := preload("res://shaders/part_wear.gdshader")
 static var _white_tex: Texture2D
 
 
+## Gives a preview's environment a studio to reflect, which the plain backdrop does not:
+## without one, chrome comes out black. The backdrop and the ambient light stay as they are.
+static func light_chrome(environment: Environment) -> void:
+	var studio := ProceduralSkyMaterial.new()
+	studio.sky_top_color = Color(0.95, 0.93, 0.9)
+	studio.sky_horizon_color = Color(0.45, 0.42, 0.38)
+	studio.ground_horizon_color = Color(0.3, 0.27, 0.23)
+	studio.ground_bottom_color = Color(0.1, 0.09, 0.08)
+	studio.sun_angle_max = 0.0
+	var sky := Sky.new()
+	sky.sky_material = studio
+	environment.sky = sky
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+
+
 static func build(part: Dictionary, kind: String) -> Node3D:
 	match kind:
 		"engine":
@@ -49,11 +64,27 @@ static func _hood(part: Dictionary) -> Node3D:
 	var asm := _EngineAssembly.new()
 	asm.show_spec(engine, {slot: part})
 	asm.rebuild(slot)
-	if slot == GameState.SLOT_COVERS and asm.rigs.has(slot):
+	var sb := _EngineAssembly.small_block_of(engine)
+	if slot == GameState.SLOT_COVERS and asm.rigs.has(slot) and sb != null:
+		_lay_out_covers(asm.rigs[slot] as Node3D, sb)
+	elif slot == GameState.SLOT_COVERS and asm.rigs.has(slot):
 		# Side by side with their faces to the camera, not an engine's width apart.
 		var left := (asm.rigs[slot] as Node3D).get_child(0) as Node3D
 		left.transform = Transform3D(Basis(Vector3.BACK, PI), Vector3(248.0 * _EngineAssembly.FlatLayout.MM, 0.0, 0.0))
 	return asm
+
+
+## A V8's valve covers one over the other with their faces to the camera and what is on them
+## right way up, instead of leaning away from each other an engine's width apart.
+static func _lay_out_covers(rig: Node3D, sb: _EngineAssembly.SmallBlock) -> void:
+	var lean := Vector2(sb.cover_normal.x, sb.cover_normal.y)
+	# From the inner bolts out to the covers' middle.
+	var middle := sb.cover_bolt + Vector2(lean.y, -lean.x) * 2.1
+	for i in rig.get_child_count():
+		var side := 1.0 if i == 0 else -1.0
+		var turn := Basis(Vector3.RIGHT, lean.angle() - 0.35) * Basis(Vector3.BACK, PI if side > 0.0 else 0.0)
+		var at := _EngineAssembly.fh(Vector3(sb.bank_x(side, 0.0), middle.x * side, middle.y))
+		(rig.get_child(i) as Node3D).transform = Transform3D(turn, -(turn * at) + Vector3(0.0, 0.0, 0.72 * float(i)))
 
 
 static func _gearbox(part: Dictionary) -> Node3D:

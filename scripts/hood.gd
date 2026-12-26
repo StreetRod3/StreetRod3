@@ -101,6 +101,7 @@ const BOLT_NAMES := {
 	"carb": ["Front carburetor nut", "Rear carburetor nut"],
 	"carb_2": ["Front carburetor nut", "Rear carburetor nut"],
 	"carb_3": ["Front carburetor nut", "Rear carburetor nut"],
+	"covers": ["Right valve cover, front bolt", "Right valve cover, rear bolt", "Left valve cover, front bolt", "Left valve cover, rear bolt"],
 	"distributor": ["Distributor hold-down bolt"],
 }
 
@@ -592,6 +593,12 @@ func _make_bolt(key: String, mat: Material) -> Node3D:
 	bolt.name = "Bolt_%s" % key
 	# The flat-four's carburetors stand on thin flanges that show from below.
 	var shank := 0.1 if _engine.is_flat() and GameState.CARB_SLOTS.has(key) else 0.3
+	if key == GameState.SLOT_COVERS:
+		# Small ones, in the narrow flange between the cover and its edge.
+		_cyl(bolt, 0.015, 0.12, -0.12, mat, 8)
+		_cyl(bolt, 0.035, 0.008, 0.0, mat, 16)
+		_cyl(bolt, 0.03, 0.045, 0.008, mat, 6)
+		return bolt
 	_cyl(bolt, 0.03, shank, -shank, mat, 8)
 	_cyl(bolt, 0.1, 0.015, 0.0, mat, 16)
 	if key == GameState.SLOT_AIR_CLEANER:
@@ -636,7 +643,7 @@ func _settle() -> void:
 		for key in TOP_DOWN:
 			if not GameState.is_hood_part_fitted(key) or not GameState.hood_part_blocker(key).is_empty():
 				continue
-			# A part with no bolts (the camshaft, the cylinders, the valve covers) waits to be clicked.
+			# A part with no bolts (the camshaft, the cylinders, a VW's valve covers) waits to be clicked.
 			var bolts := GameState.hood_bolts(key)
 			if bolts.is_empty() or bolts.max() > 0:
 				continue
@@ -820,7 +827,7 @@ func _on_target(target: Array) -> void:
 		if not PART_NAMES.has(over) or over == _EngineAssembly.WIRES:
 			break
 		next = over
-	# What is in the way has no bolts to find (the valve covers): it comes off itself.
+	# What is in the way has no bolts to find (a VW's valve covers): it comes off itself.
 	if not _busy and next != key and GameState.hood_bolts(next).is_empty() and GameState.hood_part_blocker(next).is_empty():
 		await _lift_now(next)
 		return
@@ -1301,7 +1308,7 @@ func _refresh_peek_ui() -> void:
 
 func _bolt_state(key: String) -> String:
 	var bolts := GameState.hood_bolts(key)
-	# The camshaft, the cylinders and the valve covers have none.
+	# The camshaft, the cylinders and a VW's valve covers have none.
 	if bolts.is_empty():
 		return "in place"
 	if bolts.min() >= GameState.GEARBOX_BOLT_TIGHT:

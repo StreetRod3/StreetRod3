@@ -80,6 +80,7 @@ func _ready() -> void:
 	GameState.update_music()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_frame_car_camera()
+	_PartPreview.light_chrome((%PreviewViewport.find_child("WorldEnvironment", true, false) as WorldEnvironment).environment)
 	GameState.roll_newspaper_colors()
 	GameState.roll_newspaper_builds()
 	GameState.roll_newspaper_wear()
