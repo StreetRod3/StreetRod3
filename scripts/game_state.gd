@@ -485,11 +485,24 @@ var owned_book_ids: Array[String] = []
 var car_spec: Dictionary = {}
 ## Paint for each listing during the current newspaper visit.
 var newspaper_colors: Dictionary = {}
+## The car behind each ad during the current newspaper visit, by car id, as {"record",
+## "price", "hot_rod"}: built from the car file's `options`. `record` is the car as it goes
+## in the garage, less its paint. The price is worked out once here, as the page is rebuilt
+## after every purchase.
+var newspaper_builds: Dictionary = {}
 ## Wear of each copy the paper is selling, by "kind:id". One copy is 0 to 50 percent
 ## worn. Half the time there are two: the first 0 to 15, the second 15 to 50.
 var newspaper_wear: Dictionary = {}
 ## Chance a part is listed twice when the paper is made up.
 const NEWSPAPER_PAIR_CHANCE := 0.5
+## How many of `HOT_ROD_AREAS` a hot rod in the paper has had speed parts put on.
+const HOT_ROD_AREAS_MIN := 3
+const HOT_ROD_AREAS_MAX := 7
+## What gets built up on a hot rod: a slot, or a few that go together.
+const HOT_ROD_AREAS: Array[String] = [
+	SLOT_CAM, SLOT_HEADS, SLOT_INTAKE, SLOT_DISTRIBUTOR, SLOT_MANIFOLD, SLOT_EXHAUST,
+	SLOT_DIFFERENTIAL, "suspension", SLOT_TIRES, "wheels",
+]
 
 ## Rivals met so far. A car is assigned the first time they are called and kept for the game.
 var opponents: Array[Dictionary] = []
@@ -777,20 +790,29 @@ func stock_slot_parts(engine_id: String, make: String) -> Dictionary:
 	return slots
 
 
-## Names of the parts a car from the paper comes with: the engine, the gearbox, the
-## wheels, then each slot that has something in it.
-func stock_part_names(model_id: String) -> Array[String]:
-	var names: Array[String] = []
-	var engine_id := _stock_part_id(model_id, "engine")
-	var gearbox_id := _stock_part_id(model_id, "transmission")
-	if gearbox_id.is_empty():
-		gearbox_id = DEFAULT_GEARBOX_ID
-	_append_part_name(names, "engine", engine_id)
-	_append_part_name(names, "transmission", gearbox_id)
-	_append_part_name(names, "wheels", _stock_part_id(model_id, "wheels"))
-	var slots := stock_slot_parts(engine_id, car_make(model_id))
+## Names of the parts on the car `rec`: the engine, the gearbox, whatever is not stock for
+## that engine and car, then the rest. Several of one part are one name with the count.
+func _record_part_names(rec: Dictionary) -> Array[String]:
+	var model_id := str(rec.get("model_id", ""))
+	var engine_id := str(rec.get("engine_id", ""))
+	var stock := stock_slot_parts(engine_id, car_make(model_id))
+	var slots: Dictionary = rec.get("slot_parts", {})
+	var special: Array[String] = []
+	var plain: Array[String] = []
+	_append_part_name(special, "engine", engine_id)
+	_append_part_name(special, "transmission", str(rec.get("gearbox_id", "")))
+	var wheel_id := str(rec.get("wheel_id", ""))
+	_append_part_name(plain if wheel_id == _stock_part_id(model_id, "wheels") else special, "wheels", wheel_id)
 	for slot in ALL_SLOTS:
-		_append_part_name(names, "part", str(slots.get(slot, NO_PART_ID)))
+		var part_id := str(slots.get(slot, NO_PART_ID))
+		_append_part_name(plain if part_id == str(stock.get(slot, NO_PART_ID)) else special, "part", part_id)
+	var names: Array[String] = []
+	var all := special + plain
+	for name in all:
+		var many := all.count(name)
+		var line := name if many == 1 else "%s (%d)" % [name, many]
+		if not names.has(line):
+			names.append(line)
 	return names
 
 
@@ -1445,12 +1467,10 @@ func _ensure_stock_fitment() -> void:
 	var wheels: Variant = car_spec.get("wheels", {})
 	if typeof(wheels) == TYPE_DICTIONARY:
 		wheel_id = str((wheels as Dictionary).get("part", wheel_id))
-	if equipped_engine_id != NO_ENGINE_ID:
-		if not engine_id.is_empty() and not owned_engine_ids.has(engine_id):
-			owned_engine_ids.append(engine_id)
-		if equipped_engine_id.is_empty() or listing_by_id(ENGINES, equipped_engine_id).is_empty():
-			equipped_engine_id = engine_id
-	# Wheels sold stay sold: whatever is fitted is owned already (`_own_fitted_parts()`).
+	# A stock engine or set of wheels that is not on the car is not the player's: it was sold,
+	# or the car came with another. Whatever is fitted is owned already (`_own_fitted_parts()`).
+	if equipped_engine_id != NO_ENGINE_ID and (equipped_engine_id.is_empty() or listing_by_id(ENGINES, equipped_engine_id).is_empty()):
+		equipped_engine_id = engine_id
 	if equipped_wheel_id != NO_WHEEL_ID and (equipped_wheel_id.is_empty() or listing_by_id(WHEELS, equipped_wheel_id).is_empty()):
 		equipped_wheel_id = wheel_id
 
@@ -1768,6 +1788,200 @@ func roll_newspaper_colors() -> void:
 		if car_id.is_empty():
 			continue
 		newspaper_colors[car_id] = _random_paint()
+
+
+## Builds the car behind each ad, from its file's `options`.
+func roll_newspaper_builds() -> void:
+	newspaper_builds.clear()
+	for car in USED_CARS:
+		var car_id := str(car.get("id", ""))
+		if car_id.is_empty():
+			continue
+		var options: Dictionary = _CarFile.load_path(car_file_path(car_id)).get("options", {})
+		var rod: Dictionary = options.get("hot_rod", {})
+		note_newspaper_build(car_id, _draw_build(car_id, options, randf() < float(rod.get("chance", 0.0))))
+
+
+## Puts the car `rec` in the ad for `car_id`.
+func note_newspaper_build(car_id: String, build: Dictionary) -> void:
+	newspaper_builds[car_id] = build
+	build["price"] = _record_value(build["record"])
+
+
+## A car drawn from `options`: with the factory's choices, and with `hot_rod` built up.
+func _draw_build(model_id: String, options: Dictionary, hot_rod: bool) -> Dictionary:
+	var engines: Array = options.get("engines", [])
+	var boxes: Array = options.get("transmissions", [])
+	if hot_rod:
+		var rod: Dictionary = options["hot_rod"]
+		engines = engines if (rod["engines"] as Array).is_empty() else rod["engines"]
+		boxes = boxes if (rod["transmissions"] as Array).is_empty() else rod["transmissions"]
+	var engine: Dictionary = {} if engines.is_empty() else engines.pick_random()
+	var gearbox_id := "" if boxes.is_empty() else str(boxes.pick_random())
+	var rec := _make_car_record(model_id, _listed_color(model_id), str(engine.get("id", "")), gearbox_id)
+	var by_slot: Dictionary = options.get("parts", {})
+	for slot: String in by_slot:
+		if not (by_slot[slot] as Array).is_empty():
+			_build_on(rec, str((by_slot[slot] as Array).pick_random()))
+	# What came with the engine goes on last, so it is not drawn over.
+	for part_id: String in engine.get("parts", []):
+		_build_on(rec, part_id)
+	if hot_rod:
+		_build_hot_rod(rec)
+	return {"record": rec, "hot_rod": hot_rod}
+
+
+## Puts a part on a car being built for the paper, with what has to go with it: an
+## intake's carburetors, a dual exhaust's second muffler. False if it does not go on.
+func _build_on(rec: Dictionary, part_id: String) -> bool:
+	var slots: Dictionary = rec["slot_parts"]
+	var part := listing_by_id(PARTS, part_id)
+	var slot := str(part.get("slot", ""))
+	var family := engine_family(listing_by_id(ENGINES, str(rec["engine_id"])))
+	if slot.is_empty() or (EXHAUST_SLOTS.has(slot) and _family_exhaust_in_one(family)):
+		return false
+	match slot:
+		SLOT_INTAKE:
+			slots[SLOT_INTAKE] = part_id
+			var carb_id := str(slots[SLOT_CARB])
+			if not _carb_matches(listing_by_id(PARTS, carb_id), part):
+				for carb in PARTS:
+					if str(carb.get("slot", "")) == SLOT_CARB and _carb_matches(carb, part):
+						carb_id = str(carb["id"])
+						break
+			_put_carbs(slots, carb_id)
+		SLOT_CARB:
+			if not _carb_matches(part, listing_by_id(PARTS, str(slots[SLOT_INTAKE]))):
+				return false
+			_put_carbs(slots, part_id)
+		SLOT_EXHAUST:
+			var dual := bool(part.get("dual", false))
+			var manifold := listing_by_id(PARTS, str(slots[SLOT_MANIFOLD]))
+			if dual and _SIX_ONE_OUTLET.has(family) and str(manifold.get("style", "")) != "split":
+				return false
+			slots[SLOT_EXHAUST] = part_id
+			slots[SLOT_MUFFLER_LEFT] = slots[SLOT_MUFFLER] if dual else NO_PART_ID
+		SLOT_MUFFLER:
+			slots[SLOT_MUFFLER] = part_id
+			if bool(listing_by_id(PARTS, str(slots[SLOT_EXHAUST])).get("dual", false)):
+				slots[SLOT_MUFFLER_LEFT] = part_id
+		_:
+			slots[slot] = part_id
+	return true
+
+
+static func _carb_matches(carb: Dictionary, intake: Dictionary) -> bool:
+	return int(carb.get("barrels", 4)) == int(intake.get("barrels", 4))
+
+
+## A carburetor on each pad of the intake in `slots`, and none past them.
+func _put_carbs(slots: Dictionary, carb_id: String) -> void:
+	var pads := int(listing_by_id(PARTS, str(slots[SLOT_INTAKE])).get("carbs", 1))
+	for i in CARB_SLOTS.size():
+		slots[CARB_SLOTS[i]] = carb_id if i < pads else NO_PART_ID
+
+
+## Speed parts on a few areas of the car, picked at random.
+func _build_hot_rod(rec: Dictionary) -> void:
+	var areas := HOT_ROD_AREAS.duplicate()
+	areas.shuffle()
+	var left := randi_range(HOT_ROD_AREAS_MIN, HOT_ROD_AREAS_MAX)
+	for area: String in areas:
+		if left <= 0:
+			return
+		if _build_up(rec, area):
+			left -= 1
+
+
+## Builds up one area of a hot rod. False if there is nothing better made for it.
+func _build_up(rec: Dictionary, area: String) -> bool:
+	match area:
+		"wheels":
+			var now := float(listing_by_id(WHEELS, str(rec["wheel_id"])).get("mass", 0.0))
+			var lighter := WHEELS.filter(func(wheel: Dictionary) -> bool: return float(wheel.get("mass", 0.0)) < now)
+			if lighter.is_empty():
+				return false
+			rec["wheel_id"] = str(lighter.pick_random()["id"])
+			return true
+		"suspension":
+			var springs := _build_better(rec, SLOT_SPRINGS)
+			return _build_better(rec, SLOT_SHOCKS) or springs
+		SLOT_INTAKE:
+			if not _build_better(rec, SLOT_INTAKE):
+				return false
+			_build_carbs(rec)
+			if randf() < 0.5:
+				_build_better(rec, SLOT_AIR_CLEANER)
+			return true
+		SLOT_EXHAUST:
+			# A six needs its headers for a dual exhaust, and does without one if it has none.
+			if not _build_on(rec, _dual_exhaust_id()) and _build_better(rec, SLOT_MANIFOLD):
+				_build_on(rec, _dual_exhaust_id())
+			return _build_better(rec, SLOT_MUFFLER)
+	return _build_better(rec, area)
+
+
+func _dual_exhaust_id() -> String:
+	for part in PARTS:
+		if str(part.get("slot", "")) == SLOT_EXHAUST and bool(part.get("dual", false)):
+			return str(part["id"])
+	return ""
+
+
+## Swaps what is in `slot` for a dearer one that fits, any of them. The nose-up gasser
+## springs are left to the player: they are as much a look as a part.
+func _build_better(rec: Dictionary, slot: String) -> bool:
+	var make := car_make(str(rec["model_id"]))
+	var family := engine_family(listing_by_id(ENGINES, str(rec["engine_id"])))
+	var now := int(listing_by_id(PARTS, str(rec["slot_parts"][slot])).get("price", 0))
+	var better: Array[String] = []
+	for part in PARTS:
+		if str(part.get("slot", "")) == slot and int(part.get("price", 0)) > now \
+				and not part.has("shop") and str(part.get("style", "")) != "gasser" \
+				and str(part.get("family", family)) == family and str(part.get("make", make)) == make:
+			better.append(str(part["id"]))
+	return not better.is_empty() and _build_on(rec, better.pick_random())
+
+
+## Bigger carburetors on a hot rod's new intake, from those the engine can use.
+func _build_carbs(rec: Dictionary) -> void:
+	var engine := listing_by_id(ENGINES, str(rec["engine_id"]))
+	var intake := listing_by_id(PARTS, str(rec["slot_parts"][SLOT_INTAKE]))
+	var good: Array[String] = []
+	for carb in PARTS:
+		if str(carb.get("slot", "")) != SLOT_CARB or not _carb_matches(carb, intake) \
+				or float(carb.get("cfm", 0.0)) <= float(listing_by_id(PARTS, str(rec["slot_parts"][SLOT_CARB])).get("cfm", 0.0)):
+			continue
+		var slots: Dictionary = (rec["slot_parts"] as Dictionary).duplicate()
+		_put_carbs(slots, str(carb["id"]))
+		if _carb_flow(engine, slots) >= 1.0:
+			good.append(str(carb["id"]))
+	if not good.is_empty():
+		_build_on(rec, good.pick_random())
+
+
+## The car `car_id` as the paper is selling it, as a record for the garage.
+func newspaper_car_record(car_id: String) -> Dictionary:
+	var build: Dictionary = newspaper_builds.get(car_id, {})
+	var rec: Dictionary = (build["record"] as Dictionary).duplicate(true) if build.has("record") else _make_car_record(car_id, _listed_color(car_id))
+	rec["color"] = newspaper_color(car_id)
+	return rec
+
+
+func newspaper_car_is_hot_rod(car_id: String) -> bool:
+	return bool((newspaper_builds.get(car_id, {}) as Dictionary).get("hot_rod", false))
+
+
+## What the paper asks for the car `car_id`: its price in the cars register is for the
+## stock car, and other parts cost what they add to the car's value.
+func newspaper_car_price(car_id: String) -> int:
+	var build: Dictionary = newspaper_builds.get(car_id, {})
+	return int(build["price"]) if build.has("price") else _record_value(newspaper_car_record(car_id))
+
+
+## Names of the parts on the car `car_id` in the paper, for its ad.
+func newspaper_car_part_names(car_id: String) -> Array[String]:
+	return _record_part_names(newspaper_car_record(car_id))
 
 
 func roll_newspaper_wear() -> void:
@@ -4465,7 +4679,7 @@ func buy_or_select_car(model_id: String) -> String:
 		return "That car is not listed."
 	if owned_car_ids.size() >= MAX_OWNED_CARS:
 		return "The garage holds %d cars." % MAX_OWNED_CARS
-	var price := int(car.get("price", 0))
+	var price := newspaper_car_price(model_id)
 	if money < price:
 		return "Not enough cash."
 	if has_active_car() and not has_wheels():
@@ -4473,7 +4687,7 @@ func buy_or_select_car(model_id: String) -> String:
 	if has_active_car():
 		_sync_record_from_active()
 	money -= price
-	current_car_id = _add_owned_car(model_id, newspaper_color(model_id))
+	current_car_id = _add_owned_record(newspaper_car_record(model_id))
 	_install_car(current_car_id)
 	return ""
 
@@ -4576,7 +4790,10 @@ func car_value(instance_id: String) -> int:
 	var stored: Variant = car_records.get(instance_id, null)
 	if typeof(stored) != TYPE_DICTIONARY:
 		return 0
-	var rec: Dictionary = stored
+	return _record_value(stored)
+
+
+func _record_value(rec: Dictionary) -> int:
 	var model_id := str(rec.get("model_id", ""))
 	var listed := int(listing_by_id(USED_CARS, model_id).get("price", 0))
 	var value := listed + _mounts_price(_record_mounts(rec)) - _mounts_price(_stock_mounts(model_id))
@@ -4709,9 +4926,13 @@ func _install_car(instance_id: String) -> void:
 	refresh_car_stats()
 
 
-func _make_car_record(model_id: String, paint: Color) -> Dictionary:
-	var engine_id := _stock_part_id(model_id, "engine")
-	var gearbox_id := _stock_part_id(model_id, "transmission")
+## A car as it comes from the factory, with the stock engine and gearbox unless others are
+## named. The engine brings its own stock parts.
+func _make_car_record(model_id: String, paint: Color, engine_id: String = "", gearbox_id: String = "") -> Dictionary:
+	if engine_id.is_empty():
+		engine_id = _stock_part_id(model_id, "engine")
+	if gearbox_id.is_empty():
+		gearbox_id = _stock_part_id(model_id, "transmission")
 	var wheel_id := _stock_part_id(model_id, "wheels")
 	if gearbox_id.is_empty():
 		gearbox_id = DEFAULT_GEARBOX_ID

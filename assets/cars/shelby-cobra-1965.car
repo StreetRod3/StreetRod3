@@ -40,6 +40,20 @@
     "transmission": "gb_man4-ford",
     "wheels": "wheel-mag"
   },
+  "options": {
+    "engines": [
+      "ford-289",
+      {"id": "ford-289", "parts": ["intake-windsor-aluminum"]},
+      {"id": "ford-289", "parts": ["intake-dualquad-ford-windsor"]}
+    ],
+    "parts": {
+      "differential": ["diff-308-ford", "diff-355-ford"],
+      "exhaust": ["exhaust-single", "exhaust-dual"]
+    },
+    "hot_rod": {
+      "chance": 0.15
+    }
+  },
   "driver": {
     "position": [0.345, 0.98, -0.5]
   },

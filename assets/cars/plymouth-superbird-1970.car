@@ -36,9 +36,21 @@
     ]
   },
   "parts": {
-    "engine": "chrysler-426-hemi",
+    "engine": "chrysler-440",
     "transmission": "gb_man4-chrysler",
     "wheels": "wheel-std"
+  },
+  "options": {
+    "engines": [
+      "chrysler-440",
+      {"id": "chrysler-440", "parts": ["intake-wedge-sixpack"]},
+      "chrysler-426-hemi"
+    ],
+    "transmissions": ["gb_man4-chrysler", "gb_auto3-chrysler"],
+    "parts": {
+      "differential": ["diff-308-chrysler", "diff-355-chrysler", "diff-411-chrysler"],
+      "exhaust": ["exhaust-single", "exhaust-dual"]
+    }
   },
   "driver": {
     "position": [0.4, 1.11, -0.2]

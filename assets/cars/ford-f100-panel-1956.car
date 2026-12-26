@@ -39,6 +39,16 @@
     "transmission": "gb_man3-ford",
     "wheels": "wheel-std"
   },
+  "options": {
+    "transmissions": ["gb_man3-ford", "gb_man4-ford", "gb_auto3-ford"],
+    "parts": {
+      "differential": ["diff-308-ford", "diff-355-ford"],
+      "springs": ["springs-stock", "springs-heavy"]
+    },
+    "hot_rod": {
+      "chance": 0.15
+    }
+  },
   "driver": {
     "position": [0.346, 1.49, 0.06]
   },

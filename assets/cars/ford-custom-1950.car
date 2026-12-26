@@ -39,6 +39,13 @@
     "transmission": "gb_man3-ford",
     "wheels": "wheel-std"
   },
+  "options": {
+    "hot_rod": {
+      "chance": 0.25,
+      "engines": ["ford-239", "ford-292"],
+      "transmissions": ["gb_man3-ford", "gb_man4-ford"]
+    }
+  },
   "driver": {
     "position": [0.377, 1.29, 0.09]
   },

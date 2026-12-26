@@ -17,6 +17,18 @@ extends RefCounted
 ## `make` is who built the car ("GM", "Ford", "Chrysler", "VW"): its engine must be that make
 ## unless the car has mounts for another one, and so must its rear end.
 ##
+## `options` lists what the newspaper may sell the car with. Each ad draws from every list
+## in it, all the entries as likely as one another; one listed twice comes up twice as
+## often. What has no list is always as in `parts`, the stock car, which is what the price
+## in the cars register is for. It may have:
+## - `engines`: ids from the parts register, or `{"id", "parts"}` for an engine that came
+##   with parts of its own, like a four-barrel intake (its carburetors come with it).
+## - `transmissions`: ids.
+## - `parts`: lists of ids by slot, for parts that go on whatever the engine
+##   (`OPTION_PART_SLOTS`).
+## - `hot_rod`: `chance`, 0 to 1, that the car has been built up with speed parts, and
+##   `engines` and `transmissions` lists for when it has, if not the same ones.
+##
 ## `rear_engine` is true for a car with its engine behind the back axle, like the Beetle: the
 ## engine is looked at under the lid at the back, and no other make's engine or mounts fit.
 ##
@@ -81,6 +93,9 @@ const _PartsRegister := preload("res://scripts/parts_register.gd")
 ## Most points a cove outline may have (car_paint_mask.gdshader's cove_outline).
 const COVE_POINTS_MAX := 24
 
+## The slots `options.parts` may list. Everything else bolts to the engine, and goes with
+## an entry of `engines`.
+const OPTION_PART_SLOTS: Array[String] = ["differential", "exhaust", "muffler", "springs", "shocks", "tires", "air_cleaner"]
 ## The two ends a bumper can be on.
 const BUMPER_ENDS: Array[String] = ["front", "rear"]
 const CAMERA_MODES: Array[String] = ["far", "close", "cockpit", "bumper"]
@@ -329,6 +344,7 @@ static func _parse_parts(root: Dictionary, result: Dictionary) -> void:
 		return
 	result.engine = _resolve(register, _PartsRegister.ENGINES, block.get("engine", ""), "engine")
 	result.transmission = _resolve(register, _PartsRegister.TRANSMISSIONS, block.get("transmission", ""), "transmission")
+	_parse_options(root, register, result)
 	var wheel_part := _resolve(register, _PartsRegister.WHEELS, block.get("wheels", ""), "wheels")
 	if str(result.engine.get("id", "")).is_empty():
 		result.errors.append("Car engine was not found in the parts register.")
@@ -344,6 +360,100 @@ static func _parse_parts(root: Dictionary, result: Dictionary) -> void:
 	wheels["part"] = str(wheel_part.get("id", ""))
 	if str(wheels.get("path", "")).is_empty():
 		result.errors.append("Wheel part '%s' is missing a path." % str(wheel_part.get("id", "")))
+
+
+## Reads `options` once the register is known to be good. Every option has to be one the
+## car takes without engine mounts, so it must be the car's make. The engines come out as
+## `{"id", "parts"}` each, and a list that was left out as an empty one.
+static func _parse_options(root: Dictionary, register: Dictionary, result: Dictionary) -> void:
+	var block := _option_block(root.get("options", {}), ["engines", "transmissions", "parts", "hot_rod"], "options", result)
+	var make := str(root.get("make", ""))
+	result.options["engines"] = _option_engines(block, register, make, result)
+	result.options["transmissions"] = _option_transmissions(block, register, make, result)
+	var by_slot := {}
+	var listed := _option_block(block.get("parts", {}), OPTION_PART_SLOTS, "options parts", result)
+	for slot: String in listed.keys():
+		if not OPTION_PART_SLOTS.has(slot):
+			continue
+		var ids: Array[String] = []
+		for item: Variant in _option_list(listed, slot, result):
+			var part := _option_part(register, _PartsRegister.PARTS, str(item), make, result)
+			if part.is_empty():
+				continue
+			if str(part.get("slot", "")) != slot:
+				result.errors.append("Car option '%s' does not go in the %s slot." % [str(item), slot])
+				continue
+			ids.append(str(item))
+		by_slot[slot] = ids
+	result.options["parts"] = by_slot
+	var rod := _option_block(block.get("hot_rod", {}), ["chance", "engines", "transmissions"], "options hot_rod", result)
+	result.options["hot_rod"] = {
+		"chance": clampf(float(rod.get("chance", 0.0)), 0.0, 1.0),
+		"engines": _option_engines(rod, register, make, result),
+		"transmissions": _option_transmissions(rod, register, make, result),
+	}
+
+
+static func _option_block(value: Variant, keys: Array[String], label: String, result: Dictionary) -> Dictionary:
+	if typeof(value) != TYPE_DICTIONARY:
+		result.errors.append("Car %s must be an object." % label)
+		return {}
+	for key: String in (value as Dictionary).keys():
+		if not keys.has(key):
+			result.errors.append("Car %s has no '%s', only %s." % [label, key, ", ".join(keys)])
+	return value
+
+
+static func _option_list(block: Dictionary, key: String, result: Dictionary) -> Array:
+	var listed: Variant = block.get(key, [])
+	if typeof(listed) != TYPE_ARRAY:
+		result.errors.append("Car options '%s' must be a list." % key)
+		return []
+	return listed
+
+
+## The register's entry for an option, or {} with the error noted if it is not one for a
+## car of `make`.
+static func _option_part(register: Dictionary, category: String, id: String, make: String, result: Dictionary) -> Dictionary:
+	var part: Dictionary = _PartsRegister.find(register, category, id)
+	if part.is_empty():
+		result.errors.append("Car option '%s' was not found in the parts register's %s." % [id, category])
+		return {}
+	var part_make := str(part.get("make", ""))
+	if not make.is_empty() and not part_make.is_empty() and part_make != make:
+		result.errors.append("Car option '%s' is for a %s, not a %s." % [id, part_make, make])
+		return {}
+	return part
+
+
+static func _option_transmissions(block: Dictionary, register: Dictionary, make: String, result: Dictionary) -> Array[String]:
+	var ids: Array[String] = []
+	for item: Variant in _option_list(block, "transmissions", result):
+		if not _option_part(register, _PartsRegister.TRANSMISSIONS, str(item), make, result).is_empty():
+			ids.append(str(item))
+	return ids
+
+
+static func _option_engines(block: Dictionary, register: Dictionary, make: String, result: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for item: Variant in _option_list(block, "engines", result):
+		var entry: Dictionary = item if typeof(item) == TYPE_DICTIONARY else {"id": str(item)}
+		var id := str(entry.get("id", ""))
+		var engine := _option_part(register, _PartsRegister.ENGINES, id, make, result)
+		if engine.is_empty():
+			continue
+		var parts: Array[String] = []
+		for part_id: Variant in _option_list(entry, "parts", result):
+			var part := _option_part(register, _PartsRegister.PARTS, str(part_id), make, result)
+			if part.is_empty():
+				continue
+			var family := str(part.get("family", ""))
+			if not family.is_empty() and family != str(engine.get("family", "")):
+				result.errors.append("Car option '%s' does not fit the engine '%s'." % [str(part_id), id])
+				continue
+			parts.append(str(part_id))
+		out.append({"id": id, "parts": parts})
+	return out
 
 
 static func _resolve(register: Dictionary, category: String, part_id: Variant, label: String) -> Dictionary:
@@ -546,6 +656,7 @@ static func _empty_result() -> Dictionary:
 		"wheels": {},
 		"engine": {},
 		"transmission": {},
+		"options": {},
 		"chassis": {},
 		"bumpers": {},
 		"engine_lid": {},

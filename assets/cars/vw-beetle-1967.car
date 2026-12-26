@@ -40,6 +40,11 @@
     "transmission": "gb_vw4",
     "wheels": "wheel-std"
   },
+  "options": {
+    "hot_rod": {
+      "chance": 0.2
+    }
+  },
   "driver": {
     "position": [0.289, 1.17, 0.0]
   },
