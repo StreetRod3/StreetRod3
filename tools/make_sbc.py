@@ -166,6 +166,13 @@ COVER_BODY = (0.3, 4.45, 9.47)            # across, half length
 COVER_H = 2.25
 COVER_BOLTS = [(-4.4, 0.26), (4.4, 0.26), (-4.4, 4.46), (4.4, 4.46)]  # (x, across)
 
+# What the covers hide (tools/valve_gear.py), from the L79's own: the rocker gear stands in a
+# pocket in each head's top, inside a rail, with a boss left standing for each cover bolt.
+# In the rail's frame: half length, across from and to, the corners outside and inside, how
+# deep, and the bosses' radius. (The L79's runs to 9.42: here it stays inside each head's
+# middle body, since the bevelled ends' lofts take no cut.)
+ROCKER_POCKET = (8.85, 0.26, 4.52, 0.9, 0.6, 0.86, 0.34)
+
 # Intake, after the L79's: a flange lying on each head's intake face along the head, and
 # the floor over the valley between them, its outline from above (x, y) with a lobe round
 # the distributor's boss, its ends stepping in by each head (the banks are offset: the
@@ -750,6 +757,33 @@ def rail_frame(s):
     across = unit(r1 - r0)
     upa = np.array([-across[1], across[0]])
     return on_head(s, *r0), head_dir(s, *across), head_dir(s, *upa)
+
+
+def rocker_pocket_outline(seg=6):
+    """The pocket's outline in the rail's frame (x from the bank's middle, across), round the
+    cover bolts' bosses, counterclockwise."""
+    half, c0, c1, r0, r1, _, boss = ROCKER_POCKET
+    pts = arc_pts((-half + r0, c0 + r0), r0, 180, 270, seg)
+    for x, c in sorted(b for b in COVER_BOLTS if b[1] < 2):
+        a = math.degrees(math.asin((c0 - c) / boss))
+        pts += arc_pts((x, c), boss, 180 - a, a, 2 * seg)
+    pts += arc_pts((half - r0, c0 + r0), r0, 270, 360, seg) + arc_pts((half - r1, c1 - r1), r1, 0, 90, seg)
+    for x, c in sorted((b for b in COVER_BOLTS if b[1] > 2), reverse=True):
+        a = math.degrees(math.asin((c1 - c) / boss))
+        pts += arc_pts((x, c), boss, a, -180 - a, 2 * seg)
+    return pts + arc_pts((-half + r1, c1 - r1), r1, 90, 180, seg)
+
+
+def rocker_pockets(d):
+    """The pockets cut in the heads' tops for the rocker gear."""
+    for s in (1, -1):
+        o, across, up = rail_frame(s)
+        origin = p3(bank_x(s, 0.0), o)
+        sk, to2d = d.plane(origin, (1, 0, 0), v3(up), f"Rocker pocket {s}")
+        d.poly(ccw([to2d(origin + np.array([x, 0, 0]) + c * v3(across)) for x, c in rocker_pocket_outline()]))
+        d.finish()
+        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(ROCKER_POCKET[5]), direction="negative",
+                       operation="cut", targets=[f"cylinder_head_{s}"], name=f"Rocker pocket cut {s}"))
 
 
 def valve_covers(d):
@@ -1650,6 +1684,7 @@ def main():
         block(d)
         deck(d)
         heads(d)
+        rocker_pockets(d)
         valve_covers(d)
         intake(d)
         air_cleaner(d, carburetor(d))

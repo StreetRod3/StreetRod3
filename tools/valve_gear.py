@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""Draw what an engine's valve covers hide, and finned covers for it.
+
+    python3 tools/valve_gear.py sbc --out DIR     # DIR/sbc-valve-gear.glb and the covers
+
+The covers are a part of their own, so the heads show without them: the springs under their
+retainers, the rockers, the pushrods up to them. Each engine's gear is drawn from numbers in
+the frame of its cover rail: x along the bank from its middle, c across the rail from its outer
+edge toward the valley, u up off it. The meshes are exact, in inches, as engine_meshes.py's are.
+
+The small-block Chevy's numbers are measured from the CAD of a 1965 L79 327 (tools/l79_to_glb.py),
+which has the whole valve train: stamped rockers on studs, each a trough with a cup pressed in
+its end for the pushrod, on a ball under a nut. Its finned covers follow the dimension sheet in
+reference/parts/chevy-sbc/valve-covers, with plain fins the whole way across and no script.
+"""
+import argparse
+import math
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import engine_meshes as em  # noqa: E402
+import make_sbc as sbc  # noqa: E402
+from make_flathead import STEEL  # noqa: E402
+from make_vw import CORK, CRINKLE, POLISHED, bar, between, hexagon, lathe  # noqa: E402
+from make_wheels import write_glb  # noqa: E402
+
+SPRING_STEEL = {"name": "spring steel", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.2, 0.21, 0.23, 1], "metallicFactor": 0.7, "roughnessFactor": 0.4}}
+ROCKER_STEEL = {"name": "rocker steel", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.5, 0.49, 0.47, 1], "metallicFactor": 0.8, "roughnessFactor": 0.36}}
+FINISHES = [("rocker_springs", SPRING_STEEL), ("rocker_arms", ROCKER_STEEL), ("rocker_holes", sbc.BLACK),
+            ("rocker", STEEL), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED),
+            ("valve_cover_gasket", CORK), ("valve_bolt", STEEL)]
+
+
+class Rail:
+    """A bank's cover rail: origin at the bank's middle on its outer edge."""
+
+    def __init__(self, origin, across, up):
+        self.o = np.asarray(origin, float)
+        self.x, self.c, self.u = np.array([1.0, 0, 0]), em.unit(across), em.unit(up)
+
+    def at(self, x, c, u):
+        return self.o + x * self.x + c * self.c + u * self.u
+
+    def way(self, x, c, u):
+        return x * self.x + c * self.c + u * self.u
+
+
+def spring(base, axis, r, wire, length, turns, sides=5, steps=13):
+    """A coil spring standing on base, its first and last turns closed down on each other."""
+    a = em.unit(axis)
+    e1, e2 = em.frame(a)
+    base = np.asarray(base, float)
+    n = int(round(turns * steps))
+    close = 0.75 * wire * 1.2           # how far the closed turns climb at each end
+    p, nrm, tris = [], [], []
+    for k in range(n + 1):
+        q = k / steps
+        open_ = np.clip((q - 0.75) / (turns - 1.5), 0, 1)
+        h = wire / 2 + close * (min(q, 0.75) + max(q - turns + 0.75, 0)) / 0.75 + open_ * (length - wire - 2 * close)
+        out = math.cos(2 * math.pi * q) * e1 + math.sin(2 * math.pi * q) * e2
+        for m in range(sides):
+            t = 2 * math.pi * m / sides
+            w = math.cos(t) * out + math.sin(t) * a
+            p.append(base + a * h + out * r + w * wire / 2)
+            nrm.append(w)
+    for k in range(n):
+        for m in range(sides):
+            b, c = k * sides + m, k * sides + (m + 1) % sides
+            tris += [[b, c, c + sides], [b, c + sides, b + sides]]
+    return em.orient(p, nrm, tris)
+
+
+def loft(rows, closed=True):
+    """A skin through rows of as many points, its normals from its shape; ends capped."""
+    rows = np.asarray(rows, float)
+    m = rows.shape[1]
+    p = rows.reshape(-1, 3)
+    tris = []
+    for i in range(len(rows) - 1):
+        for k in range(m if closed else m - 1):
+            a, b = i * m + k, i * m + (k + 1) % m
+            tris += [[a, b, b + m], [a, b + m, a + m]]
+    for row, flip in ((0, True), (len(rows) - 1, False)):
+        for k in range(1, m // 2):
+            q = [row * m + v for v in (k - 1, k, m - k - 1)] , [row * m + v for v in (k - 1, m - k - 1, m - k)]
+            tris += [t[::-1] if flip else t for t in q]
+    return p, np.array(tris)
+
+
+def creased(p, tris, degrees=38.0):
+    """Normals for a skin wound outward: smooth but for its edges."""
+    pp, nn, ii = sbc.crease_normals(p, np.asarray(tris), degrees)
+    return pp, nn, np.asarray(ii, dtype=np.uint32).ravel()
+
+
+# A stamped rocker's sections from the valve's end to the pushrod's: across c, half its width,
+# its sides' top, its floor beside and at the middle, its underside beside and at the middle.
+STAMPED = [
+    (1.74, 0.16, 1.47, 1.45, 1.45, 1.22, 1.22), (1.80, 0.23, 1.50, 1.24, 1.24, 1.13, 1.13),
+    (1.90, 0.27, 1.54, 1.15, 1.15, 1.08, 1.07), (2.05, 0.32, 1.59, 1.10, 1.09, 1.04, 1.03),
+    (2.30, 0.38, 1.65, 1.12, 1.11, 1.07, 1.06), (2.50, 0.42, 1.68, 1.14, 1.12, 1.09, 1.07),
+    (2.65, 0.45, 1.69, 1.10, 1.06, 1.02, 0.98), (2.76, 0.48, 1.69, 1.00, 0.88, 0.75, 0.62),
+    (2.86, 0.50, 1.69, 0.88, 0.60, 0.48, 0.32), (3.00, 0.51, 1.69, 0.82, 0.36, 0.36, 0.13),
+    (3.24, 0.52, 1.65, 0.80, 0.26, 0.33, 0.04), (3.45, 0.53, 1.60, 0.78, 0.36, 0.33, 0.09),
+    (3.60, 0.53, 1.55, 0.74, 0.44, 0.33, 0.17), (3.75, 0.53, 1.49, 0.74, 0.67, 0.46, 0.42),
+    (3.85, 0.52, 1.45, 0.86, 0.84, 0.74, 0.74), (3.95, 0.50, 1.42, 0.89, 0.89, 0.83, 0.83),
+    (4.10, 0.46, 1.33, 0.93, 0.93, 0.86, 0.86), (4.22, 0.37, 1.24, 0.95, 0.95, 0.86, 0.86),
+    (4.31, 0.26, 1.18, 1.10, 1.10, 0.88, 0.88)]
+
+
+def stamped_rocker(rail, valve_x, stud, rod_x):
+    """A stamped rocker over the valve at valve_x, its middle on the stud (x, c), out to the
+    pushrod at rod_x: a trough, with the pushrod's cup standing in its far end."""
+    rows = []
+    c0, c1 = STAMPED[0][0], 4.0
+    wall = 0.055
+    for c, w, top, f0, f1, b0, b1 in STAMPED:
+        if c <= stud[1]:
+            x = valve_x + (stud[0] - valve_x) * (c - c0) / (stud[1] - c0)
+        else:
+            x = stud[0] + (rod_x - stud[0]) * (c - stud[1]) / (c1 - stud[1])
+        rc = min(0.11, w * 0.45)
+        half = [(w, top)]
+        for k in range(4):
+            t = math.pi / 2 * k / 3
+            half.append((w - rc + rc * math.cos(t), b0 + rc - rc * math.sin(t)))
+        flat = w - rc
+        half += [(flat * q, b1 + (b0 - b1) * q * q) for q in (0.66, 0.33)]
+        under = half + [(0.0, b1)] + [(-a, b) for a, b in half[::-1]]
+        wi, ri = w - wall, min(0.08, w * 0.4)
+        inner = [(wi, top)]
+        for k in range(4):
+            t = math.pi / 2 * k / 3
+            inner.append((wi - ri + ri * math.cos(t), min(f0 + ri - ri * math.sin(t), top - 0.01)))
+        inner += [((wi - ri) * q, f1 + (f0 - f1) * q * q) for q in (0.66, 0.33)]
+        over = [(-a, b) for a, b in inner] + [(0.0, f1)] + inner[::-1]
+        rows.append([rail.at(x + a, c, b) for a, b in under + over])
+    p, tris = loft(rows)
+    # The way round is told by the skin's own volume.
+    q = p[tris]
+    if np.einsum("ij,ij->i", q[:, 0] - p.mean(axis=0), np.cross(q[:, 1] - p.mean(axis=0), q[:, 2] - p.mean(axis=0))).sum() < 0:
+        tris = tris[:, ::-1]
+    skin = creased(p, tris)
+    dome = lathe(rail.at(rod_x, 4.0, 0.86), rail.way(0, -0.16, 0.987),
+                 [(0, 0.21), (0.05, 0.205)] + [(0.05 + 0.205 * math.sin(t), 0.205 * math.cos(t)) for t in np.linspace(0.25, math.pi / 2, 5)], 14, True)
+    return em.merge([skin, dome])
+
+
+def stud_gear(rail, valves, studs, rods, spec):
+    """A bank's gear with a stamped rocker on a stud for each valve: {part: mesh}."""
+    lean = rail.way(0, *em.unit(spec["valve_lean"]))
+    rod_way = rail.way(0, *em.unit(spec["rod_lean"]))
+    springs, arms, steel, holes = [], [], [], []
+    floor = spec["floor"]
+    for vx, sx, rx in zip(valves, studs, rods):
+        c0, u0 = spec["seat"]
+        seat = rail.at(vx, c0, u0)
+        springs.append(spring(seat + lean * 0.04, lean, 0.545, 0.17, 1.66, 5.2))
+        steel.append(lathe(seat, lean, [(0, 0.63), (0.05, 0.63), (0.05, 0.3)], 24))
+        # The valve's stem up through the retainer, its keepers, the seal under it.
+        steel.append(bar(seat, lean, 0.17, 1.955, 14, 0.02))
+        steel.append(lathe(seat + lean * 0.05, lean, [(0, 0.33), (0.62, 0.33), (0.72, 0.2)], 16))
+        steel.append(lathe(seat + lean * 1.42, lean, [(0, 0.4), (0.2, 0.44), (0.24, 0.625), (0.32, 0.625), (0.38, 0.59), (0.4, 0.42),
+                                                    (0.5, 0.36), (0.5, 0.27), (0.44, 0.17)], 24))
+        sc = spec["stud_c"]
+        up = rail.way(0, *em.unit(spec["stud_lean"]))
+        foot = rail.at(sx, sc - 0.16 * 0.95, floor)
+        steel += [hexagon(foot, up, 0.62, 0.36), lathe(foot + up * 0.36, up, [(0, 0.3), (0.12, 0.21), (1.92, 0.2), (1.98, 0.17), (1.98, 0)], 14)]
+        ball = foot + up * 0.92
+        steel.append(lathe(ball, up, [(0, 0.2), (0.07, 0.31), (0.2, 0.345), (0.43, 0.345), (0.43, 0.2)], 20))
+        steel += [hexagon(foot + up * 1.36, up, 0.61, 0.4), lathe(foot + up * 1.76, up, [(0, 0.29), (0.07, 0.26), (0.07, 0.2)], 14)]
+        arms.append(stamped_rocker(rail, vx, (sx, sc + 0.08), rx))
+        top = rail.at(rx, 4.0, 0.9)
+        run = (0.9 - floor) / em.unit(spec["rod_lean"])[1]
+        base = top - rod_way * run
+        steel.append(bar(base, rod_way, 0.155, run + 0.06, 10))
+        holes.append(em.disc(base + rail.u * 0.005, rail.u, 0.29, 14))
+    return {"springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
+
+
+# The small-block Chevy.
+
+# Along the left bank, from the bank's middle; the right bank's are the same turned round.
+SBC_VALVES = (-7.61, -5.76, -3.07, -1.21, 1.17, 3.03, 5.72, 7.58)
+SBC_STUDS = (-7.63, -5.95, -3.06, -1.38, 1.17, 2.84, 5.79, 7.47)
+SBC_RODS = (-7.59, -6.09, -3.03, -1.49, 1.20, 2.73, 5.86, 7.40)
+SBC_GEAR = {"floor": -0.86, "seat": (1.74, -0.86), "valve_lean": (0.158, 0.987), "stud_c": 3.21, "stud_lean": (0.159, 0.987),
+            "rod_lean": (-0.16, 0.987)}
+
+# The finned covers: the flange's thickness, the height of the face between the fins and of
+# the fins, how far the sides stand in from the flange at the foot, the draft of the outer and
+# inner sides and the ends, the rounding of the top edge.
+FINNED = {"flange": 0.36, "face": 3.14, "fin": 3.35, "inset": 0.4, "draft": (0.15, 0.05, 0.17), "round": 0.62, "gasket": 0.09}
+# The covers' bolts and flange stand a little further in than the stamped covers' on the
+# exhaust side, clear of the cast manifolds' arms, which come right up beside the thicker flange.
+SBC_FINNED_FLANGE = (0.05, 4.8, 9.81, 0.1)
+SBC_FINNED_BOLTS = [(x, 0.36 if c < 2 else c) for x, c in sbc.COVER_BOLTS]
+SBC_FINS = [2.47 + 0.345 * k for k in range(-3, 4)]    # across, from the flange's outer edge
+
+
+def cover_ring(half, c0, c1, r, bolts, notch, seg=8):
+    """A cover's outline at one height: a rounded rectangle, pressed in round each bolt."""
+    pts, nrm = [], []
+    r = max(min(r, half * 0.9, (c1 - c0) * 0.45), 0.02)
+
+    def side(xa, xb, c, out):
+        xs = np.linspace(xa, xb, 97)[1:-1]
+        for x in xs:
+            push = 0.0
+            for bx, bc in bolts:
+                if (bc < 2) == (out < 0) and abs(x - bx) < notch:
+                    # A round bite, its middle on the bolt.
+                    push = max(push, (bc - out * math.sqrt(notch ** 2 - (x - bx) ** 2) - c) * -out)
+            pts.append((x, c - out * max(push, 0.0)))
+
+    def corner(cx, cc, a0):
+        for k in range(seg + 1):
+            a = math.radians(a0 + 90 * k / seg)
+            pts.append((cx + r * math.cos(a), cc + r * math.sin(a)))
+
+    corner(-half + r, c0 + r, 180)
+    side(-half + r, half - r, c0, -1)
+    corner(half - r, c0 + r, 270)
+    corner(half - r, c1 - r, 0)
+    side(half - r, -half + r, c1, 1)
+    corner(-half + r, c1 - r, 90)
+    return pts
+
+
+def finned_cover(rail, flange, bolts, fins, spec):
+    """One finned cover: {part: mesh}."""
+    fc0, fc1, fh, _ = flange
+    g, ft = spec["gasket"], spec["flange"]
+    d0, d1, de = spec["draft"]
+    face, rnd = spec["face"], spec["round"]
+
+    def ring(u, grow=0.0, notch=0.0):
+        h = u - ft
+        return cover_ring(fh - spec["inset"] - de * h + grow, fc0 + spec["inset"] + d0 * h - grow,
+                          fc1 - spec["inset"] - d1 * h + grow, 0.75 + 0.05 * h + min(grow, 0), bolts, notch)
+
+    def flange_ring(grow=0.0):
+        return cover_ring(fh + grow, fc0 - grow, fc1 + grow, 0.75, bolts, 0.0)
+
+    rows = [(g, flange_ring()), (g + ft - 0.05, flange_ring()), (g + ft, flange_ring(-0.05)), (g + ft + 0.001, ring(ft, 0.12, 0.36)),
+            (g + ft + 0.04, ring(ft, 0.05, 0.36)), (g + ft + 0.14, ring(ft + 0.14, 0.0, 0.35))]
+    top = face - rnd
+    for u in np.linspace(ft + 0.4, top, 7):
+        # The bolts' bites run out going up the side.
+        q = (u - ft) / 1.9
+        rows.append((g + u, ring(u, 0.0, 0.35 * math.sqrt(max(1 - q * q, 0.0)))))
+    for k in range(1, 7):
+        t = math.pi / 2 * k / 6
+        rows.append((g + top + rnd * math.sin(t), ring(top, -rnd * (1 - math.cos(t)))))
+    pts = np.array([[rail.at(x, c, u) for x, c in ring_] for u, ring_ in rows])
+    m = pts.shape[1]
+    tris = []
+    for i in range(len(pts) - 1):
+        for k in range(m):
+            a, b = i * m + k, i * m + (k + 1) % m
+            tris += [[a, b, b + m], [a, b + m, a + m]]
+    p = pts.reshape(-1, 3)
+    tris = np.array(tris)
+    if np.linalg.det(np.array([rail.x, rail.c, rail.u])) < 0:
+        tris = tris[:, ::-1]
+    bright = [creased(p, tris)]
+    # The face, flat across the top: what the fins stand on.
+    last = pts[-1]
+    black = [em.orient(np.vstack([last.mean(axis=0), last]), np.tile(rail.u, (m + 1, 1)), [[0, 1 + k, 1 + (k + 1) % m] for k in range(m)])]
+    under = pts[0]
+    black.append(em.orient(np.vstack([under.mean(axis=0), under]), np.tile(-rail.u, (m + 1, 1)), [[0, 1 + k, 1 + (k + 1) % m] for k in range(m)]))
+    half = fh - spec["inset"] - de * (top - ft) - rnd + 0.05
+    for c in fins:
+        # Each a bar of trapezoid section with its ends rounded over, its top polished.
+        foot, tip = 0.105, 0.065
+        out, cap = [], []
+        for w, u, h in ((foot, face - 0.06, half), (tip + 0.012, spec["fin"] - 0.012, half - 0.07), (tip, spec["fin"], half - 0.085)):
+            line = [(h - w + w * math.cos(a), w * math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 7)]
+            out.append([rail.at(x, c + y, g + u) for x, y in line + [(-x, -y) for x, y in line]])
+        n = len(out[0])
+        t2 = [t for i in range(2) for k in range(n) for t in ([i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n], [i * n + k, (i + 1) * n + (k + 1) % n, (i + 1) * n + k])]
+        q = np.array(out).reshape(-1, 3)
+        side = np.repeat(np.array([em.unit((v - rail.at(0, c, 0)) @ rail.c * rail.c + 0.25 * rail.u) if abs((v - rail.at(0, c, 0)) @ rail.x) < half - 0.12
+                                   else em.unit(np.sign((v - rail.at(0, c, 0)) @ rail.x) * rail.x + 0.3 * rail.u) for v in q]), 1, axis=0)
+        lower = [t for t in t2 if max(t) < 2 * n]
+        upper = [[v for v in t] for t in t2 if min(t) >= n]
+        black.append(em.orient(q, side, lower))
+        bright.append(em.orient(q, side, upper))
+        rim = np.array(out[-1])
+        bright.append(em.orient(np.vstack([rim.mean(axis=0), rim]), np.tile(rail.u, (n + 1, 1)), [[0, 1 + k, 1 + (k + 1) % n] for k in range(n)]))
+    gasket = np.array([[rail.at(x, c, u) for x, c in flange_ring(0.02)] for u in (0.0, g)])
+    gn = np.array([rail.way(*em.unit([x / fh, (c - (fc0 + fc1) / 2) / ((fc1 - fc0) / 2), 0]))
+                   if abs(x) > fh - 0.8 else rail.way(0, math.copysign(1, c - 2), 0) for x, c in flange_ring(0.02)])
+    hard = []
+    for x, c in bolts:
+        hard += [lathe(rail.at(x, c, g + ft), rail.u, [(0, 0.2), (0.04, 0.2), (0.05, 0.18), (0.05, 0)], 18),
+                 hexagon(rail.at(x, c, g + ft + 0.05), rail.u, 0.34, 0.2)]
+    return {"finned": em.merge(bright), "recess": em.merge(black), "gasket": between(gasket[0], gasket[1], gn), "bolts": em.merge(hard)}
+
+
+def sbc_rail(s):
+    o, across, up = sbc.rail_frame(s)
+    return Rail(sbc.p3(sbc.bank_x(s, 0.0), o), sbc.v3(across), sbc.v3(up))
+
+
+def sbc_meshes():
+    """The small-block's gear and its finned covers: ({name: mesh}, {name: mesh})."""
+    gear, covers = {}, {}
+    for s in (1, -1):
+        rail = sbc_rail(s)
+        rows = [[v * -s for v in row][::-s] for row in (SBC_VALVES, SBC_STUDS, SBC_RODS)]
+        for part, mesh in stud_gear(rail, *rows, SBC_GEAR).items():
+            gear[f"cylinder_head_{s}_rocker_{part}"] = mesh
+        for part, mesh in finned_cover(rail, SBC_FINNED_FLANGE, SBC_FINNED_BOLTS, SBC_FINS, FINNED).items():
+            covers[f"valve_bolt_{s}" if part == "bolts" else f"valve_cover_{part}_{s}"] = mesh
+    return gear, covers
+
+
+ENGINES = {"sbc": sbc_meshes}
+
+
+def finish_for(name):
+    short = name.split("_", 3)[-1] if name.startswith("cylinder_head") else name
+    return next(m for prefix, m in FINISHES if short.startswith(prefix))
+
+
+def to_game(meshes):
+    """In engine units, as the engine scripts' main() puts them."""
+    return [(n, p * 0.0254 / 0.22 + np.array([0.0, 0.0, -0.36]), nr, i, finish_for(n)) for n, (p, nr, i) in meshes.items()]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("engine", choices=sorted(ENGINES))
+    ap.add_argument("--out", required=True, help="folder for the GLBs")
+    args = ap.parse_args()
+    for stem, meshes in zip(("valve-gear", "valve-covers-finned"), ENGINES[args.engine]()):
+        path = os.path.join(args.out, f"{args.engine}-{stem}.glb")
+        parts = to_game(meshes)
+        write_glb(path, parts)
+        print(f"{path}: {sum(len(i) for *_, i, _ in parts) // 3} triangles")
+
+
+if __name__ == "__main__":
+    main()
