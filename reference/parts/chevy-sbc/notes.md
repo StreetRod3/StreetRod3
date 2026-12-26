@@ -26,4 +26,4 @@ No links were given for these.
 | Rocker gear, plain finned covers in black or polished | In the game, `review/valve-gear-and-covers.png` |
 | Chevrolet script covers in black or polished | In the game, `review/script-covers.png` |
 
-SolidCraft 0.49.1 and 0.66.0 both refuse the sweeps of the cast manifolds' arms (a cusp at the inside of the bends), so `make_sbc.py` turns that check off (`--validation off`). A full build takes well over ten minutes. The model in the game is the one from November with the new heads put in; nothing else in it changed.
+SolidCraft 0.49.1 and 0.66.0 both refuse the sweeps of the cast manifolds' arms (a cusp at the inside of the bends), so `make_sbc.py` turns that check off (`--validation off`). A full build takes over 20 minutes, and 0.66.0 meshes those arms so finely that thinning the result in Blender is slow too. So the model in the game is the one from November with the new heads put in; nothing else in it changed. `resources/engines/engine-sbc-350.sc` is a whole new build with the same heads, its parts where the game's are.
