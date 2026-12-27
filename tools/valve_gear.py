@@ -1769,16 +1769,20 @@ STOVE_CONNECTOR = (0.6, 0.56)           # the oil sleeve between the two shafts:
 # between them run over its ends and out on their faces, and a molding down each long side.
 STOVE_COVER = {"gasket": 0.06, "flange": (11.94, 2.66, 0.95, 0.24), "mid": 0.51, "ends": (11.46, 11.72), "roll": 0.42}
 STOVE_TOP = (4.0, 0.36)                 # the fins' tops at the middle, how much lower the outer ones are
-STOVE_FINS = [0.51 + 0.52 * k for k in (-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5)]
-STOVE_FIN = 0.045                       # half a fin's top
-STOVE_GROOVE = ([0.0, 0.025, 0.06, 0.11, 0.215], [0.0, 0.14, 0.27, 0.32, 0.34])      # from a fin's edge: how deep
-STOVE_GROOVE_END = (0.06, 0.25)         # down the end from its roll: a groove's sides, and its round tip past them
-# A long side from the outer fin's edge down (out from the middle, u): a slope, the molding, the wall.
-STOVE_SIDE = [(1.865, None), (2.0, 3.44), (2.13, 3.24), (2.24, 3.06), (2.3, 3.0), (2.37, 2.99), (2.44, 2.94), (2.475, 2.85), (2.45, 2.75), (2.39, 2.69), (2.36, 2.62),
-              (2.355, 2.0), (2.35, 1.4), (2.345, 0.8), (2.34, 0.4), (2.38, 0.31), (2.46, 0.28)]
-STOVE_STUDS = [(-5.76, 1.03), (5.76, 1.03)]     # over the second and fifth stands
-STOVE_PAD = (0.7, 0.56, 0.12)           # the square pads under the nuts: half along and across, corner radius
-STOVE_FILLER = (-9.95, 1.03, 0.88)
+STOVE_FINS = [0.51 + 0.6 * k for k in (-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5)]
+STOVE_FIN = 0.066                       # half a fin's top
+STOVE_GROOVE = ([0.0, 0.02, 0.05, 0.1, 0.234], [0.0, 0.16, 0.32, 0.38, 0.4])      # from a fin's edge: how deep
+STOVE_TURN = (0.3, 0.2)                 # a groove floor's turn down over the end: how far out, how far down
+STOVE_GROOVE_END = (0.1, 0.25)          # down the end from its roll: a groove's sides, and its round tip past them
+# A long side from the outer fin's edge down (out from the middle, u): the fin's own straight
+# face, the round molding standing out at its foot, the wall.
+STOVE_FACE = 3.1                        # where the fin's face ends
+STOVE_SIDE = [(2.166, None), (2.176, 3.55), (2.18, 3.3), (2.184, 3.13), (2.2, STOVE_FACE), (2.25, 3.095), (2.32, 3.065), (2.375, 3.01), (2.41, 2.93), (2.42, 2.85),
+              (2.41, 2.78), (2.385, 2.72), (2.37, 2.67), (2.365, 2.0), (2.36, 1.4), (2.355, 0.8), (2.35, 0.4), (2.39, 0.31), (2.46, 0.28)]
+STOVE_CORNER = 0.22                     # how far the sides come in round the ends' corners
+STOVE_STUDS = [(-5.76, 1.08), (5.76, 1.08)]     # over the second and fifth stands
+STOVE_PAD = (0.7, 0.6, 0.12)           # the square pads under the nuts: half along and across, corner radius
+STOVE_FILLER = (-9.95, 1.08, 0.9)
 
 
 def stove_gear(rail):
@@ -1877,7 +1881,7 @@ def stove_gear(rail):
 def stove_crest(c):
     """How high the finned cover's fins are at c."""
     top, drop = STOVE_TOP
-    return top - drop * (abs(c - STOVE_COVER["mid"]) / 1.82) ** 3
+    return top - drop * (abs(c - STOVE_COVER["mid"]) / 2.1) ** 3
 
 
 def stove_finned(rail):
@@ -1926,8 +1930,8 @@ def stove_finned(rail):
             for way in (-1, 1):
                 xs[round(sx + way * (px + d), 4)] = gone
     rows = []           # way, x or None, turn over the end, down the face (0 to 1 over the groove's end), fin gone
-    turns = np.linspace(0, math.pi / 2, 8)
-    face = [0.35, 0.65, 0.86, 1.0, 2.0]
+    turns = np.linspace(0, math.pi / 2, 10)
+    face = [0.25, 0.48, 0.68, 0.84, 0.95, 1.0, 2.0]
     rows += [(-1, None, math.pi / 2, q, 0.0) for q in face[::-1]] + [(-1, None, t, 0.0, 0.0) for t in turns[::-1]]
     rows += [(1, x, 0.0, 0.0, gone) for x, gone in sorted(xs.items())]
     rows += [(1, None, t, 0.0, 0.0) for t in turns] + [(1, None, math.pi / 2, q, 0.0) for q in face]
@@ -1943,16 +1947,19 @@ def stove_finned(rail):
             if x is not None:
                 row.append((x, c, crest - d))
                 continue
-            top_x = end_x(crest) - roll
-            if q == 0.0:
-                r = roll - d
-                row.append((way * (top_x + r * math.sin(turn)), c, crest - roll + r * math.cos(turn)))
-                continue
-            end = sides_end + tip * math.sqrt(max(1 - (off if off is not None else 1.0) ** 2, 0.0))
-            down = roll + (end * q if q <= 1 else bottom - roll)
-            d = d * math.sqrt(max(1 - min(q, 1.0) ** 2, 0.0))
+            # A groove's floor turns down inside the end's own roll, a curve of its own, and
+            # comes out to the face at its round tip.
+            f = d / full
+            x0, u0 = roll * math.sin(turn), roll * (1 - math.cos(turn))
+            x1, u1 = STOVE_TURN[0] * math.sin(turn), full + STOVE_TURN[1] * (1 - math.cos(turn))
+            out_, down = x0 + (x1 - x0) * f, u0 + (u1 - u0) * f
+            into = roll - out_
+            if q > 0:
+                end = roll + sides_end + tip * math.sqrt(max(1 - (off if off is not None else 1.0) ** 2, 0.0))
+                into *= math.sqrt(max(1 - min(q, 1.0) ** 2, 0.0))
+                down = down + (end - down) * q if q <= 1 else bottom
             u = crest - down
-            row.append((way * (end_x(u) - d), c, u))
+            row.append((way * (end_x(u) - into), c, u))
         pts.append(row)
     pts = np.array(pts)
     n, m = pts.shape[:2]
@@ -1976,9 +1983,10 @@ def stove_finned(rail):
         for way, t in stations:
             row = []
             for o, u in line:
-                k = min(max((u - 2.7) / (top_u - 2.7), 0.0), 1.0)
+                k = min(max((u - STOVE_FACE) / (top_u - STOVE_FACE), 0.0), 1.0)
+                tuck = STOVE_CORNER * (1 - math.cos(t)) if u <= STOVE_FACE else 0.0
                 over = u - roll * (1 - math.cos(t)) * k
-                row.append((way * (end_x(u) - roll + roll * math.sin(t)), mid + side * (o - roll * (1 - math.cos(t)) * (1 - k)), over))
+                row.append((way * (end_x(over) - roll + roll * math.sin(t)), mid + side * max(o - tuck, 2.15 if u > 2.6 else 0.0), over))
             block.append(row)
         for way, row in ((-1, block[0]), (1, block[-1])):
             loops[way].append(row)
