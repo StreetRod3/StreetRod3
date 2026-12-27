@@ -181,6 +181,11 @@ COVER_SECTIONS = [(0.0, (0.4, 4.9, 9.65, 1.6, 8.0, 0.6)), (1.5, (1.2, 5.15, 9.05
 # inner corner (x, c); the body is notched round those on its sides (radius).
 COVER_BOLTS = [(-6.57, 0.5), (0.0, 0.5), (6.57, 0.5), (0.0, 4.72), (-8.95, 4.3), (8.95, 4.3)]
 COVER_NOTCH = 0.42
+# The pocket the rocker gear stands in, cut down into each head's top inside the rail: its
+# outline as the covers', its depth, and the bosses left round the cover bolts (radius).
+ROCKER_POCKET = (0.5, 4.65, 9.05, 1.4, 7.75, 0.5)
+ROCKER_POCKET_DEPTH = 0.86
+ROCKER_POCKET_BOSS = 0.34
 FILLER = (6.0, 3.1)         # the oil filler cap at the left cover's front (x, c), the breather at
 BREATHER = (6.0, 3.1)       # the right one's back
 # The finned covers: the flange's thickness, the fins along the top (how many across, wide,
@@ -715,6 +720,24 @@ def cover_sketch(d, s, lift, name, outline):
     d.poly(ccw([to2d(origin + np.array([s * x, 0, 0]) + c * v3(across)) for x, c in outline]))
     d.finish()
     return sk
+
+
+def rocker_pocket_outline():
+    """The pocket's outline (x, c) in the covers' frame, round the cover bolts' bosses."""
+    from shapely.geometry import Point, Polygon
+    shape = Polygon(cover_outline(ROCKER_POCKET, notched=False))
+    for b in COVER_BOLTS:
+        shape = shape.difference(Point(b).buffer(ROCKER_POCKET_BOSS, quad_segs=5))
+    return list(shape.simplify(0.004).exterior.coords)[:-1]
+
+
+def rocker_pockets(d):
+    """The pockets cut in the heads' tops for the rocker gear."""
+    for s in (1, -1):
+        sk = cover_sketch(d, s, 0.0, f"Rocker pocket {s}", rocker_pocket_outline())
+        # From a little above the rail, or rounding can leave a skin over the pocket.
+        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(ROCKER_POCKET_DEPTH + 0.05), direction="negative",
+                       start_offset=inch(0.05), operation="cut", targets=[f"cylinder_head_{s}"], name=f"Rocker pocket cut {s}"))
 
 
 def cover(d, s, flange_t):
@@ -1694,6 +1717,7 @@ def main():
         block(d)
         deck(d, bore, stroke, rod)
         heads(d)
+        rocker_pockets(d)
         valve_covers(d)
         intake(d)
         carb_and_cleaner(d)

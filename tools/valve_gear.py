@@ -3,6 +3,7 @@
 
     python3 tools/valve_gear.py sbc --out DIR     # DIR/sbc-valve-gear.glb and both kinds of covers
     python3 tools/valve_gear.py bbc-454 --out DIR # the big-block's
+    python3 tools/valve_gear.py sbf-302 --out DIR # the small-block Ford's, and sbf-351 on its tall deck
 
 The covers are a part of their own, so the heads show without them: the springs under their
 retainers, the rockers, the pushrods up to them. Each engine's gear is drawn from numbers in
@@ -21,6 +22,10 @@ the rockers stand in two rows. They alternate along the bank, exhaust first on t
 rockers are the small-block's drawn out to the big-block's 1.7 to 1, a guide plate under each
 cylinder's two studs, and its covers are the small-block's to its own rail, with a flat for
 the oil filler or the breather.
+
+The small-block Ford's gear is the small-block Chevy's on its own valves, intake first on the
+right, its covers on the Windsor's slant-ended outline: fins the whole length, or open COBRA
+letters between short ones, as on the covers of the 1965 Shelby GT350.
 """
 import argparse
 import math
@@ -33,6 +38,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine_meshes as em  # noqa: E402
 import make_bbc as bbc  # noqa: E402
 import make_sbc as sbc  # noqa: E402
+import make_sbf as sbf  # noqa: E402
 from make_flathead import STEEL  # noqa: E402
 from make_vw import CORK, CRINKLE, POLISHED, bar, between, hexagon, lathe  # noqa: E402
 from make_wheels import write_glb  # noqa: E402
@@ -326,6 +332,35 @@ def cover_ring(half, c0, c1, r, bolts, notch, seg=8):
     return pts
 
 
+def cut_round(bars, flat, least=0.8):
+    """The fins (c, from, to) stopped short of a round flat (x, c, radius), less the stubs."""
+    fx, fc, fr = flat
+    out = []
+    for c, x0, x1 in bars:
+        reach = math.sqrt(max((fr + 0.17) ** 2 - (c - fc) ** 2, 0.0))
+        out += [(c, x0, x1)] if not reach else [(c, a, b) for a, b in ((x0, min(x1, fx - reach)), (max(x0, fx + reach), x1)) if b - a > least]
+    return out
+
+
+def fin_bars(rail, bars, g, face, fin, black, bright):
+    """Fins (c, from, to) from a cover's face up to fin, both over the gasket's top g: their
+    sides go in black, their tops in bright."""
+    for c, x0, x1 in bars:
+        # Each a bar of trapezoid section with its ends rounded over, its top polished.
+        foot, tip = 0.105, 0.065
+        rings, ways = [], []
+        for w, u, inset in ((foot, face - 0.06, 0.0), (tip + 0.012, fin - 0.012, 0.07), (tip, fin, 0.085)):
+            ts = np.linspace(-math.pi / 2, math.pi / 2, 7)
+            line = [(x1 - inset - w + w * math.cos(a), w * math.sin(a), math.cos(a), math.sin(a)) for a in ts]
+            line += [(x0 + inset + w - w * math.cos(a), -w * math.sin(a), -math.cos(a), -math.sin(a)) for a in ts]
+            rings.append(np.array([rail.at(x, c + y, g + u) for x, y, _, _ in line]))
+            ways = np.array([em.unit(rail.way(a, b, 0.25)) for _, _, a, b in line])
+        black.append(between(rings[0], rings[1], ways))
+        bright.append(between(rings[1], rings[2], np.array([em.unit(w + rail.u) for w in ways])))
+        n = len(rings[2])
+        bright.append(em.orient(np.vstack([rings[2].mean(axis=0), rings[2]]), np.tile(rail.u, (n + 1, 1)), [[0, 1 + k, 1 + (k + 1) % n] for k in range(n)]))
+
+
 def finned_cover(rail, flange, bolts, fins, spec, script=0, flat=None):
     """One finned cover: {part: mesh}. With script, 1 or -1 for which way along x it reads,
     the Chevrolet script stands between short fins in the middle rows. The fins stop short of
@@ -381,27 +416,9 @@ def finned_cover(rail, flange, bolts, fins, spec, script=0, flat=None):
         bright.append(raised(script_shape(), lambda x, y, u: rail.at(x * script, base + y, g + u), rail.u, face - 0.02, spec["fin"] - 0.012))
     if flat:
         fx, fc, fr = flat
-        cut = []
-        for c, x0, x1 in bars:
-            gap = fr + 0.17
-            reach = math.sqrt(max(gap ** 2 - (c - fc) ** 2, 0.0))
-            cut += [(c, x0, x1)] if not reach else [(c, a, b) for a, b in ((x0, min(x1, fx - reach)), (max(x0, fx + reach), x1)) if b - a > 0.8]
-        bars = cut
+        bars = cut_round(bars, flat)
         bright.append(lathe(rail.at(fx, fc, g + face - 0.05), rail.u, [(0, fr), (spec["fin"] - face, fr), (spec["fin"] - face + 0.05, fr - 0.06), (spec["fin"] - face + 0.05, 0)], 36))
-    for c, x0, x1 in bars:
-        # Each a bar of trapezoid section with its ends rounded over, its top polished.
-        foot, tip = 0.105, 0.065
-        rings, ways = [], []
-        for w, u, inset in ((foot, face - 0.06, 0.0), (tip + 0.012, spec["fin"] - 0.012, 0.07), (tip, spec["fin"], 0.085)):
-            ts = np.linspace(-math.pi / 2, math.pi / 2, 7)
-            line = [(x1 - inset - w + w * math.cos(a), w * math.sin(a), math.cos(a), math.sin(a)) for a in ts]
-            line += [(x0 + inset + w - w * math.cos(a), -w * math.sin(a), -math.cos(a), -math.sin(a)) for a in ts]
-            rings.append(np.array([rail.at(x, c + y, g + u) for x, y, _, _ in line]))
-            ways = np.array([em.unit(rail.way(a, b, 0.25)) for _, _, a, b in line])
-        black.append(between(rings[0], rings[1], ways))
-        bright.append(between(rings[1], rings[2], np.array([em.unit(w + rail.u) for w in ways])))
-        n = len(rings[2])
-        bright.append(em.orient(np.vstack([rings[2].mean(axis=0), rings[2]]), np.tile(rail.u, (n + 1, 1)), [[0, 1 + k, 1 + (k + 1) % n] for k in range(n)]))
+    fin_bars(rail, bars, g, face, spec["fin"], black, bright)
     gasket = np.array([[rail.at(x, c, u) for x, c in flange_ring(0.02)] for u in (0.0, g)])
     gn = np.array([rail.way(*em.unit([x / fh, (c - (fc0 + fc1) / 2) / ((fc1 - fc0) / 2), 0]))
                    if abs(x) > fh - 0.8 else rail.way(0, math.copysign(1, c - 2), 0) for x, c in flange_ring(0.02)])
@@ -449,6 +466,18 @@ BBC_FINS = [3.2 + 0.375 * k for k in range(-5, 6)]
 BBC_FLAT = (8.4, 3.2, 1.0)          # the oil filler's on the left cover, the breather's on the right
 
 
+def filler_cap(at, up):
+    """The oil filler's cap on its neck."""
+    return {"valve_cover_filler_neck": lathe(at, up, [(0, 0.72), (0.25, 0.72)], 32),
+            "oil_filler_cap": lathe(at + up * 0.22, up, [(0, 0.7), (0, 0.92), (0.05, 0.95), (0.4, 0.95), (0.5, 0.86), (0.5, 0)], 40)}
+
+
+def breather(at, up):
+    """The breather on its neck."""
+    return {"valve_cover_breather_neck": lathe(at, up, [(0, 0.6), (0.3, 0.6)], 32),
+            "valve_cover_breather": lathe(at + up * 0.25, up, [(0, 0.6), (0, 0.92), (0.05, 0.95), (0.65, 0.95), (0.75, 0.86), (0.75, 0)], 40)}
+
+
 def placed(rail, shape, u, up=1.0):
     """A flat shape in the rail's frame at height u, facing up (or down)."""
     import mapbox_earcut
@@ -461,15 +490,13 @@ def placed(rail, shape, u, up=1.0):
     return em.merge(pieces)
 
 
-def pocket_casting(rail, pocket, bolts, rail_edge):
+def pocket_casting(rail, cut, depth, rail_top):
     """The bare iron the paint does not reach: the pocket's floor and walls, just inside the cut
-    in the head, and the rail's top round it out to rail_edge (half long, c from, to)."""
-    from shapely.geometry import Polygon, box
-    cut = Polygon(sbc.rocker_pocket_outline(pocket, bolts))
-    inside = cut.buffer(-0.015, join_style=2)
-    half, c0, c1 = rail_edge
+    in the head (its outline, x and c), and the rail's top round it, a shape over the cut's."""
+    from shapely.geometry import Polygon
+    inside = Polygon(cut).buffer(-0.015, join_style=2)
     xy = np.array(inside.exterior.coords)
-    floor = -pocket[5] + 0.015
+    floor = -depth + 0.015
     walls = []
     way = 1 if inside.exterior.is_ccw else -1
     p, t = [], []
@@ -483,16 +510,16 @@ def pocket_casting(rail, pocket, bolts, rail_edge):
     if np.cross(p[t[0][1]] - p[t[0][0]], p[t[0][2]] - p[t[0][0]]) @ inward < 0:
         t = t[:, ::-1]
     walls.append(creased(p, t))
-    return em.merge([placed(rail, inside, floor), placed(rail, box(-half, c0, half, c1).difference(inside), 0.012), *walls])
+    return em.merge([placed(rail, inside, floor), placed(rail, rail_top.difference(inside), 0.012), *walls])
 
 
 def bbc_gear(rail, turn):
     """A bank's gear: {part: mesh}. turn is 1 on the left bank, -1 on the right, whose head is
     the same one turned round."""
-    from shapely.geometry import LineString, Point
+    from shapely.geometry import LineString, box
     from shapely.ops import unary_union
     springs, arms, steel, holes = [], [], [], []
-    casting = [pocket_casting(rail, bbc.ROCKER_POCKET, bbc.COVER_BOLTS, (10.2, 0.03, 6.36))]
+    casting = [pocket_casting(rail, sbc.rocker_pocket_outline(bbc.ROCKER_POCKET, bbc.COVER_BOLTS), bbc.ROCKER_POCKET[5], box(-10.2, 0.03, 10.2, 6.36))]
     floor = -bbc.ROCKER_POCKET[5] + 0.015
     boss = BBC_STUD_FOOT - BBC_PLATE_T
     for bore in bbc.BORE_X:
@@ -546,16 +573,147 @@ def bbc_meshes():
         for covers, reads in ((plain, 0), (script, -s)):
             for part, mesh in finned_cover(rail, BBC_FINNED_FLANGE, bbc.COVER_BOLTS, BBC_FINS, FINNED, reads, flat).items():
                 covers[f"valve_bolt_{s}_{part[5:]}" if part.startswith("bolt_") else f"valve_cover_{part}_{s}"] = mesh
-            if s < 0:
-                covers["valve_cover_filler_neck"] = lathe(top, rail.u, [(0, 0.72), (0.25, 0.72)], 32)
-                covers["oil_filler_cap"] = lathe(top + rail.u * 0.22, rail.u, [(0, 0.7), (0, 0.92), (0.05, 0.95), (0.4, 0.95), (0.5, 0.86), (0.5, 0)], 40)
-            else:
-                covers["valve_cover_breather_neck"] = lathe(top, rail.u, [(0, 0.6), (0.3, 0.6)], 32)
-                covers["valve_cover_breather"] = lathe(top + rail.u * 0.25, rail.u, [(0, 0.6), (0, 0.92), (0.05, 0.95), (0.65, 0.95), (0.75, 0.86), (0.75, 0)], 40)
+            covers.update(filler_cap(top, rail.u) if s < 0 else breather(top, rail.u))
     return {"valve-gear": gear, "valve-covers-finned": plain, "valve-covers-script": script}
 
 
-ENGINES = {"sbc": sbc_meshes, "bbc-454": bbc_meshes}
+# The small-block Ford (the Windsor).
+
+# Along the right bank from its bores: its intakes ahead of its exhausts, as the exhaust ports
+# are. The left bank's head is the same one turned round, so its frame is too. The gear is the
+# small-block Chevy's: the valves lean as far off the rail, and it is about the same size.
+SBF_INTAKE, SBF_EXHAUST = -0.9, 0.95
+# The finned covers, on the stamped ones' outline: the gasket, the flange, the face's and the
+# fins' heights over the gasket, the rounding of the top edge, the fins' rows across.
+SBF_FINNED = {"gasket": 0.06, "flange": 0.25, "face": 2.9, "fin": 3.1, "round": 0.14}
+SBF_FINS = [3.5 + 0.345 * k for k in range(-3, 4)]
+SBF_FLAT = (6.35, 3.5, 1.0)         # the oil filler's on the left cover, the breather's on the right
+# The open-letter Cobra covers': the letters' height, width, stroke and gap, and how far out
+# from the middle the fins beside them start.
+COBRA = (1.2, 0.98, 0.24, 0.3)
+COBRA_FINS = {-2: 3.35, -1: 3.35, 0: 3.35, 1: 3.35, 2: 3.35}
+
+
+def cobra_shape():
+    """COBRA in block letters as one shape in inches, its middle on 0, 0."""
+    from shapely import affinity
+    from shapely.geometry import LineString, box
+    from shapely.ops import unary_union
+    h, w, t, gap = COBRA
+
+    def block(x0, y0, x1, y1, r=0.3):
+        return box(x0 + r, y0 + r, x1 - r, y1 - r).buffer(r, quad_segs=6)
+
+    def ring(x0, y0, x1, y1, r=0.3):
+        return block(x0, y0, x1, y1, r).difference(block(x0 + t, y0 + t, x1 - t, y1 - t, max(r - t, 0.06)))
+
+    def bowl(y0, y1, x1):
+        # Square on the left, where it stands against the letter's back.
+        outer = unary_union([block(0, y0, x1, y1, 0.26), box(0, y0, x1 / 2, y1)])
+        return outer.difference(unary_union([block(t, y0 + t * 0.9, x1 - t, y1 - t * 0.9, 0.08), box(t, y0 + t * 0.9, x1 / 2, y1 - t * 0.9)]))
+
+    o = ring(0, 0, w, h)
+    c = o.difference(box(w - t - 0.02, h * 0.36, w + 1, h * 0.64))
+    b = unary_union([bowl(0, h * 0.5 + t * 0.45, w), bowl(h * 0.5 - t * 0.45, h, w * 0.95)])
+    leg = LineString([(w * 0.42, h * 0.5), (w - t * 0.62, -0.2)]).buffer(t * 0.55, cap_style=2).intersection(box(0, 0, w + 0.1, h * 0.5))
+    r = unary_union([bowl(h * 0.42, h, w), box(0, 0, t, h), leg])
+    a = LineString([(t * 0.35, -0.3), (w / 2, h * 1.02), (w - t * 0.35, -0.3)]).buffer(t * 0.52, cap_style=2, join_style=2).intersection(box(-0.2, 0, w + 0.2, h))
+    a = unary_union([a, box(w * 0.22, h * 0.2, w * 0.78, h * 0.2 + t * 0.85)])
+    word = unary_union([affinity.translate(g, k * (w + gap)) for k, g in enumerate((c, o, b, r, a))])
+    return affinity.translate(word, -(5 * w + 4 * gap) / 2, -h / 2).simplify(0.004)
+
+
+def sbf_cover(rail, name=0):
+    """One of the Ford's finned covers: {part: mesh}. With name, 1 or -1 for which way along x
+    it reads, COBRA stands between short fins."""
+    from shapely.geometry import LineString, Polygon
+    spec = SBF_FINNED
+    g, ft, face, rnd = spec["gasket"], spec["flange"], spec["face"], spec["round"]
+    lifts = np.array([lift for lift, _ in sbf.COVER_SECTIONS]) * (face - ft - rnd) / sbf.COVER_SECTIONS[-1][0]
+    shapes = np.array([sec for _, sec in sbf.COVER_SECTIONS])
+    curve = [np.polyfit(lifts, shapes[:, k], 3) for k in range(shapes.shape[1])]
+
+    def section(u, inside=0.0):
+        co, ci, tip, big, kx, small = (np.polyval(c, u - ft) for c in curve)
+        return sbf.cover_outline((co + inside, ci - inside, tip - inside, big - inside, kx, small - inside))
+
+    def flange(grow=0.0):
+        co, ci, tip, big, kx, small = sbf.COVER_FLANGE
+        return sbf.cover_outline((co - grow, ci + grow, tip + grow, big + grow, kx, small + grow), notched=False)
+
+    def skin(rows):
+        pts = np.array([[rail.at(x, c, g + u) for x, c in ring] for u, ring in rows])
+        m = pts.shape[1]
+        tris = []
+        for i in range(len(pts) - 1):
+            for k in range(m):
+                a, b = i * m + k, i * m + (k + 1) % m
+                tris += [[a, b, b + m], [a, b + m, a + m]]
+        p, tris = pts.reshape(-1, 3), np.array(tris)
+        # The outlines run clockwise from above in x and c.
+        q = p[tris]
+        if np.einsum("ij,ij->i", q.mean(axis=1) - p.mean(axis=0), np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])).sum() < 0:
+            tris = tris[:, ::-1]
+        return creased(p, tris)
+
+    top = face - rnd
+    rows = [(ft - 0.02, section(ft, -0.14)), (ft + 0.04, section(ft, -0.05)), (ft + 0.14, section(ft + 0.14))]
+    rows += [(u, section(u)) for u in np.linspace(ft + 0.4, top, 9)]
+    rows += [(top + rnd * math.sin(t), section(top, rnd * (1 - math.cos(t)))) for t in (math.pi / 8, math.pi / 4, 3 * math.pi / 8, math.pi / 2)]
+    bright = [skin([(0.0, flange()), (ft - 0.05, flange()), (ft, flange(-0.05))]), skin(rows)]
+    bright.append(placed(rail, Polygon(flange(-0.05)).difference(Polygon(section(ft, 0.1))), g + ft))
+    flat = Polygon(rows[-1][1])
+    black = [placed(rail, flat, g + face), placed(rail, Polygon(flange()), g, -1.0)]
+    room = flat.buffer(-0.14)
+    bars = []
+    for k, c in enumerate(SBF_FINS):
+        run = room.intersection(LineString([(-20, c), (20, c)]))
+        x0, _, x1, _ = run.bounds
+        out = COBRA_FINS.get(k - len(SBF_FINS) // 2) if name else None
+        bars += [(c, x0, x1)] if out is None else [(c, x0, -out), (c, out, x1)]
+    bars = cut_round(bars, SBF_FLAT)
+    fx, fc, fr = SBF_FLAT
+    rise = spec["fin"] - face
+    bright.append(lathe(rail.at(fx, fc, g + face - 0.05), rail.u, [(0, fr), (rise, fr), (rise + 0.05, fr - 0.06), (rise + 0.05, 0)], 36))
+    if name:
+        bright.append(raised(cobra_shape(), lambda x, y, u: rail.at(x * name, SBF_FINS[len(SBF_FINS) // 2] + y, g + u), rail.u, face - 0.02, spec["fin"] - 0.012))
+    fin_bars(rail, bars, g, face, spec["fin"], black, bright)
+    edge = flange(0.02)
+    ring = np.array([[rail.at(x, c, u) for x, c in edge] for u in (0.0, g)])
+    way = np.array([em.unit(rail.way(x / 10.1 if abs(x) > 8.4 else 0.0, (c - 2.6) / 2.7, 0.0)) for x, c in edge])
+    out = {"finned": em.merge(bright), "recess": em.merge(black), "gasket": between(ring[0], ring[1], way)}
+    for i, (x, c) in enumerate(sbf.COVER_BOLTS):
+        out[f"bolt_{i}"] = em.merge([lathe(rail.at(x, c, g + ft), rail.u, [(0, 0.24), (0.04, 0.24), (0.05, 0.22), (0.05, 0)], 18),
+                                     hexagon(rail.at(x, c, g + ft + 0.05), rail.u, 0.44, 0.22)])
+    return out
+
+
+def sbf_meshes(deck):
+    """The Ford's gear, its finned covers and the Cobra ones on one of its decks:
+    {stem: {name: mesh}}."""
+    from shapely.geometry import Polygon, box
+    sbf.DECK = sbf.DECKS[deck]
+    gear, plain, cobra = {}, {}, {}
+    # The exhaust valves' rockers and pushrods stand straight in from them, as the intakes' do.
+    along = sorted(b + o for b in sbf.BORE_X for o in (SBF_INTAKE, SBF_EXHAUST))
+    machined = Polygon(sbf.cover_outline(sbf.COVER_FLANGE, notched=False)).buffer(-0.1).intersection(box(-20, 0.03, 20, 4.95))
+    for s in (1, -1):
+        o, across, up = sbf.rail_frame(s)
+        rail = Rail(sbf.p3(sbf.bank_x(s, 0.0), o), sbf.v3(across), sbf.v3(up))
+        rail.x = rail.x * s
+        parts = stud_gear(rail, along, along, along, SBC_GEAR)
+        parts["casting"] = pocket_casting(rail, sbf.rocker_pocket_outline(), sbf.ROCKER_POCKET_DEPTH, machined)
+        for part, mesh in parts.items():
+            gear[f"cylinder_head_{s}_rocker_{part}"] = mesh
+        top = rail.at(SBF_FLAT[0], SBF_FLAT[1], SBF_FINNED["gasket"] + SBF_FINNED["fin"] - 0.01)
+        for covers, reads in ((plain, 0), (cobra, -1)):
+            for part, mesh in sbf_cover(rail, reads).items():
+                covers[f"valve_bolt_{s}_{part[5:]}" if part.startswith("bolt_") else f"valve_cover_{part}_{s}"] = mesh
+            covers.update(filler_cap(top, rail.u) if s < 0 else breather(top, rail.u))
+    return {"valve-gear": gear, "valve-covers-finned": plain, "valve-covers-cobra": cobra}
+
+
+ENGINES = {"sbc": sbc_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351")}
 
 
 def finish_for(name):

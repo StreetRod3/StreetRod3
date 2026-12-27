@@ -32,3 +32,22 @@ The STEP is in inches (millimeters once FreeCAD reads it). Measured in the scrip
 | Balancer | 6.4 in across, X -13.45 to -14.75 |
 
 Not in the STEP, so drawn from Ford's layout of the sixties: the stock cast-iron four-barrel intake, the carburetor and air cleaner (`make_sbc.py`'s), the distributor and coil, the water pump, the V-belt pulleys and fan, the alternator on the right, the fuel pump on the timing cover's left, the oil filter low at the front on the left, the starter on the right, the stamped valve covers and the headers. The cast-iron exhaust manifolds are shaped from product photos of stock 260/289/302 manifolds the user sent on 2026-11-25 (not kept here): a flange on each port, a runner curving down from each into a body well under the ports, the plugs in the openings between the runners, the outlet turned down at one end. Sizes were scaled from the 4.38 in port spacing.
+
+## Valve gear and covers
+
+`tools/valve_gear.py sbf-302` and `sbf-351` draw the rocker gear the covers hide and two styles of finned cover for each head; `tools/make_sbf.py` cuts the pocket in the heads that the gear stands in. The STEP has nothing under its covers, so the gear is drawn from published figures where there are any and by proportion where there are none.
+
+| Feature | Where it comes from |
+| --- | --- |
+| Valve order | Front to back, intake first on the right bank and exhaust first on the left, as the STEP's exhaust ports lie behind the right bank's bores and ahead of the left's |
+| Valve angle | 20 degrees off the bores, as aftermarket heads for the 289 and 302 list it (Edelbrock, AFR) |
+| Springs, studs, rockers, pushrods | The small-block Chevy's, which are about the same size; the real rockers are 1.6 to 1 on 3/8 inch studs |
+| Pocket in the heads | By eye, inside the covers' outline, 0.86 inch deep |
+| Plain finned covers | The Windsor's outline, with fins the whole length |
+| COBRA covers | After the finned covers with open COBRA letters of the 1965 Shelby GT350 and the kits for the 260, 289 and 302; the letters are the script's own, not traced |
+
+Every cover clears the gear by at least 0.24 inch, and the finned ones clear the stock engine, both headers, the blower and the aluminum intake on both decks.
+
+| Step | State |
+| --- | --- |
+| Rocker gear, plain finned and COBRA covers in black or polished | For review, `review/valve-gear-and-covers.png`; not in the game yet |
