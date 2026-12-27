@@ -7,6 +7,7 @@
     python3 tools/valve_gear.py hemi-426 --out DIR # the 426 Hemi's
     python3 tools/valve_gear.py wedge-440 --out DIR # the big-block Chrysler wedges', and wedge-383 on the low deck
     python3 tools/valve_gear.py slant6 --out DIR # the slant six's
+    python3 tools/valve_gear.py chevy-235 --out DIR # the Stovebolt's
 
 The covers are a part of their own, so the heads show without them: the springs under their
 retainers, the rockers, the pushrods up to them. Each engine's gear is drawn from numbers in
@@ -51,8 +52,15 @@ castings with thick fins that run out over their ends, after Edelbrock's but wit
 The slant six's is measured off Chrysler's 1963 section of the 170 (reference/parts/slant-6),
 straightened to the bank: one shaft the length of the head on seven stands cast in it, twelve
 rockers with their adjusters on the pushrods' end, the valves leaning 13 degrees off the bores
-and the head bolts beside the stands. Its finned cover is the stock one's shape without the
-pockets, with fins along its level top and down the plug side, which faces up.
+and the head bolts beside the stands. Its finned cover is measured off a photo of Offenhauser's,
+without the name: nine tall fins along the top, smooth sides and a smooth rear end.
+
+The Stovebolt's is measured off the figures in the 1960 truck shop manual (reference/parts/
+chevy-235/manual, pages 8-3 and 8-10 to 8-12): two shafts end to end on six stands with an oil
+sleeve between them, a rocker each side of every stand, slanting along the shaft to its valve
+and its pushrod, and the valves leaning 14.5 degrees off the bores toward the manifolds. Its
+finned cover is after photos of two (its valve-cover-finned): eight fins on a crowned top, the
+grooves between them running out over its ends.
 """
 import argparse
 import math
@@ -68,6 +76,7 @@ import make_hemi as hemi  # noqa: E402
 import make_sbc as sbc  # noqa: E402
 import make_sbf as sbf  # noqa: E402
 import make_slant6 as slant  # noqa: E402
+import make_235 as stove  # noqa: E402
 import make_wedge as wedge  # noqa: E402
 import mopar_lettering  # noqa: E402
 from make_flathead import RUBBER, STEEL  # noqa: E402
@@ -84,7 +93,7 @@ COVER_CHROME = {"name": "cover chrome", "pbrMetallicRoughness": {
     "baseColorFactor": [0.9, 0.9, 0.92, 1], "metallicFactor": 0.87, "roughnessFactor": 0.12}}     # as finish_covers()'s in the game
 FINISHES = [("valve_cover_chrome", COVER_CHROME), ("rocker_casting", BARE_IRON), ("rocker_springs", SPRING_STEEL), ("rocker_arms", ROCKER_STEEL), ("rocker_holes", sbc.BLACK),
             ("rocker", STEEL), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED), ("valve_cover_plate", STEEL), ("valve_cover_well", RUBBER),
-            ("valve_cover_gasket", CORK), ("valve_cover_grommet", RUBBER), ("valve_cover_breather", sbc.BLACK), ("valve_cover_filler_neck", sbc.CHROME),
+            ("valve_cover_gasket", CORK), ("valve_cover_grommet", RUBBER), ("valve_cover_breather", sbc.BLACK), ("valve_cover_filler", sbc.CHROME),
             ("oil_filler", sbc.BLACK), ("valve_bolt", STEEL)]
 
 
@@ -1733,9 +1742,319 @@ def slant_meshes():
     return {"valve-gear": {f"cylinder_head_rocker_{part}": mesh for part, mesh in slant_gear(rail).items()}, "valve-cover-finned": slant_finned(rail)}
 
 
+# The Stovebolt six. Its rail's frame is the block's: c across from the middle toward the plug
+# side, so its manifold side is less than nothing.
+STOVE_SHAFT = (1.06, 2.21, 0.4)         # c, u, radius
+STOVE_STAND = 0.33                      # half along the shaft
+# A stand from the side (c, u), its round head on the shaft.
+STOVE_STAND_LINE = [(0.36, -0.6), (0.42, 0.1), (0.56, 0.95), (0.5, 1.35)] + [
+    (1.06 + 0.84 * math.cos(math.radians(a)), 2.21 + 0.84 * math.sin(math.radians(a))) for a in range(215, 109, -15)] + [
+    (0.78, 3.02), (1.34, 3.02)] + [(1.06 + 0.84 * math.cos(math.radians(a)), 2.21 + 0.84 * math.sin(math.radians(a))) for a in range(70, -36, -15)] + [
+    (1.62, 1.35), (1.56, 0.95), (1.7, 0.1), (1.76, -0.6)]
+STOVE_TIP = (-0.9, 1.85)                # the valve stem's top
+STOVE_LEAN = (-0.25, 0.968)
+STOVE_STEM = 2.0
+# Each cylinder's two rockers, outer and inner, from the engine's middle: the valve, the hub, the pushrod.
+STOVE_ROCKERS = [((10.36, 10.32, 10.25), (9.02, 8.86, 8.5)), ((6.35, 6.5, 6.62), (4.92, 5.02, 4.78)), ((2.7, 2.66, 2.71), (1.38, 1.18, 0.92))]
+STOVE_HUB = (0.58, 0.32)                # round the shaft: radius, half along
+STOVE_ADJUSTER = (2.55, 2.32)           # c, u of its boss's middle
+STOVE_ROD_FOOT = 2.27                   # c of the pushrod's hole in the channel
+# The two arms' middle lines and half their depth (c, u, half): to the valve, its nose turned
+# down on the stem, and to the pushrod.
+STOVE_ARM = [(1.06, 2.3, 0.44), (0.62, 2.56, 0.38), (0.12, 2.76, 0.31), (-0.38, 2.77, 0.27), (-0.76, 2.55, 0.24), (-0.89, 2.24, 0.2), (-0.9, 1.98, 0.15)]
+STOVE_FAR_ARM = [(1.06, 2.25, 0.44), (1.5, 2.29, 0.35), (2.0, 2.33, 0.26), (2.55, 2.32, 0.2)]
+STOVE_CONNECTOR = (0.6, 0.56)           # the oil sleeve between the two shafts: half long, radius
+# The finned cover, after the photos in reference/parts/chevy-235/valve-cover-finned, its layout
+# measured off the first with a camera fitted to it: eight fins on a crowned top, the grooves
+# between them run over its ends and out on their faces, and a molding down each long side.
+STOVE_COVER = {"gasket": 0.06, "flange": (11.94, 2.66, 0.95, 0.24), "mid": 0.51, "ends": (11.46, 11.72), "roll": 0.42}
+STOVE_TOP = (4.0, 0.36)                 # the fins' tops at the middle, how much lower the outer ones are
+STOVE_FINS = [0.51 + 0.52 * k for k in (-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5)]
+STOVE_FIN = 0.045                       # half a fin's top
+STOVE_GROOVE = ([0.0, 0.025, 0.06, 0.11, 0.215], [0.0, 0.14, 0.27, 0.32, 0.34])      # from a fin's edge: how deep
+STOVE_GROOVE_END = (0.06, 0.25)         # down the end from its roll: a groove's sides, and its round tip past them
+# A long side from the outer fin's edge down (out from the middle, u): a slope, the molding, the wall.
+STOVE_SIDE = [(1.865, None), (2.0, 3.44), (2.13, 3.24), (2.24, 3.06), (2.3, 3.0), (2.37, 2.99), (2.44, 2.94), (2.475, 2.85), (2.45, 2.75), (2.39, 2.69), (2.36, 2.62),
+              (2.355, 2.0), (2.35, 1.4), (2.345, 0.8), (2.34, 0.4), (2.38, 0.31), (2.46, 0.28)]
+STOVE_STUDS = [(-5.76, 1.03), (5.76, 1.03)]     # over the second and fifth stands
+STOVE_PAD = (0.7, 0.56, 0.12)           # the square pads under the nuts: half along and across, corner radius
+STOVE_FILLER = (-9.95, 1.03, 0.88)
+
+
+def stove_gear(rail):
+    """The head's gear: {part: mesh}."""
+    from shapely.geometry import Polygon
+    springs, arms, steel, holes = [], [], [], []
+    depth, deep = stove.ROCKER_POCKET[4], stove.PUSHROD_CHANNEL[4]
+    pocket, channel = Polygon(stove.pocket_outline(stove.ROCKER_POCKET)), stove.pocket_outline(stove.PUSHROD_CHANNEL)
+    floor, low = -depth + 0.015, -deep + 0.015
+    # The casting's bare floor and walls, the channel's down from the pocket's.
+    rim = Polygon(cover_ring(11.9, stove.COVER_Y - 2.62, stove.COVER_Y + 2.62, 0.9, [], 0.0))
+    casting = [pocket_casting(rail, pocket.exterior.coords[:-1], depth, rim)]
+    p, n, i = casting[0]
+    # The pocket's floor is open over the channel.
+    tris = i.reshape(-1, 3)
+    flat = np.all(np.abs((p[tris] - rail.o) @ rail.u - floor) < 1e-6, axis=1)
+    casting = [(p, n, tris[~flat].ravel()), placed(rail, pocket.buffer(-0.015, join_style=2).difference(Polygon(channel).buffer(-0.015, join_style=2)), floor)]
+    under = Rail(rail.at(0, 0, floor), rail.c, rail.u)
+    casting.append(pocket_casting(under, channel, deep - depth, Polygon(channel).buffer(-0.01)))
+    c, u, r = STOVE_SHAFT
+    hub_r, hub = STOVE_HUB
+    outline = np.array(STOVE_STAND_LINE)
+    outward = np.gradient(outline, axis=0)
+    outward = np.column_stack([-outward[:, 1], outward[:, 0]]) / np.linalg.norm(outward, axis=1)[:, None]
+    for x in stove.BORE_X:
+        p, tris = loft([[rail.at(x + dx, *(q - w * inset)) for q, w in zip(outline, outward)] for dx, inset in (
+            (-STOVE_STAND, 0.07), (-STOVE_STAND + 0.02, 0.02), (-STOVE_STAND + 0.07, 0.0), (STOVE_STAND - 0.07, 0.0), (STOVE_STAND - 0.02, 0.02), (STOVE_STAND, 0.07))])
+        casting.append(creased(p, turned_out(p, tris), 50.0))
+        steel += [lathe(rail.at(x, c, 3.03), rail.u, [(0, 0.3), (0.06, 0.3), (0.07, 0.28), (0.07, 0)], 20), hexagon(rail.at(x, c, 3.1), rail.u, 0.56, 0.24)]
+    for bolts, foot, top in ((stove.ROCKER_HEAD_BOLTS, low, -0.1), (stove.MIDDLE_HEAD_BOLTS, floor, -0.3)):
+        for x, a in bolts:
+            h = top - foot
+            casting.append(lathe(rail.at(x, a, foot - 0.02), rail.u, [(0, 0.46), (h, 0.42), (h + 0.02, 0.4), (h + 0.02, 0)], 22))
+            steel += [lathe(rail.at(x, a, top), rail.u, [(0, 0.4), (0.07, 0.4), (0.08, 0.38), (0.08, 0)], 22), hexagon(rail.at(x, a, top + 0.08), rail.u, 0.68, 0.34)]
+    lean = em.unit(rail.way(0, *STOVE_LEAN))
+    ac, au = STOVE_ADJUSTER
+
+    def arm(line, x0, x1, c1, half):
+        """An arm from x0 at the shaft to x1 at c1, its edges rounded."""
+        q = np.array(line)
+        for _ in range(2):          # its corners cut twice, the ends kept
+            q = np.vstack([q[:1], *[np.array([0.75 * a + 0.25 * b, 0.25 * a + 0.75 * b]) for a, b in zip(q, q[1:])], q[-1:]])
+        way = np.gradient(q[:, :2], axis=0)
+        way /= np.linalg.norm(way, axis=1)[:, None]
+        rows = []
+        for (a, b, h), (dc, du) in zip(q, way):
+            x = x0 + (x1 - x0) * (a - c) / (c1 - c)
+            w, e = half * (0.75 + 0.6 * h), 0.06
+            rows.append([rail.at(x + dx, a - du * t, b + dc * t) for dx, t in (
+                (w, -h + e), (w, h - e), (w - 0.4 * e, h - 0.3 * e), (w - e, h), (-w + e, h), (-w + 0.4 * e, h - 0.3 * e), (-w, h - e), (-w, -h + e), (-w + e, -h), (w - e, -h))])
+        p, tris = loft(rows)
+        return creased(p, turned_out(p, tris), 50.0)
+    for side in (-1, 1):
+        for bore, pair in zip((9.6, 5.76, 1.92), STOVE_ROCKERS):
+            for vx, hx, px in pair:
+                vx, hx, px = side * vx, side * hx, side * px
+                seat = rail.at(vx, *STOVE_TIP) - lean * STOVE_STEM
+                valve_stack(seat, lean, springs, steel, 0.98, STOVE_STEM - 1.955)
+                h = float((seat - rail.o) @ rail.u) - floor
+                casting.append(lathe(seat - lean * (h + 0.3), lean, [(0, 0.68), (h + 0.26, 0.66), (h + 0.3, 0.63), (h + 0.3, 0)], 26))
+                arms.append(lathe(rail.at(hx - hub, c, u), rail.x, [(0, r), (0, hub_r - 0.05), (0.05, hub_r), (2 * hub - 0.05, hub_r), (2 * hub, hub_r - 0.05), (2 * hub, r)], 30))
+                arms += [arm(STOVE_ARM, hx, vx, STOVE_TIP[0], 0.15), arm(STOVE_FAR_ARM, hx, px, ac, 0.15)]
+                # The nose on the stem, and the adjuster in its boss with its ball in the pushrod's cup.
+                arms.append(lathe(rail.at(vx - 0.2, STOVE_TIP[0], STOVE_TIP[1] + 0.17), rail.x, [(0, 0), (0, 0.13), (0.04, 0.17), (0.36, 0.17), (0.4, 0.13), (0.4, 0)], 16))
+                arms.append(lathe(rail.at(px, ac, au - 0.21), rail.u, [(0, 0), (0, 0.25), (0.03, 0.28), (0.39, 0.28), (0.42, 0.25), (0.42, 0)], 20))
+                steel += [hexagon(rail.at(px, ac, au + 0.21), rail.u, 0.48, 0.24), lathe(rail.at(px, ac, au + 0.45), rail.u, [(0, 0.17), (0.13, 0.17), (0.17, 0.13), (0.17, 0)], 14),
+                          lathe(rail.at(px, ac, au - 0.42), rail.u, [(0, 0), (0.04, 0.12), (0.22, 0.14)], 14)]
+                top, foot = np.array([ac, au - 0.3]), np.array([STOVE_ROD_FOOT, low])
+                rod, long_ = em.unit(top - foot), float(np.linalg.norm(top - foot))
+                steel.append(lathe(rail.at(px, *foot), rail.way(0, *rod), [(0, 0.135), (long_ - 0.42, 0.135), (long_ - 0.26, 0.21), (long_ - 0.02, 0.22), (long_, 0.2), (long_ - 0.08, 0)], 14))
+                holes.append(em.disc(rail.at(px, STOVE_ROD_FOOT, low + 0.006), rail.u, 0.24, 16))
+                # A washer or a sleeve between the hub and its stand.
+                way = math.copysign(1, hx - side * bore)
+                a, b = side * bore + way * STOVE_STAND, hx - way * hub
+                if (b - a) * way > 0.02:
+                    steel.append(lathe(rail.at(min(a, b), c, u), rail.x, [(0, r), (0, r + 0.08), (abs(b - a), r + 0.08), (abs(b - a), r)], 24))
+        # The shaft, a cup washer and a cotter on its outer end, and springs between the cylinders.
+        x0, x1 = sorted((side * 0.45, side * 10.98))
+        steel.append(rocker_shaft(rail, x0, x1, c, u, r))
+        end = side * (STOVE_ROCKERS[0][0][1] + hub)
+        steel += [lathe(rail.at(end, c, u), rail.x * side, [(0, r), (0, r + 0.1), (0.04, r + 0.12), (0.13, r + 0.05), (0.13, r)], 24),
+                  bar(rail.at(side * 10.86, c, u - r - 0.16), rail.u, 0.05, 2 * r + 0.32, 8, 0.02)]
+        for (_, near), (far, _) in zip(STOVE_ROCKERS, STOVE_ROCKERS[1:]):
+            a, b = far[1] + hub, near[1] - hub
+            springs.append(spring(rail.at(side * a, c, u), rail.x * side, r + 0.07, 0.085, b - a, 6.5, 5, 12))
+    # The oil: a sleeve over the shafts' inner ends, its tube down to the pad beside the middle bolt.
+    half, cr = STOVE_CONNECTOR
+    steel.append(lathe(rail.at(-half, c, u), rail.x, [(0, r), (0, cr - 0.03), (0.03, cr), (2 * half - 0.03, cr), (2 * half, cr - 0.03), (2 * half, r)], 30))
+    foot, top = np.array([1.46, -0.1]), np.array([1.12, u - 0.4])
+    way = em.unit(rail.way(0, *(top - foot)))
+    steel += [bar(rail.at(0, *foot), way, 0.14, float(np.linalg.norm(top - foot)), 14), lathe(rail.at(0, *foot), way, [(0, 0.2), (0.12, 0.2), (0.14, 0.18), (0.14, 0.14)], 16)]
+    casting.append(side_plate(rail, [(1.2, floor - 0.02), (1.2, -0.12), (2.3, -0.12), (2.3, floor - 0.02)], -0.27, 0.27, 0.03))
+    return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
+
+
+def stove_crest(c):
+    """How high the finned cover's fins are at c."""
+    top, drop = STOVE_TOP
+    return top - drop * (abs(c - STOVE_COVER["mid"]) / 1.82) ** 3
+
+
+def stove_finned(rail):
+    """The finned cover, with its nuts and what stands on it: {name: mesh}."""
+    import mapbox_earcut
+    from shapely.geometry import Polygon
+    spec = STOVE_COVER
+    g, mid, roll = spec["gasket"], spec["mid"], spec["roll"]
+    fh, fw, fr, ft = spec["flange"]
+    foot = g + ft
+    bright, black = [], []
+
+    def end_x(u):
+        """The end's face, leaning out going up."""
+        return spec["ends"][0] + (spec["ends"][1] - spec["ends"][0]) * u / STOVE_TOP[0]
+
+    # The flange, its edge round.
+    def ring(grow=0.0):
+        return cover_ring(fh + grow, mid - fw - grow, mid + fw + grow, fr + grow, [], 0.0)
+    walls = np.array([em.unit(rail.way(*q, 0.0)) for q in _ring_ways(ring())])
+    edge = [(g, -0.03, -0.6)] + [(g + 0.09 + (ft - 0.09) * math.sin(t), -0.15 * (1 - math.cos(t)), math.tan(min(t, 1.35))) for t in np.linspace(0, math.pi / 2, 6)]
+    rings = [(np.array([rail.at(x, c, u) for x, c in ring(w)]), np.array([em.unit(n + rail.u * k) for n in walls])) for u, w, k in edge]
+    for (a, na), (b, nb) in zip(rings, rings[1:]):
+        p, _, i = between(a, b, (na + nb) / 2)
+        bright.append((p, np.vstack([na, nb]), i))
+    bright += [placed(rail, Polygon(ring(-0.15)), foot), placed(rail, Polygon(ring(-0.03)), g, -1.0)]
+
+    # Across the top: each fin's two edges and the points of the groove after it.
+    w = STOVE_FIN
+    half = STOVE_FINS[1] - STOVE_FINS[0] - 2 * w
+    across = []         # c, depth, fin, how far from its groove's middle
+    for k, c in enumerate(STOVE_FINS):
+        across += [(c - w, 0.0, k, None), (c + w, 0.0, k, None)]
+        if k < len(STOVE_FINS) - 1:
+            off, dep = STOVE_GROOVE
+            for a, d in [*zip(off[1:], dep[1:]), *zip([half - q for q in off[-2:0:-1]], dep[-2:0:-1])]:
+                across.append((c + w + a, d, None, abs(a - half / 2) / (half / 2)))
+    full = STOVE_GROOVE[1][-1]
+    # The fins that stop short of the pads, and where along them.
+    px, pc, _ = STOVE_PAD
+    broken = {k for k, c in enumerate(STOVE_FINS) if abs(c - STOVE_STUDS[0][1]) < pc}
+    steps = [(0.0, 1.0), (0.1, 1.0), (0.12, 0.75), (0.16, 0.4), (0.22, 0.14), (0.3, 0.0)]     # out from the pad: how much of the fin is gone
+    xs = {}
+    for sx, _ in STOVE_STUDS:
+        for d, gone in steps:
+            for way in (-1, 1):
+                xs[round(sx + way * (px + d), 4)] = gone
+    rows = []           # way, x or None, turn over the end, down the face (0 to 1 over the groove's end), fin gone
+    turns = np.linspace(0, math.pi / 2, 8)
+    face = [0.35, 0.65, 0.86, 1.0, 2.0]
+    rows += [(-1, None, math.pi / 2, q, 0.0) for q in face[::-1]] + [(-1, None, t, 0.0, 0.0) for t in turns[::-1]]
+    rows += [(1, x, 0.0, 0.0, gone) for x, gone in sorted(xs.items())]
+    rows += [(1, None, t, 0.0, 0.0) for t in turns] + [(1, None, math.pi / 2, q, 0.0) for q in face]
+    sides_end, tip = STOVE_GROOVE_END
+    bottom = roll + sides_end + tip + 0.08
+    pts = []
+    for way, x, turn, q, gone in rows:
+        row = []
+        for c, d, fin, off in across:
+            crest = stove_crest(c)
+            if fin in broken:
+                d = full * gone
+            if x is not None:
+                row.append((x, c, crest - d))
+                continue
+            top_x = end_x(crest) - roll
+            if q == 0.0:
+                r = roll - d
+                row.append((way * (top_x + r * math.sin(turn)), c, crest - roll + r * math.cos(turn)))
+                continue
+            end = sides_end + tip * math.sqrt(max(1 - (off if off is not None else 1.0) ** 2, 0.0))
+            down = roll + (end * q if q <= 1 else bottom - roll)
+            d = d * math.sqrt(max(1 - min(q, 1.0) ** 2, 0.0))
+            u = crest - down
+            row.append((way * (end_x(u) - d), c, u))
+        pts.append(row)
+    pts = np.array(pts)
+    n, m = pts.shape[:2]
+    p, tris, dark = [pts.reshape(-1, 3)], [], []
+    for i in range(n - 1):
+        lost = max(rows[i][4], rows[i + 1][4]) > 0
+        past = rows[i][3] > 1 or rows[i + 1][3] > 1
+        for j in range(m - 1):
+            q = i * m + j
+            tris += [[q, q + m + 1, q + 1], [q, q + m, q + m + 1]]
+            groove = across[j][2] is None or across[j + 1][2] is None or (lost and across[j][2] in broken)
+            dark += [groove and not past] * 2
+    count = n * m
+    # The long sides, their ends round the corners into the faces.
+    loops = {-1: [], 1: []}
+    top_u = stove_crest(STOVE_FINS[-1] + w)
+    line = [(o, top_u if u is None else u) for o, u in STOVE_SIDE]
+    for side in (-1, 1):
+        stations = [(-1, t) for t in turns[::-1]] + [(1, t) for t in turns]
+        block = []
+        for way, t in stations:
+            row = []
+            for o, u in line:
+                k = min(max((u - 2.7) / (top_u - 2.7), 0.0), 1.0)
+                over = u - roll * (1 - math.cos(t)) * k
+                row.append((way * (end_x(u) - roll + roll * math.sin(t)), mid + side * (o - roll * (1 - math.cos(t)) * (1 - k)), over))
+            block.append(row)
+        for way, row in ((-1, block[0]), (1, block[-1])):
+            loops[way].append(row)
+        block = np.array(block)
+        a, b = block.shape[:2]
+        for i in range(a - 1):
+            for j in range(b - 1):
+                q = count + i * b + j
+                two = [[q, q + 1, q + b + 1], [q, q + b + 1, q + b]]
+                tris += two if side < 0 else [t[::-1] for t in two]
+                dark += [False] * 2
+        p.append(block.reshape(-1, 3))
+        count += a * b
+    # The ends' faces, under the grooves' tips.
+    for way, row in ((-1, pts[0]), (1, pts[-1])):
+        left, right = loops[way]
+        cap = np.array([*left[::-1], *row, *right])
+        idx = mapbox_earcut.triangulate_float64(cap[:, 1:], np.array([len(cap)], dtype=np.uint32)).reshape(-1, 3)
+        q = cap[idx]
+        flip = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 0] * way < 0
+        tris += (np.where(flip[:, None], idx[:, ::-1], idx) + count).tolist()
+        dark += [False] * len(idx)
+        p.append(cap)
+        count += len(cap)
+    p, tris, dark = np.vstack(p), np.array(tris), np.array(dark)
+    p = np.array([rail.at(*q) for q in p])
+    area = np.linalg.norm(np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]]), axis=1)
+    tris, dark = tris[area > 1e-7], dark[area > 1e-7]
+    _split(p, tris, dark, 34.0, bright, black)
+
+    top = STOVE_TOP[0]
+    for x, c in STOVE_STUDS:
+        pad = Polygon([(x + a, c + b) for a, b in ((-px, -pc), (px, -pc), (px, pc), (-px, pc))]).buffer(-STOVE_PAD[2]).buffer(STOVE_PAD[2])
+        bright.append(raised(pad, lambda a, b, u: rail.at(a, b, u), rail.u, top - full - 0.1, top - 0.02, 0.03))
+    x, c, r = STOVE_FILLER
+    bright.append(lathe(rail.at(x, c, top - full - 0.1), rail.u, [(0, r + 0.05), (0.2, r), (full + 0.1, r), (full + 0.14, r - 0.04), (full + 0.14, 0)], 40))
+    ways = np.array([em.unit(rail.way(*q, 0.0)) for q in _ring_ways(ring(0.02))])
+    cork = [np.array([rail.at(x_, c_, u) for x_, c_ in ring(0.02)]) for u in (0.0, g + 0.004)]
+    out = {"valve_cover_finned": em.merge(bright), "valve_cover_recess": em.merge(black), "valve_cover_gasket": between(cork[0], cork[1], ways)}
+    for k, (sx, sc) in enumerate(STOVE_STUDS):
+        out[f"valve_bolt_{k}"] = em.merge([
+            lathe(rail.at(sx, sc, top), rail.u, [(0, 0.34), (0.05, 0.34), (0.06, 0.32), (0.06, 0)], 24), hexagon(rail.at(sx, sc, top + 0.06), rail.u, 0.46, 0.25),
+            lathe(rail.at(sx, sc, top + 0.31), rail.u, [(0, 0.2)] + [(0.05 + 0.2 * math.sin(t), 0.2 * math.cos(t)) for t in np.linspace(0, math.pi / 2, 6)], 20, True)])
+    # The filler's cap, as the stock one: a ring round its sunk middle, two ears to turn it by.
+    out["valve_cover_filler_cap"] = em.merge([
+        lathe(rail.at(x, c, top + 0.03), rail.u, [(0, 0.62), (0.1, 0.62), (0.1, 0.8), (0.13, 0.83), (0.4, 0.83), (0.43, 0.8), (0.43, 0.66), (0.2, 0.62), (0.2, 0)], 36),
+        *[bar(rail.at(x + k * 0.98, c, top + 0.15), rail.u, 0.27, 0.22, 18, 0.04) for k in (-1, 1)],
+        side_plate(rail, [(c - 0.13, top + 0.21), (c - 0.13, top + 0.37), (c + 0.13, top + 0.37), (c + 0.13, top + 0.21)], x - 0.64, x + 0.64, 0.02)])
+    return out
+
+
+def _ring_ways(ring):
+    """The way out from each point of a closed outline (x, c), wound with its inside on the left."""
+    q = np.asarray(ring, float)
+    d = np.roll(q, -1, axis=0) - np.roll(q, 1, axis=0)
+    return np.column_stack([d[:, 1], -d[:, 0]]) / np.linalg.norm(d, axis=1)[:, None]
+
+
+def _split(p, tris, dark, degrees, bright, black):
+    """A skin's normals taken together, then its triangles put in the finish each is in."""
+    pp, nn, corners = creased(p, tris, degrees)
+    for want, into in ((False, bright), (True, black)):
+        if (dark == want).any():
+            used, idx = np.unique(corners.reshape(-1, 3)[dark == want], return_inverse=True)
+            into.append((pp[used], nn[used], idx.ravel().astype(np.uint32)))
+
+
+def stove_meshes():
+    """The Stovebolt's gear and its finned cover: {stem: {name: mesh}}."""
+    rail = Rail((0.0, -stove.CRANK_Y, stove.HEAD_TOP), (0, 1, 0), (0, 0, 1))
+    return {"valve-gear": {f"cylinder_head_rocker_{part}": mesh for part, mesh in stove_gear(rail).items()}, "valve-cover-finned": stove_finned(rail)}
+
+
 ENGINES = {"sbc": sbc_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351"),
            "hemi-426": hemi_meshes, "wedge-383": lambda: wedge_meshes("383"), "wedge-440": lambda: wedge_meshes("440"),
-           "slant6": slant_meshes}
+           "slant6": slant_meshes, "chevy-235": stove_meshes}
 
 
 def finish_for(name):

@@ -125,6 +125,13 @@ BEAD_R = 0.13
 LIP = 0.1               # the lip round the cover's foot, out from its walls
 COVER_BASE = HEAD_TOP + 0.15    # top of the lip, the shell's foot
 FILLER_X = -8.9
+# The pocket in the head's top for the rocker gear, and the deeper channel along its plug side
+# for the pushrods: half long, y from and to, corner radius, depth.
+ROCKER_POCKET = (11.5, -1.55, 2.62, 0.45, 0.55)
+PUSHROD_CHANNEL = (11.3, 1.86, 2.62, 0.3, 1.05)
+# The head bolts inside it (x, y): the row beside the pushrods, and three between the valves.
+ROCKER_HEAD_BOLTS = [(x, y) for x, y in ((-11.05, 2.14), (-7.55, 2.33), (-3.68, 2.05), (0.0, 2.3), (3.68, 2.05), (7.55, 2.33), (11.05, 2.14))]
+MIDDLE_HEAD_BOLTS = [(-7.6, 0.46), (0.0, 0.5), (7.6, 0.46)]
 
 # Left side: the intake log and the exhaust halves.
 INTAKE_Y = -6.85
@@ -491,11 +498,30 @@ def reduce_exact(src, dst, blender):
         sys.exit(f"blender: {r.stderr.strip() or r.stdout.strip()}")
 
 
+def pocket_outline(spec, seg=6):
+    """A pocket's outline (x, y), its corners rounded."""
+    half, y0, y1, r, _ = spec
+    out = []
+    for cx, cy, a0 in ((half - r, y1 - r, 0), (-half + r, y1 - r, 90), (-half + r, y0 + r, 180), (half - r, y0 + r, 270)):
+        out += [(cx + r * math.cos(math.radians(a0 + 90 * k / seg)), cy + r * math.sin(math.radians(a0 + 90 * k / seg))) for k in range(seg + 1)]
+    return out
+
+
 def head(d):
     sk = d.sketch("YZ", "Head")
     d.poly([(HEAD_Y, DECK), (HEAD_Y, HEAD_TOP), (-HEAD_Y, HEAD_TOP), (-HEAD_Y, DECK)])
     d.finish()
     d.extrude(sk, "cylinder_head", HEAD_HALF * 2, "symmetric")
+
+    # The rocker gear's pocket and the pushrods' channel in it, open under the valve cover;
+    # what is in them is drawn with the gear (tools/valve_gear.py).
+    lift = 0.05
+    for name, spec in (("Rocker pocket", ROCKER_POCKET), ("Pushrod channel", PUSHROD_CHANNEL)):
+        sk = d.sketch("XY", name, offset=HEAD_TOP + lift)
+        d.poly(pocket_outline(spec))
+        d.finish()
+        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(spec[4] + lift), direction="negative",
+                       operation="cut", targets=["cylinder_head"], name=f"{name} cut"))
 
     # Bolt bosses down the right side, between the plugs and at the ends.
     xs = [-11.2] + GAPS_X + [11.2]
