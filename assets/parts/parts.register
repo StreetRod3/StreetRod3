@@ -579,9 +579,8 @@
       "id": "heads-hemi-finned",
       "slot": "heads",
       "family": "chrysler-hemi",
-      "name": "High-performance Hemi heads, finned aluminum covers",
+      "name": "High-performance Hemi heads",
       "price": 460,
-      "finish": "finned",
       "hp": 22,
       "vmax": 3
     },
@@ -794,6 +793,48 @@
       "price": 72,
       "finish": "black",
       "style": "cobra",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-hemi-stock",
+      "slot": "covers",
+      "family": "chrysler-hemi",
+      "name": "Hemi valve covers",
+      "price": 34,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-hemi-chrome",
+      "slot": "covers",
+      "family": "chrysler-hemi",
+      "name": "Chrome Hemi valve covers",
+      "price": 62,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-hemi-finned",
+      "slot": "covers",
+      "family": "chrysler-hemi",
+      "name": "Black finned Hemi valve covers",
+      "price": 72,
+      "finish": "black",
+      "model": "res://assets/parts/hemi-426-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-hemi-polished",
+      "slot": "covers",
+      "family": "chrysler-hemi",
+      "name": "Polished finned Hemi valve covers",
+      "price": 76,
+      "finish": "polished",
+      "model": "res://assets/parts/hemi-426-valve-covers-finned.glb",
       "hp": 0,
       "vmax": 0
     }

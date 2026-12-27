@@ -335,7 +335,7 @@ const _SBF_NODES_INTAKE: Array[String] = ["intake_manifold", "intake_bolts", "th
 ## raised-block wedge's dimensions, drawn as the small-blocks are though it is a big block.
 ## Its left bank is the one ahead, as the Chevy's; its distributor at the valley's right
 ## front, its coil on the left head's front, its thermostat on the water pump. The plugs
-## are down tubes in the middle of the heads, so their wires come into wells on the valve
+## are down tubes in the middle of the heads, so their wires come into seals on the valve
 ## covers' tops. The stock intake carries two four-barrels in tandem under one oval air
 ## cleaner; the model has the front one, which is set on each pad.
 const HEMI_FAMILY := "chrysler-hemi"
@@ -357,14 +357,16 @@ const HEMI_TOWER_TOP := 16.5
 const HEMI_CAP_MIDDLE_TOP := 16.8
 const HEMI_CLAMP_BOLT := Vector3(-10.76, 0.767, 11.55)
 const HEMI_COIL_TOP := Vector3(-12.4, -5.6, 18.15)
-## The plug wells on the right cover's top (y, z) at each bore, and the way out of them.
-const HEMI_PLUG_EXIT := Vector2(13.183, 16.242)
-const HEMI_PLUG_DIR := Vector3(0.0, 0.544, 0.839)
+## The plugs' seals on the right stock cover's top (y, z), a little behind each bore (and
+## ahead of it on the left, the heads being one casting turned round), and the way out of them.
+const HEMI_PLUG_EXIT := Vector2(12.07, 16.702)
+const HEMI_PLUG_SHIFT := 0.92
+const HEMI_PLUG_DIR := Vector3(0.0, 0.436, 0.9)
 ## The wires leave ahead of the covers' fronts, run back along their tops and come down
 ## into the boots from above.
-const HEMI_WIRE_LEAVE := Vector3(-11.0, 7.5, 18.2)
-const HEMI_WIRE_OVER := Vector2(10.8, 17.9)
-const HEMI_WIRE_BEND := Vector2(12.4, 17.7)
+const HEMI_WIRE_LEAVE := Vector3(-11.0, 7.5, 19.5)
+const HEMI_WIRE_OVER := Vector2(10.6, 19.8)
+const HEMI_WIRE_BEND := Vector2(12.4, 20.2)
 const HEMI_INTAKE_BOLT_X := 4.8
 const HEMI_INTAKE_BOLT := Vector2(5.109, 15.433)
 const HEMI_INTAKE_NORMAL := Vector2(-0.707, 0.707)
@@ -395,7 +397,6 @@ const HEMI_HEADERS := {
 	"shorty": "res://assets/parts/hemi-426-headers-shorty.glb",
 	"long-tube": "res://assets/parts/hemi-426-headers-long.glb",
 }
-const HEMI_COVERS := {"finned": "res://assets/parts/hemi-426-valve-covers-finned.glb"}
 const HEMI_INTAKES := {
 	"hemi-aluminum": "res://assets/parts/hemi-426-intake-aluminum.glb",
 	"hemi-crossram": "res://assets/parts/hemi-426-intake-crossram.glb",
@@ -404,7 +405,18 @@ const HEMI_INTAKES := {
 const HEMI_ALUMINUM_PADS: Array[Vector3] = [Vector3(-0.5, 0.0, 21.0)]
 ## The cross-ram's two, one on each side's plenum, staggered.
 const HEMI_CROSSRAM_PADS: Array[Vector3] = [Vector3(-3.1, -3.1, 23.5), Vector3(3.1, 3.1, 23.5)]
-const _HEMI_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "valve_bolt", "head_bolts", "valve_cover_body", "valve_cover_well", "valve_cover_well_hole"]
+const _HEMI_NODES_HEADS: Array[String] = ["cylinder_head", "head_bolts"]
+## Its valve covers and what is under them, as the small-block Chevy's `SB_VALVE_GEAR` and
+## on: the hood screen turns the end two of the three bolts on the valley side.
+const HEMI_VALVE_GEAR := "res://assets/parts/hemi-426-valve-gear.glb"
+const HEMI_COVER_BOLT_X := 4.8
+const HEMI_COVER_BOLT := Vector2(6.922, 16.096)
+const HEMI_COVER_NORMAL := Vector2(0.521, 0.854)
+const HEMI_COVER_BOLTS_TURNED: Array[int] = [3, 5]
+const HEMI_COVER_HALF := 4.2
+const HEMI_COVER_SEAT := 0.12
+const HEMI_COVER_SEAT_FINNED := 0.34
+const _HEMI_NODES_COVERS: Array[String] = ["valve_cover", "valve_bolt", "valve_cover_body", "valve_cover_well", "valve_cover_finned", "valve_cover_recess", "valve_cover_gasket"]
 const _HEMI_NODES_INTAKE: Array[String] = ["intake_manifold", "intake_bolts"]
 ## The Chevy big-block (396, 427 and 454 on the one deck), laid out as tools/make_bbc.py
 ## builds its model, drawn as the small-blocks are. Its left bank is the one ahead; its
@@ -616,6 +628,8 @@ class SmallBlock:
 	var plug_dir: Vector3
 	var plug_dir_mirrored: bool = false
 	var plug_boot: float = SB_PLUG_BOOT
+	## Whether the boots sit on the valve covers, so as high as the ones fitted.
+	var plugs_on_covers: bool = false
 	var coil_lead: Array[Vector3]
 	## Whether the coil stands on the stock intake (so goes with it) or off the engine.
 	var coil_on_intake: bool
@@ -918,7 +932,9 @@ static func _hemi_layout() -> SmallBlock:
 	sb.tower_top = HEMI_TOWER_TOP
 	sb.clamp_bolt = HEMI_CLAMP_BOLT
 	sb.plug_exit = HEMI_PLUG_EXIT
+	sb.plug_shift = HEMI_PLUG_SHIFT
 	sb.plug_dir = HEMI_PLUG_DIR
+	sb.plugs_on_covers = true
 	sb.plug_boot = 0.1
 	# The coil lead: up off the coil, across over the left cover's front, down onto the
 	# cap's middle tower.
@@ -948,7 +964,6 @@ static func _hemi_layout() -> SmallBlock:
 	sb.stock_intake = "hemi-dualquad"
 	sb.style_pads = {"hemi-dualquad": HEMI_PADS, "hemi-aluminum": HEMI_ALUMINUM_PADS, "hemi-crossram": HEMI_CROSSRAM_PADS, BLOWER: HEMI_BLOWER_PADS}
 	sb.headers = HEMI_HEADERS
-	sb.covers = HEMI_COVERS
 	sb.intakes = HEMI_INTAKES
 	sb.blower_bolts = HEMI_BLOWER_BOLTS
 	sb.cleaner_carbs = 2
@@ -959,6 +974,15 @@ static func _hemi_layout() -> SmallBlock:
 		sb.outlets[style] = [Vector3(sb.bank_x(1.0, p.x), p.y, p.z), Vector3(sb.bank_x(-1.0, p.x), -p.y, p.z)]
 	sb.exhaust_run = HEMI_EXHAUST_RUN
 	sb.nodes_heads = _HEMI_NODES_HEADS
+	sb.nodes_covers = _HEMI_NODES_COVERS
+	sb.valve_gear = HEMI_VALVE_GEAR
+	sb.cover_bolt_x = HEMI_COVER_BOLT_X
+	sb.cover_bolt = HEMI_COVER_BOLT
+	sb.cover_normal = HEMI_COVER_NORMAL
+	sb.cover_bolts_turned = HEMI_COVER_BOLTS_TURNED
+	sb.cover_half = HEMI_COVER_HALF
+	sb.cover_seat = HEMI_COVER_SEAT
+	sb.cover_seat_finned = HEMI_COVER_SEAT_FINNED
 	sb.nodes_cover_right = _SBF_NODES_COVER_RIGHT
 	sb.nodes_cover_left = _SBF_NODES_COVER_LEFT
 	sb.nodes_intake = _HEMI_NODES_INTAKE
@@ -2495,9 +2519,22 @@ func _build_sb_covers(rig: Node3D, part: Dictionary) -> void:
 	finish_covers(rig, part)
 
 
-## Finned covers are black between the fins as modeled; the polished ones are bright all over.
+## Finned covers are black between the fins as modeled; the polished ones are bright all
+## over. Chrome ones are the stock ones plated, all but the bolts and the plugs' seals.
 static func finish_covers(covers: Node3D, part: Dictionary) -> void:
-	if str(part.get("finish", "")) != "polished":
+	var finish := str(part.get("finish", ""))
+	if finish == "chrome":
+		var plate := StandardMaterial3D.new()
+		plate.albedo_color = _CHROME
+		# Short of a full mirror, or their flat tops are as dark as the bay they reflect.
+		plate.metallic = 0.87
+		plate.roughness = 0.12
+		for prefix: String in ["valve_cover*", "oil_filler*"]:
+			for node in covers.find_children(prefix, "MeshInstance3D", true, false):
+				if not node.name.begins_with("valve_cover_well"):
+					(node as MeshInstance3D).material_override = plate
+		return
+	if finish != "polished":
 		return
 	var bright: Material = null
 	for node in covers.find_children("valve_cover_finned*", "MeshInstance3D", true, false):
@@ -2933,11 +2970,15 @@ func plug_spots() -> Array[Transform3D]:
 		return out
 	if is_sbc():
 		var sb := _sb()
+		var lift := 0.0
+		if sb.plugs_on_covers and not sb.cover_model(_view_part(GameState.SLOT_COVERS)).is_empty():
+			lift = sb.cover_seat_finned - sb.cover_seat
 		for side: float in [1.0, -1.0]:
 			var dir := sb.plug_way(side)
+			var up := Vector3(0.0, sb.cover_normal.x * side, sb.cover_normal.y) * lift
 			for bx in sb.bores_x:
 				var exit := Vector3(sb.bank_x(side, bx + side * sb.plug_shift), sb.plug_exit.x * side, sb.plug_exit.y)
-				out.append(Transform3D(_axis_basis(dir), fh(exit + dir * sb.plug_boot)))
+				out.append(Transform3D(_axis_basis(dir), fh(exit + up + dir * sb.plug_boot)))
 		return out
 	for side: float in [1.0, -1.0]:
 		for i in BORES_X.size():

@@ -63,4 +63,4 @@ The finned covers are not copied from a real set: they are the stock covers' sha
 
 | What | State |
 | --- | --- |
-| Rocker gear, stock covers after the layout, finned covers in black or polished | Modeled, for review: `review/valve-gear-and-covers.png`. Not in the game yet |
+| Rocker gear, stock covers after the layout in crinkle black or chrome, finned covers in black or polished | In the game, `review/valve-gear-and-covers.png` |
