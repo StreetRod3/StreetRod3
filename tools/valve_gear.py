@@ -4,6 +4,7 @@
     python3 tools/valve_gear.py sbc --out DIR     # DIR/sbc-valve-gear.glb and both kinds of covers
     python3 tools/valve_gear.py bbc-454 --out DIR # the big-block's
     python3 tools/valve_gear.py sbf-302 --out DIR # the small-block Ford's, and sbf-351 on its tall deck
+    python3 tools/valve_gear.py hemi-426 --out DIR # the 426 Hemi's
 
 The covers are a part of their own, so the heads show without them: the springs under their
 retainers, the rockers, the pushrods up to them. Each engine's gear is drawn from numbers in
@@ -27,6 +28,13 @@ The small-block Ford's gear is the small-block Chevy's on its own valves, intake
 right, its covers on the Windsor's slant-ended outline: plain fins the whole length, or the Cobra
 covers, black castings with a crowned face, COBRA over POWERED BY FORD in a panel among their
 fins and a riveted plate, measured and traced from a photo of a set.
+
+The 426 Hemi's is measured from Chrysler's 1963 layout of the head (reference/parts/426): two
+shafts the length of it, the exhausts' long forged rockers on the outer one and the intakes'
+short ones on the other, all slanting along the bank to their valves in line with the bores,
+adjusters on their near ends, and the plugs' tubes up between the shafts. Both heads are the
+one casting, turned round. Its finned covers are the stock ones' shape (make_hemi.py) in
+polished aluminum with fins on both slopes and black between them.
 """
 import argparse
 import math
@@ -38,9 +46,10 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine_meshes as em  # noqa: E402
 import make_bbc as bbc  # noqa: E402
+import make_hemi as hemi  # noqa: E402
 import make_sbc as sbc  # noqa: E402
 import make_sbf as sbf  # noqa: E402
-from make_flathead import STEEL  # noqa: E402
+from make_flathead import RUBBER, STEEL  # noqa: E402
 from make_vw import CORK, CRINKLE, POLISHED, bar, between, hexagon, lathe  # noqa: E402
 from make_wheels import write_glb  # noqa: E402
 
@@ -51,7 +60,7 @@ ROCKER_STEEL = {"name": "rocker steel", "pbrMetallicRoughness": {
 BARE_IRON = {"name": "bare iron", "pbrMetallicRoughness": {
     "baseColorFactor": [0.3, 0.28, 0.26, 1], "metallicFactor": 0.5, "roughnessFactor": 0.6}}
 FINISHES = [("rocker_casting", BARE_IRON), ("rocker_springs", SPRING_STEEL), ("rocker_arms", ROCKER_STEEL), ("rocker_holes", sbc.BLACK),
-            ("rocker", STEEL), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED), ("valve_cover_plate", STEEL),
+            ("rocker", STEEL), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED), ("valve_cover_plate", STEEL), ("valve_cover_well", RUBBER),
             ("valve_cover_gasket", CORK), ("valve_cover_breather", sbc.BLACK), ("valve_cover_filler_neck", sbc.CHROME),
             ("oil_filler", sbc.BLACK), ("valve_bolt", STEEL)]
 
@@ -933,7 +942,191 @@ def sbf_meshes(deck):
     return {"valve-gear": gear, "valve-covers-finned": plain, "valve-covers-cobra": cobra}
 
 
-ENGINES = {"sbc": sbc_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351")}
+# The 426 Hemi.
+
+# In the rail's frame, x from each bore toward the back on the right bank: for the exhausts (on
+# the outer shaft) and the intakes, the shaft (c, u) and where its stands are; the rocker's hub
+# from and to along it; the adjuster (x, c, u) with its lean and the pushrod's; the stem's tip
+# (x, c, u) and lean; the rocker's middle line from the adjuster to the tip as (c, u, half its height).
+HEMI_VALVES = {
+    "ex": {"shaft": (2.7, 1.55), "stands": (-9.3, -4.89, -0.09, 4.7, 9.46), "hub": (-1.93, 0.3), "adjuster": (-1.59, 4.0, 2.13),
+           "rod_lean": (-0.238, 0.971), "tip": (0.03, 0.86, 0.68), "lean": (-0.449, 0.893),
+           "arm": [(4.0, 2.13, 0.2), (3.4, 2.05, 0.24), (2.7, 1.9, 0.3), (1.9, 1.62, 0.26), (1.25, 1.24, 0.2), (0.86, 0.98, 0.16)], "spacer": (0.36, 1.84)},
+    "in": {"shaft": (6.15, 1.4), "stands": (-8.6, -4.38, 0.42, 5.2, 9.5), "hub": (-0.37, 2.05), "adjuster": (1.86, 5.2, 1.6),
+           "rod_lean": (-0.187, 0.982), "tip": (-0.06, 7.3, 0.62), "lean": (0.483, 0.875),
+           "arm": [(5.2, 1.6, 0.2), (5.6, 1.72, 0.25), (6.15, 1.72, 0.3), (6.7, 1.4, 0.25), (7.05, 1.1, 0.2), (7.3, 0.92, 0.16)], "spacer": (-1.5, -0.43)},
+}
+HEMI_STEM = 2.2                 # the seat to the stem's tip
+HEMI_SHAFT_R = 0.42
+HEMI_HUB_R = 0.56
+HEMI_STAND = (0.42, 0.46)       # half along the shaft and across it
+HEMI_END_STAND = 0.22           # and along it at its ends
+HEMI_TUBE = ((3.72, 4.19), 3.08, 0.6)       # a plug's tube: c at the pocket's floor and at its top, its top, radius
+HEMI_NUTS = [(b + d, 0.98) for b in (-7.2, -2.4, 2.4, 7.2) for d in (-1.5, 1.5)]
+HEMI_BOLTS = [(x, 4.55) for x in (-9.33, -4.8, 0.0, 4.8, 9.33)]
+HEMI_PANELS = [(0.3, 2.52), (5.98, 7.72)]       # between c and c: the slopes the fins stand on
+HEMI_FINS = [0.5 + 0.365 * k for k in range(6)] + [6.17 + 0.34 * k for k in range(5)]
+HEMI_FIN_H = 0.27
+HEMI_FINNED = (0.06, 0.28)      # the gasket, the flange
+
+
+def turned_out(p, tris):
+    """Triangles of a closed skin turned to face out, told by its volume."""
+    q = p[tris] - p.mean(axis=0)
+    return tris[:, ::-1] if np.einsum("ij,ij->i", q[:, 0], np.cross(q[:, 1], q[:, 2])).sum() < 0 else tris
+
+
+def forged_rocker(rail, bore, v, arms, steel):
+    """A forged rocker on its shaft: the hub, the arm slanting over it from the adjuster to the
+    valve, the adjuster's screw and locknut."""
+    c, u = v["shaft"]
+    # Between its stands, the end ones a little nearer than Chrysler's.
+    h0, h1 = max(bore + v["hub"][0], v["stands"][0] + HEMI_END_STAND + 0.02), min(bore + v["hub"][1], v["stands"][-1] - HEMI_END_STAND - 0.02)
+    r, rs = HEMI_HUB_R, HEMI_SHAFT_R - 0.01
+    arms.append(lathe(rail.at(h0, c, u), rail.x, [(0, rs), (0, r - 0.04), (0.04, r), (h1 - h0 - 0.04, r), (h1 - h0, r - 0.04), (h1 - h0, rs)], 28))
+    ax, ac, au = v["adjuster"]
+    tx, tc, _ = v["tip"]
+    arm = np.array(v["arm"])
+    fine = np.linspace(0, len(arm) - 1, 16)
+    at = np.array([[np.interp(q, range(len(arm)), arm[:, k]) for k in range(3)] for q in fine])
+    rows = []
+    for ci, ui, hi in at:
+        x = bore + ax + (tx - ax) * (ci - ac) / (tc - ac)
+        k = (ci - ac) / (tc - ac)
+        w = 0.24 - 0.05 * k
+        e = 0.07
+        rows.append([rail.at(x + dx, ci, ui + du) for dx, du in (
+            (w, -hi + e), (w, hi - e), (w - e, hi), (-w + e, hi), (-w, hi - e), (-w, -hi + e), (-w + e, -hi), (w - e, -hi))])
+    p, tris = loft(rows)
+    arms.append(creased(p, turned_out(p, tris)))
+    # The pad on the stem, a round nose across it.
+    arms.append(lathe(rail.at(bore + tx - 0.2, tc, v["tip"][2] + 0.2), rail.x, [(0, 0), (0, 0.17), (0.03, 0.2), (0.37, 0.2), (0.4, 0.17), (0.4, 0)], 16))
+    way = em.unit(rail.way(0, *v["rod_lean"]))
+    mid = rail.at(bore + ax, ac, au)
+    arms.append(lathe(mid - way * 0.3, way, [(0, 0), (0, 0.3), (0.04, 0.34), (0.56, 0.34), (0.6, 0.3), (0.6, 0)], 22))
+    steel += [hexagon(mid + way * 0.3, way, 0.5, 0.2), bar(mid + way * 0.5, way, 0.16, 0.12, 12, 0.03),
+              lathe(mid - way * 0.62, way, [(0, 0.12), (0.06, 0.2), (0.2, 0.2), (0.24, 0.16), (0.32, 0.16)], 14)]
+
+
+def hemi_gear(rail):
+    """A head's gear: {part: mesh}."""
+    from shapely.geometry import Polygon
+    springs, arms, steel, holes = [], [], [], []
+    machined = hemi.cover_outline(0.06, 0.12).intersection(Polygon([(-20, 0.03), (20, 0.03), (20, 8.44), (-20, 8.44)]))
+    casting = [pocket_casting(rail, hemi.rocker_pocket_outline(), hemi.ROCKER_POCKET[0], machined)]
+    floor = -hemi.ROCKER_POCKET[0] + 0.015
+    for kind, v in HEMI_VALVES.items():
+        c, u = v["shaft"]
+        ends = v["stands"][0] - HEMI_END_STAND - 0.05, v["stands"][-1] + HEMI_END_STAND + 0.05
+        # The shaft, hollow, plugged at its ends.
+        steel.append(lathe(rail.at(ends[0], c, u), rail.x, [(0.03, 0), (0.03, 0.26), (0, 0.26), (0, HEMI_SHAFT_R - 0.03), (0.03, HEMI_SHAFT_R), (ends[1] - ends[0] - 0.03, HEMI_SHAFT_R),
+                                                           (ends[1] - ends[0], HEMI_SHAFT_R - 0.03), (ends[1] - ends[0], 0.26), (ends[1] - ends[0] - 0.03, 0.26), (ends[1] - ends[0] - 0.03, 0)], 28))
+        hc = HEMI_STAND[1]
+        for x in v["stands"]:
+            hx = HEMI_END_STAND if x in (v["stands"][0], v["stands"][-1]) else HEMI_STAND[0]
+            # A stand up to the shaft, rounded over it, the bolt down through both.
+            line = [(hc + 0.14, floor), (hc, floor + 0.45), (hc, u)] + [(hc * math.cos(t), u + hc * math.sin(t)) for t in np.linspace(0.2, math.pi - 0.2, 7)] + [(-hc, u), (-hc, floor + 0.45), (-hc - 0.14, floor)]
+            rows = [[rail.at(x + dx * hx, c + a * k, floor + (b - floor) * kk) for a, b in line] for dx, k, kk in ((-1, 0.93, 0.985), (-0.88, 1, 1), (0.88, 1, 1), (1, 0.93, 0.985))]
+            p, tris = loft(rows)
+            casting.append(creased(p, turned_out(p, tris), 30.0))
+            top = u + hc
+            steel += [lathe(rail.at(x, c, top - 0.05), rail.u, [(0, min(0.36, hx + 0.03)), (0.08, min(0.36, hx + 0.03)), (0.1, 0.28), (0.1, 0)], 20), hexagon(rail.at(x, c, top + 0.05), rail.u, 0.5, 0.27)]
+        for bore in hemi.BORE_X:
+            tx, tc, tu = v["tip"]
+            lean = em.unit(rail.way(0, *v["lean"]))
+            seat = rail.at(bore + tx, tc, tu) - lean * HEMI_STEM
+            valve_stack(seat, lean, springs, steel, 1.17, HEMI_STEM - 1.955)
+            low = (seat - rail.o) @ rail.u - floor
+            casting.append(lathe(seat - lean * (low + 0.75), lean, [(0, 0.86), (low + 0.71, 0.86), (low + 0.75, 0.82), (low + 0.75, 0)], 28))
+            forged_rocker(rail, bore, v, arms, steel)
+            # The spring on the shaft that keeps the rocker against its stand.
+            a, b = v["spacer"]
+            springs.append(spring(rail.at(bore + a, c, u), rail.x, HEMI_SHAFT_R + 0.09, 0.09, b - a, 5.0, 5, 12))
+            ax, ac, au = v["adjuster"]
+            way = np.array(em.unit(v["rod_lean"]))
+            top = np.array([ac, au]) - way * 0.6
+            foot = top - way * (top[1] - floor) / way[1]
+            steel.append(bar(rail.at(bore + ax, *foot), rail.way(0, *way), 0.17, float(np.linalg.norm(top - foot)) + 0.06, 12))
+            holes.append(em.disc(rail.at(bore + ax, foot[0], floor + 0.006), rail.u, 0.3, 18))
+    (c0, c1), top, r = HEMI_TUBE
+    for bore in hemi.BORE_X:
+        x = bore + hemi.PLUG_ALONG
+        way = em.unit(rail.way(0, c1 - c0, top - floor))
+        base, long_ = rail.at(x, c0, floor), float(np.linalg.norm([c1 - c0, top - floor]))
+        steel.append(lathe(base, way, [(0, r), (long_ - 0.03, r), (long_, r - 0.03), (long_, r - 0.07), (0.1, r - 0.07)], 28))
+        casting.append(lathe(base, way, [(-0.05, r + 0.16), (0.22, r + 0.14), (0.26, r + 0.1), (0.26, r - 0.02)], 28))
+        holes.append(em.disc(base + way * 0.12, way, r - 0.06, 20))
+        # The roof of the intake port, a hump under the intakes' rockers.
+        ts = np.linspace(0, math.pi / 2, 6)
+        casting.append(lathe(rail.at(bore + 0.05, 5.3, floor - 0.02), rail.u, [(0.72 * math.sin(t), 0.98 * math.cos(t)) for t in ts], 26, True))
+    for x, c in HEMI_BOLTS:
+        casting.append(lathe(rail.at(x, c, floor - 0.02), rail.u, [(0, 0.55), (0.16, 0.5), (0.2, 0.46), (0.2, 0)], 24))
+        steel += [lathe(rail.at(x, c, floor + 0.18), rail.u, [(0, 0.37), (0.09, 0.37), (0.1, 0.35), (0.1, 0)], 22), hexagon(rail.at(x, c, floor + 0.28), rail.u, 0.62, 0.42)]
+    for x, c in HEMI_NUTS:
+        steel += [lathe(rail.at(x, c, floor), rail.u, [(0, 0.38), (0.08, 0.38), (0.09, 0.36), (0.09, 0)], 20), hexagon(rail.at(x, c, floor + 0.09), rail.u, 0.6, 0.38)]
+    for x in (-9.3, 9.3):
+        holes.append(em.disc(rail.at(x, 3.4, floor + 0.006), rail.u, 0.3, 20))
+    return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
+
+
+def slope_fins(rail, foot, panel, vent, black, bright):
+    """Fins along the covers' slopes, as fin_bars() draws them but each following the skin
+    under it, inside the panel and clear of the round pad at vent (x, c, radius)."""
+    from shapely.geometry import LineString
+    for c in HEMI_FINS:
+        line = LineString([(-12, c), (12, c)]).intersection(panel.buffer(-0.1))
+        bars = [(c, g.bounds[0], g.bounds[2]) for g in getattr(line, "geoms", [line]) if g.length > 0.8]
+        for _, x0, x1 in cut_round(bars, vent):
+            top = foot + float(hemi.cover_height(0.0, c, False))
+            low = foot + float(min(hemi.cover_height(0.0, c - 0.11, False), hemi.cover_height(0.0, c + 0.11, False))) - 0.02
+            fin_bars(rail, [(c, x0, x1)], 0.0, low + 0.06, top + HEMI_FIN_H, black, bright)
+
+
+def hemi_finned(s, rail):
+    """One finned cover: {name: mesh}."""
+    from shapely.geometry import Point, box
+    from shapely.ops import unary_union
+    g, ft = HEMI_FINNED
+    foot = g + ft
+    inside = hemi.cover_body_outline().buffer(-0.3)
+    x, c = hemi.VENT
+    vent = (x, c, 1.0)
+    pad = Point(x, c).buffer(vent[2], quad_segs=10)
+    panel = unary_union([inside.intersection(box(-9.75, a, 9.75, b)) for a, b in HEMI_PANELS]).difference(pad)
+    skin, recess = hemi.cover_shell(s, foot, False, panel)
+    outline = hemi.cover_outline()
+    bright, black = [skin, hemi.plate(s, outline, g, foot)], [recess]
+    slope_fins(rail, foot, panel, vent, black, bright)
+    lift = foot + float(hemi.cover_height(0.0, c, False))
+    bright.append(lathe(rail.at(x, c, lift - 0.75), rail.u, [(0, vent[2]), (1.05, vent[2]), (1.1, vent[2] - 0.05), (1.1, 0)], 40))
+    out = {f"valve_cover_finned_{s}": None, f"valve_cover_recess_{s}": em.merge(black), f"valve_cover_gasket_{s}": hemi.plate(s, hemi.cover_outline(-0.02), 0.0, g)}
+    for i, (p, n) in enumerate(hemi.plug_seats(s, foot)):
+        # A cast ring round each plug's seal.
+        r = hemi.PLUG_SEAL_R
+        bright.append(lathe(p, n, [(-0.06, r + 0.13), (0.1, r + 0.13), (0.14, r + 0.09), (0.14, r + 0.02), (0.0, r)], 32))
+        out[f"valve_cover_well_{s}_{i}"] = hemi.plug_seal(p, n)
+    out[f"valve_cover_finned_{s}"] = em.merge(bright)
+    for i, (bx, bc) in enumerate(hemi.COVER_BOLTS):
+        out[f"valve_bolt_{s}_{i}"] = hemi.cover_bolt(rail.at(bx, bc, foot), rail.u)
+    out.update(hemi.cover_vent(s, rail.at(x, c, lift + 0.33), rail.u, 0.25))
+    return out
+
+
+def hemi_meshes():
+    """The Hemi's gear and its finned covers: {stem: {name: mesh}}."""
+    gear, finned = {}, {}
+    for s in (1, -1):
+        at, way = hemi.cover_frame(s)
+        rail = Rail(at(0, 0, 0), way(0, 1, 0), way(0, 0, 1))
+        rail.x = rail.x * s
+        for part, mesh in hemi_gear(rail).items():
+            gear[f"cylinder_head_{s}_rocker_{part}"] = mesh
+        finned.update(hemi_finned(s, rail))
+    return {"valve-gear": gear, "valve-covers-finned": finned}
+
+
+ENGINES = {"sbc": sbc_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351"),
+           "hemi-426": hemi_meshes}
 
 
 def finish_for(name):

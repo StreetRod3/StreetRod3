@@ -3,7 +3,6 @@
 
     python3 tools/make_hemi.py                             # the Street Hemi
     python3 tools/make_hemi.py headers --headers shorty    # a set of headers alone
-    python3 tools/make_hemi.py cover                       # the finned aluminum valve covers alone
     python3 tools/make_hemi.py intake --intake crossram    # an intake alone: aluminum or crossram
 
 The 426 Hemi is an engine of its own, not one of the B or RB wedges: its block is its
@@ -33,11 +32,14 @@ filter low on the left, the starter on the right. It has:
   heads         the Hemi's outline across the bank: the low outer side up from the deck to
                 a boss under the exhaust ports, the exhaust face square to the ground with
                 a two-bolt pad round each port, leaning out above them to the valve cover
-                rail, the rail falling toward the valley, the intake face high over it
-  valve covers  crinkle black on the rail, the outer side tall and the top falling toward
-                the valley; bolts round the flange; a well over each plug for its wire's
-                boot (the game draws the wires and boots); the oil filler on the left, the
-                breather on the right
+                rail, the rail falling toward the valley, the intake face high over it;
+                the rocker gear's pocket cut in its top (tools/valve_gear.py draws the gear)
+  valve covers  crinkle black, from Chrysler's layout and the 1966 photo: short walls, a
+                slope up from each to a flat strip along the top, the valley side's corners
+                cut off and the front end sloped, dented over the bolts round the flange; a
+                rubber seal over each plug for its wire (the game draws the wires); the oil
+                filler on the left, the breather on the right. Drawn as exact meshes, as the
+                bores are
   intake        aluminum, painted: a flange on each head's intake face, a floor between
                 them, a runner up out of each port into one long plenum, two carb pads on
                 it one behind the other
@@ -48,8 +50,6 @@ filter low on the left, the starter on the right. It has:
                 a thick runner out of each, down and back into a cast collector behind the
                 back port, the outlet down at the back
   headers       (built alone) long tubes or shorties, as make_sbf.py's
-  finned covers (built alone) cast aluminum on the same outline with a thicker flange and
-                fins along the top inside the plug wells
   aluminum intake (built alone) the stock intake's floor, flanges and runners in natural
                 aluminum with one four-barrel pad in the plenum's middle
   cross-ram     (built alone) the race intake: a plenum along each side of the valley
@@ -68,7 +68,8 @@ make_flathead.py's.
 
 Writes resources/engines/STEM.sc, the SolidCraft design, and assets/parts/STEM.glb, STEM
 being engine-hemi-426 for the engine, hemi-426-headers-long and -shorty for the headers,
-hemi-426-valve-covers-finned, hemi-426-intake-aluminum and hemi-426-intake-crossram.
+hemi-426-intake-aluminum and hemi-426-intake-crossram. The finned covers are
+tools/valve_gear.py's.
 Needs SolidCraft's command line and Blender, as tools/make_flathead.py does.
 
 The design is in inches with the crank on the X axis: +X toward the back of the car, +Y
@@ -98,6 +99,7 @@ from make_sbc import (  # noqa: E402
     p3, tube_path, unit, v3)
 from make_sbf import grooves, rise_path, shrunk  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
+from make_vw import hexagon, lathe  # noqa: E402
 import engine_meshes as em  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -145,7 +147,7 @@ DOME = (0.78, 0.55)                 # the pistons' domes: across (of the bore), 
 # face, the face square to the ground, the boss under the ports, the low outer side down
 # to the deck.
 HEAD_HALF = 10.4
-HEAD = [(0.0, 0.0), (7.5, 0.0), (10.2, 2.2), (10.2, 5.5), (1.95, 7.5), (1.7, 6.0), (0.3, 4.6),
+HEAD = [(0.0, 0.0), (7.5, 0.0), (10.2, 2.2), (10.2, 5.5), (1.51, 7.61), (1.43, 7.27), (1.79, 6.77), (1.7, 6.0), (0.3, 4.6),
         (0.95, 3.15), (0.75, 2.5)]
 EXHAUST_FACE = ((0.3, 4.6), (1.7, 6.0))     # bottom and top, (a, h)
 RAIL = ((1.95, 7.5), (10.2, 5.5))           # the valve cover rail, outer and inner, (a, h)
@@ -164,28 +166,35 @@ PORT_BOLT_X = 1.5
 # foot and top and the bolts' tops (h).
 HEAD_BOLT_LEDGE = (0.55, 0.4, 2.3, 2.7)
 
-# Valve covers, in the rail's frame: x along the bank from its middle, c across from the
-# rail's outer edge toward the valley, lift up off it. The section (c, lift), the same all
-# along but for the ends, after the sculpt's but deeper: the outer side leaning in up to a
-# tall rounded edge, the top falling toward the valley. The flange runs round it, out past the body.
-COVER_SECTION = [(8.15, 0.0), (0.1, 0.0), (0.2, 0.6), (1.6, 2.75), (1.95, 3.1), (2.5, 3.25),
-                 (3.6, 3.28), (5.6, 2.85), (7.15, 2.15), (7.7, 1.7), (8.0, 1.1), (8.15, 0.4)]
-COVER_HALF = 10.0
-COVER_END = 1.3         # the body rounds off over this much at each end
-COVER_END_SECTIONS = [(0.0, 1.0, 1.0), (0.55, 0.97, 0.88), (1.0, 0.86, 0.5)]   # along, across, up
-COVER_FLANGE = (-0.5, 8.6, 10.35, 1.2, 0.12)    # c from, to, half long, corner, thick
-# Bolts round the flange: on the outer lip and on the inner (x, c).
-COVER_BOLTS = ([(x, -0.22) for x in (-9.3, -4.8, 0.0, 4.8, 9.3)] +
-               [(x, 8.38) for x in (-7.2, 0.0, 7.2)])
-PLUG_WELL = (3.0, 0.78)     # across, radius: a well over each plug, its boot in it
-# The finned aluminum covers: the flange's thickness, the fins along the top inside the
-# plug wells (across from the rail's outer edge), wide, tall.
-FIN_FLANGE_T = 0.25
-FIN_C = [4.3, 5.0, 5.7, 6.4, 7.1]
-FIN_W = 0.22
-FIN_H = 0.3
-FILLER = (-8.0, 5.9)        # the oil filler on the left cover (x, c), the breather on the right
-BREATHER = (8.0, 5.9)
+# Valve covers, in the rail's frame: x along the bank from its middle, c across from the rail's
+# outer edge toward the valley, lift up off it. The heads are one casting, turned end for end on
+# the left bank, so x runs back on the right and forward on the left. From Chrysler's 1963
+# layout and a photo of a street Hemi (reference/parts/426): short walls, a slope up from each
+# to a flat strip over the plugs, the corners on the valley side cut off, the front end sloped.
+# The section is the drawing's let down COVER_SINK, as this head's rail stands higher than
+# Chrysler's; the rocker gear (valve_gear.py) is let down as far.
+COVER_SINK = 0.8
+COVER_SECTION = [(-1.0, 0.2), (0.05, 0.9), (2.55, 2.75), (2.72, 3.12), (2.92, 3.2), (5.5, 2.95), (5.72, 2.86), (5.92, 2.5),
+                 (8.05, 1.15), (9.0, 0.55)]
+COVER_FLANGE = (-0.47, 8.52, 10.35, 0.12)       # c from, to, half long, thick
+# The valley side's corners are cut from this x on that edge to this c on the end: front, back.
+COVER_CORNERS = ((-8.5, 6.0), (9.35, 6.95))
+COVER_ROUND = 0.75              # the flange's corners
+COVER_WALL = 0.5                # the walls stand in from the flange's edge
+COVER_EDGE = 0.22               # how round the pressing's edges are
+COVER_END_SLOPE = (-9.85, 1.9, 1.9)    # the front end: from this x and lift, up this steeply
+COVER_BOLTS = ([(x, -0.21) for x in (-4.8, 0.0, 4.8)] + [(x, 8.27) for x in (-4.8, 0.0, 4.8)] +
+               [(-9.95, 0.12), (9.95, 0.12), (-9.22, 7.08), (9.62, 7.64)])
+COVER_BITE = 0.4                # the dents over the bolts
+# The plugs' tubes come up through the strip, each a little along from its bore; a rubber seal
+# round each wire.
+PLUG_ALONG = 0.92
+PLUG_C = 4.19
+PLUG_SEAL_R = 0.8
+VENT = (5.72, 6.85)     # the oil filler on the left cover (x, c), the breather on the right
+# The rocker gear's pocket: how deep, and in from the flange's edge outside, at the ends and
+# on the valley side.
+ROCKER_POCKET = (1.45, 0.78, 0.6)
 
 # Intake, in each head's frame where it sits on it: the flange on each intake face (up the
 # face from, to; thick), the runners' ports up it, the bolts' line up it and along each bank
@@ -592,113 +601,211 @@ def rail_point(s, c, lift):
     return o + c * across + lift * up
 
 
-def cover_section(s, scale=(1.0, 1.0), flange_t=None):
-    """The cover's section across (y, z) on top of the flange, scaled toward the middle of
-    its foot (across, up) for the ends."""
-    kc, kl = scale
-    cm = 4.1
-    flange_t = COVER_FLANGE[4] if flange_t is None else flange_t
-    return [tuple(rail_point(s, cm + (c - cm) * kc, flange_t + lift * kl)) for c, lift in COVER_SECTION]
+def cover_frame(s):
+    """at(x, c, lift) and way(x, c, lift) in 3D on bank s's rail, its head turned with it."""
+    o, across, up = rail_frame(s)
+    o, axes = p3(bank_x(s, 0.0), o), np.array([[s, 0.0, 0.0], v3(across), v3(up)], float)
+    return (lambda x, c, u: o + np.array([x, c, u]) @ axes), (lambda x, c, u: np.array([x, c, u]) @ axes)
 
 
-def top_lift(c):
-    """The cover's top's lift (off the flange) at c, and its slope."""
-    top = [(c_, l_) for c_, l_ in COVER_SECTION[2:]]
-    for (ca, la), (cb, lb) in zip(top, top[1:]):
-        if ca <= c <= cb:
-            t = (c - ca) / (cb - ca)
-            return la + t * (lb - la), (lb - la) / (cb - ca)
-    raise ValueError(c)
+def cover_outline(inset=0.0, outer=None):
+    """The covers' outline on the rail, (x, c), drawn in by inset (on the outer side by outer)."""
+    from shapely.geometry import Polygon
+    c0, c1, half, _ = COVER_FLANGE
+    (xf, cf), (xb, cb) = COVER_CORNERS
+    p = Polygon([(-half, c0), (half, c0), (half, cb), (xb, c1), (xf, c1), (-half, cf)])
+    r = COVER_ROUND
+    p = p.buffer(-r, join_style=2).buffer(r, quad_segs=6).buffer(-inset, quad_segs=6)
+    if outer is not None:
+        p = p.intersection(Polygon([(-20, c0 + outer), (20, c0 + outer), (20, 20), (-20, 20)]))
+    return p
 
 
-def cover_top(s, x, c, flange_t=None):
-    """A point on bank s's cover's top at x along the bank and c across, and the top's
-    outward normal there, both in 3D."""
-    lift, slope = top_lift(c)
-    _, across, up = rail_frame(s)
-    flange_t = COVER_FLANGE[4] if flange_t is None else flange_t
-    p = p3(bank_x(s, x), rail_point(s, c, flange_t + lift))
-    n = unit(v3(up) - slope * v3(across))
-    return p, n
+def cover_body_outline():
+    """The body's foot: in from the flange, bitten in round the bolts."""
+    from shapely.geometry import Point
+    from shapely.ops import unary_union
+    bites = unary_union([Point(b).buffer(COVER_BITE, quad_segs=8) for b in COVER_BOLTS])
+    return cover_outline(COVER_WALL).difference(bites).buffer(-0.12, quad_segs=3).buffer(0.12, quad_segs=3)
 
 
-def valve_covers(d, finned=False):
-    """The covers on the rails: crinkle-black stamped steel, or (finned) cast aluminum with a
-    thicker flange and fins along the top inside the plug wells."""
-    c0, c1, half, corner, thick = COVER_FLANGE
-    if finned:
-        thick = FIN_FLANGE_T
+def cover_height(x, c, sloped=True):
+    """How high the pressing's top stands off the flange, its edges rounded over: the section,
+    and with sloped the front end's slope."""
+    sc, sl = np.array(COVER_SECTION).T
+    x, c = np.asarray(x, float), np.asarray(c, float)
+    total = 0.0
+    ring = [(0.0, 0.0)] + [(r * math.cos(q), r * math.sin(q)) for r, n in ((0.5, 6), (1.0, 10)) for q in np.arange(n) * 2 * math.pi / n]
+    for dx, dc in ring:
+        h = np.interp(c + dc * COVER_EDGE, sc, sl)
+        if sloped:
+            x0, h0, k = COVER_END_SLOPE
+            h = np.minimum(h, h0 + k * (x + dx * COVER_EDGE - x0))
+        total = total + h
+    return total / len(ring)
+
+
+def cover_shell(s, foot, sloped=True, panel=None):
+    """The body on bank s from foot up off the rail: [its skin, the skin inside panel (a shape
+    in x and c)]."""
+    from shapely.geometry import box
+    at, way = cover_frame(s)
+    r = COVER_EDGE
+    base = cover_body_outline()
+    # Rings up the wall and in round its top edge.
+    xy = np.array(base.exterior.coords)[:-1]
+    pts = []
+    for a, b in zip(xy, np.roll(xy, -1, axis=0)):
+        long_ = np.linalg.norm(b - a)
+        step = 0.9 if abs(b[1] - a[1]) < 1e-6 and max(abs(a[0]), abs(b[0])) < 9.0 else 0.2
+        n = max(int(math.ceil(long_ / step)), 1)
+        pts += [a + (b - a) * k / n for k in range(n)]
+    pts = np.array(pts)
+    edge = np.roll(pts, -1, axis=0) - pts
+    normal = np.stack([edge[:, 1], -edge[:, 0]], axis=1) / np.linalg.norm(edge, axis=1)[:, None]
+    normal = normal + np.roll(normal, 1, axis=0)
+    normal /= np.linalg.norm(normal, axis=1)[:, None]
+    if not base.exterior.is_ccw:
+        normal = -normal
+
+    def top(q):
+        return foot + cover_height(q[:, 0], q[:, 1], sloped)
+
+    rows, ways = [np.column_stack([pts, np.full(len(pts), foot)])], [np.column_stack([normal, np.zeros(len(pts))])]
+    for t in np.linspace(0.0, math.pi / 2, 5):
+        q = pts - normal * r * (1 - math.cos(t))
+        rows.append(np.column_stack([q, top(q) - r * (1 - math.sin(t))]))
+        ways.append(np.column_stack([normal * math.cos(t), np.full(len(pts), math.sin(t))]))
+    m = len(pts)
+    p = np.array([at(*q) for row in rows for q in row])
+    n = np.array([way(*unit(q)) for row in ways for q in row])
+
+    def slope_way(x, c):
+        e = 0.03
+        return way(*unit([-(cover_height(x + e, c, sloped) - cover_height(x - e, c, sloped)) / (2 * e),
+                          -(cover_height(x, c + e, sloped) - cover_height(x, c - e, sloped)) / (2 * e), 1.0]))
+
+    n[-m:] = [slope_way(*q[:2]) for q in rows[-1]]
+    tris = []
+    for i in range(len(rows) - 1):
+        for k in range(m):
+            a, b = i * m + k, i * m + (k + 1) % m
+            tris += [[a, b, b + m], [a, b + m, a + m]]
+    skin = [em.orient(p, n, tris)]
+    # The top inside them, in cells fine where it bends.
+    inner = base.buffer(-r + 0.004)
+    cs = sorted(set(np.round(np.concatenate([np.arange(-0.2, 8.6, 0.55), *[np.arange(c - 0.24, c + 0.25, 0.12) for c, _ in COVER_SECTION[2:8]]]), 3)))
+    xs = [-10.2, -9.6, -9.2, -8.9, -8.6, -8.4, -8.2, -8.0, -7.8, -7.4, -6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0, 8.0, 9.0, 10.2]
+    black = []
+    for x0, x1 in zip(xs, xs[1:]):
+        for c0, c1 in zip(cs, cs[1:]):
+            cell = inner.intersection(box(x0, c0, x1, c1))
+            for shape, out in ((cell if panel is None else cell.difference(panel), skin), (None if panel is None else cell.intersection(panel), black)):
+                for g in ([] if shape is None or shape.is_empty else getattr(shape, "geoms", [shape])):
+                    if g.geom_type != "Polygon" or g.area < 1e-5:
+                        continue
+                    flat, idx = triangulated(g)
+                    h = top(flat)
+                    out.append(em.orient([at(x, c, u) for (x, c), u in zip(flat, h)], [slope_way(x, c) for x, c in flat], idx.tolist()))
+    return [em.merge(skin), em.merge(black) if black else None]
+
+
+def triangulated(poly):
+    """A flat shape's corners and the triangles between them."""
+    import mapbox_earcut
+    rings = [np.array(q.coords)[:-1, :2] for q in [poly.exterior, *poly.interiors]]
+    flat = np.vstack(rings)
+    return flat, mapbox_earcut.triangulate_float64(flat, np.cumsum([len(q) for q in rings]).astype(np.uint32)).reshape(-1, 3)
+
+
+def plate(s, shape, u0, u1):
+    """A flat plate of a shape in x and c on bank s's rail, from u0 up to u1."""
+    at, way = cover_frame(s)
+    xy = np.array(shape.exterior.coords)[:-1]
+    if not shape.exterior.is_ccw:
+        xy = xy[::-1]
+    pieces = []
+    for u, side in ((u1, 1.0), (u0, -1.0)):
+        flat, idx = triangulated(shape)
+        pieces.append(em.orient([at(x, c, u) for x, c in flat], [way(0, 0, side)] * len(flat), idx.tolist()))
+    edge = np.roll(xy, -1, axis=0) - xy
+    normal = np.stack([edge[:, 1], -edge[:, 0]], axis=1) / np.linalg.norm(edge, axis=1)[:, None]
+    normal = normal + np.roll(normal, 1, axis=0)
+    normal = np.array([way(*unit(q), 0.0) for q in normal])
+    m = len(xy)
+    pieces.append(em.orient([at(x, c, u) for u in (u0, u1) for x, c in xy], np.vstack([normal, normal]),
+                            [t for k in range(m) for t in ([k, (k + 1) % m, m + (k + 1) % m], [k, m + (k + 1) % m, m + k])]))
+    return em.merge(pieces)
+
+
+def plug_seats(s, foot):
+    """Where each plug's seal sits on bank s's cover's strip, front to back: its middle and the
+    strip's way up there."""
+    at, way = cover_frame(s)
+    lift = float(cover_height(0.0, PLUG_C))
+    fall = float(cover_height(0.0, PLUG_C + 0.2) - cover_height(0.0, PLUG_C - 0.2)) / 0.4
+    return [(at(x * s + PLUG_ALONG, PLUG_C, foot + lift), way(*unit([0.0, -fall, 1.0]))) for x in BORE_X]
+
+
+def plug_seal(at, up):
+    """A plug tube's rubber seal, its boot's nub standing in the middle."""
+    r = PLUG_SEAL_R
+    return lathe(at, up, [(-0.05, r), (0.07, r), (0.12, r - 0.06), (0.1, r - 0.2), (0.07, 0.42), (0.12, 0.3), (0.3, 0.24), (0.32, 0.2), (0.32, 0.0)], 28)
+
+
+def cover_bolt(at, up):
+    """One of the covers' bolts with its washer."""
+    return em.merge([lathe(at, up, [(0, 0.21), (0.035, 0.21), (0.045, 0.19), (0.045, 0)], 16), hexagon(at + up * 0.045, up, 0.36, 0.2)])
+
+
+def valve_covers():
+    """The stock covers, pressed steel in crinkle black: {name: mesh}."""
+    out = {}
+    foot = COVER_FLANGE[3]
     for s in (1, -1):
-        o, across, up = rail_frame(s)
-        origin = p3(bank_x(s, 0.0), o)
-        sk, to2d = d.plane(origin, (1, 0, 0), v3(up), f"Cover flange {s}")
-        a, b = to2d(origin + np.array([-half, 0, 0]) + c0 * v3(across)), \
-            to2d(origin + np.array([half, 0, 0]) + c1 * v3(across))
-        d.rounded(a, b, corner)
+        at, way = cover_frame(s)
+        up = way(0, 0, 1)
+        out[f"valve_cover_{s}"] = plate(s, cover_outline(), 0.0, foot)
+        out[f"valve_cover_body_{s}"] = cover_shell(s, foot)[0]
+        for i, (p, n) in enumerate(plug_seats(s, foot)):
+            out[f"valve_cover_well_{s}_{i}"] = plug_seal(p, n)
+        for i, (x, c) in enumerate(COVER_BOLTS):
+            out[f"valve_bolt_{s}_{i}"] = cover_bolt(at(x, c, foot), up)
+        x, c = VENT
+        out.update(cover_vent(s, at(x, c, foot + float(cover_height(x, c)) - 0.35), up))
+    return out
+
+
+def cover_vent(s, at, up, neck=0.75):
+    """The oil filler cap on the left cover, the breather on the right, on a neck that tall."""
+    if s < 0:
+        return {"valve_cover_filler_neck": lathe(at, up, [(0, 0.62), (neck, 0.62)], 28),
+                "oil_filler_cap": lathe(at + up * (neck - 0.05), up, [(0, 0.6), (0, 0.84), (0.05, 0.88), (0.36, 0.88), (0.46, 0.78), (0.46, 0)], 36)}
+    return {"valve_cover_breather_neck": lathe(at, up, [(0, 0.5), (neck, 0.5)], 28),
+            "valve_cover_breather": lathe(at + up * (neck - 0.05), up, [(0, 0.5), (0, 0.84), (0.05, 0.88), (0.6, 0.88), (0.7, 0.78), (0.7, 0)], 36)}
+
+
+def rocker_pockets(d):
+    """The pockets cut in the heads' tops for the rocker gear."""
+    depth = ROCKER_POCKET[0]
+    for s in (1, -1):
+        at, way = cover_frame(s)
+        sk, to2d = d.plane(at(0, 0, 0), (1, 0, 0), way(0, 0, 1), f"Rocker pocket {s}")
+        d.poly(ccw([to2d(at(x, c, 0.0)) for x, c in rocker_pocket_outline()]))
         d.finish()
-        d.extrude(sk, f"valve_cover_{s}", thick)
-
-        # The body: the section along the middle, each end lofted down through smaller ones.
-        e = COVER_END
-        xa, xb = bank_x(s, -(COVER_HALF - e)), bank_x(s, COVER_HALF - e)
-        sk = d.sketch("YZ", f"Cover {s}", offset=xa)
-        d.poly(ccw(cover_section(s, flange_t=thick)))
-        d.finish()
-        d.extrude(sk, f"valve_cover_body_{s}", xb - xa)
-        for k, (x_in, way) in enumerate(((xa, -1), (xb, 1))):
-            sks = []
-            for j, (along, kc, kl) in enumerate(COVER_END_SECTIONS):
-                sk = d.sketch("YZ", f"Cover {s} end {k} section {j}", offset=x_in + way * along * e)
-                d.poly(ccw(cover_section(s, (kc, kl), thick)))
-                d.finish()
-                sks.append(sk)
-            d.loft(f"valve_cover_body_{s} ({10 + 10 * k})", sks)
-
-        # Bolts round the flange.
-        sk, to2d = d.plane(origin + thick * v3(up), (1, 0, 0), v3(up), f"Cover bolts {s}")
-        for x, c in COVER_BOLTS:
-            d.hexagon(to2d(origin + thick * v3(up) + np.array([x, 0, 0]) + c * v3(across)), 0.44)
-        d.finish()
-        d.extrude(sk, f"valve_bolt_{s}", 0.25)
-
-        # A well over each plug: a raised ring and the dark hole. The game draws the wires
-        # and their boots (engine_assembly.gd).
-        pc, pr = PLUG_WELL
-        for i, x in enumerate(BORE_X):
-            p, n = cover_top(s, x, pc, thick)
-            d.cylinder(f"valve_cover_well_{s}_{i}", p - 0.1 * n, n, 2 * pr + 0.3, 0.25)
-            d.cylinder(f"valve_cover_well_hole_{s}_{i}", p + 0.15 * n, n, 2 * pr - 0.05, 0.02)
-
-        if finned:
-            cover_fins(d, s, thick)
-
-        # The oil filler cap on the left cover, the breather on the right.
-        x, c = FILLER if s == -1 else BREATHER
-        p, n = cover_top(s, x, c, thick)
-        if finned:
-            p = p + FIN_H * n
-        if s == -1:
-            d.cylinder("valve_cover_filler_neck", p - 0.1 * n, n, 1.5, 0.45)
-            d.cylinder("oil_filler_cap", p + 0.35 * n, n, 2.3, 0.5)
-        else:
-            d.cylinder("valve_cover_breather_neck", p - 0.1 * n, n, 1.3, 0.4)
-            d.cylinder("valve_cover_breather", p + 0.3 * n, n, 2.0, 0.7)
+        # From a little above the rail, or rounding can leave a skin over the pocket.
+        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(depth + 0.05), direction="negative",
+                       start_offset=inch(0.05), operation="cut", targets=[f"cylinder_head_{s}"], name=f"Rocker pocket cut {s}"))
 
 
-def cover_fins(d, s, flange_t):
-    """Fins along bank s's cover top, inside the plug wells, each standing square to the top
-    and running the length of the straight middle."""
-    half = COVER_HALF - COVER_END
-    sk = d.sketch("YZ", f"Cover fins {s}", offset=bank_x(s, -half))
-    for c in FIN_C:
-        pts = []
-        for dc, up in ((-FIN_W / 2, 0.0), (FIN_W / 2, 0.0), (FIN_W / 2, FIN_H), (-FIN_W / 2, FIN_H)):
-            p, n = cover_top(s, 0.0, c + dc, flange_t)
-            q = p - 0.03 * n + up * n
-            pts.append((float(q[1]), float(q[2])))
-        d.poly(ccw(pts))
-    d.finish()
-    d.extrude(sk, f"valve_cover_fins_{s}", 2 * half)
+def rocker_pocket_outline():
+    """The pocket's outline in x and c, wide of the covers' bolts."""
+    from shapely.geometry import Point
+    from shapely.ops import unary_union
+    _, outer, inset = ROCKER_POCKET
+    lobes = unary_union([Point(b).buffer(0.42, quad_segs=4) for b in COVER_BOLTS])
+    p = cover_outline(inset, outer).difference(lobes).buffer(-0.12, quad_segs=2).buffer(0.12, quad_segs=2).simplify(0.012)
+    return [tuple(q) for q in np.array(p.exterior.coords)[:-1]]
 
 
 # The intake.
@@ -1434,7 +1541,6 @@ ROUND = "r0.2"
 SMALL = "r0.05"
 REDUCE_FACTORS = [
     ("cylinder_head_1_bosses", "r0.03"), ("cylinder_head_-1_bosses", "r0.03"),
-    ("valve_cover_well", SMALL), ("valve_cover_body", "r0.3"), ("valve_cover_fins", 0),
     ("air_cleaner_stud", SMALL), ("air_cleaner_wingnut", SMALL), ("air_cleaner_element", 0), ("air_cleaner", 0),
     ("engine_block_distributor", SMALL), ("engine_block_oil_pump", ROUND), ("engine_block_deck", 0),
     ("engine_block_", 1), ("engine_block", 0), ("valley_cover", 0),
@@ -1466,7 +1572,7 @@ FINISHES = [
     ("piston", CAST_ALUMINUM),
     ("cylinder_head_1_ports", BLACK), ("cylinder_head_-1_ports", BLACK),
     ("exhaust_port_bolts", STEEL), ("head_bolts", STEEL),
-    ("valve_bolt", STEEL), ("valve_cover_well_hole", BLACK), ("valve_cover_breather", BLACK),
+    ("valve_bolt", STEEL), ("valve_cover_well", RUBBER), ("valve_cover_filler_neck", STEEL), ("valve_cover_breather_neck", STEEL), ("valve_cover_breather", BLACK),
     ("oil_filler", BLACK), ("valve_cover", CRINKLE),
     ("freeze_plug", STEEL),
     ("intake_bolts", STEEL), ("intake_manifold_plenum_floor", BLACK),
@@ -1547,8 +1653,6 @@ def reduce_obj(src, dst, blender):
 
 
 def finish_for(name, what="engine"):
-    if what == "cover" and name.startswith("valve_cover") and not name.startswith(("valve_cover_well_hole", "valve_cover_breather")):
-        return SATIN_ALUMINUM
     if what == "intake" and name.startswith("intake_manifold") and not name.startswith("intake_manifold_plenum_floor"):
         return SATIN_ALUMINUM
     for prefix, mat in FINISHES:
@@ -1559,9 +1663,9 @@ def finish_for(name, what="engine"):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", nargs="?", default="engine", choices=("engine", "headers", "cover", "intake"),
+    ap.add_argument("what", nargs="?", default="engine", choices=("engine", "headers", "intake"),
                     help="the whole engine with its cast-iron manifolds (default); or alone: a set of "
-                         "headers, the finned aluminum valve covers, an intake")
+                         "headers, an intake")
     ap.add_argument("--headers", default="long", choices=sorted(COLLECTOR),
                     help="which headers: long tubes (default) or shorties")
     ap.add_argument("--intake", default="aluminum", choices=("aluminum", "crossram"),
@@ -1575,7 +1679,7 @@ def main():
                     help="solidcraft-cli, or the SolidCraft AppImage")
     ap.add_argument("--blender", default="blender", help="Blender, which thins the mesh")
     args = ap.parse_args()
-    stem = {"engine": STEM, "headers": f"hemi-426-headers-{args.headers}", "cover": "hemi-426-valve-covers-finned",
+    stem = {"engine": STEM, "headers": f"hemi-426-headers-{args.headers}",
             "intake": f"hemi-426-intake-{args.intake}"}[args.what]
     sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "engines", stem + ".sc"))
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
@@ -1589,15 +1693,13 @@ def main():
     d = Hemi()
     if args.what == "headers":
         headers(d, args.headers)
-    elif args.what == "cover":
-        valve_covers(d, finned=True)
     elif args.what == "intake":
         intake(d, args.intake)
     else:
         block(d)
         deck(d)
         heads(d)
-        valve_covers(d)
+        rocker_pockets(d)
         intake(d)
         # One carburetor, on the front pad: the game sets it on each pad of the intake.
         air_cleaner(d, carburetor(d, PADS_X[0], 0))
@@ -1607,7 +1709,7 @@ def main():
         front(d)
         bottom(d)
 
-    meshes = internals_meshes() if args.what == "engine" else {}
+    meshes = {**internals_meshes(), **valve_covers()} if args.what == "engine" else {}
     with tempfile.TemporaryDirectory() as tmp:
         obj = os.path.join(tmp, "engine.obj")
         d.c.append(cmd("file.export_obj", path=obj))
