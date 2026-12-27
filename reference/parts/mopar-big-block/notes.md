@@ -65,7 +65,7 @@ The photos are of the 440's intake. The 383's is the same casting drawn on the l
 
 ## Valve gear and covers
 
-`tools/valve_gear.py wedge-440` and `wedge-383` draw the rocker gear the covers hide and the finned covers; `tools/make_wedge.py` cuts the pocket in the heads that the gear stands in and draws the stock covers. The heads and covers are the same on both decks.
+`tools/valve_gear.py wedge-440` and `wedge-383` draw the rocker gear the covers hide, the finned covers and the two lettered kinds; `tools/make_wedge.py` cuts the pocket in the heads that the gear stands in and draws the stock covers. The heads and covers are the same on both decks.
 
 | Feature | Value (from the cover rail's outer edge: c across toward the valley, u up off the rail) | From |
 | --- | --- | --- |
@@ -74,12 +74,18 @@ The photos are of the 440's intake. The 383's is the same casting drawn on the l
 | Valves | in one row, 0.97 in either side of each bore, exhaust, intake, intake, exhaust, leaning 15 degrees off the bores toward the valley | the order from the ports; the lean and the places by proportion |
 | Head bolts inside the cover | five, beside the stands | the holes already in the deck |
 | Stock cover | the outline this engine already had, its six bolts now separate | the Hemmings photos |
+| Cover bolts | four along the outer side at ±4.4 and ±9.7, two along the valley at ±4.8 | the front-on photo of the Edelbrock covers |
 | Finned covers | a flat top with nine fins the length of it, on the stock cover's bolts | `644304200_...n.jpg` |
+
+| Edelbrock covers | five fins 0.6 in apart along the top, standing out past the ends and turned down over them, a lip like another fin along the top of each side, a pocket over each bolt; the script 2.9 in long in a gap in the middle three | the two photos: the front-on one at 51 pixels to the inch, looking down 22 degrees off square from the ellipse of the filler's ring |
+| Direct Connection covers | the stock shape in chrome with two ribs along the top and the name between them, 8.5 in long | the photo, with the letters measured off the cover of the racing manual, where the name is printed large |
+
+`tools/mopar_lettering.py` has both names. Each reads from beside the car, so the pair for an engine are the same cover turned round, with the filler at the back on one side and the front on the other.
 
 The height of the shaft, the depth of the pocket, the springs and the way the oil drains back are by proportion: none of the pictures here show a wedge with its covers off.
 
 | What | State |
 | --- | --- |
 | Rocker gear, stock covers in orange or chrome, finned covers in black or polished | Modeled, for review: `renders/valve-gear-and-covers.png`. Not in the game yet |
-| Direct Connection covers in chrome, for the big block and the small block | Wanted, not drawn. The big block's go on its own six-bolt outline |
-| Edelbrock Classic covers | Wanted, not drawn |
+| Edelbrock covers in black, Direct Connection covers in chrome | Modeled, for review, on the same sheet. Not in the game yet |
+| Direct Connection covers for the small block | Wanted, waiting for the engine. The one in the photo has the small block's bolts |
