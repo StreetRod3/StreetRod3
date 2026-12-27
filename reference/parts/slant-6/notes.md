@@ -78,13 +78,13 @@ The Offenhauser intakes follow the two Classic Industries photos, measured off t
 | Head bolts | fourteen, under the cover beside the stands, seven a side | the section and `cutaway.jpg`; their places along the head by the stands, and the end ones by what fits. The model used to have seven of them outside, down the plug side |
 | Stock cover | the plug side at a 2.42, 4 in tall; the manifold side at -2.90 and pressed in to -2.12 at the bolts; the top level in the car, the front end a little higher and the back end a little lower | the section for the shape, `Chrysler-225-Slant-6-full-emissions-dress.webp` for the pockets, `Aluminum-Block-Slant-6-WPC.webp` for the creases on the plug side and the front end |
 | Cover bolts | four a side: at a -2.65, 4.43 and 9.05 in either side of the middle; at a 2.78, 3.4 and 10.1 in | the manifold side's by the four in Offenhauser's photo, which agree with the pockets in the emissions drawing; the plug side's by the two that show in `1977-slant-six-2.jpg` |
-| Finned cover | nine ridges 0.48 in apart with scooped valleys 0.32 in deep, the last two over the far shoulder and none on the sides; the name's plate 6 in long in the place of the fifth; the last 3.8 in at the rear smooth and lower; a 1.36 in tube at the front; pockets round the bolts, wider at the foot | `offenhauser-5284-cover.png`, with a camera fitted to its bolts and edges. The photo does not settle the height, which is the stock cover's |
+| Finned cover | nine ridges 0.48 in apart with scooped valleys 0.32 in deep, the last two over the far shoulder and none on the sides; the last 3.8 in at the rear smooth and lower; a 1.36 in tube at the front; pockets round the bolts, wider at the foot | `offenhauser-5284-cover.png`, with a camera fitted to its bolts and edges. The photo does not settle the height, which is the stock cover's |
 
 | What | State |
 | --- | --- |
 | Rocker gear, stock cover in paint or chrome, finned cover in black or polished | Modeled, for review: `renders/valve-gear-and-covers.png`. Not in the game yet |
 
-The photo shows only the manifold side of Offenhauser's cover: the plug side is drawn smooth with pockets of the same kind round its bolts. The name in the photo is about 12 pixels tall, so its letters' places and widths are measured but the serifs' shapes are a best reading, and a closer photo would settle them. The breather pushed on the tube is not in the photo either.
+The photo shows only the manifold side of Offenhauser's cover: the plug side is drawn smooth with pockets of the same kind round its bolts. The name and its plate are left off, the fifth ridge running through where they were, and the breather pushed on the tube is not in the photo.
 
 The seven bolts and the wider middle strap are from posts on the slantsix.org forum, seen only in a search's summary of them, not checked against a manual.
 
