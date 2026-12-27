@@ -57,6 +57,6 @@ Not from the model, which is a blower engine: the cast-iron intake with one squa
 
 Every cover clears the gear by at least 0.25 inch, and the finned ones clear the stock manifolds, both headers and the blower.
 
-| Models | State |
+| Step | State |
 | --- | --- |
-| Rocker gear, plain finned and Chevrolet script covers in black or polished | For review, `review/valve-gear-and-covers.png`; not in the game yet |
+| Rocker gear, plain finned and Chevrolet script covers in black or polished | In the game, `review/valve-gear-and-covers.png` |

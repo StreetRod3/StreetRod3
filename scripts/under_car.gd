@@ -914,7 +914,7 @@ func _build_engine() -> void:
 	var sb := _small_block()
 	var covers := GameState.slot_part(GameState.SLOT_COVERS)
 	if sb != null:
-		off.append_array(sb.nodes_covers)
+		off.append_array(sb.nodes_on_covers())
 	for node in engine.find_children("*", "MeshInstance3D", true, false):
 		for prefix in off:
 			if str(node.name).begins_with(prefix):
@@ -924,7 +924,7 @@ func _build_engine() -> void:
 	add_child(engine)
 	engine.transform = _engine_xform()
 	if sb != null and not sb.nodes_covers.is_empty() and not covers.is_empty():
-		var model := _flat_nodes(self, str(covers.get("model", path)), sb.nodes_covers)
+		var model := _flat_nodes(self, str(covers.get("model", path)), sb.nodes_on_covers())
 		if model != null:
 			_EngineAssembly.finish_covers(model, covers)
 	var barrels := GameState.slot_part(GameState.SLOT_BARRELS)

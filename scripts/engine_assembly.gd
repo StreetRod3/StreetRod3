@@ -225,6 +225,9 @@ const SB_VALVE_GEAR := "res://assets/parts/sbc-valve-gear.glb"
 const SB_COVER_BOLT_X := 4.4
 const SB_COVER_BOLT := Vector2(5.828, 11.655)
 const SB_COVER_NORMAL := Vector2(0.517, 0.856)
+const SB_COVER_BOLTS_TURNED: Array[int] = [2, 3]
+## From those bolts across to the covers' middle.
+const SB_COVER_HALF := 2.1
 ## From the head to the bolts' seats: over the stamped covers' flange and spreader bars, and
 ## over the finned covers' gasket and thicker flange.
 const SB_COVER_SEAT := 0.16
@@ -416,9 +419,12 @@ const BBC_PLUG_EXIT := Vector2(11.079, 9.066)
 const BBC_PLUG_DIR := Vector3(0.15, 0.932, 0.331)
 ## The wires leave the cap out over the covers' backs, run forward along the covers'
 ## tops, out past their outer edges and down onto the boots.
-const BBC_WIRE_LEAVE := Vector3(9.9, 6.6, 16.3)
-const BBC_WIRE_OVER := Vector2(9.6, 15.0)
+const BBC_WIRE_LEAVE := Vector3(9.9, 5.6, 17.35)
+const BBC_WIRE_OVER := Vector2(9.6, 15.95)
 const BBC_WIRE_BEND := Vector2(14.2, 12.8)
+## How far along from a bank's middle they cross its cover at most, inside the oil filler
+## and the breather near the covers' ends.
+const BBC_WIRE_INSIDE := 4.8
 const BBC_INTAKE_BOLT_X := 9.68
 const BBC_INTAKE_BOLT := Vector2(3.889, 12.516)
 const BBC_INTAKE_NORMAL := Vector2(-0.707, 0.707)
@@ -453,7 +459,16 @@ const BBC_HEADERS := {
 const BBC_BLOWER := "res://assets/parts/blower-bbc-454.glb"
 const BBC_BLOWER_PADS: Array[Vector3] = [Vector3(-5.15, 0.0, 23.35), Vector3(3.35, 0.0, 23.35)]
 const BBC_BLOWER_BOLTS: Array[Vector3] = [Vector3(-5.52, 4.85, 16.65), Vector3(3.72, -4.85, 16.65)]
-const _BBC_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "valve_bolt", "spark_plug", "head_bolts", "valve_cover_body", "spark_plug_base", "spark_plug_tip"]
+const _BBC_NODES_HEADS: Array[String] = ["cylinder_head", "spark_plug", "head_bolts", "spark_plug_base", "spark_plug_tip"]
+## Its valve covers and what is under them, as the small-block's `SB_VALVE_GEAR` and on: the
+## hood screen turns the end two of each cover's four inner bolts.
+const BBC_VALVE_GEAR := "res://assets/parts/bbc-454-valve-gear.glb"
+const BBC_COVER_BOLT_X := 7.7
+const BBC_COVER_BOLT := Vector2(5.822, 12.953)
+const BBC_COVER_NORMAL := Vector2(0.42, 0.907)
+const BBC_COVER_BOLTS_TURNED: Array[int] = [4, 7]
+const BBC_COVER_HALF := 2.97
+const BBC_COVER_SEAT := 0.12
 
 ## Chrysler's B and RB wedges, laid out as tools/make_wedge.py builds its two models: the
 ## 440's raised deck and the 383's low one, 0.745 in shorter. The numbers here are the
@@ -590,6 +605,8 @@ class SmallBlock:
 	var wire_leave: Vector3
 	var wire_over: Vector2
 	var wire_bend: Vector2
+	## How far along from a bank's middle the wires cross its cover at most, 0 for anywhere.
+	var wire_inside: float = 0.0
 	## Where the wires to the bank away from a leaning cap cross the engine first, and where
 	## wires pass outside a manifold to come in under it; none when zero.
 	var wire_cross: Vector3 = Vector3.ZERO
@@ -635,6 +652,11 @@ class SmallBlock:
 	var cover_bolt_x: float
 	var cover_bolt: Vector2
 	var cover_normal: Vector2
+	## Which of each cover's bolts in its model those are, how far across from them the
+	## cover's middle is, and how high the stock covers' seats are over the head.
+	var cover_bolts_turned: Array[int] = []
+	var cover_half: float
+	var cover_seat: float
 	## The stock intake's style (its model is the engine's), the pads of intakes whose
 	## pads are not the stock one's (by style, in inches), how many carburetors the stock
 	## air cleaner covers, and where the engine's badge lies on it from the first pad.
@@ -662,6 +684,14 @@ class SmallBlock:
 
 	func plug_way(side: float) -> Vector3:
 		return Vector3(plug_dir.x * (side if plug_dir_mirrored else 1.0), plug_dir.y * side, plug_dir.z)
+
+	## What comes off with valve covers that are a part of their own, the oil filler and the
+	## breather on them too.
+	func nodes_on_covers() -> Array[String]:
+		var out: Array[String] = []
+		if not nodes_covers.is_empty():
+			out.append_array(nodes_covers + nodes_cover_right + nodes_cover_left)
+		return out
 
 	## Everything the long block leaves to the other parts' rigs.
 	func nodes_off_block() -> Array[String]:
@@ -756,6 +786,9 @@ static func _chevy_layout() -> SmallBlock:
 	sb.cover_bolt_x = SB_COVER_BOLT_X
 	sb.cover_bolt = SB_COVER_BOLT
 	sb.cover_normal = SB_COVER_NORMAL
+	sb.cover_bolts_turned = SB_COVER_BOLTS_TURNED
+	sb.cover_half = SB_COVER_HALF
+	sb.cover_seat = SB_COVER_SEAT
 	sb.nodes_intake = _SB_NODES_INTAKE
 	return sb
 
@@ -923,6 +956,7 @@ static func _big_block_layout() -> SmallBlock:
 	sb.wire_leave = BBC_WIRE_LEAVE
 	sb.wire_over = BBC_WIRE_OVER
 	sb.wire_bend = BBC_WIRE_BEND
+	sb.wire_inside = BBC_WIRE_INSIDE
 	sb.intake_bolt_x = BBC_INTAKE_BOLT_X
 	sb.intake_bolt = BBC_INTAKE_BOLT
 	sb.intake_normal = BBC_INTAKE_NORMAL
@@ -950,6 +984,14 @@ static func _big_block_layout() -> SmallBlock:
 		sb.outlets[style] = [Vector3(sb.bank_x(1.0, p.x), p.y, p.z), Vector3(sb.bank_x(-1.0, p.x), -p.y, p.z)]
 	sb.exhaust_run = BBC_EXHAUST_RUN
 	sb.nodes_heads = _BBC_NODES_HEADS
+	sb.nodes_covers = _SB_NODES_COVERS
+	sb.valve_gear = BBC_VALVE_GEAR
+	sb.cover_bolt_x = BBC_COVER_BOLT_X
+	sb.cover_bolt = BBC_COVER_BOLT
+	sb.cover_normal = BBC_COVER_NORMAL
+	sb.cover_bolts_turned = BBC_COVER_BOLTS_TURNED
+	sb.cover_half = BBC_COVER_HALF
+	sb.cover_seat = BBC_COVER_SEAT
 	sb.nodes_cover_right = _SBF_NODES_COVER_RIGHT
 	sb.nodes_cover_left = _SBF_NODES_COVER_LEFT
 	sb.nodes_intake = _SBF_NODES_INTAKE
@@ -1765,7 +1807,7 @@ func _sb_bolt_spots(key: String) -> Array[Transform3D]:
 				for x: float in [-sb.head_bolt_x, sb.head_bolt_x]:
 					out.append(Transform3D(_axis_basis(normal), fh(Vector3(sb.bank_x(side, x), sb.head_bolt.x * side, sb.head_bolt.y))))
 		GameState.SLOT_COVERS:
-			var seat := SB_COVER_SEAT if str(_view_part(key).get("model", "")).is_empty() else SB_COVER_SEAT_FINNED
+			var seat := sb.cover_seat if str(_view_part(key).get("model", "")).is_empty() else SB_COVER_SEAT_FINNED
 			for side in head_sides():
 				var normal := Vector3(0.0, sb.cover_normal.x * side, sb.cover_normal.y)
 				for x: float in [-sb.cover_bolt_x, sb.cover_bolt_x]:
@@ -2319,10 +2361,15 @@ func _build_heads(rig: Node3D, part: Dictionary) -> void:
 			nodes = []
 			for prefix in sb.nodes_heads:
 				nodes.append("%s_%s" % [prefix, bank])
-			nodes.append_array(sb.nodes_cover_right if side > 0.0 else sb.nodes_cover_left)
+			if sb.nodes_covers.is_empty():
+				nodes.append_array(sb.nodes_cover_right if side > 0.0 else sb.nodes_cover_left)
 			_build_sbc_exhaust(head, side)
 			if not sb.valve_gear.is_empty():
-				_add_model_filtered(head, sb.valve_gear, func(n: String) -> bool: return first_number(n) == bank)
+				var gear := _add_model_filtered(head, sb.valve_gear, func(n: String) -> bool: return first_number(n) == bank)
+				# The bare metal round the gear is the head's.
+				var pocket := gear.find_child("cylinder_head_%s_rocker_casting" % bank, true, false) as MeshInstance3D if gear != null else null
+				if pocket != null and aluminum:
+					pocket.material_override = _mat("aluminum", _ALUMINUM, 0.75, 0.35)
 			# Covers of their own (the Ford's finned ones) in place of the engine's.
 			var covers := str(sb.covers.get(finish, ""))
 			if not covers.is_empty() and ResourceLoader.exists(covers):
@@ -2391,16 +2438,21 @@ func _build_flat_covers(rig: Node3D, part: Dictionary) -> void:
 
 
 ## The small-block's valve covers, each in a node of its own, from the part's model or the
-## engine's own, less the bolts the hood screen turns.
+## engine's own, less the bolts the hood screen turns. The oil filler and the breather go
+## with the covers they are on.
 func _build_sb_covers(rig: Node3D, part: Dictionary) -> void:
+	var sb := _sb()
 	for side in head_sides():
 		var cover := Node3D.new()
 		cover.name = "Cover_%d" % int(side)
 		rig.add_child(cover)
 		var nodes: Array[String] = []
-		for prefix in _sb().nodes_covers:
+		for prefix in sb.nodes_covers:
 			nodes.append("%s_%d" % [prefix, int(side)])
-		var turned: Array[String] = ["valve_bolt_%d_2" % int(side), "valve_bolt_%d_3" % int(side)]
+		nodes.append_array(sb.nodes_cover_right if side > 0.0 else sb.nodes_cover_left)
+		var turned: Array[String] = []
+		for i in sb.cover_bolts_turned:
+			turned.append("valve_bolt_%d_%d" % [int(side), i])
 		_add_model_filtered(cover, _part_model(part), func(n: String) -> bool: return _begins_any(n, nodes) and not turned.has(n))
 	finish_covers(rig, part)
 
@@ -2948,12 +3000,18 @@ func _sb_wire_stops(tower: Vector3, plug: Transform3D, plugs: Array[Transform3D]
 	if sb.wire_cross != Vector3.ZERO and side != signf(sb.dist_axis.y):
 		stops.append(fh(sb.wire_cross + Vector3(-0.12 * lane, 0.0, 0.3 * lane)))
 	var leave := fh(Vector3(sb.wire_leave.x, side * (sb.wire_leave.y + 0.3 * lane), sb.wire_leave.z - 0.15 * lane))
-	var over := fh(Vector3(x + 0.6 * toward, side * (sb.wire_over.x + 0.3 * lane), sb.wire_over.y - 0.1 * lane))
+	var over_x := x + 0.6 * toward
+	var bend_x := x + 0.3 * toward
+	if sb.wire_inside > 0.0:
+		var middle := sb.bank_x(side, 0.0)
+		over_x = clampf(over_x, middle - sb.wire_inside, middle + sb.wire_inside)
+		bend_x = clampf(bend_x, middle - sb.wire_inside - 0.6, middle + sb.wire_inside + 0.6)
+	var over := fh(Vector3(over_x, side * (sb.wire_over.x + 0.3 * lane), sb.wire_over.y - 0.1 * lane))
 	stops.append(leave)
 	if absf(leave.x - over.x) > 4.0 * FH_IN:
 		stops.append((leave + over) * 0.5 - Vector3(0.0, 0.0, 0.35 * FH_IN))
 	stops.append(over)
-	stops.append(fh(Vector3(x + 0.3 * toward, side * (sb.wire_bend.x + 0.15 * lane), sb.wire_bend.y)))
+	stops.append(fh(Vector3(bend_x, side * (sb.wire_bend.x + 0.15 * lane), sb.wire_bend.y)))
 	if sb.wire_under != Vector2.ZERO:
 		stops.append(fh(Vector3(x + 0.1 * toward, side * sb.wire_under.x, sb.wire_under.y)))
 	# Hanging straight down outside the exhaust, curving in to meet the boot a little above

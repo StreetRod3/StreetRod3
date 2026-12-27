@@ -79,12 +79,13 @@ static func _hood(part: Dictionary) -> Node3D:
 static func _lay_out_covers(rig: Node3D, sb: _EngineAssembly.SmallBlock) -> void:
 	var lean := Vector2(sb.cover_normal.x, sb.cover_normal.y)
 	# From the inner bolts out to the covers' middle.
-	var middle := sb.cover_bolt + Vector2(lean.y, -lean.x) * 2.1
+	var middle := sb.cover_bolt + Vector2(lean.y, -lean.x) * sb.cover_half
+	var apart := 2.0 * sb.cover_half * _EngineAssembly.FH_IN + 0.235
 	for i in rig.get_child_count():
 		var side := 1.0 if i == 0 else -1.0
 		var turn := Basis(Vector3.RIGHT, lean.angle() - 0.35) * Basis(Vector3.BACK, PI if side > 0.0 else 0.0)
 		var at := _EngineAssembly.fh(Vector3(sb.bank_x(side, 0.0), middle.x * side, middle.y))
-		(rig.get_child(i) as Node3D).transform = Transform3D(turn, -(turn * at) + Vector3(0.0, 0.0, 0.72 * float(i)))
+		(rig.get_child(i) as Node3D).transform = Transform3D(turn, -(turn * at) + Vector3(0.0, 0.0, apart * float(i)))
 
 
 static func _gearbox(part: Dictionary) -> Node3D:

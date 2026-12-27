@@ -197,11 +197,11 @@ const ALL_SLOTS: Array[String] = [
 ## can come off for good.
 const NO_PART_ID := "none"
 ## 3: the VW's cylinders and valve covers are parts of their own. 4: the small-block
-## Chevy's valve covers are.
-const SAVE_VERSION := 4
+## Chevy's valve covers are. 5: the big-block Chevy's are.
+const SAVE_VERSION := 5
 ## The save version from which each engine family has its `FAMILY_ONLY_SLOTS`. Engines in
 ## older saves had those parts on them, unlisted.
-const FAMILY_ONLY_SINCE := {"vw-flat4": 3, "chevy-sbc": 4}
+const FAMILY_ONLY_SINCE := {"vw-flat4": 3, "chevy-sbc": 4, "chevy-bbc": 5}
 const REMOVABLE_SLOTS: Array[String] = [
 	SLOT_EXHAUST, SLOT_MUFFLER, SLOT_MUFFLER_LEFT, SLOT_TIRES,
 	SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER,

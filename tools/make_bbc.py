@@ -666,12 +666,12 @@ def valve_covers(d):
         d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(4.0), direction="positive",
                        operation="cut", targets=[f"valve_cover_body_{s}"], name=f"Dimples cut {s}"))
 
-        # Bolts round the flange.
-        sk, to2d = d.plane(origin + thick * v3(up), (1, 0, 0), v3(up), f"Cover bolts {s}")
-        for x, c in COVER_BOLTS:
+        # Bolts round the flange, each a body of its own: the hood screen turns two of them.
+        for k, (x, c) in enumerate(COVER_BOLTS):
+            sk, to2d = d.plane(origin + thick * v3(up), (1, 0, 0), v3(up), f"Cover bolt {s} {k}")
             d.hexagon(to2d(origin + thick * v3(up) + np.array([x, 0, 0]) + c * v3(across)), 0.44)
-        d.finish()
-        d.extrude(sk, f"valve_bolt_{s}", 0.25)
+            d.finish()
+            d.extrude(sk, f"valve_bolt_{s}_{k}", 0.25)
 
         # The oil filler cap on the left cover, the breather on the right.
         x, c = FILLER if s == -1 else BREATHER
