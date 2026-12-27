@@ -4,14 +4,13 @@
     python3 tools/make_sbf.py                              # the 260/289/302 engine
     python3 tools/make_sbf.py --deck 351                   # the 351 Windsor, its tall deck
     python3 tools/make_sbf.py headers --headers shorty     # a set of headers alone
-    python3 tools/make_sbf.py cover                        # the finned aluminum valve covers alone
     python3 tools/make_sbf.py intake                       # the aluminum dual-plane intake alone
 
 The Windsors share one block casting pattern in two deck heights: 8.206 in from the crank
 to the deck for the 260, 289 and 302, and 9.480 in for the 351 W, which is taller and wider
 across the heads. Everything above the decks is drawn in each deck's own frame and comes
 out where the deck puts it, so one script draws both; what sits on the heads (headers,
-valve covers, intakes) is built for each deck too.
+intakes, and the finned valve covers of tools/valve_gear.py) is built for each deck too.
 
 It is measured from a SolidWorks model of a 351 W (reference/parts/ford-windsor/
 351W-Assembly.STEP; its deck is 9.635 in, so only the shapes are taken from it, the deck
@@ -59,8 +58,6 @@ the oil filter low at the front on the left, the starter on the right. It has:
                 cover's left, the belt
   bottom        the oil pan, shallow in front and deep at the back, the oil filter, the
                 starter, the flywheel
-  finned covers (built alone) cast aluminum on the same outline, fins along the top, as
-                the reference's but plain where its carry a name
   aluminum intake (built alone) a dual plane like the stock one in cast aluminum
 
 Every part is a body of its own, drawn from numbers in this script; to change the engine,
@@ -181,16 +178,13 @@ COVER_SECTIONS = [(0.0, (0.4, 4.9, 9.65, 1.6, 8.0, 0.6)), (1.5, (1.2, 5.15, 9.05
 # inner corner (x, c); the body is notched round those on its sides (radius).
 COVER_BOLTS = [(-6.57, 0.5), (0.0, 0.5), (6.57, 0.5), (0.0, 4.72), (-8.95, 4.3), (8.95, 4.3)]
 COVER_NOTCH = 0.42
+# The pocket the rocker gear stands in, cut down into each head's top inside the rail: its
+# outline as the covers', its depth, and the bosses left round the cover bolts (radius).
+ROCKER_POCKET = (0.5, 4.65, 9.05, 1.4, 7.75, 0.5)
+ROCKER_POCKET_DEPTH = 0.86
+ROCKER_POCKET_BOSS = 0.34
 FILLER = (6.0, 3.1)         # the oil filler cap at the left cover's front (x, c), the breather at
 BREATHER = (6.0, 3.1)       # the right one's back
-# The finned covers: the flange's thickness, the fins along the top (how many across, wide,
-# tall) and the plain panel's half length in the middle, where the reference's carries a name.
-FIN_FLANGE_T = 0.25
-FINS = 6
-FIN_W = 0.2
-FIN_H = 0.22
-FIN_PANEL = 2.3
-
 # Intake, in each head's frame where it sits on it: the flange on each intake face (up the
 # face from, to; thick), the runners' ports up it, the bolts' line up it and along each bank
 # from its middle (the reference's: six a side, a pair close round the middle).
@@ -504,8 +498,9 @@ def deck(d, bore, stroke, rod):
             c = to2d(p3(bank_x(s, x), on_head(s, DECK_OUT, 0.0)))
             d.c.append(cmd("sketch.polygon.inscribed", center=skp(*c), radius=round(bore / 2 * MM, 4), sides=36))
         d.finish()
-        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(bore_cut(stroke, rod)), direction="negative",
-                       operation="cut", targets=["engine_block"], name=f"Bores cut {s}"))
+        # From a little above the deck: SolidCraft can refuse a cut that starts right on it.
+        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(bore_cut(stroke, rod) + 0.05), direction="negative",
+                       start_offset=inch(0.05), operation="cut", targets=["engine_block"], name=f"Bores cut {s}"))
         sk, to2d = d.plane(p3(0.0, deck_edge(s)), (1, 0, 0), v3(u), f"Deck {s}")
         c0 = to2d(p3(bank_x(s, -HEAD_HALF), on_head(s, 0.0, 0.0)))
         c1 = to2d(p3(bank_x(s, HEAD_HALF), on_head(s, DECK_OUT + DECK_IN, 0.0)))
@@ -717,6 +712,24 @@ def cover_sketch(d, s, lift, name, outline):
     return sk
 
 
+def rocker_pocket_outline():
+    """The pocket's outline (x, c) in the covers' frame, round the cover bolts' bosses."""
+    from shapely.geometry import Point, Polygon
+    shape = Polygon(cover_outline(ROCKER_POCKET, notched=False))
+    for b in COVER_BOLTS:
+        shape = shape.difference(Point(b).buffer(ROCKER_POCKET_BOSS, quad_segs=5))
+    return list(shape.simplify(0.004).exterior.coords)[:-1]
+
+
+def rocker_pockets(d):
+    """The pockets cut in the heads' tops for the rocker gear."""
+    for s in (1, -1):
+        sk = cover_sketch(d, s, 0.0, f"Rocker pocket {s}", rocker_pocket_outline())
+        # From a little above the rail, or rounding can leave a skin over the pocket.
+        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(ROCKER_POCKET_DEPTH + 0.05), direction="negative",
+                       start_offset=inch(0.05), operation="cut", targets=[f"cylinder_head_{s}"], name=f"Rocker pocket cut {s}"))
+
+
 def cover(d, s, flange_t):
     """A cover's flange, its body lofted up through COVER_SECTIONS, its bolts."""
     sk = cover_sketch(d, s, 0.0, f"Cover flange {s}", cover_outline(COVER_FLANGE, notched=False))
@@ -749,39 +762,6 @@ def valve_covers(d):
     """Stamped steel covers on the Windsor's outline."""
     for s in (1, -1):
         cap_and_breather(d, s, cover(d, s, COVER_FLANGE_T))
-
-
-def finned_covers(d):
-    """Cast aluminum covers on the same outline, after the reference's: a thick flange,
-    fins along the top in a run at each end and a plain panel between where the
-    reference's carries a name; the bolts, the filler cap on the left and the breather on
-    the right."""
-    from shapely.geometry import LineString, Polygon
-    for s in (1, -1):
-        top = cover(d, s, FIN_FLANGE_T)
-        flat = Polygon([(c, x) for x, c in cover_outline(COVER_SECTIONS[-1][1], notched=False)]).buffer(-0.2)
-        c0, x0, c1, x1 = flat.bounds
-        sk, at = cover_plane(d, s, top - 0.02, f"Fins {s}")
-        for k in range(FINS):
-            c = c0 + 0.1 + (c1 - c0 - 0.2) * k / (FINS - 1)
-            run = flat.intersection(LineString([(c, x0 - 1), (c, x1 + 1)]))
-            if run.is_empty:
-                continue
-            ya, yb = sorted(pt[1] for pt in run.coords)
-            for a, b in ((ya, -FIN_PANEL), (FIN_PANEL, yb)):
-                if b - a < 0.5:
-                    continue
-                p, q = at(s * a, c - FIN_W / 2), at(s * b, c + FIN_W / 2)
-                d.rounded((min(p[0], q[0]), min(p[1], q[1])), (max(p[0], q[0]), max(p[1], q[1])),
-                          FIN_W / 2 - 0.01)
-        d.finish()
-        d.extrude(sk, f"valve_cover_fins_{s}", FIN_H)
-        sk, at = cover_plane(d, s, top - 0.02, f"Panel {s}")
-        p, q = at(-FIN_PANEL + 0.2, c0 + 0.05), at(FIN_PANEL - 0.2, c1 - 0.05)
-        d.rounded((min(p[0], q[0]), min(p[1], q[1])), (max(p[0], q[0]), max(p[1], q[1])), 0.35)
-        d.finish()
-        d.extrude(sk, f"valve_cover_panel_{s}", FIN_H * 0.6)
-        cap_and_breather(d, s, top + FIN_H)
 
 
 # The intake.
@@ -865,8 +845,9 @@ def runner(d, name, x, s, top, w, h, entry_y, to_x, climb):
     c = u1 + r1 * np.array([math.sin(th), -math.cos(th)])
     u2 = c + np.array([0.0, r1])
     if entry_y is not None and room - u2[0] < 0.1:
-        # Too short a level run to keep: the turn starts where the bend ends.
-        y_turn = s * (y0 - u2[0])
+        # Too short a level run to keep: the turn starts just past the bend's end. With none
+        # between them SolidCraft can't close the sweep.
+        y_turn = s * (y0 - u2[0] - 0.06)
     u3 = np.array([abs(y_turn - s * y0), u2[1]])
     mid = math.pi / 2 + th / 2
     # One sweep along a 3D path (up, over, across, round the turn and along into the
@@ -1543,7 +1524,9 @@ def bottom(d):
 ROUND = "r0.35"
 REDUCE_FACTORS = [
     ("engine_block_deck", 0), ("engine_block_filter", ROUND), ("engine_block_", 1), ("engine_block", 0),
-    ("cylinder_head", 0), ("valve_cover_body", 0), ("valve_cover_fins", 0), ("spark_plug", ROUND), ("head_bolts", 0), ("exhaust_port_bolts", 0),
+    # The bosses round the lower head bolts, small and meshed fine.
+    *[(f"cylinder_head_{s} ({n})", "r0.2") for s in (1, -1) for n in (50, 60, 70, 80, 90)],
+    ("cylinder_head", 0), ("valve_cover_body", 0), ("spark_plug", ROUND), ("head_bolts", 0), ("exhaust_port_bolts", 0),
     ("valve_cover_breather", ROUND), ("valve_cover_filler", ROUND), ("oil_filler", ROUND),
     ("air_cleaner_element", 0), ("alternator_fan_vanes", 0), ("air_cleaner", ROUND),
     ("crank_pulley", ROUND), ("upper_pulley", ROUND), ("alternator", ROUND), ("harmonic_balancer", ROUND),
@@ -1657,9 +1640,9 @@ def finish_for(name, what="engine"):
 def main():
     global DECK
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", nargs="?", default="engine", choices=("engine", "headers", "cover", "intake"),
+    ap.add_argument("what", nargs="?", default="engine", choices=("engine", "headers", "intake"),
                     help="the whole engine with its cast-iron manifolds (default); or alone: a set of "
-                         "headers, the finned aluminum valve covers, the aluminum dual-plane intake")
+                         "headers, or the aluminum dual-plane intake")
     ap.add_argument("--headers", default="long", choices=sorted(COLLECTOR),
                     help="which headers: long tubes (default) or shorties")
     ap.add_argument("--deck", default="302", choices=sorted(DECKS),
@@ -1673,7 +1656,7 @@ def main():
     DECK = DECKS[args.deck]
     bore, stroke, rod = STROKES[args.deck]
     stem = {"engine": f"engine-sbf-{args.deck}", "headers": f"sbf-{args.deck}-headers-{args.headers}",
-            "cover": f"sbf-{args.deck}-valve-covers-finned", "intake": f"sbf-{args.deck}-intake-aluminum"}[args.what]
+            "intake": f"sbf-{args.deck}-intake-aluminum"}[args.what]
     sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "engines", stem + ".sc"))
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
     tool = shutil.which(args.solidcraft) or args.solidcraft
@@ -1686,14 +1669,13 @@ def main():
     d = Ford()
     if args.what == "headers":
         headers(d, args.headers)
-    elif args.what == "cover":
-        finned_covers(d)
     elif args.what == "intake":
         intake(d, stock=False)
     else:
         block(d)
         deck(d, bore, stroke, rod)
         heads(d)
+        rocker_pockets(d)
         valve_covers(d)
         intake(d)
         carb_and_cleaner(d)

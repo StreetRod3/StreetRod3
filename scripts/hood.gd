@@ -4,9 +4,9 @@ extends Node3D
 ## is built up in layers as in Street Rod 2: the engine on its mounts, the camshaft in the
 ## block, the cylinder heads over it, the intake on the heads, the carburetors and the distributor in the intake, the air cleaner over the
 ## carburetors, and the plug wires from the distributor cap to the plugs. Each part is
-## held by bolts: click a bolt hole to thread a bolt in, click the bolt again to tighten
-## it, and click a tight bolt to back it out. With all of a part's bolts out and nothing
-## on top of it, it lifts off into spare parts. Parts puts a spare into an empty spot,
+## held by bolts: click a bolt hole, or its bolt in the tray, to thread the bolt in, click
+## it again to tighten it, and click a tight bolt to back it out. With all of a part's
+## bolts out and nothing on top of it, it lifts off into spare parts. Parts puts a spare into an empty spot,
 ## its bolts in but loose. Wires pulls the plug wires or puts them back, and Belt the belt
 ## and what it drives off the front of the engine (fan, generator or alternator,
 ## pulleys). Tune opens the timing light when the engine will run. On a car with its
@@ -37,6 +37,7 @@ const _LAYER_PARTS := 1
 const _LAYER_BOLTS := 2
 const _LAYER_SOLID := 4
 const _LAYER_BODY := 8
+const _LAYER_TRAY := 16
 ## A part lifts this far off, in engine units, before it is put on the shelf.
 const LIFT_PART := 4.0
 const LIFT_ENGINE := 10.0
@@ -45,14 +46,18 @@ const LIFT_ENGINE := 10.0
 ## units, along the engine and up.
 const LIFT_PART_REAR := Vector3(-2.4, 0.0, 1.8)
 const DROP_ENGINE_REAR: Array[Vector3] = [Vector3(-0.35, 0.0, 0.0), Vector3(-0.35, 0.0, -1.43), Vector3(-7.0, 0.0, -1.43)]
-## Magnetic tray on the left fender where bolts that are out wait.
-const TRAY := Vector3(-0.42, 0.985, 0.66)
-const TRAY_STEP := 0.055
+## Magnetic tray on the left fender where bolts that are out wait: its middle, and rows of
+## bolts this many long, enough for every bolt a V8 with three carburetors has.
+const TRAY := Vector3(-0.02, 0.985, 0.8)
+const TRAY_STEP := 0.062
+const TRAY_ROW := 8
+const TRAY_ROWS := 3
 ## A car with its engine in the back has no flat place for it, so there the bolts go on a
 ## stand by the right rear fender: the middle of its top, and rows of bolts this many long.
-const TRAY_REAR := Vector3(-0.3, 0.62, 1.08)
+const TRAY_REAR := Vector3(-0.1, 0.62, 1.0)
 const TRAY_REAR_STEP := 0.05
 const TRAY_REAR_ROW := 6
+const TRAY_REAR_ROWS := 3
 
 const T_TURN := 0.3
 const T_BOLT_OUT := 0.45
@@ -79,11 +84,13 @@ const T_REVEAL := 3.0
 const LOOK_DISTANCE_MAX := 1.4
 
 ## Hood parts from the top down: the order they come off in.
-const TOP_DOWN: Array[String] = ["air_cleaner", "carb_3", "carb_2", "carb", "distributor", "intake", "heads", "cam", "engine"]
+const TOP_DOWN: Array[String] = ["air_cleaner", "carb_3", "carb_2", "carb", "distributor", "intake", "covers", "heads", "barrels", "cam", "engine"]
 const PART_NAMES := {
 	"engine": "Engine",
 	"cam": "Camshaft",
+	"barrels": "Cylinders",
 	"heads": "Cylinder heads",
+	"covers": "Valve covers",
 	"intake": "Intake manifold",
 	"carb": "Carburetor",
 	"carb_2": "Second carburetor",
@@ -99,6 +106,7 @@ const BOLT_NAMES := {
 	"carb": ["Front carburetor nut", "Rear carburetor nut"],
 	"carb_2": ["Front carburetor nut", "Rear carburetor nut"],
 	"carb_3": ["Front carburetor nut", "Rear carburetor nut"],
+	"covers": ["Right valve cover, front bolt", "Right valve cover, rear bolt", "Left valve cover, front bolt", "Left valve cover, rear bolt"],
 	"distributor": ["Distributor hold-down bolt"],
 }
 
@@ -134,6 +142,10 @@ var _spots: Dictionary = {}
 var _loosening: Dictionary = {}
 ## Click targets: the holes, and each part's bounds (a list of boxes per part).
 var _hole_bodies: Dictionary = {}
+## Click targets on the bolts in the tray, there only while the bolt is.
+var _tray_bodies: Dictionary = {}
+## The bolts in the tray, [part key, bolt index] each, by the place they stand in.
+var _tray_places: Dictionary = {}
 var _part_bodies: Dictionary = {}
 ## The parts' own surfaces, for what hides a bolt from the camera.
 var _solid_bodies: Array[Node3D] = []
@@ -430,6 +442,8 @@ func _on_bolt(key: String, index: int) -> void:
 	var next := GameState.next_bolt_turns(turns, loosening[index])
 	loosening[index] = next < turns and next > 0
 	GameState.set_hood_bolt(key, index, next)
+	if turns == 0:
+		_leave_tray(key, index)
 	_busy = true
 	_refresh_ui()
 	if turns == 0:
@@ -516,38 +530,54 @@ func _bolt_xform(key: String, index: int, turns: float) -> Transform3D:
 	return _engine.frame.global_transform * local
 
 
-## A bolt lying in the tray, its own place for each bolt of each part.
+## Stands a bolt on its head in the first free place in the tray, where it can be clicked.
+## It keeps the place until it goes back in or its part comes off.
 func _tray_xform(key: String, index: int) -> Transform3D:
-	var slot := 0
-	for k in TOP_DOWN:
-		if k == key:
-			break
-		# Room for every carburetor's wing nut, so how many are fitted moves no other bolt.
-		slot += GameState.CARB_SLOTS.size() if k == GameState.SLOT_AIR_CLEANER else _engine.bolt_spots(k).size()
-	slot += index
+	_leave_tray(key, index)
+	var place := 0
+	while _tray_places.has(place):
+		place += 1
+	_tray_places[place] = [key, index]
 	var basis := Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, PI * 0.5)
-	var at := Vector3(TRAY_STEP * float(slot), 0.012, 0.0)
-	if _rear:
-		at = Vector3(float(slot % TRAY_REAR_ROW) - float(TRAY_REAR_ROW - 1) * 0.5, 0.0, floorf(float(slot) / TRAY_REAR_ROW) - 1.0) * TRAY_REAR_STEP + Vector3(0.0, 0.012, 0.0)
-	return Transform3D(basis.scaled(Vector3.ONE * _EngineAssembly.ENGINE_SCALE), (TRAY_REAR if _rear else TRAY) + at)
+	var row := TRAY_REAR_ROW if _rear else TRAY_ROW
+	var rows := TRAY_REAR_ROWS if _rear else TRAY_ROWS
+	var across := Vector3(float(place % row) - float(row - 1) * 0.5, 0.0, floorf(float(place) / row) - float(rows - 1) * 0.5)
+	var at := (TRAY_REAR if _rear else TRAY) + across * (TRAY_REAR_STEP if _rear else TRAY_STEP) + Vector3(0.0, 0.012, 0.0)
+	var body := _tray_bodies[key][index] as StaticBody3D
+	body.global_position = at
+	body.collision_layer = _LAYER_TRAY
+	return Transform3D(basis.scaled(Vector3.ONE * _EngineAssembly.ENGINE_SCALE), at)
+
+
+## Frees a bolt's place in the tray, or with no `index` those of all the part's bolts.
+func _leave_tray(key: String, index: int = -1) -> void:
+	for place: int in _tray_places.keys():
+		var bolt: Array = _tray_places[place]
+		if str(bolt[0]) == key and (index < 0 or int(bolt[1]) == index):
+			_tray_places.erase(place)
+	if index >= 0:
+		(_tray_bodies[key][index] as StaticBody3D).collision_layer = 0
 
 
 ## Makes the bolts for a part as the car has it, in or out of their holes.
 func _build_bolts(key: String) -> void:
 	for bolt: Node3D in _bolts.get(key, []):
 		(bolt as Node3D).queue_free()
-	for body: Node3D in _hole_bodies.get(key, []):
+	for body: Node3D in _hole_bodies.get(key, []) + _tray_bodies.get(key, []):
 		(body as Node3D).queue_free()
 	_bolts.erase(key)
 	_bolt_mats.erase(key)
 	_spots.erase(key)
 	_hole_bodies.erase(key)
+	_tray_bodies.erase(key)
+	_leave_tray(key)
 	if not _part_on(key):
 		return
 	var spots: Array[Transform3D] = _engine.bolt_spots(key)
 	var bolts: Array[Node3D] = []
 	var mats: Array[StandardMaterial3D] = []
 	var bodies: Array[Node3D] = []
+	var tray_bodies: Array[Node3D] = []
 	var loosening: Array[bool] = []
 	var turns := _bolt_turns(key)
 	_spots[key] = spots
@@ -574,13 +604,36 @@ func _build_bolts(key: String) -> void:
 		add_child(body)
 		body.global_position = _engine.frame.global_transform * (spots[i].origin + spots[i].basis.z * 0.1)
 		bodies.append(body)
+		tray_bodies.append(_tray_body(key, i, bolt))
 	_bolts[key] = bolts
 	_bolt_mats[key] = mats
 	_loosening[key] = loosening
 	_hole_bodies[key] = bodies
+	_tray_bodies[key] = tray_bodies
 	for i in bolts.size():
 		var t: int = turns[i] if i < turns.size() else 0
 		bolts[i].global_transform = _tray_xform(key, i) if t <= 0 else _bolt_xform(key, i, float(t))
+
+
+## What takes the click on `bolt` while it is in the tray: its head on the bottom, and its
+## shank standing up from it with some room round it.
+func _tray_body(key: String, index: int, bolt: Node3D) -> StaticBody3D:
+	var shank := ((bolt.get_child(0) as MeshInstance3D).mesh as CylinderMesh).height * _EngineAssembly.ENGINE_SCALE
+	var body := StaticBody3D.new()
+	body.collision_layer = 0
+	body.collision_mask = 0
+	body.set_meta(&"hood_bolt", [key, index])
+	# Radius, height, and how far up the middle is.
+	for size: Vector3 in [Vector3(0.023, 0.008, 0.0), Vector3(0.012, shank + 0.006, shank * 0.5)]:
+		var shape := CollisionShape3D.new()
+		var post := CylinderShape3D.new()
+		post.radius = size.x
+		post.height = size.y
+		shape.shape = post
+		shape.position.y = size.z
+		body.add_child(shape)
+	add_child(body)
+	return body
 
 
 ## A bolt in engine units, its axis +Z out of the hole: a hex head on a washer, or a wing
@@ -588,7 +641,15 @@ func _build_bolts(key: String) -> void:
 func _make_bolt(key: String, mat: Material) -> Node3D:
 	var bolt := Node3D.new()
 	bolt.name = "Bolt_%s" % key
-	_cyl(bolt, 0.03, 0.3, -0.3, mat, 8)
+	# The flat-four's carburetors stand on thin flanges that show from below.
+	var shank := 0.1 if _engine.is_flat() and GameState.CARB_SLOTS.has(key) else 0.3
+	if key == GameState.SLOT_COVERS:
+		# Small ones, in the narrow flange between the cover and its edge.
+		_cyl(bolt, 0.015, 0.12, -0.12, mat, 8)
+		_cyl(bolt, 0.035, 0.008, 0.0, mat, 16)
+		_cyl(bolt, 0.03, 0.045, 0.008, mat, 6)
+		return bolt
+	_cyl(bolt, 0.03, shank, -shank, mat, 8)
 	_cyl(bolt, 0.1, 0.015, 0.0, mat, 16)
 	if key == GameState.SLOT_AIR_CLEANER:
 		_cyl(bolt, 0.055, 0.09, 0.015, mat, 12)
@@ -632,7 +693,7 @@ func _settle() -> void:
 		for key in TOP_DOWN:
 			if not GameState.is_hood_part_fitted(key) or not GameState.hood_part_blocker(key).is_empty():
 				continue
-			# A part with no bolts (the camshaft) waits to be clicked.
+			# A part with no bolts (the camshaft, the cylinders, a VW's valve covers) waits to be clicked.
 			var bolts := GameState.hood_bolts(key)
 			if bolts.is_empty() or bolts.max() > 0:
 				continue
@@ -642,21 +703,35 @@ func _settle() -> void:
 
 
 func _lift_out(key: String) -> void:
+	var cover_turns := GameState.hood_bolts(GameState.SLOT_COVERS)
 	var err := GameState.remove_hood_part(key)
 	if not err.is_empty():
 		_hint.text = err
 		return
 	var rig: Node3D = _engine.rigs.get(key, null)
 	_engine.rigs.erase(key)
-	# A camshaft still in the block comes up with the engine, and so does the belt and
-	# what it drives on the front.
-	if key == GameState.HOOD_ENGINE and _engine.rigs.has(GameState.SLOT_CAM):
-		(_engine.rigs[GameState.SLOT_CAM] as Node3D).reparent(rig, false)
-		_engine.rigs.erase(GameState.SLOT_CAM)
-		_build_bolts(GameState.SLOT_CAM)
+	# A camshaft and cylinders still in the block come up with the engine, and so does the
+	# belt and what it drives on the front.
+	for inside: String in [GameState.SLOT_CAM, GameState.SLOT_BARRELS]:
+		if key == GameState.HOOD_ENGINE and _engine.rigs.has(inside):
+			(_engine.rigs[inside] as Node3D).reparent(rig, false)
+			_engine.rigs.erase(inside)
+			_build_bolts(inside)
 	if key == GameState.HOOD_ENGINE and _engine.rigs.has(_EngineAssembly.FRONT):
 		(_engine.rigs[_EngineAssembly.FRONT] as Node3D).reparent(rig, false)
 		_engine.rigs.erase(_EngineAssembly.FRONT)
+	# Valve covers left on the heads come off with them, bolts and all.
+	if key == GameState.SLOT_HEADS and rig != null and _engine.rigs.has(GameState.SLOT_COVERS):
+		(_engine.rigs[GameState.SLOT_COVERS] as Node3D).reparent(rig, false)
+		_engine.rigs.erase(GameState.SLOT_COVERS)
+		var cover_bolts: Array = _bolts.get(GameState.SLOT_COVERS, [])
+		_bolts.erase(GameState.SLOT_COVERS)
+		for i in cover_bolts.size():
+			if i < cover_turns.size() and cover_turns[i] > 0:
+				(cover_bolts[i] as Node3D).reparent(rig)
+			else:
+				(cover_bolts[i] as Node3D).queue_free()
+		_build_bolts(GameState.SLOT_COVERS)
 	if key == GameState.SLOT_DISTRIBUTOR:
 		_engine.rebuild(_EngineAssembly.WIRES)
 	_engine.rebuild_joins(key)
@@ -694,15 +769,25 @@ func _fit(key: String, part_id: String) -> void:
 	for i in count:
 		(_bolts[key][i] as Node3D).global_transform = _tray_xform(key, i)
 	_hint.text = "Lowering the %s in…" % str(PART_NAMES[key]).to_lower()
+	# Heads that came off with their valve covers on bring them back.
+	var covers: Node3D = null
+	if key == GameState.SLOT_HEADS and rig != null and GameState.is_hood_part_fitted(GameState.SLOT_COVERS):
+		covers = _engine.rebuild(GameState.SLOT_COVERS)
+	if covers != null:
+		covers.reparent(rig, false)
 	if rig != null:
 		await _move_part(key, rig, true)
 		if not is_instance_valid(self):
 			return
+	if covers != null:
+		covers.reparent(rig.get_parent(), false)
+		_build_bolts(GameState.SLOT_COVERS)
 	_play(_sfx_clunk)
 	await _pause(T_PAUSE)
 	for i in count:
 		if not is_instance_valid(self):
 			return
+		_leave_tray(key, i)
 		await _thread_in(key, i)
 	if not is_instance_valid(self):
 		return
@@ -759,6 +844,7 @@ func _pause(seconds: float) -> void:
 # --- Clicking --------------------------------------------------------------------------
 
 
+## What a click at `screen_pos` is on: a bolt, by its hole or in the tray, or a part.
 func _target_at(screen_pos: Vector2) -> Array:
 	if _busy:
 		return []
@@ -767,9 +853,19 @@ func _target_at(screen_pos: Vector2) -> Array:
 	var space := get_world_3d().direct_space_state
 	var bolt_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, _LAYER_BOLTS))
 	var part_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, _LAYER_PARTS))
+	var tray_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, _LAYER_TRAY))
+	if not tray_hit.is_empty():
+		var tray_near := from.distance_to(tray_hit["position"])
+		var over := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, _LAYER_SOLID))
+		var hole_nearer := not bolt_hit.is_empty() and from.distance_to(bolt_hit["position"]) < tray_near
+		if not hole_nearer and (over.is_empty() or tray_near <= from.distance_to(over["position"])):
+			return (tray_hit["collider"] as Node).get_meta(&"hood_bolt")
 	if not bolt_hit.is_empty():
 		var bolt_near := from.distance_to(bolt_hit["position"])
-		var solid_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, _LAYER_SOLID))
+		var sight := PhysicsRayQueryParameters3D.create(from, to, _LAYER_SOLID)
+		if _heads_showing():
+			sight.exclude = _cover_bodies()
+		var solid_hit := space.intersect_ray(sight)
 		if solid_hit.is_empty() or bolt_near <= from.distance_to(solid_hit["position"]) + BOLT_PICK_DEPTH:
 			var bolt := bolt_hit.get("collider") as Node
 			if bolt != null and bolt.has_meta(&"hood_bolt"):
@@ -783,6 +879,22 @@ func _target_at(screen_pos: Vector2) -> Array:
 	if node != null and node.has_meta(&"hood_part"):
 		return [str(node.get_meta(&"hood_part")), -1]
 	return []
+
+
+## Whether the heads' bolts show through what is in front of them. An inline engine's are
+## under its valve cover, which can stay on: then they turn through it.
+func _heads_showing() -> bool:
+	if _reveal_left > 0.0:
+		return _reveal_key == GameState.SLOT_HEADS
+	return not _hover.is_empty() and str(_hover[0]) == GameState.SLOT_HEADS
+
+
+func _cover_bodies() -> Array[RID]:
+	var out: Array[RID] = []
+	for body in _solid_bodies:
+		if str(body.get_meta(&"solid_part", "")) == GameState.SLOT_COVERS:
+			out.append(body.get_rid())
+	return out
 
 
 func _on_target(target: Array) -> void:
@@ -802,7 +914,7 @@ func _on_target(target: Array) -> void:
 	var bolts := GameState.hood_bolts(key)
 	if not _busy and GameState.hood_part_blocker(key).is_empty() and (bolts.is_empty() or bolts.max() <= 0):
 		if bolts.is_empty():
-			# A part with no bolts (the camshaft) lifts out itself, which settling leaves to the click.
+			# A part with no bolts lifts out itself, which settling leaves to the click.
 			await _lift_now(key)
 		else:
 			await _settle_now()
@@ -815,6 +927,10 @@ func _on_target(target: Array) -> void:
 		if not PART_NAMES.has(over) or over == _EngineAssembly.WIRES:
 			break
 		next = over
+	# What is in the way has no bolts to find (a VW's valve covers): it comes off itself.
+	if not _busy and next != key and GameState.hood_bolts(next).is_empty() and GameState.hood_part_blocker(next).is_empty():
+		await _lift_now(next)
+		return
 	_show_bolts(next)
 
 
@@ -826,6 +942,10 @@ func _part_hint(key: String) -> String:
 		return "Pull the %s off first." % GameState.front_drive_name()
 	if not blocker.is_empty():
 		return "Take the %s off first." % str(PART_NAMES[blocker]).to_lower()
+	if key == GameState.SLOT_HEADS and GameState.is_hood_part_fitted(GameState.SLOT_COVERS):
+		if GameState.engine_head_count() == 1:
+			return "Back its bolts out and it lifts off with the valve cover on, or take the cover off first."
+		return "Back their bolts out and they lift off with the valve covers on, or take the covers off first."
 	return "Back its bolts out and it lifts off."
 
 
@@ -871,6 +991,8 @@ func _target_text(target: Array) -> String:
 	var label := _wing_nut_name(index) if key == GameState.SLOT_AIR_CLEANER else str((BOLT_NAMES_FLAT if _engine.is_flat() else BOLT_NAMES)[key][index])
 	if key == GameState.SLOT_HEADS and GameState.engine_head_count() == 1:
 		label = ["Head, front bolt", "Head, rear bolt"][index % 2]
+	elif key == GameState.SLOT_COVERS and GameState.engine_head_count() == 1:
+		label = ["Valve cover, front bolt", "Valve cover, rear bolt"][index % 2]
 	if turns == 0:
 		return "%s — thread it in" % label
 	if _loosening[key][index] or turns >= GameState.GEARBOX_BOLT_TIGHT:
@@ -908,11 +1030,16 @@ func _refresh_part_bodies() -> void:
 		var rig: Node3D = _engine.rigs[key]
 		if not is_instance_valid(rig):
 			continue
-		_solid_bodies.append(_solid_body(rig))
+		var solid := _solid_body(rig)
+		solid.set_meta(&"solid_part", key)
+		_solid_bodies.append(solid)
 		# The heads are one part but a box each, so the one box does not take in the
-		# whole top of the engine between them; the front drive a box for each piece
-		# (belt, fan, generator, pulleys), so it does not cover the front of the engine.
-		var pieces: Array = rig.get_children() if key == GameState.SLOT_HEADS else [rig]
+		# whole top of the engine between them, and so are the cylinders and the covers of
+		# an engine with a pair on each side; the front drive a box for each piece (belt,
+		# fan, generator, pulleys), so it does not cover the front of the engine.
+		var pieces: Array = [rig]
+		if key in [GameState.SLOT_HEADS, GameState.SLOT_BARRELS, GameState.SLOT_COVERS]:
+			pieces = rig.get_children().filter(func(piece: Node) -> bool: return str(piece.name) != "Pistons")
 		# A blower's too: its belt runs down the front past the crank.
 		if key == _EngineAssembly.FRONT or (key == GameState.SLOT_INTAKE and _engine.has_blower()):
 			pieces = rig.find_children("*", "MeshInstance3D", true, false)
@@ -1047,6 +1174,9 @@ func _lift_now(key: String) -> void:
 	_busy = true
 	_refresh_ui()
 	await _lift_out(key)
+	# What was under it with its bolts already out comes off now.
+	if is_instance_valid(self):
+		await _settle()
 	if not is_instance_valid(self):
 		return
 	_busy = false
@@ -1099,12 +1229,9 @@ func _open_spots() -> Array[String]:
 	var out: Array[String] = []
 	if not GameState.has_engine():
 		return [GameState.HOOD_ENGINE]
-	for key in GameState.HOOD_SLOTS:
-		if GameState.is_hood_part_fitted(key):
-			continue
-		if GameState.CARB_SLOTS.has(key) and not GameState.carb_slots().has(key) and key != GameState.SLOT_CARB:
-			continue
-		out.append(key)
+	for key in GameState.active_slots():
+		if GameState.HOOD_SLOTS.has(key) and not GameState.is_hood_part_fitted(key):
+			out.append(key)
 	return out
 
 
@@ -1151,6 +1278,10 @@ func _picker_row(key: String, part: Dictionary) -> HBoxContainer:
 		trouble = GameState.engine_fit_trouble(part)
 		if not trouble.is_empty():
 			detail += "\n" + trouble
+	if key == GameState.SLOT_HEADS:
+		var covers := GameState.listing_by_id(GameState.PARTS, str(GameState.covers_still_on(str(part.get("id", ""))).get("id", "")))
+		if not covers.is_empty():
+			detail += "\nStill with the %s on" % str(covers.get("name", "valve covers"))
 	var row := _picker_button_row(str(part.get("name", "Part")), detail, "Fit", _fit.bind(key, str(part.get("id", ""))))
 	if not trouble.is_empty():
 		(row.get_child(1) as Button).disabled = true
@@ -1235,9 +1366,10 @@ func _refresh_ui() -> void:
 	else:
 		_engine_label.text = "No engine"
 	var lines: Array[String] = []
-	for key: String in ["engine", "cam", "heads", "intake", "carb", "carb_2", "carb_3", "distributor", "air_cleaner"]:
+	var active := GameState.active_slots()
+	for key: String in ["engine"] + GameState.HOOD_SLOTS:
 		if not GameState.is_hood_part_fitted(key):
-			if key == GameState.HOOD_ENGINE or (GameState.has_engine() and (not GameState.CARB_SLOTS.has(key) or GameState.carb_slots().has(key))):
+			if key == GameState.HOOD_ENGINE or active.has(key):
 				lines.append("%s: none" % PART_NAMES[key])
 			continue
 		var name := _part_name(key)
@@ -1288,7 +1420,7 @@ func _refresh_peek_ui() -> void:
 
 func _bolt_state(key: String) -> String:
 	var bolts := GameState.hood_bolts(key)
-	# The camshaft has none.
+	# The camshaft, the cylinders and a VW's valve covers have none.
 	if bolts.is_empty():
 		return "in place"
 	if bolts.min() >= GameState.GEARBOX_BOLT_TIGHT:
@@ -1539,7 +1671,7 @@ func _build_bay() -> void:
 	lining.position = Vector3(-0.78, -0.02, 0.0)
 	hood.add_child(lining)
 	# Parts tray on the left fender for the bolts that are out.
-	_box(Vector3(TRAY_STEP * 11.5, 0.012, 0.09), TRAY + Vector3(TRAY_STEP * 5.0, 0.0, 0.0), tray)
+	_box(Vector3(TRAY_STEP * (TRAY_ROW + 0.5), 0.012, TRAY_STEP * (TRAY_ROWS + 0.6)), TRAY, tray)
 
 
 ## The back of a rear-engine car round its engine (`rear_bay.gd`), its lid open, and the
@@ -1586,7 +1718,7 @@ func _build_rear_bay() -> void:
 func _build_tray_stand() -> void:
 	var red := _mat(Color(0.5, 0.05, 0.04), 0.2, 0.4)
 	var steel := _mat(Color(0.6, 0.6, 0.62), 0.8, 0.3)
-	var size := Vector2(TRAY_REAR_ROW + 0.8, 3.8) * TRAY_REAR_STEP
+	var size := Vector2(TRAY_REAR_ROW + 0.8, TRAY_REAR_ROWS + 0.8) * TRAY_REAR_STEP
 	_box(Vector3(size.x, 0.012, size.y), TRAY_REAR, steel)
 	for side: float in [-1.0, 1.0]:
 		_box(Vector3(size.x + 0.02, 0.035, 0.01), TRAY_REAR + Vector3(0.0, 0.01, (size.y * 0.5 + 0.005) * side), red)

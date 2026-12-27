@@ -439,6 +439,40 @@
       "mass": 28
     }
   ],
+  "cylinders": [
+    {
+      "id": "barrels-vw-stock",
+      "slot": "barrels",
+      "family": "vw-flat4",
+      "name": "VW cylinders and pistons",
+      "price": 90,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "barrels-vw-88",
+      "slot": "barrels",
+      "family": "vw-flat4",
+      "name": "88 mm slip-in big-bore kit",
+      "price": 130,
+      "cid": 102,
+      "model": "res://assets/parts/vw-1600-big-bore-88.glb",
+      "hp": 4,
+      "vmax": 2
+    },
+    {
+      "id": "barrels-vw-94",
+      "slot": "barrels",
+      "family": "vw-flat4",
+      "name": "94 mm big-bore kit, machined to fit",
+      "price": 420,
+      "cid": 117,
+      "model": "res://assets/parts/vw-1600-big-bore-94.glb",
+      "hp": 16,
+      "vmax": 7
+    }
+  ],
   "heads": [
     {
       "id": "heads-iron",
@@ -504,10 +538,8 @@
       "id": "heads-stovebolt-finned",
       "slot": "heads",
       "family": "chevy-stovebolt",
-      "name": "High-performance stovebolt head, finned cover",
+      "name": "High-performance stovebolt head",
       "price": 380,
-      "finish": "finned",
-      "model": "res://assets/parts/chevy-235-valve-cover-finned.glb",
       "hp": 16,
       "vmax": 2
     },
@@ -525,10 +557,8 @@
       "id": "heads-slant6-finned",
       "slot": "heads",
       "family": "chrysler-slant6",
-      "name": "High-performance slant six head, finned cover",
+      "name": "High-performance slant six head",
       "price": 380,
-      "finish": "finned",
-      "model": "res://assets/parts/slant6-valve-cover-finned.glb",
       "hp": 16,
       "vmax": 2
     },
@@ -536,9 +566,8 @@
       "id": "heads-windsor-finned",
       "slot": "heads",
       "family": "ford-windsor",
-      "name": "High-performance heads, finned aluminum covers",
+      "name": "High-performance heads",
       "price": 420,
-      "finish": "finned",
       "hp": 22,
       "vmax": 3
     },
@@ -546,9 +575,8 @@
       "id": "heads-hemi-finned",
       "slot": "heads",
       "family": "chrysler-hemi",
-      "name": "High-performance Hemi heads, finned aluminum covers",
+      "name": "High-performance Hemi heads",
       "price": 460,
-      "finish": "finned",
       "hp": 22,
       "vmax": 3
     },
@@ -556,9 +584,8 @@
       "id": "heads-wedge-finned",
       "slot": "heads",
       "family": "chrysler-wedge",
-      "name": "High-performance wedge heads, finned aluminum covers",
+      "name": "High-performance wedge heads",
       "price": 440,
-      "finish": "finned",
       "hp": 22,
       "vmax": 3
     },
@@ -569,6 +596,428 @@
       "name": "VW cylinder heads",
       "price": 160,
       "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "heads-vw-ported",
+      "slot": "heads",
+      "family": "vw-flat4",
+      "name": "Ported VW cylinder heads",
+      "price": 240,
+      "hp": 8,
+      "vmax": 3
+    },
+    {
+      "id": "covers-vw-stock",
+      "slot": "covers",
+      "family": "vw-flat4",
+      "name": "VW valve covers",
+      "price": 12,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-vw-finned",
+      "slot": "covers",
+      "family": "vw-flat4",
+      "name": "Black finned VW valve covers",
+      "price": 36,
+      "finish": "black",
+      "model": "res://assets/parts/vw-1600-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-vw-polished",
+      "slot": "covers",
+      "family": "vw-flat4",
+      "name": "Polished finned VW valve covers",
+      "price": 40,
+      "finish": "polished",
+      "model": "res://assets/parts/vw-1600-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbc-stock",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Small-block valve covers",
+      "price": 24,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbc-chrome",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Chrome small-block valve covers",
+      "price": 48,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbc-finned",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Black finned small-block valve covers",
+      "price": 56,
+      "finish": "black",
+      "model": "res://assets/parts/sbc-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbc-polished",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Polished finned small-block valve covers",
+      "price": 60,
+      "finish": "polished",
+      "model": "res://assets/parts/sbc-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbc-script",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Black small-block script valve covers",
+      "price": 64,
+      "finish": "black",
+      "model": "res://assets/parts/sbc-valve-covers-script.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbc-script-polished",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Polished small-block script valve covers",
+      "price": 68,
+      "finish": "polished",
+      "model": "res://assets/parts/sbc-valve-covers-script.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-bbc-stock",
+      "slot": "covers",
+      "family": "chevy-bbc",
+      "name": "Big-block valve covers",
+      "price": 28,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-bbc-chrome",
+      "slot": "covers",
+      "family": "chevy-bbc",
+      "name": "Chrome big-block valve covers",
+      "price": 54,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-bbc-finned",
+      "slot": "covers",
+      "family": "chevy-bbc",
+      "name": "Black finned big-block valve covers",
+      "price": 62,
+      "finish": "black",
+      "model": "res://assets/parts/bbc-454-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-bbc-polished",
+      "slot": "covers",
+      "family": "chevy-bbc",
+      "name": "Polished finned big-block valve covers",
+      "price": 66,
+      "finish": "polished",
+      "model": "res://assets/parts/bbc-454-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-bbc-script",
+      "slot": "covers",
+      "family": "chevy-bbc",
+      "name": "Black big-block script valve covers",
+      "price": 70,
+      "finish": "black",
+      "model": "res://assets/parts/bbc-454-valve-covers-script.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-bbc-script-polished",
+      "slot": "covers",
+      "family": "chevy-bbc",
+      "name": "Polished big-block script valve covers",
+      "price": 74,
+      "finish": "polished",
+      "model": "res://assets/parts/bbc-454-valve-covers-script.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-stock",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Small-block Ford valve covers",
+      "price": 24,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-chrome",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Chrome small-block Ford valve covers",
+      "price": 48,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-finned",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Black finned small-block Ford valve covers",
+      "price": 56,
+      "finish": "black",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-polished",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Polished finned small-block Ford valve covers",
+      "price": 60,
+      "finish": "polished",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-cobra",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Cobra valve covers",
+      "price": 72,
+      "finish": "black",
+      "style": "cobra",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-power",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Chrome Power by Ford valve covers",
+      "price": 66,
+      "finish": "chrome",
+      "style": "power",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-hemi-stock",
+      "slot": "covers",
+      "family": "chrysler-hemi",
+      "name": "Hemi valve covers",
+      "price": 34,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-hemi-chrome",
+      "slot": "covers",
+      "family": "chrysler-hemi",
+      "name": "Chrome Hemi valve covers",
+      "price": 62,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-hemi-finned",
+      "slot": "covers",
+      "family": "chrysler-hemi",
+      "name": "Black finned Hemi valve covers",
+      "price": 72,
+      "finish": "black",
+      "model": "res://assets/parts/hemi-426-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-hemi-polished",
+      "slot": "covers",
+      "family": "chrysler-hemi",
+      "name": "Polished finned Hemi valve covers",
+      "price": 76,
+      "finish": "polished",
+      "model": "res://assets/parts/hemi-426-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-stock",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Wedge valve covers",
+      "price": 28,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-chrome",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Chrome wedge valve covers",
+      "price": 54,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-finned",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Black finned wedge valve covers",
+      "price": 64,
+      "finish": "black",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-polished",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Polished finned wedge valve covers",
+      "price": 68,
+      "finish": "polished",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-cast",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Black thick-finned wedge valve covers",
+      "price": 74,
+      "finish": "black",
+      "style": "cast",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-connection",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Direct Connection wedge valve covers",
+      "price": 78,
+      "style": "connection",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-slant6-stock",
+      "slot": "covers",
+      "family": "chrysler-slant6",
+      "name": "Slant six valve cover",
+      "price": 18,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-slant6-chrome",
+      "slot": "covers",
+      "family": "chrysler-slant6",
+      "name": "Chrome slant six valve cover",
+      "price": 36,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-slant6-finned",
+      "slot": "covers",
+      "family": "chrysler-slant6",
+      "name": "Black finned slant six valve cover",
+      "price": 46,
+      "finish": "black",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-slant6-polished",
+      "slot": "covers",
+      "family": "chrysler-slant6",
+      "name": "Polished finned slant six valve cover",
+      "price": 48,
+      "finish": "satin",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-stovebolt-stock",
+      "slot": "covers",
+      "family": "chevy-stovebolt",
+      "name": "Stovebolt valve cover",
+      "price": 18,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-stovebolt-chrome",
+      "slot": "covers",
+      "family": "chevy-stovebolt",
+      "name": "Chrome Stovebolt valve cover",
+      "price": 36,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-stovebolt-finned",
+      "slot": "covers",
+      "family": "chevy-stovebolt",
+      "name": "Black finned Stovebolt valve cover",
+      "price": 46,
+      "finish": "black",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-stovebolt-polished",
+      "slot": "covers",
+      "family": "chevy-stovebolt",
+      "name": "Polished finned Stovebolt valve cover",
+      "price": 48,
+      "finish": "satin",
+      "style": "finned",
       "hp": 0,
       "vmax": 0
     }
@@ -849,6 +1298,22 @@
       "model": "res://assets/parts/vw-1600-intake-kadron.glb",
       "hp": 10,
       "vmax": 4
+    },
+    {
+      "id": "intake-vw-ida",
+      "slot": "intake",
+      "family": "vw-flat4",
+      "name": "VW dual Weber intakes",
+      "price": 160,
+      "style": "vw-ida",
+      "carbs": 2,
+      "barrels": 2,
+      "pattern": "ida",
+      "cfm_used": 0.25,
+      "stacks": true,
+      "model": "res://assets/parts/vw-1600-intake-ida.glb",
+      "hp": 8,
+      "vmax": 3
     }
   ],
   "fuel": [
@@ -922,6 +1387,20 @@
       "price": 50,
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "carb-weber-ida",
+      "slot": "carb",
+      "shown_on": "vw-flat4",
+      "style": "ida",
+      "pattern": "ida",
+      "barrels": 2,
+      "cfm": 420,
+      "name": "Weber 48 IDA carburetor",
+      "price": 170,
+      "model": "res://assets/parts/vw-1600-intake-ida.glb",
+      "hp": 14,
+      "vmax": 5
     },
     {
       "id": "air-cleaner-stock",
@@ -1025,6 +1504,18 @@
       "drift": 1.0,
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "dist-vw-009",
+      "slot": "distributor",
+      "family": "vw-flat4",
+      "name": "Bosch 009 distributor",
+      "price": 70,
+      "cap": "red",
+      "drift": 0.7,
+      "model": "res://assets/parts/vw-1600-distributor-009.glb",
+      "hp": 3,
+      "vmax": 1
     }
   ],
   "cam": [
@@ -1092,6 +1583,16 @@
       "style": "stock",
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "cam-vw-racing",
+      "slot": "cam",
+      "family": "vw-flat4",
+      "name": "VW racing camshaft",
+      "price": 160,
+      "style": "racing",
+      "hp": 8,
+      "vmax": 4
     }
   ],
   "tires": [
@@ -1237,6 +1738,30 @@
       "style": "log",
       "hp": 0,
       "vmax": 0
+    },
+    {
+      "id": "header-vw-muffler",
+      "slot": "manifold",
+      "family": "vw-flat4",
+      "name": "VW header and muffler",
+      "price": 130,
+      "style": "header",
+      "model": "res://assets/parts/vw-1600-header-muffler.glb",
+      "loud_db": 2,
+      "hp": 8,
+      "vmax": 3
+    },
+    {
+      "id": "header-vw-stinger",
+      "slot": "manifold",
+      "family": "vw-flat4",
+      "name": "VW header with a stinger",
+      "price": 140,
+      "style": "header",
+      "model": "res://assets/parts/vw-1600-header-stinger.glb",
+      "loud_db": 6,
+      "hp": 10,
+      "vmax": 4
     }
   ],
   "exhaust": [
@@ -1349,6 +1874,17 @@
       "ratio": 4.12,
       "accel": 1.6,
       "top_speed": 1.0
+    },
+    {
+      "id": "diff-vw-437",
+      "slot": "differential",
+      "make": "VW",
+      "style": "iron",
+      "name": "VW 4.37 final drive",
+      "price": 190,
+      "ratio": 4.37,
+      "accel": 1.7,
+      "top_speed": 0.94
     }
   ],
   "suspension": [

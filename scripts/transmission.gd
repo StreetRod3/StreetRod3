@@ -1,9 +1,9 @@
 extends Node3D
 
 ## Under the car on the lift. Two bellhousing bolts hold the gearbox to the engine.
-## Click a bolt hole to thread a bolt in, click the bolt again to tighten it, and click a
-## tight bolt to back it out. With both bolts out the jack takes the gearbox down to spare
-## parts. Select raises a spare gearbox into an empty bellhousing, its bolts in but loose.
+## Click a bolt hole, or its bolt in the tray, to thread the bolt in, click it again to
+## tighten it, and click a tight bolt to back it out. With both bolts out the jack takes the
+## gearbox down to spare parts. Select raises a spare gearbox into an empty bellhousing, its bolts in but loose.
 
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
@@ -45,6 +45,12 @@ const TRANSAXLE_SLIDE := 0.03
 ## housing reaches over it, and would not come down past it with the engine in.
 const TUBE_X := 0.73
 const T_CROSSMEMBER := 0.8
+## Magnetic tray on a stand where bolts that are out wait, tipped to face the camera: under
+## the engine, where nothing goes past it and it shows from every side. Z is the camera's.
+const TRAY := Vector3(-0.3, 0.84, 0.28)
+const TRAY_FACES := Vector3(0.65, 0.6, 0.75)
+const TRAY_SIZE := Vector2(0.2, 0.14)
+const TRAY_STEP := 0.085
 const FOCUS := Vector3(0.2, DRIVELINE_Y - 0.05, 0.0)
 ## Side on, where the axle and the exhaust leave both nuts in sight.
 const REAR_YAW := -0.04
@@ -92,6 +98,8 @@ var _crossmember: Node3D
 var _bolts: Array[Node3D] = []
 var _bolt_mats: Array[StandardMaterial3D] = []
 var _holes: Array[Vector3] = []
+## Click targets on the bolts' places in the tray, there only while the bolts are.
+var _tray_spots: Array[StaticBody3D] = []
 ## A bolt that was tight comes all the way out before it can be tightened again.
 var _loosening: Array[bool] = []
 var _hover: int = -1
@@ -150,6 +158,7 @@ func _ready() -> void:
 		_build_bay()
 	_build_engine()
 	_build_jack()
+	_build_tray()
 	_build_bolts()
 	if GameState.has_gearbox():
 		_rig = _build_gearbox(GameState.get_equipped_gearbox())
@@ -281,7 +290,7 @@ func _turn_bolt(index: int, from: int, to: int) -> void:
 	await tw.finished
 
 
-## Backs the last turn out, then lets the bolt fall to the floor.
+## Backs the last turn out, then sets the bolt in the tray.
 func _back_out(index: int) -> void:
 	_play(_sfx_ratchet)
 	var tw := create_tween()
@@ -289,15 +298,17 @@ func _back_out(index: int) -> void:
 	await tw.finished
 	if not is_instance_valid(self):
 		return
-	var fall := create_tween()
-	fall.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	fall.tween_property(_bolts[index], "global_transform", _bolt_floor(index), T_BOLT_OUT)
-	await fall.finished
+	var move := create_tween()
+	move.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	move.tween_property(_bolts[index], "global_transform", _bolt_tray(index), T_BOLT_OUT)
+	await move.finished
+	_tray_spots[index].collision_layer = 1
 	_play(_sfx_tink)
 
 
-## Picks the bolt up off the floor and runs it into its hole by hand.
+## Takes the bolt out of the tray and runs it into its hole by hand.
 func _thread_in(index: int) -> void:
+	_tray_spots[index].collision_layer = 0
 	var lift := create_tween()
 	lift.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	lift.tween_property(_bolts[index], "global_transform", _bolt_xform(index, -1.2), T_BOLT_IN)
@@ -320,10 +331,19 @@ func _bolt_xform(index: int, turns: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.RIGHT, turns * BOLT_SPIN), _holes[index] + Vector3(proud, 0.0, 0.0))
 
 
-## A bolt lying on the floor under the bellhousing.
-func _bolt_floor(index: int) -> Transform3D:
-	var spot := Vector3(0.1 + 0.08 * float(index), 0.021, _holes[index].z + 0.12 * _side)
-	return Transform3D(Basis(Vector3.UP, 0.5 + 1.1 * float(index)), spot)
+## A bolt lying in the tray, its head up, each in its own place.
+func _bolt_tray(index: int) -> Transform3D:
+	var tray := _tray_xform()
+	var across := (float(index) - float(BOLT_ANGLES.size() - 1) * 0.5) * TRAY_STEP
+	var lying := Transform3D(Basis(Vector3.UP, Vector3.LEFT, Vector3.BACK), Vector3(across, 0.02, 0.034))
+	return tray * lying
+
+
+## The middle of the tray's face: X across it, Y up it, and Z out of it.
+func _tray_xform() -> Transform3D:
+	var out := Vector3(TRAY_FACES.x, TRAY_FACES.y, TRAY_FACES.z * _side).normalized()
+	var across := Vector3.UP.cross(out).normalized()
+	return Transform3D(Basis(across, out.cross(across), out), Vector3(TRAY.x, TRAY.y, TRAY.z * _side))
 
 
 func _place_bolts() -> void:
@@ -331,8 +351,10 @@ func _place_bolts() -> void:
 	for i in _bolts.size():
 		_loosening.append(false)
 		var turns: int = GameState.gearbox_bolts[i] if i < GameState.gearbox_bolts.size() else 0
+		_tray_spots[i].collision_layer = 0
 		if not GameState.has_gearbox() or turns <= 0:
-			_bolts[i].global_transform = _bolt_floor(i)
+			_bolts[i].global_transform = _bolt_tray(i)
+			_tray_spots[i].collision_layer = 1
 		else:
 			_bolts[i].global_transform = _bolt_xform(i, float(turns))
 
@@ -584,7 +606,7 @@ func _refresh_ui() -> void:
 	elif GameState.is_gearbox_bolted():
 		_hint.text = "Both bolts are tight. Click one to back it out."
 	elif GameState.gearbox_bolts.has(0):
-		_hint.text = "Click the empty hole to thread its bolt back in, or back the other bolt out to drop the gearbox."
+		_hint.text = "Click the empty hole or its bolt in the tray to thread it back in, or back the other bolt out to drop the gearbox."
 	else:
 		_hint.text = "Tighten both bolts before the car can drive."
 
@@ -888,6 +910,24 @@ func _build_jack() -> void:
 	_set_cradle(JACK_LOW)
 
 
+## The tray the bolts wait in: steel with a rim, on a post with its foot on the floor.
+func _build_tray() -> void:
+	var red := _mat(_JACK_RED, 0.3, 0.5)
+	var steel := _mat(Color(0.6, 0.6, 0.62), 0.8, 0.3)
+	var tray := Node3D.new()
+	tray.name = "BoltTray"
+	add_child(tray)
+	tray.transform = _tray_xform()
+	_box(tray, Vector3(TRAY_SIZE.x, TRAY_SIZE.y, 0.01), Vector3.ZERO, steel)
+	for side: float in [-1.0, 1.0]:
+		_box(tray, Vector3(TRAY_SIZE.x + 0.02, 0.01, 0.025), Vector3(0.0, (TRAY_SIZE.y * 0.5 + 0.005) * side, 0.005), red)
+		_box(tray, Vector3(0.01, TRAY_SIZE.y, 0.025), Vector3((TRAY_SIZE.x * 0.5 + 0.005) * side, 0.0, 0.005), red)
+	var foot := tray.position - tray.basis.z * 0.02
+	_box(self, Vector3(0.025, foot.y, 0.025), Vector3(foot.x, foot.y * 0.5, foot.z), steel)
+	_box(self, Vector3(0.26, 0.025, 0.04), Vector3(foot.x, 0.0125, foot.z), red)
+	_box(self, Vector3(0.04, 0.025, 0.26), Vector3(foot.x, 0.0125, foot.z), red)
+
+
 func _build_bolts() -> void:
 	for i in BOLT_ANGLES.size():
 		var angle := BOLT_ANGLES[i]
@@ -907,7 +947,7 @@ func _build_bolts() -> void:
 		_cylinder_x(bolt, 0.026, 0.026, 0.003, -0.001, head_mat, 0.0, 0.0, 20)
 		_cylinder_x(bolt, 0.021, 0.021, 0.017, 0.002, head_mat, 0.0, 0.0, 6)
 		_bolts.append(bolt)
-		# The hole is the hot spot, so a bolt on the floor is found where it goes.
+		# The hole is a hot spot, and so is the bolt while it lies in the tray.
 		var spot := StaticBody3D.new()
 		spot.set_meta(&"transmission_bolt", i)
 		var shape := CollisionShape3D.new()
@@ -917,6 +957,19 @@ func _build_bolts() -> void:
 		spot.add_child(shape)
 		spot.position = hole + Vector3(0.02, 0.0, 0.0)
 		add_child(spot)
+		var tray_spot := StaticBody3D.new()
+		tray_spot.set_meta(&"transmission_bolt", i)
+		var lying := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.035
+		capsule.height = 0.13
+		lying.shape = capsule
+		lying.rotation.z = PI * 0.5
+		lying.position.x = -0.023
+		tray_spot.add_child(lying)
+		add_child(tray_spot)
+		tray_spot.global_transform = _bolt_tray(i)
+		_tray_spots.append(tray_spot)
 
 
 ## The gearbox on its own, for a photograph. It is not added to this scene.
@@ -1108,15 +1161,15 @@ func _clunk_samples() -> PackedFloat32Array:
 	return out
 
 
-## A bolt hitting the concrete, with one small bounce.
+## A bolt dropped into the steel tray.
 func _tink_samples() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
-	out.resize(int(0.5 * _RATE))
+	out.resize(int(0.4 * _RATE))
 	for bounce in 2:
-		var at := int((0.0 if bounce == 0 else 0.13) * _RATE)
-		var level := 0.6 if bounce == 0 else 0.25
+		var at := int((0.0 if bounce == 0 else 0.09) * _RATE)
+		var level := 0.5 if bounce == 0 else 0.2
 		for k in out.size() - at:
 			var t := float(k) / _RATE
-			var env := exp(-t * 28.0) * level
-			out[at + k] += (sin(TAU * 3150.0 * t) + sin(TAU * 4720.0 * t) * 0.6 + sin(TAU * 6900.0 * t) * 0.3) * env * 0.5
+			var env := exp(-t * 34.0) * level
+			out[at + k] += (sin(TAU * 2650.0 * t) + sin(TAU * 4100.0 * t) * 0.6 + sin(TAU * 6200.0 * t) * 0.3) * env * 0.5
 	return out

@@ -83,7 +83,7 @@ from make_flathead import (  # noqa: E402
     crease_normals, hull_outline, inch, outline_commands, read_tris, skp)
 from make_sbc import (  # noqa: E402
     BLENDER_REDUCE, CHROME, FILTER, FILTER_CAN, HEADER, SBC, ccw, hose_neck, lerp,
-    p3, tube_path, unit, v3)
+    p3, rocker_pocket_outline, tube_path, unit, v3)
 from make_sbf import grooves, rise_path, shrunk  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
@@ -171,6 +171,9 @@ COVER_BOLT_X = (-7.7, -2.5, 2.5, 7.7)
 COVER_BOLT_C = (0.22, 6.17)
 COVER_BOLTS = [(x, c) for c in COVER_BOLT_C for x in COVER_BOLT_X]
 DIMPLE_R = 0.5
+# What the covers hide (tools/valve_gear.py) stands in a pocket in each head's top, inside the
+# rail, round the cover bolts' bosses: as make_sbc.py's ROCKER_POCKET.
+ROCKER_POCKET = (9.9, 0.5, 6.0, 0.9, 0.7, 1.3, 0.34)
 FILLER = (-7.6, 3.4)        # the oil filler on the left cover (x, c), the breather on the right
 BREATHER = (7.6, 3.4)
 
@@ -610,6 +613,20 @@ def cover_top(s, x, c, flange_t=None):
     return p, n
 
 
+def rocker_pockets(d):
+    """The pockets cut in the heads' tops for the rocker gear."""
+    for s in (1, -1):
+        o, across, up = rail_frame(s)
+        origin = p3(bank_x(s, 0.0), o)
+        sk, to2d = d.plane(origin, (1, 0, 0), v3(up), f"Rocker pocket {s}")
+        outline = rocker_pocket_outline(ROCKER_POCKET, COVER_BOLTS)
+        d.poly(ccw([to2d(origin + np.array([x, 0, 0]) + c * v3(across)) for x, c in outline]))
+        d.finish()
+        # From a little above the rail, or rounding can leave a skin over the pocket.
+        d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(ROCKER_POCKET[5] + 0.05), direction="negative",
+                       start_offset=inch(0.05), operation="cut", targets=[f"cylinder_head_{s}"], name=f"Rocker pocket cut {s}"))
+
+
 def valve_covers(d):
     """Chrome covers on the rails, their bolts in dimples in the body's sides."""
     c0, c1, half, corner, thick = COVER_FLANGE
@@ -649,12 +666,12 @@ def valve_covers(d):
         d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(4.0), direction="positive",
                        operation="cut", targets=[f"valve_cover_body_{s}"], name=f"Dimples cut {s}"))
 
-        # Bolts round the flange.
-        sk, to2d = d.plane(origin + thick * v3(up), (1, 0, 0), v3(up), f"Cover bolts {s}")
-        for x, c in COVER_BOLTS:
+        # Bolts round the flange, each a body of its own: the hood screen turns two of them.
+        for k, (x, c) in enumerate(COVER_BOLTS):
+            sk, to2d = d.plane(origin + thick * v3(up), (1, 0, 0), v3(up), f"Cover bolt {s} {k}")
             d.hexagon(to2d(origin + thick * v3(up) + np.array([x, 0, 0]) + c * v3(across)), 0.44)
-        d.finish()
-        d.extrude(sk, f"valve_bolt_{s}", 0.25)
+            d.finish()
+            d.extrude(sk, f"valve_bolt_{s}_{k}", 0.25)
 
         # The oil filler cap on the left cover, the breather on the right.
         x, c = FILLER if s == -1 else BREATHER
@@ -1587,6 +1604,7 @@ def main():
         block(d)
         deck(d)
         heads(d)
+        rocker_pockets(d)
         valve_covers(d)
         intake(d)
         air_cleaner(d, carburetor(d, PAD_X, 0))

@@ -10,3 +10,20 @@
 | `intake-dual-plane/` | Product photo of an aluminum dual-plane four-barrel intake with its gaskets |
 
 No links were given for these.
+
+## Valve gear and covers
+
+`tools/valve_gear.py sbc` draws the rocker gear the covers hide and two styles of finned cover for each head; `tools/make_sbc.py` cuts the pocket in the heads that the gear stands in.
+
+| Part | From |
+| --- | --- |
+| Valves, springs, retainers, studs, stamped rockers, pushrods | Measured from the L79 assembly, which has the whole valve train |
+| Pocket in the heads | The L79's, but 8.85 inches to each side of the middle instead of 9.42: the heads' bevelled ends take no cut |
+| Finned covers | `valve-covers/valve-cover-dimensions.png`, with seven plain fins, or the Chevrolet script between short ones as on the sheet; the flange and bolts sit about 0.1 inch further in, clear of the cast manifolds |
+
+| Step | State |
+| --- | --- |
+| Rocker gear, plain finned covers in black or polished | In the game, `review/valve-gear-and-covers.png` |
+| Chevrolet script covers in black or polished | In the game, `review/script-covers.png` |
+
+SolidCraft 0.49.1 and 0.66.0 both refuse the sweeps of the cast manifolds' arms (a cusp at the inside of the bends), so `make_sbc.py` turns that check off (`--validation off`). A full build takes over 20 minutes, and 0.66.0 meshes those arms so finely that thinning the result in Blender is slow too. So the model in the game is the one from November with the new heads put in; nothing else in it changed. `resources/engines/engine-sbc-350.sc` is a whole new build with the same heads, its parts where the game's are.

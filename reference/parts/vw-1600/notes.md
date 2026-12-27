@@ -42,6 +42,16 @@ Volkswagen's own Type 3 Parts Book, scanned by TheSamba.com: https://www.thesamb
 
 - Dual Kadrons (Brosol / Solex 40-44 EIS, one single barrel over each head): exploded view in `s-l1600.jpg`, https://www.ebay.com/itm/114470504839
 
+## Speed parts
+
+| Part | Reference | Taken from it |
+| --- | --- | --- |
+| Dual Weber 48 IDAs | [Dimensioned drawing of a throttle body on Weber's IDA flange](https://efihardware.com/download/66/801-045-801-050-801-055-IDA-Throttle-Body-Technical-Drawing), [exploded view](https://appletreeauto.com/files/attachments/36888/48IDA.pdf), [the Beetle kit](https://www.jbugs.com/product/43-7328.html), [its linkage](https://jbugs.com/product/43-5240.html) | Bores 120 mm apart, the studs' pattern; the shapes |
+| Finned covers | EMPI's bolt-on covers with black between polished fins; [bolted on through the rocker posts](https://www.appletreeauto.com/VW-CYLINDER-HEADS/VALVE-COVERS-and-ACCESSORIES/valve-covers-aluminum-bolt-on-fits-1500cc-and-up-vw) | The look; no maker's badge |
+| Header | [Header alone](https://www.jbugs.com/product/00-3100-0.html), [with mufflers](https://www.appletreeauto.com/premium-exhaust-header-with-dual-quiet-mufflers-for-beetle), [merged with a stinger](https://www.heritagepartscentre.com/us/ac251708-stainless-steel-merged-exhaust-manifold-1-5-8.html) | How the front ports' tubes cross over; 1-3/8 inch tube |
+| 009 distributor | [Bosch 009 style](https://jbugs.com/product/0231178009.html) | No vacuum can, the condenser and its green lead, the red cap |
+| Big bore | [Rebuild kits with 88 to 94 mm barrels](https://www.jbugs.com/product/VW1600ENGINEREBUILD.html) | 88 mm (1,679 cc) slips into a stock case and heads; 94 mm (1,915 cc) needs both machined |
+
 ## Building it
 
 `tools/make_vw.py` draws the engine from numbers.
@@ -52,10 +62,11 @@ Volkswagen's own Type 3 Parts Book, scanned by TheSamba.com: https://www.thesamb
 | Stock dress: tin, shroud, fan, oil cooler, generator, belt, distributor, coil, wires, fuel pump, intake, Solex, air cleaner, muffler, heat exchangers, hoses | Done, `review/stock-engine.png` |
 | Dual Kadrons with manifolds, linkage, fuel hoses and air cleaners (`make_vw.py kadrons`) | Done, `review/kadrons.png` |
 | Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`) | Done, `review/transaxle.png` |
+| Speed parts: dual Webers, finned covers, header with a stinger or a muffler, 009 distributor, 88 and 94 mm barrels (`make_vw.py idas`, `covers`, `stinger`, `muffler`, `distributor`, `bigbore88`, `bigbore94`) | Done, `review/speed-parts.png`; in the game |
 | In the game: the parts, the hood and timing screens | Done, `review/hood-screen.png` |
 | In the game: the under-car and transmission screens | Done, `review/under-car.png`, `review/transmission-screen.png` |
 
-The SolidCraft designs, `engine-vw-1600.sc`, `vw-1600-intake-kadron.sc` and `vw-transaxle.sc` in `resources/engines/`, hold the finished meshes as mesh bodies. They have no sketches or features to edit: to change a shape, change the script and run it again.
+The SolidCraft designs in `resources/engines/` (`engine-vw-1600.sc`, `vw-transaxle.sc` and a `vw-1600-*.sc` for each speed part) hold the finished meshes as mesh bodies. They have no sketches or features to edit: to change a shape, change the script and run it again.
 
 | Choice | Why |
 | --- | --- |
@@ -74,6 +85,12 @@ The SolidCraft designs, `engine-vw-1600.sc`, `vw-1600-intake-kadron.sc` and `vw-
 | Transaxle's axle 150 mm ahead of the engine's face, 55 mm below the crank | Read off the proportions of the parts book's drawing; the FBX car has it at 80 to 96 mm, which leaves no room for the clutch behind the final drive |
 | Transaxle's other sizes estimated | The parts book gives shapes, counts and thread sizes, but no dimensions of the castings |
 | Square mount strap under the housing | The Type 3's, from the drawing; not checked against a Beetle's |
+| Webers' two barrels join at one port | The real manifolds are for dual-port heads; this engine's heads have a single port |
+| Weber's sizes above its flange estimated | The drawing gives the flange, the bores and nothing of the carburetor's own height |
+| Header's crossing tubes under the crank pulley | Clear of the timing marks and the belt |
+| Header's collector and muffler low, behind the engine | The body's apron comes down to about 130 mm below the crank there |
+| Caps on the shroud's heater necks with the header | It has no heater boxes for the hoses to go to |
+| Right bank's far plug wire 12 mm further out | Clear of the Weber's manifold |
 
 ## Fit in the Beetle
 
