@@ -317,6 +317,7 @@ const SBF_VALVE_GEAR := "res://assets/parts/sbf-%s-valve-gear.glb"
 const SBF_COVERS := {
 	"finned": "res://assets/parts/sbf-%s-valve-covers-finned.glb",
 	"cobra": "res://assets/parts/sbf-%s-valve-covers-cobra.glb",
+	"power": "res://assets/parts/sbf-%s-valve-covers-power.glb",
 }
 const SBF_COVER_BOLT_X := 8.95
 const SBF_COVER_BOLT := Vector2(5.773, 11.263)
@@ -325,7 +326,9 @@ const SBF_COVER_BOLTS_TURNED: Array[int] = [4, 5]
 const SBF_COVER_HALF := 1.7
 const SBF_COVER_SEAT := 0.1
 const SBF_COVER_SEAT_FINNED := 0.31
-const _SBF_NODES_COVERS: Array[String] = ["valve_cover", "valve_bolt", "valve_cover_body", "valve_cover_finned", "valve_cover_recess", "valve_cover_plate", "valve_cover_gasket"]
+## The stamped Power by Ford ones have a thinner flange than the finned ones.
+const SBF_COVER_SEATS := {"power": 0.16}
+const _SBF_NODES_COVERS: Array[String] = ["valve_cover", "valve_bolt", "valve_cover_body", "valve_cover_finned", "valve_cover_recess", "valve_cover_plate", "valve_cover_power", "valve_cover_gasket"]
 ## The oil filler on the left cover, the breather on the right.
 const _SBF_NODES_COVER_LEFT: Array[String] = ["valve_cover_filler", "oil_filler_cap"]
 const _SBF_NODES_COVER_RIGHT: Array[String] = ["valve_cover_breather"]
@@ -921,6 +924,7 @@ static func _windsor_layout(deck: String) -> SmallBlock:
 	sb.cover_half = SBF_COVER_HALF
 	sb.cover_seat = SBF_COVER_SEAT
 	sb.cover_seat_finned = SBF_COVER_SEAT_FINNED
+	sb.cover_seats = SBF_COVER_SEATS
 	sb.intakes = {"sbf-aluminum": "res://assets/parts/sbf-%s-intake-aluminum.glb" % deck, BLOWER: SBF_BLOWER % deck}
 	var blower_pads: Array[Vector3] = []
 	for p: Vector3 in SBF_BLOWER_PADS:
@@ -2633,8 +2637,9 @@ func _build_sb_covers(rig: Node3D, part: Dictionary) -> void:
 
 
 ## Finned covers are black between the fins as modeled; the polished ones are bright all
-## over, the satin ones bright with the casting's dull metal between the fins. Chrome ones are the stock ones plated, all but the bolts, the plugs' seals and the
-## PCV valve.
+## over, the satin ones bright with the casting's dull metal between the fins. Chrome ones are
+## the stock ones plated, all but the bolts, the plugs' seals and the PCV valve; the Power by
+## Ford ones keep a black cap and breather.
 static func finish_covers(covers: Node3D, part: Dictionary) -> void:
 	var finish := str(part.get("finish", ""))
 	if finish == "chrome":
@@ -2643,7 +2648,10 @@ static func finish_covers(covers: Node3D, part: Dictionary) -> void:
 		# Short of a full mirror, or their flat tops are as dark as the bay they reflect.
 		plate.metallic = 0.87
 		plate.roughness = 0.12
-		for prefix: String in ["valve_cover*", "oil_filler*"]:
+		var plated: Array[String] = ["valve_cover*", "oil_filler*"]
+		if str(part.get("style", "")) == "power":
+			plated = ["valve_cover_power*"]
+		for prefix in plated:
 			for node in covers.find_children(prefix, "MeshInstance3D", true, false):
 				if not node.name.begins_with("valve_cover_well") and not node.name.begins_with("valve_cover_pcv"):
 					(node as MeshInstance3D).material_override = plate

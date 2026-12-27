@@ -792,6 +792,17 @@
       "vmax": 0
     },
     {
+      "id": "covers-sbf-power",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Chrome Power by Ford valve covers",
+      "price": 66,
+      "finish": "chrome",
+      "style": "power",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
       "id": "covers-hemi-stock",
       "slot": "covers",
       "family": "chrysler-hemi",

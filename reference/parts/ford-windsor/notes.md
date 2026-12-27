@@ -53,7 +53,7 @@ Every cover clears the gear by at least 0.24 inch, and the finned, Cobra and Pow
 | --- | --- |
 | Rocker gear, plain finned covers in black or polished, black Cobra covers | In the game, `review/valve-gear-and-covers.png` |
 | Plain finned Cobra Jet covers, after https://www.ansenvalvecovers.com/products/ford-428-cobra-jet-valve-covers-polished | Waits for the 428, a Ford FE |
-| Chrome Power by Ford covers | Drawn, for review: `review/power-by-ford-covers.png`. The 390 and 428 have their own with five bolts, in `reference/parts/ford-fe` |
+| Chrome Power by Ford covers | In the game, `review/power-by-ford-covers.png`. The 390 and 428 have their own with five bolts, in `reference/parts/ford-fe` |
 
 ## The models and SolidCraft 0.74
 
