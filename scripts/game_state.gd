@@ -1213,13 +1213,8 @@ func hood_part_blocker(key: String) -> String:
 			if front_drive and shroud_over_heads(get_equipped_engine()):
 				return "front"
 		SLOT_COVERS:
-			# The air cleaner's rim and the plug wires are over them, unless they are out at
-			# the engine's sides or it has one head.
-			if not _covers_crowded():
-				return ""
-			if not slot_part(SLOT_AIR_CLEANER).is_empty():
-				return SLOT_AIR_CLEANER
-			if plug_wires:
+			# The air cleaner is not in their way, nor they in its.
+			if plug_wires and _wires_over_covers():
 				return "wires"
 		SLOT_INTAKE:
 			for slot in CARB_SLOTS:
@@ -1238,10 +1233,9 @@ func hood_part_blocker(key: String) -> String:
 	return ""
 
 
-## Whether the engine's air cleaner and plug wires are in the way of its valve covers: a
-## V8's. A flat engine's covers are out at its sides, and an inline engine's carburetor and
-## plugs are off either side of its one head.
-func _covers_crowded() -> bool:
+## Whether the engine's plug wires run over its valve covers: a V8's. A flat engine's covers
+## are out at its sides, and an inline engine's plugs are down the side of its one head.
+func _wires_over_covers() -> bool:
 	return engine_head_count() > 1 and not slot_from_below(SLOT_COVERS, engine_family(get_equipped_engine()))
 
 
@@ -1271,11 +1265,8 @@ func hood_spot_trouble(key: String) -> String:
 		return ""
 	if slot_part(SLOT_HEADS).is_empty():
 		return "Put the cylinder heads on first."
-	if key == SLOT_COVERS and _covers_crowded():
-		if not slot_part(SLOT_AIR_CLEANER).is_empty():
-			return "Take the air cleaner off first."
-		if plug_wires:
-			return "Pull the plug wires off first."
+	if key == SLOT_COVERS and plug_wires and _wires_over_covers():
+		return "Pull the plug wires off first."
 	if key == SLOT_INTAKE or key == SLOT_COVERS:
 		return ""
 	if slot_part(SLOT_INTAKE).is_empty():
