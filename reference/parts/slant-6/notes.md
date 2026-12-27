@@ -21,6 +21,7 @@ The images were given on 2026-12-20. Where a picture carries a credit it is note
 | `angular-inclinations-…-1440x*.jpg` | Slides from the EngineLabs articles below: the 225 and 170 specifications, sections, the oiling system drawing (Fig. 40) |
 | `offenhauser-OF5041-2x1.png` | Offenhauser's dual one-barrel slant six intake (Classic Industries OF5041), from above: the six port ends, 3 and 4 side by side, the two one-barrel pads, the web and bosses between them |
 | `offenhauser-OF5270-4bbl.png` | Offenhauser's four-barrel slant six intake (Classic Industries OF5270), from the head side (inset) and the pad side |
+| `offenhauser-5284-cover.png` | Offenhauser's finned aluminum valve cover for the slant six, from the manifold side: nine ridges along the top, the name's plate, the filler's tube at the front, the smooth low rear end and the pockets round the four bolts. Where the photo is from was not noted |
 | `exhaust-manifold-rusty.jpg` | A used 1960s manifold on a shop floor, face up: the arms out of the six port flanges into the log, the riser box with its rectangular opening and heat valve, the outlet flange off its side |
 | `exhaust-manifold-outside.jpg`, `exhaust-manifold-top.jpg`, `exhaust-manifold-head-side.jpg`, `exhaust-manifold-flanges.jpg` | A new reproduction of the same manifold from two eBay listings (links below), from outside, from above (the head at the bottom), from the head side and along the flanges: the arms with a bead down each, the log in two halves turning out by ports 3 and 4 into the legs of a Y over an arch, the riser box with its three-eared flange, the end flanges' ears |
 | `exhaust-manifold-riser.jpg`, `exhaust-manifold-riser-opening.jpg`, `exhaust-manifold-outlet.jpg` | The same close up: the heat valve's plate on its shaft across the riser's opening, the thermostatic spring and round counterweight on one end, the rib down the riser and the oval two-bolt outlet flange |
@@ -76,12 +77,14 @@ The Offenhauser intakes follow the two Classic Industries photos, measured off t
 | Valves | their tips at a -1.27, u 1.45, leaning 13 degrees off the bores | the section |
 | Head bolts | fourteen, under the cover beside the stands, seven a side | the section and `cutaway.jpg`; their places along the head by the stands, and the end ones by what fits. The model used to have seven of them outside, down the plug side |
 | Stock cover | the plug side at a 2.42, 4 in tall; the manifold side at -2.90 and pressed in to -2.12 at the bolts; the top level in the car, the front end a little higher and the back end a little lower | the section for the shape, `Chrysler-225-Slant-6-full-emissions-dress.webp` for the pockets, `Aluminum-Block-Slant-6-WPC.webp` for the creases on the plug side and the front end |
-| Cover bolts | four a side at a -2.65 and 2.78, 3.4 and 10.1 in either side of the middle | the section, and the two that show in `1977-slant-six-2.jpg` |
-| Finned cover | the stock one's shape without the pockets, nine fins along the top and eight down the plug side | made up: there is no photo of a finned slant six cover here. Offenhauser's is part 5284 |
+| Cover bolts | four a side: at a -2.65, 4.43 and 9.05 in either side of the middle; at a 2.78, 3.4 and 10.1 in | the manifold side's by the four in Offenhauser's photo, which agree with the pockets in the emissions drawing; the plug side's by the two that show in `1977-slant-six-2.jpg` |
+| Finned cover | nine ridges 0.48 in apart with scooped valleys 0.32 in deep, the last two over the far shoulder and none on the sides; the name's plate 6 in long in the place of the fifth; the last 3.8 in at the rear smooth and lower; a 1.36 in tube at the front; pockets round the bolts, wider at the foot | `offenhauser-5284-cover.png`, with a camera fitted to its bolts and edges. The photo does not settle the height, which is the stock cover's |
 
 | What | State |
 | --- | --- |
 | Rocker gear, stock cover in paint or chrome, finned cover in black or polished | Modeled, for review: `renders/valve-gear-and-covers.png`. Not in the game yet |
+
+The photo shows only the manifold side of Offenhauser's cover: the plug side is drawn smooth with pockets of the same kind round its bolts. The name in the photo is about 12 pixels tall, so its letters' places and widths are measured but the serifs' shapes are a best reading, and a closer photo would settle them. The breather pushed on the tube is not in the photo either.
 
 The seven bolts and the wider middle strap are from posts on the slantsix.org forum, seen only in a search's summary of them, not checked against a manual.
 

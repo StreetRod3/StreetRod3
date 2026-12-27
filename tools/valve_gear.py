@@ -1461,13 +1461,21 @@ SLANT_WEB = 0.2                         # half its thickness
 SLANT_HUB = (0.66, 0.36)                # round the shaft: radius, half along
 SLANT_ADJUSTER = 1.7                    # c
 SLANT_ROD = (-0.165, 0.986)
-# The finned cover: the top's height at c = 0 and its sides, over the gasket; the fins on its
-# top, across from the plug side's edge of the frame below, and on its plug side, up.
-SLANT_FINNED = {"gasket": 0.06, "flange": 0.28, "top": 3.36, "left": -2.12, "right": 2.36, "corners": (0.5, 0.4), "roll": 0.5, "half": 11.7}
-SLANT_TOP_FINS = [-1.93 + 0.39 * k for k in range(9)]
-SLANT_SIDE_FINS = [1.0 + 0.39 * k for k in range(8)]
-SLANT_FIN = 0.2                         # how far they stand out
-SLANT_FLATS = 1.02                      # radius, under the filler and the breather
+# The finned cover, after Offenhauser's 5284: measured off its photo with a camera fitted to its
+# bolts, its height the stock cover's. Its fins are nine ridges with scooped valleys between.
+SLANT_COVER = {"gasket": 0.06, "flange": 0.28, "half": 11.85, "left": -2.75, "right": 2.42, "lean": (0.03, 0.04), "rolls": (0.7, 0.45), "ends": (0.8, 0.45)}
+SLANT_CREST = [(-3.2, 1.55), (0.28, 3.56), (0.52, 3.68), (0.76, 3.82), (1.24, 3.92), (1.72, 3.91), (2.6, 3.85)]     # their tops (c, u), over the gasket
+SLANT_RIDGES = [-2.08, -1.63, -1.15, -0.67, -0.18, 0.28, 0.76, 1.24, 1.72]
+SLANT_VALLEY = 0.32                     # how deep
+SLANT_RIDGE = 0.035                     # half a ridge's top
+SLANT_FINS_END = (7.55, 7.8, 7.95)      # where they round over, end, and the plain end starts
+SLANT_PLAIN = -0.14                     # its height from the ridges' tops
+SLANT_PLATE = (-2.73, 3.31, 0.13, -0.1) # the name's plate: its ends, their bars' width and its face from the ridges
+SLANT_NAME = {"height": 0.4, "at": -0.2, "stands": 0.11}
+# The pockets round the bolts of the manifold side and the plug side: height over the rail, half
+# as wide, how far in from the bolts.
+SLANT_POCKET = ([(0.3, 0.74, 0.59), (1.35, 0.6, 0.6), (2.05, 0.5, 0.86), (4.0, 0.5, 0.86)], [(0.3, 0.64, 0.52), (2.4, 0.5, 0.45), (3.6, 0.36, 0.3)])
+SLANT_TUBE = (-9.0, -0.12, 0.82, 0.68, 0.95)    # the filler's tube: x, c, its foot's radius, its own, how tall
 
 
 def side_plate(rail, line, x0, x1, bevel=0.035):
@@ -1538,39 +1546,243 @@ def slant_gear(rail):
     return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
 
 
+def slab_letter(ch, w):
+    """A slab-serifed capital one tall and w wide, its foot at 0."""
+    from shapely import affinity
+    from shapely.geometry import LineString, Point, Polygon, box
+    from shapely.ops import unary_union
+    t, b, over = 0.21, 0.14, 0.09       # a stem's width, a bar's and a serif's depth, how far it reaches
+
+    def stem(x, foot=True, head=True):
+        return [box(x, 0, x + t, 1)] + [box(x - over, y, x + t + over, y + b) for y, on in ((0, foot), (1 - b, head)) if on]
+    if ch == "O":
+        return affinity.scale(Point(w / 2, 0.5).buffer(1, quad_segs=6), w / 2, 0.52).difference(affinity.scale(Point(w / 2, 0.5).buffer(1, quad_segs=6), w / 2 - t, 0.52 - b))
+    if ch in "EF":
+        parts = stem(over) + [box(over, 1 - b, w, 1), box(w - b, 0.68, w, 1), box(over, 0.44, w * 0.72, 0.44 + b), box(w * 0.72 - 0.08, 0.35, w * 0.72 + 0.04, 0.67)]
+        return unary_union(parts + ([box(over, 0, w, b), box(w - b, 0, w, 0.32)] if ch == "E" else []))
+    if ch == "H":
+        return unary_union(stem(over) + stem(w - t - over) + [box(over, 0.43, w - over, 0.43 + b)])
+    if ch == "N":
+        return unary_union([box(over, 0, over + b, 1), box(w - over - b, 0, w - over, 1), box(0, 0, 2 * over + b, b), box(0, 1 - b, over + t, 1), box(w - 2 * over - b, 1 - b, w, 1),
+                            Polygon([(over, 1), (over + t * 1.1, 1), (w - over, 0), (w - over - t * 1.1, 0)])])
+    if ch == "A":
+        c = w / 2
+        full = Polygon([(over * 0.6, 0), (c - 0.13, 1), (c + 0.13, 1), (w - over * 0.6, 0)])
+        inner = Polygon([(over * 0.6 + b, -0.01), (c - 0.01, 0.8), (w - over * 0.6 - t, -0.01)])
+        return unary_union([full.difference(inner), full.intersection(box(0, 0.24, w, 0.24 + b)), box(-over / 2, 0, over + b + 0.06, b), box(w - over - t - 0.06, 0, w + over / 2, b)])
+    if ch == "U":
+        cup = Point(w / 2, 0.36).buffer(1, quad_segs=6)
+        cup = affinity.scale(cup, w / 2 - over, 0.38).difference(affinity.scale(cup, w / 2 - over - t, 0.38 - b)).intersection(box(0, -0.1, w, 0.36))
+        return unary_union([cup, box(over, 0.35, over + t, 1), box(w - over - t, 0.35, w - over, 1), box(0, 1 - b, 2 * over + t, 1), box(w - 2 * over - t, 1 - b, w, 1)])
+    if ch == "S":
+        r = 0.27 - 0.015
+        line = [(w / 2 + (w / 2 - 0.09) * math.cos(a), 0.5 + r + (r - 0.06) * math.sin(a)) for a in np.radians(np.linspace(20, 250, 12))]
+        line += [(w - x, 1 - y) for x, y in line[::-1]]
+        return LineString(line).buffer(0.09, quad_segs=3)
+    if ch == "R":
+        bowl = rounded(over, 0.42, w - 0.05, 1, 0.24, "es").difference(rounded(over + t, 0.42 + b, w - 0.05 - t, 1 - b, 0.12, "es"))
+        return unary_union(stem(over) + [bowl, Polygon([(w * 0.42, 0.46), (w * 0.42 + t * 1.2, 0.46), (w - 0.02, 0), (w - 0.02 - t * 1.25, 0)]), box(w - t - 0.12, 0, w + 0.05, b)])
+    raise ValueError(ch)
+
+
+# The name on the plate, each letter's middle along it and its width, off the photo.
+SLANT_LETTERS = [("O", -2.22, 0.39), ("F", -1.76, 0.4), ("F", -1.25, 0.4), ("E", -0.73, 0.42), ("N", -0.19, 0.47), ("H", 0.34, 0.49),
+                 ("A", 0.87, 0.48), ("U", 1.37, 0.46), ("S", 1.82, 0.34), ("E", 2.27, 0.42), ("R", 2.77, 0.47)]
+
+
+def smooth_max(a, b, r):
+    """The larger of two, the corner between them rounded over r."""
+    return np.maximum(a, b) + np.maximum(r - np.abs(a - b), 0) ** 2 / (4 * r)
+
+
+def slant_skin(foot, g):
+    """The finned cover's skin: its patches as (points by x and across, whether each cell is black)."""
+    spec = SLANT_COVER
+    half, (end, side) = spec["half"], spec["ends"]
+    crest_c = np.linspace(-3.2, 2.6, 291)
+    crest_u = np.interp(crest_c, *np.array(SLANT_CREST).T)
+    crest_u[12:-12] = np.convolve(crest_u, np.ones(25) / 25, "valid")       # its bends eased
+    ridge, depth, w = SLANT_RIDGES, SLANT_VALLEY, SLANT_RIDGE
+    round_, stop, plain = SLANT_FINS_END
+    p0, p1, bar, face = SLANT_PLATE
+
+    def section(x, down, into):
+        """The section at x: its top let down and its sides brought in by the ends' roll."""
+        def top(c):
+            return g + np.interp(c, crest_c, crest_u) - down
+        ll, lr = spec["lean"]
+        left, right = spec["left"] + into, spec["right"] - into
+
+        def corner(way):
+            c = left if way < 0 else right
+            for _ in range(20):
+                c = left + ll * (top(c) - foot) if way < 0 else right - lr * (top(c) - foot)
+            return np.array([c, top(c)])
+        k0, k1 = corner(-1), corner(1)
+        first, last = np.array([ridge[0] - w, top(ridge[0] - w)]), np.array([ridge[-1] + w, top(ridge[-1] + w)])
+
+        def roll(a, k, b, r):
+            most = 0.96 * min(np.linalg.norm(a - k), np.linalg.norm(b - k))
+            turn = math.acos(np.clip(em.unit(a - k) @ em.unit(b - k), -1, 1))
+            return slant.rounded_corner(a, k, b, min(r, most * math.tan(turn / 2)), 7)
+        f0, f1 = np.array([left, foot]), np.array([right, foot])
+        arc0, arc1 = np.array(roll(f0, k0, first, spec["rolls"][0])), np.array(roll(last, k1, f1, spec["rolls"][1]))
+        # How far under the ridges' tops the surface is: across the fins, then over the rolls.
+        fins = x < stop
+        env = 1.0 if x <= round_ else math.sqrt(max(1 - ((x - round_) / (stop - round_)) ** 2, 0)) if fins else 0.0
+        base = -depth if x < plain - 1e-6 else SLANT_PLAIN - 0.05 * max(0.0, 1 - (x - plain) / 0.06)
+        named = p0 < x < p1
+        on_bar = named and (x < p0 + bar or x > p1 - bar)
+        pts, off = [], []
+        for i, c in enumerate(ridge):
+            pts += [c - w, c + w]
+            off += [base * (1 - env) if not (named and i == 4) else (0.0 if on_bar else face)] * 2
+            if i < len(ridge) - 1:
+                a, b = c + w, ridge[i + 1] - w
+                for t in (0.06, 0.2, 0.5, 0.8, 0.94):
+                    pts.append(a + (b - a) * t)
+                    dip = -depth * (1 - (2 * abs(t - 0.5)) ** 2.6) if fins else base
+                    off.append((0.0 if on_bar else face) if named and i in (3, 4) else dip * env + base * (1 - env))
+        pts = np.array(pts)
+        sec = np.column_stack([pts, top(pts)])
+        n = np.gradient(sec, axis=0)
+        n = np.column_stack([-n[:, 1], n[:, 0]]) / np.linalg.norm(n, axis=1)[:, None]
+        sec = sec + n * np.array(off)[:, None]
+        # The rolls and the sides, the groove and the plain end running out over the rolls.
+        drop = base * (1 - env)
+
+        def eased(arc, flip):
+            arc = arc[::-1] if flip else arc
+            e = np.gradient(arc, axis=0)
+            e = np.column_stack([-e[:, 1], e[:, 0]]) / np.linalg.norm(e, axis=1)[:, None]
+            out = arc + e * (drop * np.linspace(0, 1, len(arc)) if not flip else -drop * np.linspace(0, 1, len(arc)))[:, None]
+            return out[::-1] if flip else out
+        arc0, arc1 = eased(arc0, False), eased(arc1, True)
+        one = [f0 + (arc0[0] - f0) * t for t in np.linspace(0, 1, 9)[:-1]] + list(arc0)
+        two = list(arc1) + [arc1[-1] + (f1 - arc1[-1]) * t for t in np.linspace(0, 1, 11)[1:]]
+        sec = np.vstack([one, sec, two])
+        # Pressed in round the bolts.
+        for way, bolts, cb, pocket in zip((1, -1), slant.COVER_BOLT_X, slant.COVER_BOLT_A, SLANT_POCKET):
+            d, r = min(abs(x - b) for b in bolts), pocket[0][1]
+            if d < r + 0.25:
+                deep = np.interp(sec[:, 1], *np.array(pocket).T[[0, 2]])
+                back = deep * math.sqrt(1 - (d / r) ** 2) if d < r else -8 * (d - r)
+                sec[:, 0] = way * smooth_max(sec[:, 0] * way, cb * way + back, 0.16)
+        return sec
+
+    def drawn_in(x, u, bolts, pocket):
+        """x along at the height u, drawn in toward a near bolt as its pocket narrows going up."""
+        b = min(bolts, key=lambda b: abs(x - b))
+        d, r, out = abs(x - b), pocket[0][1], 0.95
+        if d >= out:
+            return x
+        now = np.interp(u, *np.array(pocket).T[:2])
+        return b + math.copysign(d * now / r if d < r else out - (out - d) * (out - now) / (out - r), x - b)
+
+    ts = np.linspace(math.pi / 2, 0, 8)
+    ends = [(-half + end * (1 - math.sin(t)), 1 - math.cos(t)) for t in ts]
+    flat = lambda a, b, step: list(np.linspace(a, b, max(2, int(round((b - a) / step)) + 1)))
+    marks = [-half + end, round_, *(round_ + (stop - round_) * math.sin(a) for a in np.linspace(0, math.pi / 2, 5)), stop + 0.02, plain - 0.02, plain, plain + 0.03, plain + 0.06, half - end,
+             *(m + s for m in (p0, p0 + bar, p1 - bar, p1) for s in (-0.012, 0.012))]
+
+    def stations(bolts, r):
+        xs = set(marks) | {b + s * k for b in bolts for s in (-1, 1) for k in (0, 0.13, 0.26, 0.38, 0.48, 0.56, 0.64, 0.68, 0.71, 0.74, 0.78, 0.86, 0.95) if k <= r + 0.25}
+        xs = sorted(x for x in xs if -half + end - 1e-9 <= x <= half - end + 1e-9)
+        xs = [x for i, x in enumerate(xs) if i == 0 or x - xs[i - 1] > 0.005]
+        more = [q for a, b in zip(xs, xs[1:]) if b - a > 2.5 for q in flat(a, b, 2.0)[1:-1]]
+        beyond = [(b + s * k) for b in bolts for s in (-1, 1) for k in (0, 0.24, 0.46, r) if abs(b + s * k) > half - end]
+        rows = [(x, 0.0) for x in sorted(xs + more)]
+        rolled = ends + [(x, 1 - math.sqrt(1 - ((abs(x) - half + end) / end) ** 2)) for x in beyond if x < 0]
+        back = [(-x, k) for x, k in ends] + [(x, 1 - math.sqrt(1 - ((abs(x) - half + end) / end) ** 2)) for x in beyond if x > 0]
+        rows = sorted(set(rolled + rows + back))
+        return [q for i, q in enumerate(rows) if i == 0 or q[0] - rows[i - 1][0] > 1e-6]
+
+    n0 = 8 + 8                          # points before the first ridge
+    cut = (n0 + 7 * 2, n0 + 7 * 8)      # the third ridge's and the last's first points
+    total = len(section(0.0, 0.0, 0.0))
+    patches = []
+    for lo, hi, bolts, pocket in ((0, cut[0], slant.COVER_BOLT_X[0], SLANT_POCKET[0]), (cut[0], cut[1], [], None), (cut[1], total - 1, slant.COVER_BOLT_X[1], SLANT_POCKET[1])):
+        rows = stations(bolts, pocket[0][1] if pocket else 0.5)
+        p = np.array([[(drawn_in(x, u, bolts, pocket) if pocket and k == 0 else x, c, u) for c, u in section(x, end * k, side * k)[lo:hi + 1]] for x, k in rows])
+        dark = np.zeros((len(rows) - 1, hi - lo), bool)
+        for i in range(len(rows) - 1):
+            x = (rows[i][0] + rows[i + 1][0]) / 2
+            for j in range(hi - lo):
+                q, m = divmod(lo + j - n0, 7)
+                if 0 <= q < 8 and x < plain - 0.02:
+                    on_plate = p0 < x < p1 and q in (3, 4)
+                    dark[i, j] = (p0 + bar < x < p1 - bar) if on_plate else (m not in (0, 1, 6) or x > stop)
+        patches.append((p, dark))
+    caps = [np.array([(x, c, u) for c, u in section(x, end, side)]) for x in (-half, half)]
+    return patches, caps
+
+
 def slant_finned(rail):
     """The finned cover, with its bolts and what stands on it: {name: mesh}."""
-    spec = SLANT_FINNED
-    g, ft, half, roll = (spec[k] for k in ("gasket", "flange", "half", "roll"))
-    foot = g + ft
-
-    def section(x, inset=0.0):
-        return slant.cover_section(g + spec["top"], spec["left"], spec["right"], foot - 0.01, spec["corners"], inset)
+    from shapely import affinity
+    from shapely.geometry import Polygon
+    spec = SLANT_COVER
+    g = spec["gasket"]
+    foot = g + spec["flange"]
 
     def skin_to_car(mesh):
         p, n, i = mesh
         return slant.lean(p), slant.lean(n), i
-    bright = [skin_to_car(slant.cover_skin(section, np.linspace(-half + roll, half - roll, 12), half, roll)), skin_to_car(slant.cover_plate(g, foot))]
-    black = []
-    # The top's frame, across it and square off it, and the plug side's.
-    tilt = slant.LEAN
-    top = Rail(rail.at(0, 0, g + spec["top"]), rail.way(0, math.cos(tilt), math.sin(tilt)), rail.way(0, -math.sin(tilt), math.cos(tilt)))
-    lean = math.atan(slant.COVER_LEAN[0])
-    side = Rail(rail.at(0, spec["right"] + slant.COVER_LEAN[0] * foot, 0), rail.way(0, -math.sin(lean), math.cos(lean)), rail.way(0, math.cos(lean), math.sin(lean)))
-    ends = half - roll - 0.12
-    spots = [(slant.FILLER[0], slant.FILLER[1] / math.cos(tilt), SLANT_FLATS), (slant.BREATHER[0], slant.BREATHER[1] / math.cos(tilt), SLANT_FLATS)]
-    from shapely.geometry import box
-    for frame, fins, flats in ((top, SLANT_TOP_FINS, spots), (side, [g + v for v in SLANT_SIDE_FINS], [])):
-        black.append(placed(frame, box(-ends + 0.1, fins[0] - 0.14 + 0.1, ends - 0.1, fins[-1] + 0.14 - 0.1).buffer(0.1, quad_segs=4), 0.012))
-        bars = [(c, -ends, ends) for c in fins]
-        for flat in flats:
-            bars = cut_round(bars, flat)
-            bright.append(lathe(frame.at(flat[0], flat[1], -0.05), frame.u, [(0, flat[2]), (SLANT_FIN + 0.05, flat[2]), (SLANT_FIN + 0.1, flat[2] - 0.06), (SLANT_FIN + 0.1, 0)], 36))
-        fin_bars(frame, bars, 0.0, 0.012, SLANT_FIN, black, bright)
-    out = {"valve_cover_finned": em.merge(bright), "valve_cover_recess": em.merge(black), "valve_cover_gasket": skin_to_car(slant.cover_plate(0.0, g + 0.005, 0.02, 0.002))}
+    patches, caps = slant_skin(foot - 0.01, g)
+    # The whole skin's normals are taken together, then its cells sorted by finish.
+    pts, tris, dark = [], [], []
+    count = 0
+    for p, black in patches:
+        n, m = p.shape[:2]
+        pts.append(p.reshape(-1, 3))
+        for i in range(n - 1):
+            for j in range(m - 1):
+                a = count + i * m + j
+                tris += [[a, a + m + 1, a + 1], [a, a + m, a + m + 1]]
+                dark += [black[i, j]] * 2
+        count += n * m
+    for k, cap in enumerate(caps):
+        import mapbox_earcut
+        idx = mapbox_earcut.triangulate_float64(cap[:, 1:], np.array([len(cap)], dtype=np.uint32)).reshape(-1, 3)
+        q = cap[idx]
+        flip = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 0] * (-1 if k == 0 else 1) < 0
+        idx = np.where(flip[:, None], idx[:, ::-1], idx)
+        pts.append(cap)
+        tris += (idx + count).tolist()
+        dark += [False] * len(idx)
+        count += len(cap)
+    pts, tris, dark = np.vstack(pts), np.array(tris), np.array(dark)
+    pts[:, 2] += slant.HEAD_TOP
+    area = np.linalg.norm(np.cross(pts[tris[:, 1]] - pts[tris[:, 0]], pts[tris[:, 2]] - pts[tris[:, 0]]), axis=1)
+    tris, dark = tris[area > 1e-7], dark[area > 1e-7]
+    p, nr, corners = creased(pts, tris, 32.0)
+    skins = []
+    for want in (False, True):
+        used, idx = np.unique(corners.reshape(-1, 3)[dark == want], return_inverse=True)
+        skins.append((slant.lean(p[used]), slant.lean(nr[used]), idx.ravel().astype(np.uint32)))
+    bright = [skins[0], skin_to_car(slant.cover_plate(g, foot))]
+    # Its name, square on the plate.
+    crest_c, crest_u = np.array(SLANT_CREST).T
+    tilt = math.atan2(crest_u[1] - crest_u[0], crest_c[1] - crest_c[0])
+    top = Rail(rail.at(0, 0, 0), rail.way(0, math.cos(tilt), math.sin(tilt)), rail.way(0, -math.sin(tilt), math.cos(tilt)))
+
+    def on_top(c):
+        """A place on the ridges' tops at c across, as (across, up) in the top's frame."""
+        q = rail.at(0, c, g + float(np.interp(c, crest_c, crest_u))) - rail.o
+        return float(q @ top.c), float(q @ top.u)
+    tall = SLANT_NAME["height"]
+    c0, face = on_top(SLANT_NAME["at"])
+    face += SLANT_PLATE[3]
+    for ch, x, wide in SLANT_LETTERS:
+        shape = affinity.translate(affinity.scale(slab_letter(ch, wide / tall), tall, tall, origin=(0, 0)), x - wide / 2, c0 - tall / 2)
+        bright.append(raised(shape.buffer(0), lambda a, b, u: top.at(a, b, u), top.u, face - 0.03, face + SLANT_NAME["stands"] - 0.01, 0.014))
+    out = {"valve_cover_finned": em.merge(bright), "valve_cover_recess": skins[1], "valve_cover_gasket": skin_to_car(slant.cover_plate(0.0, g + 0.005, 0.02, 0.002))}
     out.update({n: skin_to_car(m) for n, m in slant.cover_bolts(foot).items()})
-    for (x, c, _), fit in zip(spots, (filler_cap, breather)):
-        out.update(fit(top.at(x, c, SLANT_FIN + 0.04), top.u))
+    # The filler's tube on its foot, a breather pushed on it.
+    x, c, r_foot, r, high = SLANT_TUBE
+    b, u = on_top(c)
+    out["valve_cover_filler_neck"] = lathe(top.at(x, b, u - 0.3), top.u, [(0, r_foot), (0.3, r_foot), (0.36, r_foot - 0.05), (0.38, r + 0.03), (0.44, r), (0.3 + high, r)], 36)
+    out["valve_cover_breather"] = lathe(top.at(x, b, u + 0.45), top.u, [(0, r), (0, 0.92), (0.05, 0.96), (0.85, 0.96), (0.97, 0.86), (0.97, 0)], 40)
     return out
 
 

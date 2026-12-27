@@ -170,8 +170,8 @@ COVER_POCKET = -2.12
 COVER_LEAN = (0.04, 0.03)
 COVER_CORNERS = (1.0, 0.45)
 COVER_TOP = [(-11.8, 3.46), (-5.6, 3.46), (-5.0, 3.34), (8.4, 3.34), (9.1, 3.2), (11.8, 3.2)]   # x, the top's height at a = 0
-COVER_BOLT_X = [-10.1, -3.4, 3.4, 10.1]
 COVER_BOLT_A = (-2.65, 2.78)
+COVER_BOLT_X = ([-9.05, -4.43, 4.43, 9.05], [-10.1, -3.4, 3.4, 10.1])     # the manifold side's and the plug side's
 COVER_BITE = (0.36, 0.3)        # half a pocket's width, its sides' run
 COVER_FLANGE = (11.95, -3.05, 3.17, 0.6, 0.1)   # half long, a from and to, corner radius, thick
 FILLER = (-7.4, -0.55)  # the oil filler cap (x, a) on top
@@ -570,7 +570,7 @@ def cover_bolts(u):
     from make_vw import hexagon, lathe      # here, since it imports this script
     up = np.array([0.0, 0.0, 1.0])
     out = {}
-    for i, (a, x) in enumerate((a, x) for a in COVER_BOLT_A for x in COVER_BOLT_X):
+    for i, (a, x) in enumerate((a, x) for a, xs in zip(COVER_BOLT_A, COVER_BOLT_X) for x in xs):
         at = np.array([x, a, HEAD_TOP + u])
         out[f"valve_bolt_{i}"] = em.merge([lathe(at, up, [(0, 0.26), (0.05, 0.26), (0.06, 0.24), (0.06, 0)], 18), hexagon(at + up * 0.06, up, 0.44, 0.22)])
     return out
@@ -595,9 +595,8 @@ def stock_section(x, inset=0.0):
         d = min(abs(x - b) for b in bolts)
         q = np.clip((half + run - d) / run, 0, 1)
         return q * q * (3 - 2 * q)
-    q = bite(COVER_BOLT_X) if abs(x) < COVER_BOLT_X[-1] else 1.0
-    left = COVER_LEFT + (COVER_POCKET - COVER_LEFT) * q
-    return cover_section(stock_top(x), left, COVER_RIGHT - 0.1 * bite(COVER_BOLT_X[1:3]), COVER_FLANGE[4] - 0.01, inset=inset)
+    left = COVER_LEFT + (COVER_POCKET - COVER_LEFT) * bite(COVER_BOLT_X[0])
+    return cover_section(stock_top(x), left, COVER_RIGHT - 0.1 * bite(COVER_BOLT_X[1][1:3]), COVER_FLANGE[4] - 0.01, inset=inset)
 
 
 def stock_cover_meshes():
@@ -605,7 +604,7 @@ def stock_cover_meshes():
     from make_vw import lathe
     half, run = COVER_BITE
     xs = set(np.linspace(-11, 11, 23))
-    for b in COVER_BOLT_X:
+    for b in COVER_BOLT_X[0] + COVER_BOLT_X[1][1:3]:
         xs |= {b + s * (half + run * k / 6) for s in (-1, 1) for k in range(7)}
     xs |= {x for x, _ in COVER_TOP}
     out = {"valve_cover": cover_skin(stock_section, sorted(xs), COVER_HALF, COVER_ROLL),
