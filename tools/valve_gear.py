@@ -9,6 +9,9 @@
     python3 tools/valve_gear.py slant6 --out DIR # the slant six's
     python3 tools/valve_gear.py chevy-235 --out DIR # the Stovebolt's
 
+Each GLB's meshes are written as a SolidCraft design too, resources/engines/STEM.sc, with every
+piece a mesh body of its own: --sc DIR puts them elsewhere, --sc none skips them.
+
 The covers are a part of their own, so the heads show without them: the springs under their
 retainers, the rockers, the pushrods up to them. Each engine's gear is drawn from numbers in
 the frame of its cover rail: x along the bank from its middle, c across the rail from its outer
@@ -63,9 +66,12 @@ finned cover is after photos of two (its valve-cover-finned): eight fins on a cr
 grooves between them running out over its ends.
 """
 import argparse
+import json
 import math
 import os
+import shutil
 import sys
+import tempfile
 
 import numpy as np
 
@@ -81,7 +87,9 @@ import make_wedge as wedge  # noqa: E402
 import mopar_lettering  # noqa: E402
 from make_flathead import RUBBER, STEEL  # noqa: E402
 from make_vw import CORK, CRINKLE, POLISHED, bar, between, hexagon, lathe  # noqa: E402
-from make_wheels import write_glb  # noqa: E402
+from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SPRING_STEEL = {"name": "spring steel", "pbrMetallicRoughness": {
     "baseColorFactor": [0.2, 0.21, 0.23, 1], "metallicFactor": 0.7, "roughnessFactor": 0.4}}
@@ -2285,16 +2293,37 @@ def to_game(meshes):
     return [(n, p * 0.0254 / 0.22 + np.array([0.0, 0.0, -0.36]), nr, i, finish_for(n)) for n, (p, nr, i) in meshes.items()]
 
 
+def write_design(tool, sc, meshes):
+    """The meshes ({name: mesh in inches}) as the bodies of a new SolidCraft design."""
+    with tempfile.TemporaryDirectory() as tmp:
+        script, new = os.path.join(tmp, "empty.json"), os.path.join(tmp, os.path.basename(sc))
+        with open(script, "w") as f:
+            json.dump({"commands": [cmd("document.units", units="mm")]}, f)
+        SolidCraft(tool).run(script, "--save", new)
+        em.insert_meshes(SolidCraft(tool).run, new, meshes, tmp)
+        shutil.copyfile(new, sc)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("engine", choices=sorted(ENGINES))
     ap.add_argument("--out", required=True, help="folder for the GLBs")
+    ap.add_argument("--sc", default=os.path.join(ROOT, "resources", "engines"),
+                    help="folder for the design files (default resources/engines); 'none' skips them")
+    ap.add_argument("--solidcraft", default="solidcraft-cli", help="solidcraft-cli, or the SolidCraft AppImage")
     args = ap.parse_args()
+    tool = shutil.which(args.solidcraft) or args.solidcraft
+    if args.sc != "none" and not os.path.exists(tool):
+        sys.exit(f"no SolidCraft command line at {args.solidcraft}")
     for stem, meshes in ENGINES[args.engine]().items():
         path = os.path.join(args.out, f"{args.engine}-{stem}.glb")
         parts = to_game(meshes)
         write_glb(path, parts)
         print(f"{path}: {sum(len(i) for *_, i, _ in parts) // 3} triangles")
+        if args.sc != "none":
+            sc = os.path.join(args.sc, f"{args.engine}-{stem}.sc")
+            write_design(tool, sc, meshes)
+            print(sc)
 
 
 if __name__ == "__main__":
