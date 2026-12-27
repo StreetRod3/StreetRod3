@@ -3,7 +3,7 @@
 | Path | What it is |
 | --- | --- |
 | `model/` | The SketchUp model of a 235 the layout was measured from (`tools/make_235.py`): `model.dae` as exported, `model.gltf` (272 MB) and `model.glb` made from it, `textures/` its images; copied from `~/Downloads/Chevrolet235` |
-| `renders/` | Renders of that model from every side; `valve-gear-and-covers.png` is our own rocker gear and valve covers, for review |
+| `renders/` | Renders of that model from every side; `valve-gear-and-covers.png` is our own rocker gear and valve covers |
 | `renders-grid/` | Orthographic renders with a grid; `meta.json` gives each view's camera (model units) |
 | `manual/` | Scanned pages of the 1960 235-261 engine manual: section 8 (`p8-01`…`p8-31`), page 7-16, Fuel & Exhaust (`fe1`…`fe6`) and Specifications (`spec-16-…`); checked against for the stock valve cover, the combined intake/exhaust manifold and the piston heights |
 | `valve-cover-finned/` | Photos of finned aluminum valve covers: `valve-cover-finned.png`, a product photo, and `12bolt-end.png`, `12bolt-corner.png` and `12bolt-side.png`, of 12bolt.com's two-bolt one for the 216, 235 and 261 |
@@ -15,7 +15,7 @@ Photos pasted 2026-11-11 and 2026-11-12. The SketchUp model's original source an
 
 ## Rocker gear and valve covers
 
-Modeled for review; not in the game yet. `tools/valve_gear.py chevy-235` draws the gear and the finned cover, and `tools/make_235.py` cuts the pocket they sit over in the head.
+In the game, the covers a part of their own (`covers-stovebolt-*`). `tools/valve_gear.py chevy-235` draws the gear and the finned cover, and `tools/make_235.py` cuts the pocket they sit over in the head.
 
 - The gear is from the 1960 manual: figure 17 (page 8-11) for where the valves, stands, pushrods and head bolts are from above, figure 1 (8-3) for heights and the valves' lean, figures 15, 16 and 19 (8-10, 8-12) for the parts. Two shafts end to end on six stands, one at each cylinder, with an oil sleeve between them; a rocker each side of every stand.
 - The manual's head is about 4 in tall under a 3.75 in cover; our engine's, from the SketchUp model, is 3.1 in under a 4.6 in one. The gear is to the manual's sizes from the head's rail up.

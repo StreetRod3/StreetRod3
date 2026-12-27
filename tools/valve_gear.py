@@ -1813,11 +1813,12 @@ def stove_gear(rail):
             (-STOVE_STAND, 0.07), (-STOVE_STAND + 0.02, 0.02), (-STOVE_STAND + 0.07, 0.0), (STOVE_STAND - 0.07, 0.0), (STOVE_STAND - 0.02, 0.02), (STOVE_STAND, 0.07))])
         casting.append(creased(p, turned_out(p, tris), 50.0))
         steel += [lathe(rail.at(x, c, 3.03), rail.u, [(0, 0.3), (0.06, 0.3), (0.07, 0.28), (0.07, 0)], 20), hexagon(rail.at(x, c, 3.1), rail.u, 0.56, 0.24)]
+    # The head bolts, all but the heads of the two at the ends, which the hood screen turns.
     for bolts, foot, top in ((stove.ROCKER_HEAD_BOLTS, low, -0.1), (stove.MIDDLE_HEAD_BOLTS, floor, -0.3)):
         for x, a in bolts:
             h = top - foot
             casting.append(lathe(rail.at(x, a, foot - 0.02), rail.u, [(0, 0.46), (h, 0.42), (h + 0.02, 0.4), (h + 0.02, 0)], 22))
-            steel += [lathe(rail.at(x, a, top), rail.u, [(0, 0.4), (0.07, 0.4), (0.08, 0.38), (0.08, 0)], 22), hexagon(rail.at(x, a, top + 0.08), rail.u, 0.68, 0.34)]
+            steel += [lathe(rail.at(x, a, top), rail.u, [(0, 0.4), (0.07, 0.4), (0.08, 0.38), (0.08, 0)], 22), *([] if abs(x) > 11 else [hexagon(rail.at(x, a, top + 0.08), rail.u, 0.68, 0.34)])]
     lean = em.unit(rail.way(0, *STOVE_LEAN))
     ac, au = STOVE_ADJUSTER
 

@@ -3,7 +3,6 @@
 
     python3 tools/make_235.py            # the engine, with the factory exhaust manifold
     python3 tools/make_235.py headers    # the split headers alone
-    python3 tools/make_235.py cover      # the finned aluminum valve cover alone
     python3 tools/make_235.py intake     # the two-carburetor intake alone
 
 The engine is the 235 cubic inch "stovebolt" six of the fifties: bore 3 9/16, stroke
@@ -41,11 +40,10 @@ plugs, distributor, coil, fuel pump, oil filler and starter on the right. It has
                 on the head, the fuel pump at the front, the oil filler tube leaning out,
                 the dipstick, and the starter at the back with its solenoid on top
   oil pan       shallow at the front, stepping down to the deep sump at the back
-  finned cover  (built alone: make_235.py cover) polished aluminum on the stock cover's
-                footprint: straight sides, eight fins along the top rolling over the ends,
-                broken round raised bosses for the acorn nuts and the filler cap
   2x1 intake    (built alone: make_235.py intake) a cast aluminum log into the head's
                 three ports, two one-barrels on short risers, the heat pad underneath
+
+The finned valve cover and the rocker gear under the covers are tools/valve_gear.py's.
 
 Every part is a body of its own, drawn from numbers in this script, so to change the
 engine change the numbers and run it again. The helpers are tools/make_flathead.py's.
@@ -58,8 +56,7 @@ The design is in inches across the block's middle: +X toward the back of the car
 its right, +Z up, the block's middle on X = 0 and Y = 0, the crank at Z = 0. The crank and
 the bores sit CRANK_Y toward the manifolds, as in the 1960 shop manual's cross section:
 the cam and pushrod side is the wider. The GLB is in the frame of the other engine models
-(engine_assembly.gd): engine units of 0.22 m, the crank on its X axis at Z -0.36. The
-game does not use it yet.
+(engine_assembly.gd): engine units of 0.22 m, the crank on its X axis at Z -0.36.
 """
 import argparse
 import json
@@ -210,14 +207,7 @@ FINISHES = [
 ]
 
 
-POLISHED = {"name": "polished aluminum", "pbrMetallicRoughness": {
-    "baseColorFactor": [0.86, 0.86, 0.85, 1], "metallicFactor": 0.9, "roughnessFactor": 0.18}}
-
-
 def finish_for(name, what="engine"):
-    if what == "cover" and name.startswith("valve_cover") and not name.startswith(
-            ("valve_cover_nut", "valve_cover_washer")):
-        return POLISHED
     if what == "intake" and name.startswith("intake_manifold"):
         return CAST_ALUMINUM
     for prefix, mat in FINISHES:
@@ -718,74 +708,6 @@ def water_outlet_meshes():
     }
 
 
-# The finned aluminum cover: the same footprint, straight polished sides, a flat top with
-# fins along it that roll over the ends, round bosses for the studs and the filler.
-FIN_COVER_R = 0.35      # the shell's edge radius
-FIN_TOP = COVER_TOP - 0.15      # the shell's top, under the fins
-FINS = 8
-FIN_R = 0.13
-STUD_BOSS_R = 0.55
-FILLER_BOSS_R = 0.95
-BOSS_TOP = FIN_TOP + 0.3
-
-
-def finned_cover(d):
-    """The finned cover's lip, its acorn nuts on the stud bosses and the filler cap on its
-    boss; the shell, fins and bosses are exact meshes (finned_cover_meshes)."""
-    hl, hw, r = COVER
-    sk = d.sketch("XY", "Valve cover lip", offset=HEAD_TOP)
-    d.c.append(cmd("sketch.rectangle.rounded", p0=skp(-hl - LIP, COVER_Y - hw - LIP),
-                   p1=skp(hl + LIP, COVER_Y + hw + LIP), radius=inch(FIN_COVER_R + LIP)))
-    d.finish()
-    d.extrude(sk, "valve_cover_lip", COVER_BASE - HEAD_TOP)
-    acorn_nuts(d, BOSS_TOP)
-    filler_cap(d, BOSS_TOP - 0.06)
-
-
-def finned_cover_meshes():
-    hl, hw, _ = COVER
-    r = FIN_COVER_R
-    bosses = [(x, STUD_BOSS_R) for x in (STRAP_X[0], STRAP_X[-1])] + [(FILLER_X, FILLER_BOSS_R)]
-    fins = []
-    pitch = (2 * hw - 0.9) / (FINS - 1)
-    for k in range(FINS):
-        y = COVER_Y - hw + 0.45 + k * pitch
-        dy = y - COVER_Y
-        # The fin's run along the top, broken round each boss it meets.
-        cuts = sorted((bx - math.sqrt((br + 0.12) ** 2 - dy * dy), bx + math.sqrt((br + 0.12) ** 2 - dy * dy))
-                      for bx, br in bosses if abs(dy) < br + 0.12)
-        x0, x1 = -hl + r, hl - r
-        spans, start = [], x0
-        for a, b in cuts:
-            spans.append((start, a))
-            start = b
-        spans.append((start, x1))
-        for i, (a, b) in enumerate(spans):
-            path = [(x, y, FIN_TOP) for x in (a, b)]
-            # The end spans roll over the end's rounded edge and down the end face.
-            if i == 0:
-                path = [(x, y, z) for x, z in reversed(arc_points((-hl + r, FIN_TOP - r), r, 90, 180, 6))][:-1] \
-                    + path
-                path = [(-hl, y, COVER_BASE + 0.5)] + path
-            if i == len(spans) - 1:
-                path = path + [(x, y, z) for x, z in arc_points((hl - r, FIN_TOP - r), r, 90, 0, 6)][1:]
-                path = path + [(hl, y, COVER_BASE + 0.5)]
-            caps = []
-            if i > 0:
-                caps.append(disc_facing(path[0], (-1, 0, 0), FIN_R, 12))
-            if i < len(spans) - 1:
-                caps.append(disc_facing(path[-1], (1, 0, 0), FIN_R, 12))
-            fins.append(merge([tube3(path, FIN_R, 12)] + caps))
-    boss_meshes = [cylinder_mesh((bx, COVER_Y, FIN_TOP - 0.1), (0, 0, 1), br, BOSS_TOP - FIN_TOP + 0.1, 32)
-                   for bx, br in bosses]
-    return {
-        "valve_cover": cover_shell(size=(hl, hw, r), top=FIN_TOP),
-        "valve_cover_fins": merge(fins),
-        "valve_cover_bosses": merge(boss_meshes),
-        "valve_cover_filler_cap": filler_ring(BOSS_TOP - 0.06),
-    }
-
-
 # The two-carburetor intake, after the aftermarket ones for the 235: a log with a runner
 # into each of the head's three ports, two one-barrels on short risers between them, the
 # heat pad underneath at the middle, and port flanges on the head.
@@ -1214,16 +1136,16 @@ def oil_pan(d):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", nargs="?", default="engine", choices=("engine", "headers", "cover", "intake"),
+    ap.add_argument("what", nargs="?", default="engine", choices=("engine", "headers", "intake"),
                     help="the engine (default), with the factory exhaust manifold; or alone: the "
-                         "split headers, the finned valve cover, or the two-carburetor intake")
+                         "split headers or the two-carburetor intake")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--solidcraft", default="solidcraft-cli",
                     help="solidcraft-cli, or the SolidCraft AppImage")
     ap.add_argument("--blender", default="blender", help="Blender, which thins the mesh")
     args = ap.parse_args()
-    stem = {"engine": STEM, "headers": "chevy-235-headers-split", "cover": "chevy-235-valve-cover-finned",
+    stem = {"engine": STEM, "headers": "chevy-235-headers-split",
             "intake": "chevy-235-intake-2x1"}[args.what]
     sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "engines", stem + ".sc"))
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
@@ -1238,9 +1160,6 @@ def main():
     if args.what == "headers":
         headers(d)
         meshes = header_meshes()
-    elif args.what == "cover":
-        finned_cover(d)
-        meshes = finned_cover_meshes()
     elif args.what == "intake":
         two_carb_intake(d)
         meshes = two_carb_meshes()
