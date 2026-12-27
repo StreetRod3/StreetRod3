@@ -780,9 +780,9 @@ def cover_fittings(d, flange_t, lift):
     d.finish()
     d.extrude(sk, "oil_filler_cap_ears", 0.15)
     p, n = cover_top(1, *PCV, flange_t, lift)
-    d.cylinder("valve_cover_grommet", p - 0.05 * n, n, 1.25, 0.2)
-    d.cylinder("valve_cover_breather", p + 0.1 * n, n, 0.7, 0.9)
-    d.cylinder("valve_cover_breather_nipple", p + 0.95 * n, n, 0.42, 0.6)
+    d.cylinder("valve_cover_pcv_grommet", p - 0.05 * n, n, 1.25, 0.2)
+    d.cylinder("valve_cover_pcv", p + 0.1 * n, n, 0.7, 0.9)
+    d.cylinder("valve_cover_pcv_nipple", p + 0.95 * n, n, 0.42, 0.6)
     p, n = cover_top(-1, *NIPPLE, flange_t, lift)
     d.cylinder("valve_cover_vent", p - 0.1 * n, n, 1.0, 0.95)
     d.cylinder("valve_cover_vent_nipple", p + 0.55 * n, unit([-0.8, -0.6, 0.0]), 0.5, 1.1)
@@ -1783,7 +1783,7 @@ SMALL = "r0.05"
 REDUCE_FACTORS = [
     ("cylinder_head_1_plug_seats", "r0.04"), ("cylinder_head_-1_plug_seats", "r0.04"),
     ("head_bolt_washers", SMALL), ("valve_cover_body", "r0.4"), ("valve_cover_fins", 0), ("valve_cover_panel", 0),
-    ("valve_cover_grommet", SMALL), ("valve_cover_breather", SMALL), ("valve_cover_vent", SMALL),
+    ("valve_cover_pcv", SMALL), ("valve_cover_vent", SMALL),
     ("valve_cover_filler", SMALL), ("oil_filler", "r0.12"),
     ("air_cleaner_stud", SMALL), ("air_cleaner_wingnut_wings", 0), ("air_cleaner_wingnut", SMALL),
     ("air_cleaner_element", 0), ("air_cleaner", "r0.35"),
@@ -1827,7 +1827,7 @@ FINISHES = [
     ("cylinder_head_1_pushrods", STEEL), ("cylinder_head_-1_pushrods", STEEL),
     ("exhaust_port_bolts", STEEL),
     ("spark_plug_base", STEEL), ("spark_plug_tip", STEEL), ("spark_plug", PORCELAIN),
-    ("valve_cover_grommet", RUBBER), ("valve_cover_breather", BLACK),
+    ("valve_cover_pcv_grommet", RUBBER), ("valve_cover_pcv", BLACK),
     ("intake_manifold_plenum_floor", BLACK),
     ("thermostat_neck_bore", BLACK), ("water_pump_inlet_bore", BLACK), ("water_pump_heater_bore", BLACK),
     ("exhaust_manifold_bore", BLACK), ("exhaust_manifold_nuts", STEEL), ("exhaust_manifold_valve", STEEL),

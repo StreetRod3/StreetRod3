@@ -86,6 +86,6 @@ The height of the shaft, the depth of the pocket, the springs and the way the oi
 
 | What | State |
 | --- | --- |
-| Rocker gear, stock covers in orange or chrome, finned covers in black or polished | Modeled, for review: `renders/valve-gear-and-covers.png`. Not in the game yet |
-| Thick-finned covers in black, Direct Connection covers in chrome | Modeled, for review, on the same sheet. Not in the game yet |
+| Rocker gear, stock covers in orange or chrome, finned covers in black or polished | In the game, a part of their own (`covers-wedge-*`). `renders/valve-gear-and-covers.png` |
+| Thick-finned covers in black, Direct Connection covers in chrome | In the game with the others, on the same sheet |
 | Direct Connection covers for the small block | Wanted, waiting for the engine. The one in the photo has the small block's bolts |

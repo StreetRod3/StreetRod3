@@ -588,9 +588,8 @@
       "id": "heads-wedge-finned",
       "slot": "heads",
       "family": "chrysler-wedge",
-      "name": "High-performance wedge heads, finned aluminum covers",
+      "name": "High-performance wedge heads",
       "price": 440,
-      "finish": "finned",
       "hp": 22,
       "vmax": 3
     },
@@ -835,6 +834,69 @@
       "price": 76,
       "finish": "polished",
       "model": "res://assets/parts/hemi-426-valve-covers-finned.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-stock",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Wedge valve covers",
+      "price": 28,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-chrome",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Chrome wedge valve covers",
+      "price": 54,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-finned",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Black finned wedge valve covers",
+      "price": 64,
+      "finish": "black",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-polished",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Polished finned wedge valve covers",
+      "price": 68,
+      "finish": "polished",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-cast",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Black thick-finned wedge valve covers",
+      "price": 74,
+      "finish": "black",
+      "style": "cast",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-wedge-connection",
+      "slot": "covers",
+      "family": "chrysler-wedge",
+      "name": "Direct Connection wedge valve covers",
+      "price": 78,
+      "style": "connection",
       "hp": 0,
       "vmax": 0
     }

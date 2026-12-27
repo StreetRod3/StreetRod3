@@ -538,9 +538,9 @@ const WEDGE_PLUG_DIR := Vector3(0.0, 0.741, -0.671)
 ## the thermostat, ahead of the coil), run back along the covers' tops, out over the
 ## manifolds and down outside them, and come in under them to the boots.
 const WEDGE_WIRE_CROSS := Vector3(-11.9, -1.5, 15.2)
-const WEDGE_WIRE_LEAVE := Vector3(-10.9, 7.6, 14.9)
-const WEDGE_WIRE_OVER := Vector2(9.4, 14.7)
-const WEDGE_WIRE_BEND := Vector2(16.2, 10.9)
+const WEDGE_WIRE_LEAVE := Vector3(-10.9, 7.6, 15.1)
+const WEDGE_WIRE_OVER := Vector2(9.4, 14.95)
+const WEDGE_WIRE_BEND := Vector2(16.3, 11.1)
 const WEDGE_WIRE_UNDER := Vector2(16.3, 7.3)
 const WEDGE_INTAKE_BOLT_X := 7.1
 const WEDGE_INTAKE_BOLT := Vector2(4.904, 12.244)
@@ -575,7 +575,22 @@ const WEDGE_HEADERS := {
 	"shorty": "res://assets/parts/wedge-%s-headers-shorty.glb",
 	"long-tube": "res://assets/parts/wedge-%s-headers-long.glb",
 }
-const WEDGE_COVERS := {"finned": "res://assets/parts/wedge-%s-valve-covers-finned.glb"}
+## Its valve covers and what is under them, as the small-block Ford's: the hood screen turns
+## the two bolts on the valley side.
+const WEDGE_VALVE_GEAR := "res://assets/parts/wedge-%s-valve-gear.glb"
+const WEDGE_COVERS := {
+	"finned": "res://assets/parts/wedge-%s-valve-covers-finned.glb",
+	"cast": "res://assets/parts/wedge-%s-valve-covers-cast.glb",
+	"connection": "res://assets/parts/wedge-%s-valve-covers-connection.glb",
+}
+const WEDGE_COVER_BOLT_X := 4.8
+const WEDGE_COVER_BOLT := Vector2(7.081, 12.206)
+const WEDGE_COVER_NORMAL := Vector2(0.556, 0.831)
+const WEDGE_COVER_BOLTS_TURNED: Array[int] = [4, 5]
+const WEDGE_COVER_HALF := 3.0
+const WEDGE_COVER_SEAT := 0.1
+const WEDGE_COVER_SEAT_FINNED := 0.34
+const WEDGE_COVER_SEATS := {"connection": 0.16}
 const WEDGE_INTAKES := {
 	"wedge-single": "res://assets/parts/wedge-%s-intake-single.glb",
 	"wedge-dualquad": "res://assets/parts/wedge-%s-intake-dualquad.glb",
@@ -590,10 +605,11 @@ const WEDGE_PADS := {
 }
 const WEDGE_TWO_NUT := Vector3(1.81, 2.58, 0.5)
 const WEDGE_BLOWER_BOLTS: Array[Vector3] = [Vector3(-1.52, 4.85, 16.55), Vector3(7.72, -4.85, 16.55)]
-const _WEDGE_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "valve_bolt", "spark_plug", "head_bolts", "head_bolt_washers", "valve_cover_body", "valve_cover_fins", "valve_cover_panel", "spark_plug_base", "spark_plug_tip"]
-## The twist cap and the breather's elbow on the right cover, the vent's on the left.
-const _WEDGE_NODES_COVER_RIGHT: Array[String] = ["oil_filler_cap", "valve_cover_filler_neck", "valve_cover_grommet", "valve_cover_breather"]
-const _WEDGE_NODES_COVER_LEFT: Array[String] = ["valve_cover_vent"]
+const _WEDGE_NODES_HEADS: Array[String] = ["cylinder_head", "spark_plug", "head_bolts", "head_bolt_washers", "spark_plug_base", "spark_plug_tip"]
+const _WEDGE_NODES_COVERS: Array[String] = ["valve_cover", "valve_bolt", "valve_cover_body", "valve_cover_finned", "valve_cover_recess", "valve_cover_chrome", "valve_cover_chrome_cap", "valve_cover_grommet", "valve_cover_gasket"]
+## The filler cap and the PCV valve on the right cover, the vent or the breather on the left.
+const _WEDGE_NODES_COVER_RIGHT: Array[String] = ["oil_filler_cap", "valve_cover_filler_neck", "valve_cover_pcv"]
+const _WEDGE_NODES_COVER_LEFT: Array[String] = ["valve_cover_vent", "valve_cover_breather"]
 const _WEDGE_NODES_INTAKE: Array[String] = ["intake_manifold", "intake_bolts", "intake_pan_bolts"]
 
 
@@ -690,6 +706,8 @@ class SmallBlock:
 	var cover_half: float
 	var cover_seat: float
 	var cover_seat_finned: float = SB_COVER_SEAT_FINNED
+	## The seats of the styles that sit neither way.
+	var cover_seats: Dictionary = {}
 	## The stock intake's style (its model is the engine's), the pads of intakes whose
 	## pads are not the stock one's (by style, in inches), how many carburetors the stock
 	## air cleaner covers, and where the engine's badge lies on it from the first pad.
@@ -722,6 +740,12 @@ class SmallBlock:
 	## its `style` where the decks' differ. Empty for the stock ones, in the engine's model.
 	func cover_model(part: Dictionary) -> String:
 		return str(part.get("model", covers.get(str(part.get("style", "")), "")))
+
+	## How high the seat of `part`, valve covers of their own, is over the head.
+	func cover_seat_of(part: Dictionary) -> float:
+		if cover_model(part).is_empty():
+			return cover_seat
+		return float(cover_seats.get(str(part.get("style", "")), cover_seat_finned))
 
 	## What comes off with valve covers that are a part of their own, the oil filler and the
 	## breather on them too.
@@ -1117,8 +1141,18 @@ static func _wedge_layout(deck: String) -> SmallBlock:
 	sb.dist_boss_top = sb.dist.z
 	for style: String in WEDGE_HEADERS:
 		sb.headers[style] = str(WEDGE_HEADERS[style]) % deck
-	for finish: String in WEDGE_COVERS:
-		sb.covers[finish] = str(WEDGE_COVERS[finish]) % deck
+	for style: String in WEDGE_COVERS:
+		sb.covers[style] = str(WEDGE_COVERS[style]) % deck
+	sb.nodes_covers = _WEDGE_NODES_COVERS
+	sb.valve_gear = WEDGE_VALVE_GEAR % deck
+	sb.cover_bolt_x = WEDGE_COVER_BOLT_X
+	sb.cover_bolt = WEDGE_COVER_BOLT + out
+	sb.cover_normal = WEDGE_COVER_NORMAL
+	sb.cover_bolts_turned = WEDGE_COVER_BOLTS_TURNED
+	sb.cover_half = WEDGE_COVER_HALF
+	sb.cover_seat = WEDGE_COVER_SEAT
+	sb.cover_seat_finned = WEDGE_COVER_SEAT_FINNED
+	sb.cover_seats = WEDGE_COVER_SEATS
 	for style: String in WEDGE_INTAKES:
 		sb.intakes[style] = str(WEDGE_INTAKES[style]) % deck
 	for style: String in WEDGE_PADS:
@@ -1866,7 +1900,7 @@ func _sb_bolt_spots(key: String) -> Array[Transform3D]:
 				for x: float in [-sb.head_bolt_x, sb.head_bolt_x]:
 					out.append(Transform3D(_axis_basis(normal), fh(Vector3(sb.bank_x(side, x), sb.head_bolt.x * side, sb.head_bolt.y))))
 		GameState.SLOT_COVERS:
-			var seat := sb.cover_seat if sb.cover_model(_view_part(key)).is_empty() else sb.cover_seat_finned
+			var seat := sb.cover_seat_of(_view_part(key))
 			for side in head_sides():
 				var normal := Vector3(0.0, sb.cover_normal.x * side, sb.cover_normal.y)
 				for x: float in [-sb.cover_bolt_x, sb.cover_bolt_x]:
@@ -2520,7 +2554,8 @@ func _build_sb_covers(rig: Node3D, part: Dictionary) -> void:
 
 
 ## Finned covers are black between the fins as modeled; the polished ones are bright all
-## over. Chrome ones are the stock ones plated, all but the bolts and the plugs' seals.
+## over. Chrome ones are the stock ones plated, all but the bolts, the plugs' seals and the
+## PCV valve.
 static func finish_covers(covers: Node3D, part: Dictionary) -> void:
 	var finish := str(part.get("finish", ""))
 	if finish == "chrome":
@@ -2531,7 +2566,7 @@ static func finish_covers(covers: Node3D, part: Dictionary) -> void:
 		plate.roughness = 0.12
 		for prefix: String in ["valve_cover*", "oil_filler*"]:
 			for node in covers.find_children(prefix, "MeshInstance3D", true, false):
-				if not node.name.begins_with("valve_cover_well"):
+				if not node.name.begins_with("valve_cover_well") and not node.name.begins_with("valve_cover_pcv"):
 					(node as MeshInstance3D).material_override = plate
 		return
 	if finish != "polished":
@@ -2971,8 +3006,8 @@ func plug_spots() -> Array[Transform3D]:
 	if is_sbc():
 		var sb := _sb()
 		var lift := 0.0
-		if sb.plugs_on_covers and not sb.cover_model(_view_part(GameState.SLOT_COVERS)).is_empty():
-			lift = sb.cover_seat_finned - sb.cover_seat
+		if sb.plugs_on_covers:
+			lift = sb.cover_seat_of(_view_part(GameState.SLOT_COVERS)) - sb.cover_seat
 		for side: float in [1.0, -1.0]:
 			var dir := sb.plug_way(side)
 			var up := Vector3(0.0, sb.cover_normal.x * side, sb.cover_normal.y) * lift
