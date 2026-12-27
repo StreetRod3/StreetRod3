@@ -924,7 +924,8 @@ func _build_engine() -> void:
 	add_child(engine)
 	engine.transform = _engine_xform()
 	if sb != null and not sb.nodes_covers.is_empty() and not covers.is_empty():
-		var model := _flat_nodes(self, str(covers.get("model", path)), sb.nodes_on_covers())
+		var own := sb.cover_model(covers)
+		var model := _flat_nodes(self, path if own.is_empty() else own, sb.nodes_on_covers())
 		if model != null:
 			_EngineAssembly.finish_covers(model, covers)
 	var barrels := GameState.slot_part(GameState.SLOT_BARRELS)

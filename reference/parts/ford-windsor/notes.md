@@ -50,6 +50,10 @@ Every cover clears the gear by at least 0.24 inch, and the finned and Cobra ones
 
 | Step | State |
 | --- | --- |
-| Rocker gear, plain finned covers in black or polished, black Cobra covers | For review, `review/valve-gear-and-covers.png`; not in the game yet |
-| Plain finned Cobra Jet covers, after https://www.ansenvalvecovers.com/products/ford-428-cobra-jet-valve-covers-polished | Not drawn; needs photos |
+| Rocker gear, plain finned covers in black or polished, black Cobra covers | In the game, `review/valve-gear-and-covers.png` |
+| Plain finned Cobra Jet covers, after https://www.ansenvalvecovers.com/products/ford-428-cobra-jet-valve-covers-polished | Waits for the 428, a Ford FE |
 | Chrome Powered by Ford covers, Ford's C7OZ-6582-C, https://secure.cougarpartscatalog.com/c7oz-6582-c.html | Not drawn; needs photos |
+
+## The models and SolidCraft 0.74
+
+SolidCraft 0.74 refused two things in the designs saved by the version before it, both changed in `tools/make_sbf.py`: the bores' cut starts 0.05 inch above the deck instead of right on it, and on the 302 the intake runners have 0.06 inch of straight between their two bends. The saved designs of both decks are built with those changes and the rocker pockets. It also meshes a whole engine at about 360,000 triangles against 110,000 before, even after thinning, so the engines' game models are the earlier ones with only the heads replaced.

@@ -197,11 +197,14 @@ const ALL_SLOTS: Array[String] = [
 ## can come off for good.
 const NO_PART_ID := "none"
 ## 3: the VW's cylinders and valve covers are parts of their own. 4: the small-block
-## Chevy's valve covers are. 5: the big-block Chevy's are.
-const SAVE_VERSION := 5
+## Chevy's valve covers are. 5: the big-block Chevy's are. 6: the small-block Ford's are.
+const SAVE_VERSION := 6
 ## The save version from which each engine family has its `FAMILY_ONLY_SLOTS`. Engines in
 ## older saves had those parts on them, unlisted.
-const FAMILY_ONLY_SINCE := {"vw-flat4": 3, "chevy-sbc": 4, "chevy-bbc": 5}
+const FAMILY_ONLY_SINCE := {"vw-flat4": 3, "chevy-sbc": 4, "chevy-bbc": 5, "ford-windsor": 6}
+## Heads that came with covers of their own before their family had them as a part, and the
+## covers an older save gets for them.
+const COVERS_FROM_HEADS := {"heads-windsor-finned": "covers-sbf-polished"}
 const REMOVABLE_SLOTS: Array[String] = [
 	SLOT_EXHAUST, SLOT_MUFFLER, SLOT_MUFFLER_LEFT, SLOT_TIRES,
 	SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER,
@@ -5416,6 +5419,10 @@ func _grant_family_only_parts(version: int) -> void:
 			if str(stock[slot]) != NO_PART_ID:
 				for i in free_spare_count("engine", engine_id):
 					owned_part_ids.append(str(stock[slot]))
+	for heads_id: String in COVERS_FROM_HEADS:
+		if _before_family_only(engine_family(listing_by_id(PARTS, heads_id)), version):
+			for i in spare_count(heads_id):
+				owned_part_ids.append(str(COVERS_FROM_HEADS[heads_id]))
 	# A car with its heads off had its valve covers on them, in spare parts.
 	for rec: Dictionary in car_records.values():
 		var engine_id := str(rec["engine_id"])
@@ -5457,6 +5464,9 @@ func _record_from_save(row: Dictionary, model_id: String, version: int = SAVE_VE
 		# An empty slot in a save from before the family had it is not a part taken off.
 		if _before_family_only(engine_family(listing_by_id(ENGINES, str(rec["engine_id"]))), version):
 			listed = {}
+			var slots: Dictionary = rec["slot_parts"]
+			if COVERS_FROM_HEADS.has(slots[SLOT_HEADS]):
+				slots[SLOT_COVERS] = str(COVERS_FROM_HEADS[slots[SLOT_HEADS]])
 		_fill_family_only(rec["slot_parts"], str(rec["engine_id"]), listed)
 	if rec["engine_id"] == NO_ENGINE_ID:
 		_clear_record_engine_parts(rec)

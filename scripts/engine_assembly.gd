@@ -276,9 +276,11 @@ const SBF_PLUG_EXIT := Vector2(8.17, 6.131)
 const SBF_PLUG_SHIFT := -0.392
 const SBF_PLUG_DIR := Vector3(-0.293, 0.93, 0.221)
 ## The plug wires leave the cap out sideways ahead of the air cleaner, under its rim.
-const SBF_WIRE_LEAVE := Vector3(-9.3, 5.5, 14.6)
-const SBF_WIRE_OVER := Vector2(7.0, 15.1)
-const SBF_WIRE_BEND := Vector2(13.0, 12.0)
+const SBF_WIRE_LEAVE := Vector3(-9.3, 5.5, 14.8)
+const SBF_WIRE_OVER := Vector2(7.0, 15.4)
+const SBF_WIRE_BEND := Vector2(13.0, 12.2)
+## Inside the finned covers' breather and oil filler, as `BBC_WIRE_INSIDE`.
+const SBF_WIRE_INSIDE := 5.2
 const SBF_INTAKE_BOLT_X := 9.445
 const SBF_INTAKE_BOLT := Vector2(3.823, 11.247)
 const SBF_INTAKE_NORMAL := Vector2(-0.707, 0.707)
@@ -308,7 +310,22 @@ const SBF_COLLECTOR_ENDS := {
 	"shorty": Vector3(6.6, 11.2, -6.425),
 	"long-tube": Vector3(13.6, 10.6, -11.211),
 }
-const _SBF_NODES_HEADS: Array[String] = ["cylinder_head", "valve_cover", "valve_bolt", "spark_plug", "head_bolts", "valve_cover_body", "valve_cover_fins", "valve_cover_panel", "spark_plug_base", "spark_plug_tip"]
+const _SBF_NODES_HEADS: Array[String] = ["cylinder_head", "spark_plug", "head_bolts", "spark_plug_base", "spark_plug_tip"]
+## Its valve covers and what is under them, as the small-block Chevy's `SB_VALVE_GEAR` and
+## on, a model of each for each deck: the hood screen turns the bolts at the covers' ends.
+const SBF_VALVE_GEAR := "res://assets/parts/sbf-%s-valve-gear.glb"
+const SBF_COVERS := {
+	"finned": "res://assets/parts/sbf-%s-valve-covers-finned.glb",
+	"cobra": "res://assets/parts/sbf-%s-valve-covers-cobra.glb",
+}
+const SBF_COVER_BOLT_X := 8.95
+const SBF_COVER_BOLT := Vector2(5.773, 11.263)
+const SBF_COVER_NORMAL := Vector2(0.571, 0.821)
+const SBF_COVER_BOLTS_TURNED: Array[int] = [4, 5]
+const SBF_COVER_HALF := 1.7
+const SBF_COVER_SEAT := 0.1
+const SBF_COVER_SEAT_FINNED := 0.31
+const _SBF_NODES_COVERS: Array[String] = ["valve_cover", "valve_bolt", "valve_cover_body", "valve_cover_finned", "valve_cover_recess", "valve_cover_plate", "valve_cover_gasket"]
 ## The oil filler on the left cover, the breather on the right.
 const _SBF_NODES_COVER_LEFT: Array[String] = ["valve_cover_filler", "oil_filler_cap"]
 const _SBF_NODES_COVER_RIGHT: Array[String] = ["valve_cover_breather"]
@@ -653,10 +670,12 @@ class SmallBlock:
 	var cover_bolt: Vector2
 	var cover_normal: Vector2
 	## Which of each cover's bolts in its model those are, how far across from them the
-	## cover's middle is, and how high the stock covers' seats are over the head.
+	## cover's middle is, and how high the stock covers' and the finned ones' seats are over
+	## the head.
 	var cover_bolts_turned: Array[int] = []
 	var cover_half: float
 	var cover_seat: float
+	var cover_seat_finned: float = SB_COVER_SEAT_FINNED
 	## The stock intake's style (its model is the engine's), the pads of intakes whose
 	## pads are not the stock one's (by style, in inches), how many carburetors the stock
 	## air cleaner covers, and where the engine's badge lies on it from the first pad.
@@ -684,6 +703,11 @@ class SmallBlock:
 
 	func plug_way(side: float) -> Vector3:
 		return Vector3(plug_dir.x * (side if plug_dir_mirrored else 1.0), plug_dir.y * side, plug_dir.z)
+
+	## The model of `part`, valve covers of their own: the part's, or the engine's own for
+	## its `style` where the decks' differ. Empty for the stock ones, in the engine's model.
+	func cover_model(part: Dictionary) -> String:
+		return str(part.get("model", covers.get(str(part.get("style", "")), "")))
 
 	## What comes off with valve covers that are a part of their own, the oil filler and the
 	## breather on them too.
@@ -826,6 +850,7 @@ static func _windsor_layout(deck: String) -> SmallBlock:
 	sb.wire_leave = SBF_WIRE_LEAVE + up
 	sb.wire_over = SBF_WIRE_OVER + on_head
 	sb.wire_bend = SBF_WIRE_BEND + on_head
+	sb.wire_inside = SBF_WIRE_INSIDE
 	sb.intake_bolt_x = SBF_INTAKE_BOLT_X
 	sb.intake_bolt = SBF_INTAKE_BOLT + on_head
 	sb.intake_normal = SBF_INTAKE_NORMAL
@@ -847,7 +872,17 @@ static func _windsor_layout(deck: String) -> SmallBlock:
 		"shorty": "res://assets/parts/sbf-%s-headers-shorty.glb" % deck,
 		"long-tube": "res://assets/parts/sbf-%s-headers-long.glb" % deck,
 	}
-	sb.covers = {"finned": "res://assets/parts/sbf-%s-valve-covers-finned.glb" % deck}
+	for style: String in SBF_COVERS:
+		sb.covers[style] = str(SBF_COVERS[style]) % deck
+	sb.nodes_covers = _SBF_NODES_COVERS
+	sb.valve_gear = SBF_VALVE_GEAR % deck
+	sb.cover_bolt_x = SBF_COVER_BOLT_X
+	sb.cover_bolt = SBF_COVER_BOLT + on_head
+	sb.cover_normal = SBF_COVER_NORMAL
+	sb.cover_bolts_turned = SBF_COVER_BOLTS_TURNED
+	sb.cover_half = SBF_COVER_HALF
+	sb.cover_seat = SBF_COVER_SEAT
+	sb.cover_seat_finned = SBF_COVER_SEAT_FINNED
 	sb.intakes = {"sbf-aluminum": "res://assets/parts/sbf-%s-intake-aluminum.glb" % deck, BLOWER: SBF_BLOWER % deck}
 	var blower_pads: Array[Vector3] = []
 	for p: Vector3 in SBF_BLOWER_PADS:
@@ -1807,7 +1842,7 @@ func _sb_bolt_spots(key: String) -> Array[Transform3D]:
 				for x: float in [-sb.head_bolt_x, sb.head_bolt_x]:
 					out.append(Transform3D(_axis_basis(normal), fh(Vector3(sb.bank_x(side, x), sb.head_bolt.x * side, sb.head_bolt.y))))
 		GameState.SLOT_COVERS:
-			var seat := sb.cover_seat if str(_view_part(key).get("model", "")).is_empty() else SB_COVER_SEAT_FINNED
+			var seat := sb.cover_seat if sb.cover_model(_view_part(key)).is_empty() else sb.cover_seat_finned
 			for side in head_sides():
 				var normal := Vector3(0.0, sb.cover_normal.x * side, sb.cover_normal.y)
 				for x: float in [-sb.cover_bolt_x, sb.cover_bolt_x]:
@@ -2370,8 +2405,8 @@ func _build_heads(rig: Node3D, part: Dictionary) -> void:
 				var pocket := gear.find_child("cylinder_head_%s_rocker_casting" % bank, true, false) as MeshInstance3D if gear != null else null
 				if pocket != null and aluminum:
 					pocket.material_override = _mat("aluminum", _ALUMINUM, 0.75, 0.35)
-			# Covers of their own (the Ford's finned ones) in place of the engine's.
-			var covers := str(sb.covers.get(finish, ""))
+			# Finned covers that come with their heads, in place of the engine's.
+			var covers := str(sb.covers.get(finish, "")) if sb.nodes_covers.is_empty() else ""
 			if not covers.is_empty() and ResourceLoader.exists(covers):
 				var on_cover := func(n: String) -> bool: return _begins_any(n, nodes) and (n.begins_with("valve_") or n.begins_with("oil_filler"))
 				_add_model_filtered(head, _model_path(), func(n: String) -> bool: return _begins_any(n, nodes) and not bool(on_cover.call(n)))
@@ -2442,6 +2477,9 @@ func _build_flat_covers(rig: Node3D, part: Dictionary) -> void:
 ## with the covers they are on.
 func _build_sb_covers(rig: Node3D, part: Dictionary) -> void:
 	var sb := _sb()
+	var path := sb.cover_model(part)
+	if path.is_empty() or not ResourceLoader.exists(path):
+		path = _model_path()
 	for side in head_sides():
 		var cover := Node3D.new()
 		cover.name = "Cover_%d" % int(side)
@@ -2453,7 +2491,7 @@ func _build_sb_covers(rig: Node3D, part: Dictionary) -> void:
 		var turned: Array[String] = []
 		for i in sb.cover_bolts_turned:
 			turned.append("valve_bolt_%d_%d" % [int(side), i])
-		_add_model_filtered(cover, _part_model(part), func(n: String) -> bool: return _begins_any(n, nodes) and not turned.has(n))
+		_add_model_filtered(cover, path, func(n: String) -> bool: return _begins_any(n, nodes) and not turned.has(n))
 	finish_covers(rig, part)
 
 

@@ -588,7 +588,7 @@ SBF_INTAKE, SBF_EXHAUST = -0.9, 0.95
 # fins' heights over the gasket, the rounding of the top edge, the fins' rows across.
 SBF_FINNED = {"gasket": 0.06, "flange": 0.25, "face": 2.9, "fin": 3.1, "round": 0.14}
 SBF_FINS = [3.5 + 0.345 * k for k in range(-3, 4)]
-SBF_FLAT = (6.35, 3.5, 1.0)         # the oil filler's on the left cover, the breather's on the right
+SBF_FLAT = (6.75, 3.5, 1.0)         # the oil filler's on the left cover, the breather's on the right, both clear of the plug wires
 
 # The Cobra covers, measured from the photo in reference/parts/ford-windsor/valve-covers: the
 # face is crowned, level at the valley's edge and rolling over toward the exhaust side. t is

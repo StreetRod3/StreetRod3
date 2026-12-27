@@ -570,9 +570,8 @@
       "id": "heads-windsor-finned",
       "slot": "heads",
       "family": "ford-windsor",
-      "name": "High-performance heads, finned aluminum covers",
+      "name": "High-performance heads",
       "price": 420,
-      "finish": "finned",
       "hp": 22,
       "vmax": 3
     },
@@ -752,6 +751,49 @@
       "price": 74,
       "finish": "polished",
       "model": "res://assets/parts/bbc-454-valve-covers-script.glb",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-stock",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Small-block Ford valve covers",
+      "price": 24,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-finned",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Black finned small-block Ford valve covers",
+      "price": 56,
+      "finish": "black",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-polished",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Polished finned small-block Ford valve covers",
+      "price": 60,
+      "finish": "polished",
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-cobra",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Cobra valve covers",
+      "price": 72,
+      "finish": "black",
+      "style": "cobra",
       "hp": 0,
       "vmax": 0
     }
