@@ -79,6 +79,7 @@ names follow make_sbf.py's, +1 the right bank and -1 the left. Chrysler's left b
 one ahead, as the Chevy's.
 """
 import argparse
+import functools
 import json
 import math
 import os
@@ -182,6 +183,8 @@ COVER_CORNERS = ((-8.5, 6.0), (9.35, 6.95))
 COVER_ROUND = 0.75              # the flange's corners
 COVER_WALL = 0.5                # the walls stand in from the flange's edge
 COVER_EDGE = 0.22               # how round the pressing's edges are
+COVER_NOSE = 0.95               # the cast covers' ends instead: how far in the top rolls down to them, and their corners
+COVER_NOSE_DROP = 0.75          # and how far down
 COVER_END_SLOPE = (-9.85, 1.9, 1.9)    # the front end: from this x and lift, up this steeply
 COVER_BOLTS = ([(x, -0.21) for x in (-4.8, 0.0, 4.8)] + [(x, 8.27) for x in (-4.8, 0.0, 4.8)] +
                [(-9.95, 0.12), (9.95, 0.12), (-9.22, 7.08), (9.62, 7.64)])
@@ -621,17 +624,32 @@ def cover_outline(inset=0.0, outer=None):
     return p
 
 
-def cover_body_outline():
-    """The body's foot: in from the flange, bitten in round the bolts."""
+def cover_body_outline(corner=0.0):
+    """The body's foot: in from the flange, its corners rounded, bitten in round the bolts."""
     from shapely.geometry import Point
     from shapely.ops import unary_union
     bites = unary_union([Point(b).buffer(COVER_BITE, quad_segs=8) for b in COVER_BOLTS])
-    return cover_outline(COVER_WALL).difference(bites).buffer(-0.12, quad_segs=3).buffer(0.12, quad_segs=3)
+    foot = cover_outline(COVER_WALL).buffer(-corner, join_style=2).buffer(corner, quad_segs=10)
+    return foot.difference(bites).buffer(-0.12, quad_segs=3).buffer(0.12, quad_segs=3)
+
+
+@functools.lru_cache(1)
+def cover_ends():
+    """What the covers' ends and cut corners leave, the long sides left open: the region the
+    cast covers' tops roll down to the edges of."""
+    from shapely.geometry import Polygon
+    half = COVER_FLANGE[2]
+    c1 = COVER_FLANGE[1]
+    (xf, cf), (xb, cb) = COVER_CORNERS
+    kf, kb = (xf + half) / (c1 - cf), (xb - half) / (c1 - cb)
+    far = c1 + 1.5
+    p = Polygon([(-half, -9), (half, -9), (half, cb), (half + kb * (far - cb), far), (-half + kf * (far - cf), far), (-half, cf)])
+    return p.buffer(-COVER_WALL, join_style=2).buffer(-COVER_NOSE, join_style=2).buffer(COVER_NOSE, quad_segs=10)
 
 
 def cover_height(x, c, sloped=True):
-    """How high the pressing's top stands off the flange, its edges rounded over: the section,
-    and with sloped the front end's slope."""
+    """How high the covers' top stands off the flange, its edges rounded over: the section, and
+    the pressing's sloped front end, or without sloped the cast covers' rounded ends."""
     sc, sl = np.array(COVER_SECTION).T
     x, c = np.asarray(x, float), np.asarray(c, float)
     total = 0.0
@@ -642,7 +660,15 @@ def cover_height(x, c, sloped=True):
             x0, h0, k = COVER_END_SLOPE
             h = np.minimum(h, h0 + k * (x + dx * COVER_EDGE - x0))
         total = total + h
-    return total / len(ring)
+    h = total / len(ring)
+    if sloped:
+        return h
+    import shapely
+    ends = cover_ends()
+    pts = shapely.points(np.broadcast_to(x, np.shape(h)), np.broadcast_to(c, np.shape(h)))
+    e = np.where(shapely.contains(ends, pts), shapely.distance(ends.exterior, pts), 0.0)
+    q = np.clip(1 - e / COVER_NOSE, 0, 1)
+    return h - np.minimum(COVER_NOSE_DROP, 0.55 * h) * (1 - np.sqrt(1 - q * q))
 
 
 def cover_shell(s, foot, sloped=True, panel=None):
@@ -651,7 +677,7 @@ def cover_shell(s, foot, sloped=True, panel=None):
     from shapely.geometry import box
     at, way = cover_frame(s)
     r = COVER_EDGE
-    base = cover_body_outline()
+    base = cover_body_outline(0.0 if sloped else COVER_NOSE)
     # Rings up the wall and in round its top edge.
     xy = np.array(base.exterior.coords)[:-1]
     pts = []
@@ -696,6 +722,8 @@ def cover_shell(s, foot, sloped=True, panel=None):
     inner = base.buffer(-r + 0.004)
     cs = sorted(set(np.round(np.concatenate([np.arange(-0.2, 8.6, 0.55), *[np.arange(c - 0.24, c + 0.25, 0.12) for c, _ in COVER_SECTION[2:8]]]), 3)))
     xs = [-10.2, -9.6, -9.2, -8.9, -8.6, -8.4, -8.2, -8.0, -7.8, -7.4, -6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0, 8.0, 9.0, 10.2]
+    if not sloped:
+        xs = [-10.2, *np.arange(-9.84, -7.9, 0.14), -6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0, *np.arange(8.02, 9.9, 0.14), 10.2]
     black = []
     for x0, x1 in zip(xs, xs[1:]):
         for c0, c1 in zip(cs, cs[1:]):

@@ -1030,7 +1030,7 @@ def hemi_gear(rail):
             p, tris = loft(rows)
             casting.append(creased(p, turned_out(p, tris), 30.0))
             top = u + hc
-            steel += [lathe(rail.at(x, c, top - 0.05), rail.u, [(0, min(0.36, hx + 0.03)), (0.08, min(0.36, hx + 0.03)), (0.1, 0.28), (0.1, 0)], 20), hexagon(rail.at(x, c, top + 0.05), rail.u, 0.5, 0.27)]
+            steel += [lathe(rail.at(x, c, top - 0.05), rail.u, [(0, min(0.36, hx + 0.03)), (0.08, min(0.36, hx + 0.03)), (0.1, 0.28), (0.1, 0)], 20), hexagon(rail.at(x, c, top + 0.05), rail.u, *((0.5, 0.27) if hx > 0.3 else (0.42, 0.2)))]
         for bore in hemi.BORE_X:
             tx, tc, tu = v["tip"]
             lean = em.unit(rail.way(0, *v["lean"]))
@@ -1088,11 +1088,12 @@ def hemi_finned(s, rail):
     from shapely.ops import unary_union
     g, ft = HEMI_FINNED
     foot = g + ft
-    inside = hemi.cover_body_outline().buffer(-0.3)
+    # The fins stop where the ends start to roll down.
+    inside = hemi.cover_body_outline(hemi.COVER_NOSE).buffer(-0.3).intersection(hemi.cover_ends().buffer(-0.8))
     x, c = hemi.VENT
     vent = (x, c, 1.0)
     pad = Point(x, c).buffer(vent[2], quad_segs=10)
-    panel = unary_union([inside.intersection(box(-9.75, a, 9.75, b)) for a, b in HEMI_PANELS]).difference(pad)
+    panel = unary_union([inside.intersection(box(-12, a, 12, b)) for a, b in HEMI_PANELS]).difference(pad)
     skin, recess = hemi.cover_shell(s, foot, False, panel)
     outline = hemi.cover_outline()
     bright, black = [skin, hemi.plate(s, outline, g, foot)], [recess]

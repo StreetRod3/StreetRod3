@@ -59,6 +59,8 @@ From the 1966 photo: Hemi Orange paint, crinkle-black valve covers bolted round 
 
 Two things differ from the drawing. This engine's cover rail, from the sculpt, is about two inches higher off the deck than Chrysler's and falls more steeply toward the valley, so the gear and the covers are fitted to the rail and let down 0.8 in into the head, which keeps the covers as tall as they were. The head is also about an inch shorter at each end than the plan's, so the end stands are narrower and a little nearer the middle.
 
+The finned covers are not copied from a real set: they are the stock covers' shape as a casting, with fins on both slopes and the ends and corners rounded over instead of the pressing's sloped front.
+
 | What | State |
 | --- | --- |
 | Rocker gear, stock covers after the layout, finned covers in black or polished | Modeled, for review: `review/valve-gear-and-covers.png`. Not in the game yet |
