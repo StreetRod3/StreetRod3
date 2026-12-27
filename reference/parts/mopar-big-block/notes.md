@@ -77,8 +77,8 @@ The photos are of the 440's intake. The 383's is the same casting drawn on the l
 | Cover bolts | four along the outer side at ±4.4 and ±9.7, two along the valley at ±4.8 | the front-on photo of the Edelbrock covers |
 | Finned covers | a flat top with nine fins the length of it, on the stock cover's bolts | `644304200_...n.jpg` |
 
-| Edelbrock covers | five fins 0.6 in apart along the top, standing out past the ends and turned down over them, a lip like another fin along the top of each side, a pocket over each bolt; the script 2.9 in long in a gap in the middle three | the two photos: the front-on one at 51 pixels to the inch, looking down 22 degrees off square from the ellipse of the filler's ring |
-| Direct Connection covers | the stock shape in chrome with two ribs along the top and the name between them, 8.5 in long | the photo, with the letters measured off the cover of the racing manual, where the name is printed large |
+| Edelbrock covers | five fins 0.6 in apart along the top, a little thicker than the real ones, standing out past the ends and turned down over them, a lip like another fin along the top of each side, a pocket over each bolt; the script 2.9 in long in a gap in the middle three | the two photos: the front-on one at 51 pixels to the inch, looking down 22 degrees off square from the ellipse of the filler's ring |
+| Direct Connection covers | the stock shape in chrome with two ribs along the top and the name between them, 11.5 in long, larger than on the real ones | the photo, with the letters measured off the cover of the racing manual, where the name is printed large |
 
 `tools/mopar_lettering.py` has both names. Each reads from beside the car, so the pair for an engine are the same cover turned round, with the filler at the back on one side and the front on the other.
 

@@ -1252,7 +1252,7 @@ def wedge_gear(rail):
 
 # The Direct Connection covers: the stock ones' shape, the name's middle and the ribs' across, how
 # far out the ribs run, and the oil filler's hole, at the end on the reader's right.
-WEDGE_DC = {"name": 2.44, "ribs": (1.72, 3.16), "half": 8.1, "rib": (0.06, 0.055), "stands": 0.055, "hole": 6.0, "neck": 0.5}
+WEDGE_DC = {"name": 2.44, "ribs": (1.6, 3.28), "half": 8.2, "rib": (0.06, 0.055), "stands": 0.06, "hole": 7.2, "neck": 0.5}
 
 # The Edelbrock covers, from the front-on photo: the sides' top u, with a lip along it at each
 # side (c), the face between them, the fins on it, the end of each lip beside a bolt; the gap the
@@ -1264,7 +1264,7 @@ EDEL_NAME = 2.3
 EDEL_HOLE = (4.7, 2.55, 0.86)
 EDEL_ENDS = 10.24               # the fins', out past the casting's
 EDEL_POCKET = 0.5               # over each bolt in the sides
-EDEL_FIN = (0.24, 0.13)         # thick at the foot and at the top
+EDEL_FIN = (0.32, 0.19)         # thick at the foot and at the top
 
 
 def small_cap(at, up, name, neck):
@@ -1318,9 +1318,11 @@ def connection_cover(s, rail):
         q, tris = loft(rows)
         bright.append(creased(q, turned_out(q, tris), 60.0))
     reads = -s
+    lift = top(spec["name"])
+    across = np.linspace(1.6, 3.3, 35)
+    dip = np.array([top(c) - lift for c in across])     # the name follows the top's crown
     for shape in mopar_lettering.direct_connection():
-        lift = top(spec["name"])
-        bright.append(raised(shape.simplify(0.003), lambda x, y, u: rail.at(x * reads, spec["name"] + y, u), rail.u, lift - 0.06, lift + spec["stands"] - 0.017, 0.028))
+        bright.append(raised(shape.simplify(0.003), lambda x, y, u: rail.at(x * reads, spec["name"] + y, u + float(np.interp(spec["name"] + y, across, dip))), rail.u, lift - 0.06, lift + spec["stands"] - 0.017, 0.028))
     return {"chrome": em.merge(bright), "gasket": gasket, **wedge_bolts(rail, g + ft)}, rail.at(spec["hole"] * reads, spec["name"], top(spec["name"]) - 0.02)
 
 

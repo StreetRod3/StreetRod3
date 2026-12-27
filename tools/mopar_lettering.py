@@ -74,7 +74,7 @@ def edelbrock():
 
 # Direct Connection, in the manual's pixels: the small letters are 130 high, their uprights 47
 # wide, each letter here with its left edge and its foot at 0.
-DC_SCALE = 0.0036       # inches a pixel
+DC_SCALE = 0.00486      # inches a pixel
 DC_STEM = 47.5
 DC_GAP = 14             # between letters
 DC_ARROW = (98, 235, 108)       # each arrow's length and height, the height of the bar's middle
