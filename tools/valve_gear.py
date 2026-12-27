@@ -44,8 +44,8 @@ over the shaft, their outline and 1.5 to 1 arms from the drawing in Chrysler's B
 off the bores toward the valley. Heights and the head's floor are by proportion. Its finned
 covers have a flat top with fins the length of it. There are two more kinds, after photos in
 reference/parts/mopar-big-block/valve-covers: the stock shape in chrome with the Direct
-Connection name pressed in the top between two ribs, and black castings with the Edelbrock
-script among fins that run out over their ends. tools/mopar_lettering.py has both names.
+Connection name (tools/mopar_lettering.py) pressed in the top between two ribs, and black
+castings with thick fins that run out over their ends, after Edelbrock's but without the name.
 """
 import argparse
 import math
@@ -1254,17 +1254,15 @@ def wedge_gear(rail):
 # far out the ribs run, and the oil filler's hole, at the end on the reader's right.
 WEDGE_DC = {"name": 2.44, "ribs": (1.6, 3.28), "half": 8.2, "rib": (0.06, 0.055), "stands": 0.06, "hole": 7.2, "neck": 0.5}
 
-# The Edelbrock covers, from the front-on photo: the sides' top u, with a lip along it at each
-# side (c), the face between them, the fins on it, the end of each lip beside a bolt; the gap the
-# name stands in, half as long at each fin; the filler's hole, on the reader's left (x, c, radius).
-EDEL = {"gasket": 0.06, "flange": 0.28, "side": 2.38, "face": 2.5, "fin": 3.06, "lips": (0.8, 4.5), "lip": 2.7, "round": 0.1}
-EDEL_FINS = [1.35 + 0.6 * k for k in range(5)]
-EDEL_GAPS = {1.95: 2.02, 2.55: 2.02, 3.15: 1.28}
-EDEL_NAME = 2.3
-EDEL_HOLE = (4.7, 2.55, 0.86)
-EDEL_ENDS = 10.24               # the fins', out past the casting's
-EDEL_POCKET = 0.5               # over each bolt in the sides
-EDEL_FIN = (0.32, 0.19)         # thick at the foot and at the top
+# The black castings with thick fins, after a front-on photo of Edelbrock's: the sides' top u, with
+# a lip along it at each side (c), the face between them, the fins on it; the filler's hole, on the
+# reader's left (x, c, radius).
+CAST = {"gasket": 0.06, "flange": 0.28, "side": 2.38, "face": 2.5, "fin": 3.06, "lips": (0.8, 4.5), "lip": 2.7, "round": 0.1}
+CAST_FINS = [1.35 + 0.6 * k for k in range(5)]
+CAST_HOLE = (4.7, 2.55, 0.86)
+CAST_ENDS = 10.24               # the fins', out past the casting's
+CAST_POCKET = 0.5               # over each bolt in the sides
+CAST_FIN = (0.32, 0.19)         # thick at the foot and at the top
 
 
 def small_cap(at, up, name, neck):
@@ -1326,10 +1324,10 @@ def connection_cover(s, rail):
     return {"chrome": em.merge(bright), "gasket": gasket, **wedge_bolts(rail, g + ft)}, rail.at(spec["hole"] * reads, spec["name"], top(spec["name"]) - 0.02)
 
 
-def edel_fin(rail, c, x0, x1, low0, low1, top, black, bright, turn):
+def cast_fin(rail, c, x0, x1, low0, low1, top, black, bright, turn):
     """A fin at c from x0 to x1, standing from low0 and low1 at its ends up to top, its corners
     rounded: its sides go in black, its edge in bright."""
-    wide, thin = EDEL_FIN
+    wide, thin = CAST_FIN
     r0, r1 = (min(turn, top - low) for low in (low0, low1))
     line = [(x0, low0)] + [(x0 + r0 - r0 * math.cos(t), top - r0 + r0 * math.sin(t)) for t in np.linspace(0, math.pi / 2, 7)]
     line += [(x1 - r1 + r1 * math.sin(t), top - r1 + r1 * math.cos(t)) for t in np.linspace(0, math.pi / 2, 7)] + [(x1, low1)]
@@ -1355,10 +1353,10 @@ def edel_fin(rail, c, x0, x1, low0, low1, top, black, bright, turn):
     bright.append(em.orient(np.vstack(rows), np.vstack([ways, ways]), [t for k in range(n - 1) for t in ([k, k + 1, n + k + 1], [k, n + k + 1, n + k])]))
 
 
-def edelbrock_cover(s, rail):
-    """One black Edelbrock cover: {part: mesh}, and where its cap stands."""
+def cast_cover(s, rail):
+    """One black cover with thick fins: {part: mesh}, and where its cap stands."""
     from shapely.geometry import Polygon
-    spec = EDEL
+    spec = CAST
     g, ft, side, face = (spec[k] for k in ("gasket", "flange", "side", "face"))
     black, bright = [], []
     gasket = wedge_flange(rail, g, ft, black)
@@ -1369,7 +1367,7 @@ def edelbrock_cover(s, rail):
         q = min(max((u - ft) / (side - ft), 0.0), 1.0)
         c0, c1 = 0.32 + 0.38 * q, 5.75 - 1.13 * q ** 1.6
         pockets = [(x, (c0 if c < 2 else c1)) for x, c in wedge.COVER_BOLTS if abs(x) < 9]
-        return cover_ring(half - 0.1 * q + grow, c0 - grow, c1 + grow, 1.0, pockets, EDEL_POCKET * (1 - 0.12 * q) - grow)
+        return cover_ring(half - 0.1 * q + grow, c0 - grow, c1 + grow, 1.0, pockets, CAST_POCKET * (1 - 0.12 * q) - grow)
 
     rnd = spec["round"]
     rows = [(ft - 0.01, ring(ft, 0.1)), (ft + 0.03, ring(ft, 0.04)), (ft + 0.1, ring(ft + 0.1))]
@@ -1378,46 +1376,40 @@ def edelbrock_cover(s, rail):
     black.append(skin([[rail.at(x, c, g + u) for x, c in line] for u, line in rows]))
     black.append(placed(rail, Polygon(rows[-1][1]).buffer(0), g + side))
     # The block the fins stand on.
-    lo, hi = EDEL_FINS[0] - 0.24, EDEL_FINS[-1] + 0.24
+    lo, hi = CAST_FINS[0] - 0.24, CAST_FINS[-1] + 0.24
     block = [(side - 0.05, 0.1), (face - 0.1, 0.02)] + [(face - 0.1 + 0.1 * math.sin(t), 0.02 - 0.1 * (1 - math.cos(t))) for t in (math.pi / 6, math.pi / 3, math.pi / 2)]
     lines = [cover_ring(9.65 + k, lo - k, hi + k, 0.4, [], 0.0) for _, k in block]
     black += [skin([[rail.at(x, c, g + u) for x, c in line] for (u, _), line in zip(block, lines)]), placed(rail, Polygon(lines[-1]), g + face)]
     reads = -s
-    hx, hc, hr = EDEL_HOLE
+    hx, hc, hr = CAST_HOLE
     hole = -hx * reads
-    deep, end = side - 0.95, EDEL_ENDS
-    for c in EDEL_FINS:
-        c = round(c, 2)
+    deep, end = side - 0.95, CAST_ENDS
+    for c in CAST_FINS:
         runs = [(-end, end)]
-        if c in EDEL_GAPS:
-            gap, reach = EDEL_GAPS[c], math.sqrt(max((hr - 0.06) ** 2 - (c - hc) ** 2, 0.0))
-            cuts = sorted([(-gap, gap), (hole - reach, hole + reach)])
-            runs = [(-end, cuts[0][0]), (cuts[0][1], cuts[1][0]), (cuts[1][1], end)]
+        if abs(c - hc) < hr - 0.06:
+            reach = math.sqrt((hr - 0.06) ** 2 - (c - hc) ** 2)
+            runs = [(-end, hole - reach), (hole + reach, end)]
         for a, b in runs:
             lows = [deep if abs(x) == end else face - 0.05 for x in (a, b)]
-            # Square against the filler's ring, sloping down to the name.
-            edel_fin(rail, c, a, b, g + lows[0], g + lows[1], g + spec["fin"], black, bright, 0.45)
+            cast_fin(rail, c, a, b, g + lows[0], g + lows[1], g + spec["fin"], black, bright, 0.45)
     for k, c in enumerate(spec["lips"]):
         x = 4.4 if k == 0 else 4.8
-        r = EDEL_POCKET + 0.06
+        r = CAST_POCKET + 0.06
         for a, b in ((-9.5, -x - r), (-x + r, x - r), (x + r, 9.5)):
-            edel_fin(rail, c, a, b, g + side - 0.14, g + side - 0.14, g + spec["lip"], black, bright, 0.32)
+            cast_fin(rail, c, a, b, g + side - 0.14, g + side - 0.14, g + spec["lip"], black, bright, 0.32)
     # The ring round the filler's hole, bright on top.
     at = rail.at(hole, hc, g + face - 0.05)
     rise = spec["fin"] - face + 0.07
     black.append(lathe(at, rail.u, [(0, hr + 0.03), (rise - 0.03, hr)], 40))
     bright.append(lathe(at, rail.u, [(rise - 0.03, hr), (rise, hr - 0.04), (rise, 0.6), (rise - 0.06, 0.56)], 40))
     black.append(lathe(at, rail.u, [(rise - 0.06, 0.56), (rise - 0.06, 0)], 40))
-    name = mopar_lettering.edelbrock().simplify(0.004)
-    solid = raised(name, lambda x, y, u: rail.at(x * reads, EDEL_NAME + y, u), rail.u, g + face - 0.02, g + face + 0.13, 0.02)
-    bright.append(solid)
     return {"finned": em.merge(bright), "recess": em.merge(black), "gasket": gasket, **wedge_bolts(rail, g + ft)}, rail.at(hole, hc, g + spec["fin"] + 0.01)
 
 
 def wedge_meshes(deck):
     """The wedge's gear and its three kinds of cover on one of its decks: {stem: {name: mesh}}."""
     wedge.DECK = wedge.DECKS[deck]
-    gear, finned, chrome, edel = {}, {}, {}, {}
+    gear, finned, chrome, cast = {}, {}, {}, {}
     c0, c1, half, _, _ = wedge.COVER_FLANGE
     for s in (1, -1):
         o, across, up = wedge.rail_frame(s)
@@ -1428,12 +1420,12 @@ def wedge_meshes(deck):
             finned[f"valve_bolt_{s}_{part[5:]}" if part.startswith("bolt_") else f"valve_cover_{part}_{s}"] = mesh
         at = rail.at(*WEDGE_FLAT[:2], WEDGE_FINNED["gasket"] + WEDGE_FINNED["fin"] - 0.01)
         finned.update(filler_cap(at, rail.u) if s > 0 else breather(at, rail.u))
-        for covers, (parts, at), neck in ((chrome, connection_cover(s, rail), WEDGE_DC["neck"]), (edel, edelbrock_cover(s, rail), 0.55)):
+        for covers, (parts, at), neck in ((chrome, connection_cover(s, rail), WEDGE_DC["neck"]), (cast, cast_cover(s, rail), 0.55)):
             for part, mesh in parts.items():
                 covers[f"valve_bolt_{s}_{part[5:]}" if part.startswith("bolt_") else f"valve_cover_{part}_{s}"] = mesh
             for name, mesh in small_cap(at, rail.u, f"valve_cover_chrome_cap_{s}" if covers is chrome else "oil_filler_cap" if s > 0 else "valve_cover_breather", neck).items():
                 covers[f"{name}_{s}" if name.endswith("grommet") else name] = mesh
-    return {"valve-gear": gear, "valve-covers-finned": finned, "valve-covers-connection": chrome, "valve-covers-edelbrock": edel}
+    return {"valve-gear": gear, "valve-covers-finned": finned, "valve-covers-connection": chrome, "valve-covers-cast": cast}
 
 
 ENGINES = {"sbc": sbc_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351"),
