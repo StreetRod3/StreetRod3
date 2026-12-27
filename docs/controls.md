@@ -82,6 +82,7 @@ With the city map up close, 1 drives to the drive-in, 2 to the gas station, and 
 | Under the hood | T | Timing light |
 | Timing light | A or Up | Advance the timing a step |
 | Timing light | R or Down | Retard the timing a step |
+| Transmission | Click a bolt in the tray | Put it back in its hole |
 | Transmission | G | Pick a gearbox |
 | Transmission | 1 / 2 | The two bellhousing bolts |
 | Under the car | 1 to 7 | Manifolds, exhaust, muffler, left muffler, differential, springs, shocks |

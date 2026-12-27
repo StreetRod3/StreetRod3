@@ -231,7 +231,7 @@ The 1954 Bel Air, 1960 Corvette, 1963 C10, 1965 Cobra, 1967 Impala and 1970 Supe
 
 `transmission.gd` shows the underside of the car on a lift: the equipped engine model at real scale, a gearbox built from primitives (iron with a pan for automatics, aluminum with a rib per gear for manuals, black and red for racing boxes; a VW's is its transaxle's model), two bellhousing bolts, and a transmission jack. Bolt state lives on `GameState.gearbox_bolts` (0 out to `GEARBOX_BOLT_TIGHT`) and is saved per car.
 
-- Clicks follow `GameState.next_bolt_turns()`: clicking a bolt hole threads the bolt in and runs it down by hand (`BOLT_THREADED`), and the next click tightens it. Clicking a tight bolt loosens it back to a turn, and the next click backs it out to drop to the floor. Each way is two clicks, and a bolt left loose by fitting tightens in two.
+- Clicks follow `GameState.next_bolt_turns()`: clicking a bolt hole threads the bolt in and runs it down by hand (`BOLT_THREADED`), and the next click tightens it. Clicking a tight bolt loosens it back to a turn, and the next click backs it out into the tray on a stand under the engine (`_bolt_tray()`). A click on a bolt there threads it back in, as one on its hole does. Each way is two clicks, and a bolt left loose by fitting tightens in two.
 - With both bolts out, `GameState.remove_gearbox()` sets the gearbox to `NO_GEARBOX_ID` and it goes to spare parts. The jack takes it down after the crossmember is pulled.
 - Select lists spare gearboxes. It refuses while a gearbox is still in. `fit_gearbox()` raises the chosen one in with both bolts at one turn.
 - `GameState.can_drive()` needs an engine that runs (`engine_runs()`, see Under the hood) and both bolts tight. The garage doors use it.
