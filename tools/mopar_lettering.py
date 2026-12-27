@@ -12,11 +12,11 @@ import numpy as np
 
 # Direct Connection, in the manual's pixels: the small letters are 130 high, their uprights 47
 # wide, each letter here with its left edge and its foot at 0.
-DC_SCALE = 0.00486      # inches a pixel
+DC_SCALE = 0.0056       # inches a pixel: as large as fits the cover beside the filler
 DC_STEM = 47.5
 DC_GAP = 14             # between letters
 DC_ARROW = (98, 235, 108)       # each arrow's length and height, the height of the bar's middle
-DC_STAR = (104, 78, 35)         # the pentastar's radius, the height of its middle, its space before the d
+DC_STAR = (104, 78, 25)         # the pentastar's radius, the height of its middle, its space before the d
 
 
 def _letter(ch):
@@ -69,8 +69,7 @@ def direct_connection():
     for p, q in zip(points, points[1:]):
         out = (p + q) / 2
         shapes.append(Polygon([p + (q - p) * 0.045, q - (q - p) * 0.045, out * 0.17]))
-    shapes = [affinity.translate(g, r, mid) for g in shapes]
-    x = 2 * r + space - 10
+    x = 0.0
 
     def write(word):
         nonlocal x
@@ -81,7 +80,7 @@ def direct_connection():
             x += wide + DC_GAP
         return out
 
-    shapes += write("direct")
+    star, shapes = shapes, write("direct")
     # The t's bar runs into the first arrow's tail, and the second's into the c.
     long, high, bar = DC_ARROW
     tail = shapes.pop()
@@ -92,5 +91,7 @@ def direct_connection():
     first, *rest = write("connection")
     shapes.append(unary_union([first, box(b - 1, bar - 23.4, b + 148, bar + 23.4), Polygon([(b, bar - high / 2), (b, bar + high / 2), (a + long + 3, bar)])]))
     shapes += rest
-    x0, x1 = 0.0, x - DC_GAP
-    return [affinity.scale(affinity.translate(g.buffer(-2.5).buffer(2.5, quad_segs=2), -(x0 + x1) / 2, -mid), DC_SCALE, DC_SCALE, origin=(0, 0)) for g in shapes]
+    shapes = [g.buffer(-2.5).buffer(2.5, quad_segs=2) for g in shapes]
+    shapes += [affinity.translate(g, -space - r * math.cos(math.radians(18)), mid) for g in star]
+    x0, y0, x1, y1 = unary_union(shapes).bounds
+    return [affinity.scale(affinity.translate(g, -(x0 + x1) / 2, -(y0 + y1) / 2), DC_SCALE, DC_SCALE, origin=(0, 0)) for g in shapes]

@@ -704,13 +704,13 @@ def rocker_pockets(d):
                        start_offset=inch(0.05), operation="cut", targets=[f"cylinder_head_{s}"], name=f"Rocker pocket cut {s}"))
 
 
-def cover_section(x):
+def cover_section(x, full=COVER_FULL, waist=COVER_WAIST):
     """The cover's section at x along the bank as (c, lift), its corners rounded off: the full one
     or the waist's or between them, drawn in and down to the flange where an end rolls over."""
     a, b = COVER_STEP
     q = float(np.clip((abs(x) - a) / (b - a), 0.0, 1.0))
     q = q * q * (3 - 2 * q)
-    sec = np.array(COVER_WAIST) * (1 - q) + np.array(COVER_FULL) * q
+    sec = np.array(waist) * (1 - q) + np.array(full) * q
     for _ in range(2):
         cut = [sec[0]]
         for p0, p1 in zip(sec, sec[1:]):
@@ -723,15 +723,15 @@ def cover_section(x):
     return sec
 
 
-def cover_body(s):
-    """The stamped cover's body on bank s: a skin through its sections along the bank."""
+def cover_body(s, full=COVER_FULL, waist=COVER_WAIST):
+    """A stamped cover's body on bank s: a skin through its sections along the bank."""
     a, b = COVER_STEP
     end = COVER_HALF - COVER_END
     roll = [end + COVER_END * math.sin(t) for t in np.linspace(0, math.pi / 2, 13)]
     half = [*np.linspace(a, b, 9), *roll]
     xs = np.array([-x for x in half[::-1]] + half)
     o, across, up = rail_frame(s)
-    rows = np.array([[p3(bank_x(s, x), o + c * across + (COVER_FLANGE[4] + lift - 0.01) * up) for c, lift in cover_section(x)]
+    rows = np.array([[p3(bank_x(s, x), o + c * across + (COVER_FLANGE[4] + lift - 0.01) * up) for c, lift in cover_section(x, full, waist)]
                      for x in xs])
     m = rows.shape[1]
     tris = [t for i in range(len(rows) - 1) for k in range(m - 1)

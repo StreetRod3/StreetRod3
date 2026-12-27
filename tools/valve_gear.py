@@ -44,7 +44,7 @@ over the shaft, their outline and 1.5 to 1 arms from the drawing in Chrysler's B
 off the bores toward the valley. Heights and the head's floor are by proportion. Its finned
 covers have a flat top with fins the length of it. There are two more kinds, after photos in
 reference/parts/mopar-big-block/valve-covers: the stock shape in chrome with the Direct
-Connection name (tools/mopar_lettering.py) pressed in the top between two ribs, and black
+Connection name (tools/mopar_lettering.py) pressed in a wider top between two ribs, and black
 castings with thick fins that run out over their ends, after Edelbrock's but without the name.
 """
 import argparse
@@ -1250,9 +1250,13 @@ def wedge_gear(rail):
     return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
 
 
-# The Direct Connection covers: the stock ones' shape, the name's middle and the ribs' across, how
-# far out the ribs run, and the oil filler's hole, at the end on the reader's right.
-WEDGE_DC = {"name": 2.44, "ribs": (1.6, 3.28), "half": 8.2, "rib": (0.06, 0.055), "stands": 0.06, "hole": 7.2, "neck": 0.5}
+# The Direct Connection covers: sections as make_wedge.py's stock ones, with a wider flat top for the
+# name; the name's middle across and along, the ribs' across, how far out the ribs run, and the oil
+# filler's hole, at the end on the reader's right.
+WEDGE_DC_TOP = [(4.2, 2.78), (3.95, 2.78), (1.6, 2.78), (1.35, 2.78), (0.9, 2.62), (0.56, 1.95), (0.42, 0.45), (0.4, 0.0)]
+WEDGE_DC_FULL = [(5.75, 0.0), (5.72, 0.45), (5.62, 1.7), (5.4, 2.4), (4.95, 2.7), *WEDGE_DC_TOP]
+WEDGE_DC_WAIST = [(5.75, 0.0), (5.7, 0.4), (5.56, 1.1), (5.25, 1.85), (4.8, 2.48), *WEDGE_DC_TOP]
+WEDGE_DC = {"name": 2.72, "shift": -0.5, "ribs": (1.58, 3.86), "half": 8.2, "rib": (0.07, 0.065), "stands": 0.11, "hole": 7.5, "neck": 0.5}
 
 # The black castings with thick fins, after a front-on photo of Edelbrock's: the sides' top u, with
 # a lip along it at each side (c), the face between them, the fins on it; the filler's hole, on the
@@ -1296,13 +1300,13 @@ def connection_cover(s, rail):
     from shapely.geometry import LineString
     spec = WEDGE_DC
     g, ft = WEDGE_FINNED["gasket"], wedge.COVER_FLANGE[4]
-    p, n, i = wedge.cover_body(s)
+    p, n, i = wedge.cover_body(s, WEDGE_DC_FULL, WEDGE_DC_WAIST)
     bright = [(p + rail.u * g, n, i)]
     gasket = wedge_flange(rail, g, ft, bright)
 
     def top(c, x=0.0):
         """The cover's top at c, under the ribs and the name."""
-        sec = wedge.cover_section(x)
+        sec = wedge.cover_section(x, WEDGE_DC_FULL, WEDGE_DC_WAIST)
         sec = sec[np.argsort(sec[:, 0])]
         return g + ft - 0.01 + float(np.interp(c, *sec.T))
 
@@ -1317,10 +1321,10 @@ def connection_cover(s, rail):
         bright.append(creased(q, turned_out(q, tris), 60.0))
     reads = -s
     lift = top(spec["name"])
-    across = np.linspace(1.6, 3.3, 35)
+    across = np.linspace(1.5, 4.0, 51)
     dip = np.array([top(c) - lift for c in across])     # the name follows the top's crown
     for shape in mopar_lettering.direct_connection():
-        bright.append(raised(shape.simplify(0.003), lambda x, y, u: rail.at(x * reads, spec["name"] + y, u + float(np.interp(spec["name"] + y, across, dip))), rail.u, lift - 0.06, lift + spec["stands"] - 0.017, 0.028))
+        bright.append(raised(shape.simplify(0.003), lambda x, y, u: rail.at((x + spec["shift"]) * reads, spec["name"] + y, u + float(np.interp(spec["name"] + y, across, dip))), rail.u, lift - 0.06, lift + spec["stands"] - 0.012, 0.02))
     return {"chrome": em.merge(bright), "gasket": gasket, **wedge_bolts(rail, g + ft)}, rail.at(spec["hole"] * reads, spec["name"], top(spec["name"]) - 0.02)
 
 
