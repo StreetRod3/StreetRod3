@@ -1775,11 +1775,11 @@ STOVE_GROOVE = ([0.0, 0.02, 0.05, 0.1, 0.234], [0.0, 0.16, 0.32, 0.38, 0.4])    
 STOVE_TURN = (0.3, 0.2)                 # a groove floor's turn down over the end: how far out, how far down
 STOVE_GROOVE_END = (0.1, 0.25)          # down the end from its roll: a groove's sides, and its round tip past them
 # A long side from the outer fin's edge down (out from the middle, u): the fin's own straight
-# face, a round shoulder at its foot, the wall flush below it and leaning in
-# a little going down. Nothing stands out past the wall's top.
+# face, a round shoulder at its foot, the wall straight down flush below
+# it. Nothing stands out past the wall.
 STOVE_FACE = 3.1                        # where the fin's face ends
-STOVE_SIDE = [(2.166, None), (2.176, 3.55), (2.18, 3.3), (2.184, 3.13), (2.2, STOVE_FACE), (2.25, 3.092), (2.3, 3.07), (2.342, 3.035), (2.37, 2.99), (2.385, 2.935),
-              (2.39, 2.87), (2.389, 2.78), (2.387, 2.67), (2.375, 2.0), (2.364, 1.4), (2.352, 0.8), (2.345, 0.4), (2.38, 0.31), (2.46, 0.28)]
+STOVE_SIDE = [(2.166, None), (2.176, 3.55), (2.18, 3.3), (2.184, 3.13), (2.2, STOVE_FACE), (2.243, 3.092), (2.29, 3.07), (2.328, 3.035), (2.353, 2.99), (2.366, 2.935),
+              (2.37, 2.87), (2.37, 2.78), (2.37, 2.67), (2.37, 2.0), (2.37, 1.4), (2.37, 0.8), (2.37, 0.4), (2.4, 0.31), (2.46, 0.28)]
 STOVE_CORNER = 0.196                    # how far the sides come in round the ends' corners
 STOVE_STUDS = [(-5.76, 1.08), (5.76, 1.08)]     # over the second and fifth stands
 STOVE_PAD = (0.7, 0.6, 0.12)           # the square pads under the nuts: half along and across, corner radius
