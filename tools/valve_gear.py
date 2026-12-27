@@ -91,7 +91,7 @@ BARE_IRON = {"name": "bare iron", "pbrMetallicRoughness": {
     "baseColorFactor": [0.3, 0.28, 0.26, 1], "metallicFactor": 0.5, "roughnessFactor": 0.6}}
 COVER_CHROME = {"name": "cover chrome", "pbrMetallicRoughness": {
     "baseColorFactor": [0.9, 0.9, 0.92, 1], "metallicFactor": 0.87, "roughnessFactor": 0.12}}     # as finish_covers()'s in the game
-FINISHES = [("valve_cover_chrome", COVER_CHROME), ("rocker_casting", BARE_IRON), ("rocker_springs", SPRING_STEEL), ("rocker_arms", ROCKER_STEEL), ("rocker_holes", sbc.BLACK),
+FINISHES = [("valve_cover_chrome", COVER_CHROME), ("valve_cover_power", COVER_CHROME), ("rocker_casting", BARE_IRON), ("rocker_springs", SPRING_STEEL), ("rocker_arms", ROCKER_STEEL), ("rocker_holes", sbc.BLACK),
             ("rocker", STEEL), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED), ("valve_cover_plate", STEEL), ("valve_cover_well", RUBBER),
             ("valve_cover_gasket", CORK), ("valve_cover_grommet", RUBBER), ("valve_cover_breather", sbc.BLACK), ("valve_cover_filler", sbc.CHROME),
             ("oil_filler", sbc.BLACK), ("valve_bolt", STEEL)]
@@ -937,9 +937,215 @@ def sbf_cover(rail):
     return {"finned": em.merge(bright), "recess": em.merge(black)}
 
 
-def sbf_fixings(rail):
-    """What holds either of the Ford's finned covers down: its gasket and bolts."""
-    g, ft = SBF_FINNED["gasket"], SBF_FINNED["flange"]
+# The chrome Power by Ford covers, stamped steel, from the photos and measurements in
+# reference/parts/ford-windsor. x runs to the reader's right (against the rail's), c in from the
+# exhaust edge, u up off the flange. The top is a plane falling toward the valley.
+POWER_FLANGE = 0.1
+POWER_TOP = (3.78, -0.3)            # the top's height at c 0, its fall for each inch across
+# Half way round from the exhaust side's middle to the valley's: the wall's foot, where it would
+# meet the top, where the top's flat begins, each (x, c), and how far down the wall the shoulder
+# between them starts.
+POWER_ROUND = [
+    ((0.0, 0.55), (0.0, 1.73), (0.0, 2.48), 1.55), ((7.2, 0.55), (7.1, 1.73), (6.9, 2.48), 1.55), ((8.0, 0.58), (7.65, 1.77), (7.3, 2.52), 1.5),
+    ((8.5, 0.69), (8.12, 1.88), (7.6, 2.61), 1.4), ((8.85, 0.88), (8.42, 2.08), (7.8, 2.74), 1.4), ((9.15, 1.18), (8.61, 2.35), (7.93, 2.89), 1.35),
+    ((9.36, 1.6), (8.68, 2.63), (7.98, 3.06), 1.25), ((9.45, 2.1), (8.68, 2.88), (7.97, 3.25), 1.1), ((9.42, 2.6), (8.6, 3.18), (7.93, 3.43), 0.9),
+    ((9.33, 3.05), (8.49, 3.5), (7.87, 3.66), 0.8), ((9.1, 3.55), (8.32, 3.85), (7.8, 3.92), 0.75), ((8.74, 3.93), (8.24, 4.15), (7.73, 4.17), 0.7),
+    ((8.6, 4.2), (8.2, 4.47), (7.67, 4.4), 0.65), ((8.5, 4.5), (8.07, 4.78), (7.6, 4.65), 0.6), ((8.2, 4.76), (7.95, 5.08), (7.53, 4.85), 0.5),
+    ((7.85, 4.87), (7.72, 5.32), (7.42, 4.97), 0.45), ((7.4, 4.88), (7.4, 5.43), (7.25, 5.0), 0.45), ((6.9, 4.88), (6.9, 5.44), (6.9, 4.97), 0.55), ((0.0, 4.88), (0.0, 5.44), (0.0, 4.97), 0.55)]
+POWER_GROOVE = (0.27, 0.6)          # over the exhaust side's bolts: how deep, half how wide
+# The valley's bolt's notch: from its middle, how deep at the foot, at the top's edge, and in the flat.
+POWER_NOTCH = [(0.0, 0.68, 1.03, 0.92), (0.2, 0.62, 0.95, 0.85), (0.4, 0.43, 0.75, 0.68), (0.6, 0.24, 0.5, 0.45), (0.8, 0.09, 0.26, 0.24), (1.0, 0.02, 0.1, 0.09), (1.3, 0.0, 0.0, 0.0)]
+# Past the bolt at the reader's right the shoulder is fuller: from x, how far in and down it goes.
+POWER_FULL = (6.2, 7.5, 3.15, 1.75)
+# The name, traced from the photos flattened out: t is the distance down the top from c 5.2. Its
+# upright letters lean by POWER_LEAN, about the capitals' tops.
+POWER_T0, POWER_LEAN, POWER_CAPS = 5.2, 0.31, 1.27
+POWER_RISE = [(-0.035, 0.001), (-0.015, 0.008), (0.005, 0.032), (0.025, 0.057), (0.045, 0.071), (0.062, 0.075)]     # in from a letter's edge, up
+POWER_HOLES = {-1: (-6.55, 3.6), 1: (-4.55, 3.6)}       # the left cover's filler, the right one's breather
+POWER_PLATE = (-0.95, 0.77, 2.53, 2.88, 0.62)       # the wires' bracket: x and t from and to, how far its lip stands up
+
+
+def power_name():
+    """POWER BY Ford and its line, each piece a shape in inches (x to the reader's right, t)."""
+    from shapely import affinity
+    from shapely.geometry import Polygon, box
+    from shapely.ops import unary_union
+
+    def arc(p, q, r, n=7):
+        return [tuple((1 - t) ** 2 * np.array(p) + 2 * t * (1 - t) * np.array(q) + t * t * np.array(r)) for t in np.linspace(0, 1, n)]
+    top, foot = POWER_CAPS, 2.34
+    upright = [
+        unary_union([rounded(-2.52, top, -1.98, 1.88, 0.14, "es"), box(-2.52, top, -2.3, foot)]).difference(rounded(-2.3, 1.42, -2.14, 1.73, 0.06)),
+        rounded(-1.82, 1.25, -1.29, 2.36, 0.17).difference(rounded(-1.64, 1.42, -1.47, 2.19, 0.08)),
+        unary_union([box(-0.07, top, 0.15, foot), box(-0.07, top, 0.36, 1.43), box(-0.07, 1.71, 0.35, 1.86), box(-0.07, 2.19, 0.39, foot)]),
+        unary_union([rounded(0.52, top, 1.05, 1.82, 0.14, "es"), box(0.52, top, 0.75, foot), box(0.52, 1.7, 1.0, 1.9), rounded(0.87, 1.77, 1.08, foot, 0.1, "e")]).difference(rounded(0.72, 1.43, 0.87, 1.68, 0.06)),
+        unary_union([rounded(1.45, top, 1.95, 1.81, 0.14, "es"), rounded(1.45, 1.74, 2.0, foot, 0.14, "es")]).difference(unary_union([rounded(1.66, 1.42, 1.79, 1.68, 0.05), rounded(1.67, 1.85, 1.81, 2.18, 0.05)])),
+        rounded(3.72, 1.66, 4.44, 2.81, 0.27).difference(rounded(3.9, 1.86, 4.235, 2.63, 0.15)),
+        unary_union([box(4.68, 1.64, 4.89, 2.81), rounded(4.75, 1.64, 5.25, 2.14, 0.17, "e")]).difference(rounded(4.89, 1.86, 5.05, 3.2, 0.07, "ne")),
+        unary_union([rounded(5.36, 1.66, 5.98, 2.77, 0.25, "nw"), box(5.89, 1.36, 6.1, 2.77)]).difference(rounded(5.58, 1.87, 5.89, 2.58, 0.14))]
+    out = [affinity.affine_transform(q, [1, -POWER_LEAN, 0, 1, POWER_LEAN * POWER_CAPS, 0]) for q in upright]
+    out += [Polygon(q) for q in (
+        [(-1.175, top), (-0.985, top), (-1.068, 1.78), (-0.995, 1.78), (-0.8, top), (-0.59, top), (-0.695, 1.775), (-0.605, 1.775), (-0.42, top), (-0.215, top),
+         (-0.62, foot), (-0.9, foot), (-0.835, 1.92), (-0.9, 1.92), (-1.1, foot), (-1.35, foot)],
+        [(2.185, top), (2.375, top), (2.325, 1.63), (2.36, 1.63), (2.53, top), (2.725, top), (2.37, 1.97), (2.265, foot), (2.05, foot), (2.14, 1.97)],
+        [(-2.925, 2.54), (-1.325, 2.54), (-1.425, 2.81), (-3.0, 2.81)],
+        # The line under it, up and round into the F and over the rest.
+        [(0.82, 2.81), (0.91, 2.54), *arc((2.4, 2.54), (2.63, 2.54), (2.7, 2.28)), *arc((2.98, 1.27), (3.07, 0.92), (3.38, 0.92)), (6.22, 0.92), (6.14, 1.2),
+         *arc((3.5, 1.2), (3.27, 1.2), (3.22, 1.36)), (3.13, 1.65), (3.47, 1.65), (3.4, 1.94), (3.04, 1.94), *arc((2.87, 2.52), (2.78, 2.81), (2.48, 2.81))])]
+    return [q.simplify(0.003) for q in out]
+
+
+def stepped_in(q, insets):
+    """A ring (its inside on its left) stepped in by each of insets, a point for each of its own: every
+    side moves in square to itself, and one that has shrunk to nothing takes its ends to one point."""
+    side = np.roll(q, -1, axis=0) - q
+    way = np.column_stack([-side[:, 1], side[:, 0]]) / np.linalg.norm(side, axis=1)[:, None]
+    m = len(q)
+
+    def ring(inset, live):
+        out = np.empty_like(q)
+        for k in range(m):
+            a = next(i % m for i in range(k - 1 + m, k - 1, -1) if live[i % m])
+            b = next(i % m for i in range(k, k + m) if live[i % m])
+            lines = np.array([way[a], way[b]])
+            if abs(np.linalg.det(lines)) > 0.02:
+                out[k] = np.linalg.solve(lines, [way[a] @ q[a] + inset, way[b] @ q[b] + inset])
+            else:
+                out[k] = q[k] + em.unit(way[a] + way[b]) * inset
+        return out
+    loops = {}
+    for order in (sorted(i for i in insets if i >= 0), sorted((i for i in insets if i < 0), reverse=True)):
+        live = np.ones(m, bool)
+        for inset in order:
+            while True:
+                loop = ring(inset, live)
+                gone = live & (((np.roll(loop, -1, axis=0) - loop) * side).sum(axis=1) < -1e-9)
+                if not gone.any():
+                    break
+                live[np.argmin(np.where(gone, ((np.roll(loop, -1, axis=0) - loop) * side).sum(axis=1) / np.linalg.norm(side, axis=1), np.inf))] = False
+            loops[inset] = loop
+    return [loops[i] for i in insets]
+
+
+def power_cover(rail, hole):
+    """One of the Ford's Power by Ford covers: {part: mesh}, then where its cap or breather
+    stands and which way it points."""
+    import mapbox_earcut
+    from scipy.interpolate import PchipInterpolator
+    from shapely.geometry import Polygon
+    g, ft = SBF_FINNED["gasket"], POWER_FLANGE
+    high, fall = POWER_TOP
+    slope = math.hypot(1.0, fall)
+
+    def at(x, c, u):
+        return rail.at(-x, c, g + ft + u)
+    normal = em.unit(rail.way(0, -fall, 1))
+
+    def top(x, t, h):
+        c = POWER_T0 - t / slope
+        return at(x, c, high + fall * c) + normal * h
+
+    # Round the cover: the long sides close enough for the grooves, the ends' corners smooth.
+    knots = np.array([[*a, *b, *c, d] for a, b, c, d in POWER_ROUND])
+    curve = PchipInterpolator(np.arange(len(knots)), knots)
+    far = len(knots) - 1
+    steps = np.concatenate([np.linspace(0, 1, 73)[:-1], np.linspace(1, far - 1, 5 * (far - 2) + 1)[:-1], far - 1 + np.linspace(0, 1, 58)])
+    half = curve(steps)
+    for k, along in ((slice(0, 72), np.linspace(0, 1, 73)[:-1]), (slice(-58, None), np.linspace(0, 1, 58))):
+        a, b = (knots[0], knots[1]) if k.start == 0 else (knots[-2], knots[-1])
+        half[k] = a + (b - a) * along[:, None]
+    other = half[-2:0:-1].copy()
+    other[:, [0, 2, 4]] *= -1
+    way = np.vstack([half, other])
+    foot, edge, flat, down = way[:, 0:2].copy(), way[:, 2:4].copy(), way[:, 4:6].copy(), way[:, 6].copy()
+    exhaust = foot[:, 1] < 0.7
+    x0, x1, deep, long_ = POWER_FULL
+    full = np.clip((edge[:, 0] - x0) / (x1 - x0), 0, 1)
+    full = full * full * (3 - 2 * full) * np.clip((3.3 - edge[:, 1]) / 0.6, 0, 1)
+    flat[:, 1] += full * np.maximum(deep - flat[:, 1], 0.0)
+    down += full * np.maximum(long_ - down, 0.0)
+    size, wide = POWER_GROOVE
+    for bx, bc in sbf.COVER_BOLTS:
+        if bc < 2.5:
+            for line in (foot, edge):
+                d = np.abs(foot[:, 0] - bx)
+                line[:, 1] += np.where(exhaust & (d < wide), size * np.cos(math.pi * d / (2 * wide)) ** 2, 0.0)
+    valley = (foot[:, 1] > 4.87) & (np.abs(foot[:, 0]) < 1.4)
+    notch = np.array(POWER_NOTCH)
+    for k, line in enumerate((foot, edge, flat)):
+        line[valley, 1] -= PchipInterpolator(notch[:, 0], notch[:, k + 1])(np.minimum(np.abs(foot[valley, 0]), 1.3))
+    lift = high + fall * edge[:, 1]
+    low = np.column_stack([foot, np.zeros(len(foot))])
+    peak = np.column_stack([edge, lift])
+    level = np.column_stack([flat, high + fall * flat[:, 1]])
+    wall = peak - low
+    start = peak - wall * (down / np.linalg.norm(wall, axis=1))[:, None]
+    out_ = np.roll(foot, -1, axis=0) - np.roll(foot, 1, axis=0)
+    out_ = np.column_stack([out_[:, 1], -out_[:, 0], np.zeros(len(foot))]) / np.linalg.norm(out_, axis=1)[:, None]
+    rows = [low + out_ * 0.1 + (0, 0, -0.01), low + out_ * 0.045 + (0, 0, 0.02), low + (start - low) * 0.07]
+    rows += [low + (start - low) * t for t in (0.35, 0.7, 1.0)]
+    rows += [(1 - t) ** 2 * start + 2 * t * (1 - t) * peak + t * t * level for t in np.linspace(0, 1, 11)[1:]]
+    body = skin([[at(*q) for q in row] for row in rows])
+
+    def sheet(shape, lay, up):
+        rings = [np.array(q.coords)[:-1] for q in (shape.exterior, *shape.interiors)]
+        pts = np.vstack(rings)
+        idx = mapbox_earcut.triangulate_float64(pts, np.cumsum([len(q) for q in rings]).astype(np.uint32)).reshape(-1, 3)
+        return em.orient([lay(*q) for q in pts], [up] * len(pts), idx.tolist())
+    chrome = [body, sheet(Polygon(flat), lambda x, c: at(x, c, high + fall * c), normal)]
+    # The name stands up off the top with soft edges, each piece's sides stepping in from its edge.
+    for shape in power_name():
+        loops = []
+        for k, ring in enumerate((shape.exterior, *shape.interiors)):
+            q = np.array(ring.coords)[:-1]
+            if (k == 0) != ring.is_ccw:
+                q = q[::-1]
+            ins = stepped_in(q, [inset for inset, _ in POWER_RISE])
+            p = np.array([[top(*a, h) for a in loop] for loop, (_, h) in zip(ins, POWER_RISE)])
+            m = len(q)
+            tris = [t for i in range(len(POWER_RISE) - 1) for k in range(m) for t in ([i * m + k, i * m + (k + 1) % m, (i + 1) * m + (k + 1) % m], [i * m + k, (i + 1) * m + (k + 1) % m, (i + 1) * m + k])]
+            pts, tris = p.reshape(-1, 3), np.array(tris)
+            sides = pts[tris]
+            tris = tris[np.linalg.norm(np.cross(sides[:, 1] - sides[:, 0], sides[:, 2] - sides[:, 0]), axis=1) > 1e-9]
+            if np.einsum("ij,j->i", np.cross(pts[tris[:, 1]] - pts[tris[:, 0]], pts[tris[:, 2]] - pts[tris[:, 0]]), normal).sum() < 0:
+                tris = tris[:, ::-1]
+            pp, nn, ii = creased(pts, tris, 60.0)
+            # It runs out into the top round it and its own face without an edge.
+            level_ = (pp - at(0.0, POWER_T0, high + fall * POWER_T0)) @ normal
+            nn = np.where(((level_ < POWER_RISE[0][1] + 1e-4) | (level_ > POWER_RISE[-1][1] - 1e-4))[:, None], normal, nn)
+            chrome.append((pp, nn, ii))
+            loops.append(ins[-1][np.linalg.norm(ins[-1] - np.roll(ins[-1], 1, axis=0), axis=1) > 1e-7])
+        chrome.append(sheet(Polygon(loops[0], loops[1:]), lambda x, t: top(x, t, POWER_RISE[-1][1]), normal))
+    base = Polygon(sbf_flange(-0.03))
+    inside = Polygon(low[:, :2] + out_[:, :2] * 0.06).buffer(0).simplify(0.004)       # under the foot, so its points need not meet
+    chrome += [skin([[rail.at(x, c, g + u) for x, c in sbf_flange(grow)] for u, grow in ((0.0, 0.0), (ft - 0.03, 0.0), (ft, -0.03))]),
+               sheet(base.difference(inside), lambda x, c: at(x, c, 0.0), rail.u), placed(rail, Polygon(sbf_flange()), g, -1.0)]
+    # The bracket for the plug wires: a plate on the top, its edge turned up with a gap in it.
+    px0, px1, t0, t1, tall = POWER_PLATE
+    across, along, thick = em.unit(rail.way(0, 1, fall)), rail.way(-1, 0, 0), 0.035
+    fold = at(0, POWER_T0 - t1 / slope, high + fall * (POWER_T0 - t1 / slope))
+    metal = [box_on(fold + along * (px0 + px1) / 2 + across * (t1 - t0) / 2, along, across, normal, (px1 - px0) / 2, (t1 - t0) / 2, thick)]
+    back = em.unit(np.cross(along, rail.u))
+    mid, gap, w = (px0 + px1) / 2, 0.11, (px1 - px0) / 2 - 0.03
+    for a, b, h in ((mid - w, mid - gap, tall), (mid - gap, mid + gap, tall - 0.12), (mid + gap, mid + w, tall)):
+        metal.append(box_on(fold + along * (a + b) / 2, along, back, rail.u, (b - a) / 2, thick / 2, h))
+    hx, hc = hole
+    return {"power": em.merge(chrome + metal)}, at(hx, hc, high + fall * hc) - normal * 0.02, normal
+
+
+def box_on(foot, a, b, up, ha, hb, h):
+    """A box standing on foot along up, half as long as ha and hb along a and b."""
+    out = []
+    for way, p, q, hp, hq, mid, reach in ((a, b, up, hb, h / 2, h / 2, ha), (b, a, up, ha, h / 2, h / 2, hb), (up, a, b, ha, hb, h / 2, h / 2)):
+        for s in (-1, 1):
+            c = foot + up * mid + way * reach * s
+            out.append(em.orient([c + p * i * hp + q * j * hq for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [way * s] * 4, [[0, 1, 2], [0, 2, 3]]))
+    return em.merge(out)
+
+
+def sbf_fixings(rail, ft=SBF_FINNED["flange"]):
+    """What holds the Ford's covers down, over a flange ft thick: the gasket and bolts."""
+    g = SBF_FINNED["gasket"]
     edge = sbf_flange(0.02)
     ring = np.array([[rail.at(x, c, u) for x, c in edge] for u in (0.0, g)])
     way = np.array([em.unit(rail.way(x / 10.1 if abs(x) > 8.4 else 0.0, (c - 2.6) / 2.7, 0.0)) for x, c in edge])
@@ -951,11 +1157,11 @@ def sbf_fixings(rail):
 
 
 def sbf_meshes(deck):
-    """The Ford's gear, its finned covers and the Cobra ones on one of its decks:
+    """The Ford's gear, its finned covers, the Cobra ones and the Power by Ford ones on one of its decks:
     {stem: {name: mesh}}."""
     from shapely.geometry import Polygon, box
     sbf.DECK = sbf.DECKS[deck]
-    gear, plain, cobra = {}, {}, {}
+    gear, plain, cobra, power = {}, {}, {}, {}
     # The exhaust valves' rockers and pushrods stand straight in from them, as the intakes' do.
     along = sorted(b + o for b in sbf.BORE_X for o in (SBF_INTAKE, SBF_EXHAUST))
     machined = Polygon(sbf.cover_outline(sbf.COVER_FLANGE, notched=False)).buffer(-0.1).intersection(box(-20, 0.03, 20, 4.95))
@@ -969,11 +1175,13 @@ def sbf_meshes(deck):
             gear[f"cylinder_head_{s}_rocker_{part}"] = mesh
         top = rail.at(SBF_FLAT[0], SBF_FLAT[1], SBF_FINNED["gasket"] + SBF_FINNED["fin"] - 0.01)
         named, pad, up = cobra_cover(rail)
-        for covers, meshes, at, way in ((plain, sbf_cover(rail), top, rail.u), (cobra, named, pad, up)):
-            for part, mesh in {**meshes, **sbf_fixings(rail)}.items():
+        chrome, seat, off = power_cover(rail, POWER_HOLES[s])
+        flange = SBF_FINNED["flange"]
+        for covers, meshes, at, way, ft in ((plain, sbf_cover(rail), top, rail.u, flange), (cobra, named, pad, up, flange), (power, chrome, seat, off, POWER_FLANGE)):
+            for part, mesh in {**meshes, **sbf_fixings(rail, ft)}.items():
                 covers[f"valve_bolt_{s}_{part[5:]}" if part.startswith("bolt_") else f"valve_cover_{part}_{s}"] = mesh
             covers.update(filler_cap(at, way) if s < 0 else breather(at, way))
-    return {"valve-gear": gear, "valve-covers-finned": plain, "valve-covers-cobra": cobra}
+    return {"valve-gear": gear, "valve-covers-finned": plain, "valve-covers-cobra": cobra, "valve-covers-power": power}
 
 
 # The 426 Hemi.
