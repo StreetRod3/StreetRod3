@@ -17,8 +17,10 @@ References for `tools/make_wedge.py`. The links are in `source.md`; the numbers 
 | `Callies_Mopar-Gen-II-Hemi-Info-Flier_20210217.pdf` | Callies' crankshaft flier for the Hemi; not used |
 | `727-904 Dimensions.jpg`, `Mopar Auto Trans.jpg` | TorqueFlite transmission drawings; not used yet |
 | `Body&Interior1.pdf` | Body and interior drawings; not used for the engine |
+| `valve-covers/direct-connection-chrome.png` | A chrome stamped cover with the Direct Connection emblem pressed in its top, Proform 440-301 (8). Three bolts along the near edge, so the one in the photo is the small-block's |
+| `valve-covers/edelbrock-classic-black-1.png`, `-2.png` | Edelbrock's Classic covers in black, 41923 (9): long fins with bright tops, the Edelbrock script in a gap between the middle ones. Four bolts along the near edge and two notches on the far side, the B and RB pattern |
 
-`renders/` holds the review sheets: the stock 440 from four sides, the 383 and the speed parts, the exhaust manifolds beside their photo, and the Six Pack intake beside its photos.
+`renders/` holds the review sheets: the stock 440 from four sides, the 383 and the speed parts, the exhaust manifolds beside their photo, the Six Pack intake beside its photos, and the valve gear and covers.
 
 They are used for shapes and dimensions only; nothing of them goes into the game.
 
@@ -60,3 +62,24 @@ The bolt holes are round in the photo, so it looks straight at the port faces, a
 The pads' places and height come from solving photos 1, 2, 4 and 5 together for where each was taken from, on the pads' twelve bolt holes and the flanges' bolt holes. Leaving any one photo out moves the height by no more than 0.2 in, and the flanges' distance from the middle and the offset between the banks come out within 0.2 in of the engine's own numbers. The outlines are from photo 1 at 79.5 pixels to the inch; the shapes of the arms, the end walls and the choke well are by eye.
 
 The photos are of the 440's intake. The 383's is the same casting drawn on the lower deck's narrower valley.
+
+## Valve gear and covers
+
+`tools/valve_gear.py wedge-440` and `wedge-383` draw the rocker gear the covers hide and the finned covers; `tools/make_wedge.py` cuts the pocket in the heads that the gear stands in and draws the stock covers. The heads and covers are the same on both decks.
+
+| Feature | Value (from the cover rail's outer edge: c across toward the valley, u up off the rail) | From |
+| --- | --- | --- |
+| Rockers | stamped shells over the shaft, 1.67 in wide, 0.89 in from the shaft to the pushrod and 1.33 to the valve | figure 4A of the racing manual, scaled to 300 of its pixels to the inch so a pair fits between the stands |
+| Shaft | one a head, 0.872 in, at c 4.21, on five stands cast in the head | the manual says the stands have been cast in since 1963; the diameter is from parts listings |
+| Valves | in one row, 0.97 in either side of each bore, exhaust, intake, intake, exhaust, leaning 15 degrees off the bores toward the valley | the order from the ports; the lean and the places by proportion |
+| Head bolts inside the cover | five, beside the stands | the holes already in the deck |
+| Stock cover | the outline this engine already had, its six bolts now separate | the Hemmings photos |
+| Finned covers | a flat top with nine fins the length of it, on the stock cover's bolts | `644304200_...n.jpg` |
+
+The height of the shaft, the depth of the pocket, the springs and the way the oil drains back are by proportion: none of the pictures here show a wedge with its covers off.
+
+| What | State |
+| --- | --- |
+| Rocker gear, stock covers in orange or chrome, finned covers in black or polished | Modeled, for review: `renders/valve-gear-and-covers.png`. Not in the game yet |
+| Direct Connection covers in chrome, for the big block and the small block | Wanted, not drawn. The big block's go on its own six-bolt outline |
+| Edelbrock Classic covers | Wanted, not drawn |

@@ -5,6 +5,7 @@
     python3 tools/valve_gear.py bbc-454 --out DIR # the big-block's
     python3 tools/valve_gear.py sbf-302 --out DIR # the small-block Ford's, and sbf-351 on its tall deck
     python3 tools/valve_gear.py hemi-426 --out DIR # the 426 Hemi's
+    python3 tools/valve_gear.py wedge-440 --out DIR # the big-block Chrysler wedges', and wedge-383 on the low deck
 
 The covers are a part of their own, so the heads show without them: the springs under their
 retainers, the rockers, the pushrods up to them. Each engine's gear is drawn from numbers in
@@ -35,6 +36,13 @@ short ones on the other, all slanting along the bank to their valves in line wit
 adjusters on their near ends, and the plugs' tubes up between the shafts. Both heads are the
 one casting, turned round. Its finned covers are the stock ones' shape (make_hemi.py) in
 polished aluminum with fins on both slopes and black between them.
+
+The big-block Chrysler wedges' has one shaft a head, on five stands cast in it at the head bolts
+inside the cover, with all the valves in a row on its outer side. The rockers are stamped shells
+over the shaft, their outline and 1.5 to 1 arms from the drawing in Chrysler's B-RB racing manual
+(reference/parts/mopar-big-block), scaled to fit between the stands; the valves lean 15 degrees
+off the bores toward the valley. Heights and the head's floor are by proportion. Its finned
+covers have a flat top with fins the length of it.
 """
 import argparse
 import math
@@ -49,6 +57,7 @@ import make_bbc as bbc  # noqa: E402
 import make_hemi as hemi  # noqa: E402
 import make_sbc as sbc  # noqa: E402
 import make_sbf as sbf  # noqa: E402
+import make_wedge as wedge  # noqa: E402
 from make_flathead import RUBBER, STEEL  # noqa: E402
 from make_vw import CORK, CRINKLE, POLISHED, bar, between, hexagon, lathe  # noqa: E402
 from make_wheels import write_glb  # noqa: E402
@@ -378,23 +387,25 @@ def finned_cover(rail, flange, bolts, fins, spec, script=0, flat=None):
     fc0, fc1, fh, _ = flange
     g, ft = spec["gasket"], spec["flange"]
     d0, d1, de = spec["draft"]
+    i0, i1 = spec.get("insets", (spec["inset"], spec["inset"]))
+    bite = spec.get("bite", 0.35)
     face, rnd = spec["face"], spec["round"]
 
     def ring(u, grow=0.0, notch=0.0):
         h = u - ft
-        return cover_ring(fh - spec["inset"] - de * h + grow, fc0 + spec["inset"] + d0 * h - grow,
-                          fc1 - spec["inset"] - d1 * h + grow, 0.75 + 0.05 * h + min(grow, 0), bolts, notch)
+        return cover_ring(fh - spec["inset"] - de * h + grow, fc0 + i0 + d0 * h - grow,
+                          fc1 - i1 - d1 * h + grow, 0.75 + 0.05 * h + min(grow, 0), bolts, notch)
 
     def flange_ring(grow=0.0):
         return cover_ring(fh + grow, fc0 - grow, fc1 + grow, 0.75, bolts, 0.0)
 
-    rows = [(g, flange_ring()), (g + ft - 0.05, flange_ring()), (g + ft, flange_ring(-0.05)), (g + ft + 0.001, ring(ft, 0.12, 0.36)),
-            (g + ft + 0.04, ring(ft, 0.05, 0.36)), (g + ft + 0.14, ring(ft + 0.14, 0.0, 0.35))]
+    rows = [(g, flange_ring()), (g + ft - 0.05, flange_ring()), (g + ft, flange_ring(-0.05)), (g + ft + 0.001, ring(ft, 0.12, bite + 0.01)),
+            (g + ft + 0.04, ring(ft, 0.05, bite + 0.01)), (g + ft + 0.14, ring(ft + 0.14, 0.0, bite))]
     top = face - rnd
     for u in np.linspace(ft + 0.4, top, 7):
         # The bolts' bites run out going up the side.
         q = (u - ft) / 1.9
-        rows.append((g + u, ring(u, 0.0, 0.35 * math.sqrt(max(1 - q * q, 0.0)))))
+        rows.append((g + u, ring(u, 0.0, bite * math.sqrt(max(1 - q * q, 0.0)))))
     for k in range(1, 7):
         t = math.pi / 2 * k / 6
         rows.append((g + top + rnd * math.sin(t), ring(top, -rnd * (1 - math.cos(t)))))
@@ -976,6 +987,12 @@ def turned_out(p, tris):
     return tris[:, ::-1] if np.einsum("ij,ij->i", q[:, 0], np.cross(q[:, 1], q[:, 2])).sum() < 0 else tris
 
 
+def rocker_shaft(rail, x0, x1, c, u, r):
+    """A shaft for rockers from x0 to x1, hollow, plugged at its ends."""
+    n = x1 - x0
+    return lathe(rail.at(x0, c, u), rail.x, [(0.03, 0), (0.03, 0.26), (0, 0.26), (0, r - 0.03), (0.03, r), (n - 0.03, r), (n, r - 0.03), (n, 0.26), (n - 0.03, 0.26), (n - 0.03, 0)], 28)
+
+
 def forged_rocker(rail, bore, v, arms, steel):
     """A forged rocker on its shaft: the hub, the arm slanting over it from the adjuster to the
     valve, the adjuster's screw and locknut."""
@@ -1018,9 +1035,7 @@ def hemi_gear(rail):
     for kind, v in HEMI_VALVES.items():
         c, u = v["shaft"]
         ends = v["stands"][0] - HEMI_END_STAND - 0.05, v["stands"][-1] + HEMI_END_STAND + 0.05
-        # The shaft, hollow, plugged at its ends.
-        steel.append(lathe(rail.at(ends[0], c, u), rail.x, [(0.03, 0), (0.03, 0.26), (0, 0.26), (0, HEMI_SHAFT_R - 0.03), (0.03, HEMI_SHAFT_R), (ends[1] - ends[0] - 0.03, HEMI_SHAFT_R),
-                                                           (ends[1] - ends[0], HEMI_SHAFT_R - 0.03), (ends[1] - ends[0], 0.26), (ends[1] - ends[0] - 0.03, 0.26), (ends[1] - ends[0] - 0.03, 0)], 28))
+        steel.append(rocker_shaft(rail, *ends, c, u, HEMI_SHAFT_R))
         hc = HEMI_STAND[1]
         for x in v["stands"]:
             hx = HEMI_END_STAND if x in (v["stands"][0], v["stands"][-1]) else HEMI_STAND[0]
@@ -1126,8 +1141,128 @@ def hemi_meshes():
     return {"valve-gear": gear, "valve-covers-finned": finned}
 
 
+# The big-block Chrysler wedges, both decks.
+
+# In the rail's frame, x the same way along both banks.
+WEDGE_SHAFT = (4.21, 0.55, 0.436)               # c, u, radius
+WEDGE_STANDS = (-9.45, -4.8, 0.0, 4.8, 9.45)
+WEDGE_STAND = (0.3, 0.46)                       # half along the shaft and across it
+WEDGE_END_STAND = 0.2                           # and along it at its ends
+WEDGE_BORES = (-7.2, -2.4, 2.4, 7.2)
+WEDGE_EXHAUST = (1, -1, 1, -1)                  # which side of its bore each exhaust valve is: E I I E E I I E from the front
+WEDGE_VALVE = (0.97, 0.725)                     # the stem's tip along from the bore, and up
+WEDGE_LEAN = (0.066, 0.998)                     # the stems': 15 degrees off the bores
+WEDGE_STEM = 2.025                              # the seat to the stem's tip
+WEDGE_ROD_LEAN = (-0.25, 0.968)
+WEDGE_HEAD_BOLTS = (-9.6, -4.8, 0.0, 4.8, 9.6)  # beside the stands
+WEDGE_HEAD_BOLT = (5.22, (-0.195, 0.981))       # c on the floor, square to the deck
+# The rocker from its pushrod's end to the valve's, in inches from the shaft, off the manual's
+# drawing: across the shaft; its middle and half its width along it, both on a rocker whose tip is
+# to the right of its middle; its skirts' foot; its top at its sides and in its middle.
+WEDGE_ROCKER = [
+    (-1.39, 0.0, 0.27, 0.12, 0.24, 0.26), (-1.36, 0.0, 0.36, 0.07, 0.3, 0.33), (-1.24, 0.0, 0.46, 0.02, 0.39, 0.44),
+    (-1.08, 0.0, 0.55, 0.0, 0.53, 0.59), (-0.89, 0.0, 0.64, -0.02, 0.68, 0.75), (-0.7, 0.0, 0.74, -0.02, 0.83, 0.88),
+    (-0.52, 0.0, 0.83, -0.02, 0.96, 0.95), (-0.3, 0.0, 0.835, -0.02, 1.08, 1.05), (0.0, 0.0, 0.835, -0.02, 1.13, 1.09),
+    (0.25, 0.0, 0.835, -0.02, 1.1, 1.07), (0.43, 0.0, 0.835, 0.08, 1.03, 1.02), (0.5, 0.01, 0.81, 0.4, 0.98, 0.98),
+    (0.57, 0.02, 0.77, 0.6, 0.95, 0.95), (0.75, 0.04, 0.68, 0.66, 0.93, 0.94), (1.0, 0.08, 0.54, 0.71, 0.92, 0.94),
+    (1.25, 0.11, 0.41, 0.725, 0.91, 0.93), (1.42, 0.13, 0.33, 0.725, 0.88, 0.9), (1.53, 0.13, 0.27, 0.75, 0.83, 0.85),
+    (1.57, 0.13, 0.22, 0.78, 0.8, 0.81)]
+WEDGE_RODS = (-0.89, 0.08)                      # the pushrod's socket: across from the shaft, along from the rocker's middle
+WEDGE_FINNED = {"gasket": 0.06, "flange": 0.28, "face": 2.85, "fin": 3.07, "inset": 0.35, "insets": (0.5, 0.65), "draft": (0.22, 0.22, 0.14),
+                "round": 0.42, "bite": 0.42}
+WEDGE_FINS = [3.1 + 0.36 * k for k in range(-4, 5)]
+WEDGE_FLAT = (-5.9, 3.1, 1.0)                   # the oil filler's on the right cover, the breather's on the left, at the front
+
+
+def shell_rocker(rail, body, hand):
+    """A stamped rocker over the shaft, its middle at body along it and its tip to hand's side:
+    a shell with its skirts down round the shaft, a groove along its top, the pushrod's cup."""
+    c, _, _ = WEDGE_SHAFT
+    rows = []
+    for dc, mid, half, low, side, top in WEDGE_ROCKER:
+        e = min(0.17, (side - low) * 0.45, half * 0.5)
+        right = [(half, low)] + [(half - e + e * math.cos(t), side - e + e * math.sin(t)) for t in np.linspace(0, math.pi / 2, 5)]
+        right += [((half - e) * 0.5, side + (0.02 if top > side else 0.0)), (0.09, side + (0.02 if top > side else 0.0))]
+        line = right + [(0.0, top)] + [(-a, b) for a, b in right[::-1]]
+        rows.append([rail.at(body + hand * (mid + a), c - dc, b) for a, b in line])
+    p, tris = loft(rows)
+    # The ends, each fanned from its foot's middle.
+    m = len(rows[0])
+    body_tris = [t for t in tris if len({v // m for v in t}) > 1]
+    ends = [[r * m, r * m + k, r * m + k + 1][:: 1 if r else -1] for r in (0, len(rows) - 1) for k in range(1, m - 1)]
+    p, tris = p, np.array(body_tris + ends)
+    dc, along = WEDGE_RODS
+    cup = lathe(rail.at(body + hand * along, c - dc, 0.55), rail.u, [(0.34 * math.sin(t), 0.33 * math.cos(t)) for t in np.linspace(0, math.pi / 2, 7)], 20, True)
+    return em.merge([creased(p, turned_out(p, tris), 50.0), cup])
+
+
+def wedge_gear(rail):
+    """A head's gear: {part: mesh}."""
+    from shapely.geometry import box
+    springs, arms, steel, holes = [], [], [], []
+    depth = wedge.ROCKER_POCKET[4]
+    casting = [pocket_casting(rail, wedge.rocker_pocket_outline(), depth, box(-10.05, 0.03, 10.05, 6.39))]
+    floor = -depth + 0.015
+    c, u, r = WEDGE_SHAFT
+    steel.append(rocker_shaft(rail, WEDGE_STANDS[0] - 0.24, WEDGE_STANDS[-1] + 0.24, c, u, r))
+    hc = WEDGE_STAND[1]
+    for x, bolt in zip(WEDGE_STANDS, WEDGE_HEAD_BOLTS):
+        hx = WEDGE_END_STAND if abs(x) > 9 else WEDGE_STAND[0]
+        # A stand cast up to the shaft's middle, a steel strap over it, the bolt through all three.
+        line = [(hc + 0.12, floor), (hc, floor + 0.4), (hc, u), (-hc, u), (-hc, floor + 0.4), (-hc - 0.12, floor)]
+        rows = [[rail.at(x + dx * hx, c + a * k, b) for a, b in line] for dx, k in ((-1, 0.94), (-0.88, 1), (0.88, 1), (1, 0.94))]
+        p, tris = loft(rows)
+        casting.append(creased(p, turned_out(p, tris), 30.0))
+        steel.append(lathe(rail.at(x - hx + 0.05, c, u), rail.x, [(0, r - 0.01), (0, r + 0.06), (2 * hx - 0.1, r + 0.06), (2 * hx - 0.1, r - 0.01)], 28))
+        top = u + r
+        steel += [lathe(rail.at(x, c, top - 0.04), rail.u, [(0, 0.3), (0.14, 0.3), (0.16, 0.27), (0.16, 0)], 20), hexagon(rail.at(x, c, top + 0.12), rail.u, 0.56, 0.3)]
+        # The head bolt beside it, square to the deck.
+        way = em.unit(rail.way(0, *WEDGE_HEAD_BOLT[1]))
+        foot = rail.at(bolt, WEDGE_HEAD_BOLT[0], floor)
+        casting.append(lathe(foot - way * 0.1, way, [(0, 0.42), (0.22, 0.4), (0.24, 0.37), (0.24, 0)], 22))
+        steel += [lathe(foot + way * 0.13, way, [(0, 0.35), (0.08, 0.35), (0.09, 0.33), (0.09, 0)], 20), hexagon(foot + way * 0.21, way, 0.62, 0.4)]
+    lean = em.unit(rail.way(0, *WEDGE_LEAN))
+    rod = np.array(em.unit(WEDGE_ROD_LEAN))
+    dx, tip = WEDGE_VALVE
+    tip_c = c - 1.33
+    for bore, ex in zip(WEDGE_BORES, WEDGE_EXHAUST):
+        for way in (-1, 1):
+            seat = rail.at(bore + way * dx, tip_c, tip) - lean * WEDGE_STEM
+            valve_stack(seat, lean, springs, steel, 1.17, WEDGE_STEM - 1.955)
+            casting.append(lathe(seat - lean * 0.4, lean, [(0, 0.8), (0.36, 0.78), (0.4, 0.74), (0.4, 0)], 26))
+            # The rocker's tip is toward the bore from its middle.
+            body = bore + way * (dx + 0.12)
+            arms.append(shell_rocker(rail, body, -way))
+            x = body - way * WEDGE_RODS[1]
+            top = np.array([c - WEDGE_RODS[0], 0.6])
+            foot = top - rod * (top[1] - floor) / rod[1]
+            steel.append(bar(rail.at(x, *foot), rail.way(0, *rod), 0.155, float(np.linalg.norm(top - foot)), 12))
+            holes.append(em.disc(rail.at(x, foot[0], floor + 0.006), rail.u, 0.29, 16))
+    # The oil's way back down, at each end on the outer side.
+    for x in (-9.2, 9.2):
+        holes.append(em.disc(rail.at(x, 1.75, floor + 0.006), rail.u, 0.32, 20))
+    return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
+
+
+def wedge_meshes(deck):
+    """The wedge's gear and its finned covers on one of its decks: {stem: {name: mesh}}."""
+    wedge.DECK = wedge.DECKS[deck]
+    gear, finned = {}, {}
+    c0, c1, half, _, _ = wedge.COVER_FLANGE
+    for s in (1, -1):
+        o, across, up = wedge.rail_frame(s)
+        rail = Rail(wedge.p3(wedge.bank_x(s, 0.0), o), wedge.v3(across), wedge.v3(up))
+        for part, mesh in wedge_gear(rail).items():
+            gear[f"cylinder_head_{s}_rocker_{part}"] = mesh
+        for part, mesh in finned_cover(rail, (c0, c1, half, None), wedge.COVER_BOLTS, WEDGE_FINS, WEDGE_FINNED, flat=WEDGE_FLAT).items():
+            finned[f"valve_bolt_{s}_{part[5:]}" if part.startswith("bolt_") else f"valve_cover_{part}_{s}"] = mesh
+        at = rail.at(*WEDGE_FLAT[:2], WEDGE_FINNED["gasket"] + WEDGE_FINNED["fin"] - 0.01)
+        finned.update(filler_cap(at, rail.u) if s > 0 else breather(at, rail.u))
+    return {"valve-gear": gear, "valve-covers-finned": finned}
+
+
 ENGINES = {"sbc": sbc_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351"),
-           "hemi-426": hemi_meshes}
+           "hemi-426": hemi_meshes, "wedge-383": lambda: wedge_meshes("383"), "wedge-440": lambda: wedge_meshes("440")}
 
 
 def finish_for(name):
