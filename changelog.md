@@ -738,3 +738,5 @@ The small-block Ford has chrome Power by Ford valve covers now, for the 260, 289
 The pictures of valve covers at Royal Rods and in the paper show all their bolts. Two of each cover's bolts were missing, the ones that turn on the hood screen: the top row on the 383 and 440's, the top corners on the small-block Ford's, and both nuts on the Stovebolt's. The two covers of a pair no longer run into each other either, which the VW's did worst.
 
 The catalog at Royal Rods gives the picture of the part two fifths of its width in any window. In a small one the picture was squeezed to a strip with the end of the part cut off. The chrome valve covers' bolts are chrome too; the 383 and 440's were still engine orange.
+
+The small-block and big-block Chevys and the small-block Ford have chrome valve covers now, their stock ones plated, for $48, $54 and $48 at Royal Rods. They only change the looks.

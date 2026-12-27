@@ -651,6 +651,16 @@
       "vmax": 0
     },
     {
+      "id": "covers-sbc-chrome",
+      "slot": "covers",
+      "family": "chevy-sbc",
+      "name": "Chrome small-block valve covers",
+      "price": 48,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
       "id": "covers-sbc-finned",
       "slot": "covers",
       "family": "chevy-sbc",
@@ -705,6 +715,16 @@
       "vmax": 0
     },
     {
+      "id": "covers-bbc-chrome",
+      "slot": "covers",
+      "family": "chevy-bbc",
+      "name": "Chrome big-block valve covers",
+      "price": 54,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
       "id": "covers-bbc-finned",
       "slot": "covers",
       "family": "chevy-bbc",
@@ -755,6 +775,16 @@
       "name": "Small-block Ford valve covers",
       "price": 24,
       "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-sbf-chrome",
+      "slot": "covers",
+      "family": "ford-windsor",
+      "name": "Chrome small-block Ford valve covers",
+      "price": 48,
+      "finish": "chrome",
       "hp": 0,
       "vmax": 0
     },
