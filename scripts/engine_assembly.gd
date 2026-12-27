@@ -1583,6 +1583,8 @@ var _pulley_r: float = 0.0
 ## numbers. Only the tune-up reads them, so other views show the bare balancer and plate;
 ## set before `build()`.
 var timing_marks: bool = false
+## Whether valve covers keep the bolts the hood screen turns, which it draws itself.
+var all_bolts: bool = false
 var _mats: Dictionary = {}
 ## A rival's engine, shown instead of the car in the garage. Empty slots mean the garage car.
 var _spec_on: bool = false
@@ -2580,7 +2582,7 @@ func _build_six_cover(rig: Node3D, part: Dictionary) -> void:
 	var cover := Node3D.new()
 	cover.name = "Cover_1"
 	rig.add_child(cover)
-	_add_model_filtered(cover, path, func(n: String) -> bool: return _begins_any(n, layout.nodes_covers) and not layout.cover_bolts_turned.has(n))
+	_add_model_filtered(cover, path, func(n: String) -> bool: return _begins_any(n, layout.nodes_covers) and (all_bolts or not layout.cover_bolts_turned.has(n)))
 	finish_covers(rig, part)
 
 
@@ -2631,7 +2633,8 @@ func _build_sb_covers(rig: Node3D, part: Dictionary) -> void:
 		nodes.append_array(sb.nodes_cover_right if side > 0.0 else sb.nodes_cover_left)
 		var turned: Array[String] = []
 		for i in sb.cover_bolts_turned:
-			turned.append("valve_bolt_%d_%d" % [int(side), i])
+			if not all_bolts:
+				turned.append("valve_bolt_%d_%d" % [int(side), i])
 		_add_model_filtered(cover, path, func(n: String) -> bool: return _begins_any(n, nodes) and not turned.has(n))
 	finish_covers(rig, part)
 

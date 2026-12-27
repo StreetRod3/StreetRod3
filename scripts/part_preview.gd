@@ -10,6 +10,11 @@ const _WheelMesh := preload("res://scripts/stl_mesh_instance.gd")
 const _ENGINE_MODEL := "res://assets/parts/engine-sbc-350.glb"
 const _WEAR_SHADER := preload("res://shaders/part_wear.gdshader")
 
+## The way from a part to the camera that photographs it.
+const LOOK_FROM := Vector3(0.85, 0.62, 0.9)
+## Between two valve covers, one over the other.
+const _STACK_GAP := 0.1
+
 static var _white_tex: Texture2D
 
 
@@ -63,14 +68,25 @@ static func _hood(part: Dictionary) -> Node3D:
 			break
 	var asm := _EngineAssembly.new()
 	asm.show_spec(engine, {slot: part})
+	asm.all_bolts = true
 	asm.rebuild(slot)
 	var sb := _EngineAssembly.small_block_of(engine)
 	if slot == GameState.SLOT_COVERS and asm.rigs.has(slot) and sb != null:
 		_lay_out_covers(asm.rigs[slot] as Node3D, sb)
 	elif slot == GameState.SLOT_COVERS and asm.rigs.has(slot):
-		# Side by side with their faces to the camera, not an engine's width apart.
-		var left := (asm.rigs[slot] as Node3D).get_child(0) as Node3D
-		left.transform = Transform3D(Basis(Vector3.BACK, PI), Vector3(248.0 * _EngineAssembly.FlatLayout.MM, 0.0, 0.0))
+		# The flat-four's the same way: they face out to the sides already.
+		var rig := asm.rigs[slot] as Node3D
+		if rig.get_child_count() == 2:
+			for i in 2:
+				var turn := Basis(Vector3.RIGHT, -0.35) * Basis(Vector3.BACK, PI if i == 0 else 0.0)
+				var box := AABB()
+				var points := _points(rig.get_child(i) as Node3D, Transform3D(turn, Vector3.ZERO))
+				if not points.is_empty():
+					box = AABB(points[0], Vector3.ZERO)
+				for p in points:
+					box = box.expand(p)
+				(rig.get_child(i) as Node3D).transform = Transform3D(turn, -box.get_center())
+			_stack(rig)
 	return asm
 
 
@@ -80,12 +96,48 @@ static func _lay_out_covers(rig: Node3D, sb: _EngineAssembly.SmallBlock) -> void
 	var lean := Vector2(sb.cover_normal.x, sb.cover_normal.y)
 	# From the inner bolts out to the covers' middle.
 	var middle := sb.cover_bolt + Vector2(lean.y, -lean.x) * sb.cover_half
-	var apart := 2.0 * sb.cover_half * _EngineAssembly.FH_IN + 0.235
 	for i in rig.get_child_count():
 		var side := 1.0 if i == 0 else -1.0
 		var turn := Basis(Vector3.RIGHT, lean.angle() - 0.35) * Basis(Vector3.BACK, PI if side > 0.0 else 0.0)
 		var at := _EngineAssembly.fh(Vector3(sb.bank_x(side, 0.0), middle.x * side, middle.y))
-		(rig.get_child(i) as Node3D).transform = Transform3D(turn, -(turn * at) + Vector3(0.0, 0.0, apart * float(i)))
+		(rig.get_child(i) as Node3D).transform = Transform3D(turn, -(turn * at))
+	_stack(rig)
+
+
+## Raises each of the rig's children clear of the one under it as the camera sees them.
+static func _stack(rig: Node3D) -> void:
+	# Square to the camera's way and to the engine's length: Z is up here, and -Y toward it.
+	var across := Vector3(0.0, LOOK_FROM.y, LOOK_FROM.z).normalized()
+	var top := 0.0
+	for i in rig.get_child_count():
+		var child := rig.get_child(i) as Node3D
+		var low := INF
+		var high := -INF
+		for p in _points(child, child.transform):
+			var h := p.dot(across)
+			low = minf(low, h)
+			high = maxf(high, h)
+		if low > high:
+			continue
+		if i > 0:
+			var lift := (top + _STACK_GAP - low) / across.z
+			child.position.z += lift
+			high += lift * across.z
+		top = high
+
+
+## Every point of the meshes in `node`, with `xf` in place of its own transform.
+static func _points(node: Node3D, xf: Transform3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var shown := node as MeshInstance3D
+	if shown != null and shown.mesh != null:
+		for surface in shown.mesh.get_surface_count():
+			var points: PackedVector3Array = shown.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			out.append_array(xf * points)
+	for child in node.get_children():
+		if child is Node3D:
+			out.append_array(_points(child as Node3D, xf * (child as Node3D).transform))
+	return out
 
 
 static func _gearbox(part: Dictionary) -> Node3D:

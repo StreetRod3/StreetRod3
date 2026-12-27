@@ -833,7 +833,7 @@ func _frame_part_camera() -> void:
 	var focus := Vector3(0.0, height * 0.5, 0.0)
 	var extent := maxf(bounds.size.x * absf(scale.x), maxf(height, bounds.size.z * absf(scale.z)))
 	var dist := extent * 0.72 / tan(deg_to_rad(_preview_camera.fov * 0.5))
-	var eye := focus + Vector3(0.85, 0.62, 0.9).normalized() * dist
+	var eye := focus + _PartPreview.LOOK_FROM.normalized() * dist
 	_preview_camera.look_at_from_position(eye, focus)
 
 
