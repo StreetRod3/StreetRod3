@@ -3,7 +3,6 @@
 
     python3 tools/make_slant6.py            # the engine, with the stock one-barrel and manifolds
     python3 tools/make_slant6.py headers    # the headers alone: two three-into-one halves
-    python3 tools/make_slant6.py cover      # the finned aluminum valve cover alone
     python3 tools/make_slant6.py intake     # the long-ram aluminum four-barrel intake alone
     python3 tools/make_slant6.py offy-2x1   # Offenhauser's dual one-barrel intake alone
     python3 tools/make_slant6.py offy-4bbl  # Offenhauser's four-barrel intake alone
@@ -22,11 +21,12 @@ plenum to heat it and its outlet down from there. Reference: reference/parts/sla
                 head, the cam bulge low on the right, the crankcase and the pan rail, all
                 leaned with the bank; the flywheel housing behind
   head          a slab on the deck, the intake ports above the exhaust ports on its
-                manifold face (up and to the left), the plugs out of its right face
-                between bolt bosses, the thermostat housing and its neck on the front
-  valve cover   stamped steel, rounded over every top edge, two beads along the top, bolts
-                on tabs down both sides, the oil filler cap at the front, the breather at
-                the back
+                manifold face (up and to the left), the plugs out of its right face, a pocket
+                in its top for the rocker gear (tools/valve_gear.py slant6) with the head
+                bolts in it, the thermostat housing and its neck on the front
+  valve cover   stamped steel, its section Chrysler's 1963 one: the top level in the car, the
+                sides pressed in at the four bolts down each, the front end a little higher;
+                the oil filler cap at the front, the breather toward the back
   intake        six runners from the ports out and over the exhaust, closing in to the
                 plenum's side; the plenum box and its pad
   carburetor    a one-barrel, its bowl on the front
@@ -49,8 +49,6 @@ plenum to heat it and its outlet down from there. Reference: reference/parts/sla
   oil pan       its rail leaned with the block, its floor level, the sump deep under the left
   headers       (built alone) two halves, the front three ports and the back three, each
                 three tubes down the block's left side into a collector
-  finned cover  (built alone) cast aluminum on the stock cover's footprint, fins along the
-                top round raised bosses for the filler and the breather
   long-ram      (built alone) after Chrysler's 1960 Hyper-Pak: cast aluminum, six runners of
                 rounded-square section out level from the ports, fanning in to a short
                 plenum about 20 in out on the left so their lengths come out near even,
@@ -78,8 +76,8 @@ the frame of the other engine models (engine_assembly.gd): engine units of 0.22 
 crank on its X axis at Z -0.36.
 
 Writes resources/engines/STEM.sc, the SolidCraft design, and assets/parts/STEM.glb, STEM
-being engine-slant6, slant6-headers, slant6-valve-cover-finned, slant6-intake-longram,
-slant6-intake-offy-2x1 or slant6-intake-offy-4bbl.
+being engine-slant6, slant6-headers, slant6-intake-longram, slant6-intake-offy-2x1 or
+slant6-intake-offy-4bbl. The finned valve cover is tools/valve_gear.py's.
 The design holds the whole part as the GLB does: its bank's bodies turned into place by a
 last "Lean the bank" move, and the meshes this script builds itself (bores, pistons,
 runners, tubes, cover shells, wires) as mesh bodies in a component named "exact meshes".
@@ -108,7 +106,7 @@ from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STEMS = {"engine": "engine-slant6", "headers": "slant6-headers", "cover": "slant6-valve-cover-finned",
+STEMS = {"engine": "engine-slant6", "headers": "slant6-headers",
          "intake": "slant6-intake-longram", "offy-2x1": "slant6-intake-offy-2x1",
          "offy-4bbl": "slant6-intake-offy-4bbl"}
 
@@ -142,6 +140,11 @@ HEAD_L = 3.55           # the manifold face, out to the left of the bores
 HEAD_R = 3.45           # the plug face
 HEAD_TOP = DECK + 3.7
 HEAD_BEVEL = 0.25       # the plug side's top edge
+# The pocket in its top for the rocker gear: half long, a from and to, corner radius, depth;
+# and the head bolts (x, a), all of them in it, and the foot of their heads under the rail.
+ROCKER_POCKET = (11.55, -2.25, 2.32, 0.5, 0.75)
+HEAD_BOLTS = [(x, a) for x in GAPS_X for a in (-1.75, 1.75)] + [(s * x, a) for s in (-1, 1) for x, a in ((11.15, -1.85), (11.2, 1.55))]
+HEAD_BOLT_FOOT = 0.4
 # The valves run E-I-E-I-E-I-I-E-I-E-I-E along the head, mirrored about its middle, so each
 # cylinder's ports sit 0.8 in either side of its bore: the intakes toward the middle (3 and 4
 # side by side on one flange), the exhausts away from it.
@@ -157,16 +160,22 @@ PLUG_AXIS = (1.0, 0.3)  # out of the plug face, a little up the bank
 PLUG_X = [x + 0.45 for x in BORE_X]
 
 # The valve cover on the head (bank frame).
-COVER_HL = 11.6         # half long
-COVER_A = (-2.8, 2.8)    # its sides
-COVER_R = 1.0           # the edge radius
-COVER_BASE = HEAD_TOP + 0.15
-COVER_TOP = HEAD_TOP + 2.55
-COVER_LIP = 0.12
-COVER_BOLT_X = [-9.0, -3.0, 3.0, 9.0]
-FILLER = (-8.2, -0.6)   # the oil filler cap (x, a) on top
-BREATHER = (8.4, -0.6)
-SPINE = 0.85            # the beads along the top, out from the middle
+# Its section is Chrysler's 1963 one: the sides, the top level with the car, so sloping across
+# the bank. Heights are over the head's rail.
+COVER_HALF = 11.75
+COVER_ROLL = 0.65       # the ends and their top edges round over this much
+COVER_RIGHT = 2.42      # the plug side's foot, and how much it leans in going up
+COVER_LEFT = -2.9       # the manifold side's, and in the pockets at the bolts
+COVER_POCKET = -2.12
+COVER_LEAN = (0.04, 0.03)
+COVER_CORNERS = (1.0, 0.45)
+COVER_TOP = [(-11.8, 3.46), (-5.6, 3.46), (-5.0, 3.34), (8.4, 3.34), (9.1, 3.2), (11.8, 3.2)]   # x, the top's height at a = 0
+COVER_BOLT_X = [-10.1, -3.4, 3.4, 10.1]
+COVER_BOLT_A = (-2.65, 2.78)
+COVER_BITE = (0.36, 0.3)        # half a pocket's width, its sides' run
+COVER_FLANGE = (11.95, -3.05, 3.17, 0.6, 0.1)   # half long, a from and to, corner radius, thick
+FILLER = (-7.4, -0.55)  # the oil filler cap (x, a) on top
+BREATHER = (5.0, -0.55)
 
 # The front, along the crank: the timing cover's face, the belt, the fan.
 COVER_FACE = -13.2
@@ -281,7 +290,7 @@ ELEMENT = {"name": "element", "pbrMetallicRoughness": {    # an air cleaner's pa
 FINISHES = [
     ("engine_block_deck_holes", BLACK), ("engine_block_deck", MACHINED), ("cylinder_bores", MACHINED),
     ("piston", CAST_ALUMINUM), ("cylinder_head_ports", BLACK), ("engine_block_distributor_hole", BLACK),
-    ("head_bolt", STEEL), ("valve_cover_bolt", STEEL), ("valve_cover_filler", BLACK), ("valve_cover_breather", BLACK),
+    ("head_bolt", STEEL), ("valve_bolt", STEEL), ("valve_cover_filler_neck", PAINT), ("valve_cover_filler", BLACK), ("valve_cover_breather_neck", PAINT), ("valve_cover_breather", BLACK),
     ("intake_manifold_carb_bore", BLACK), ("intake_manifold_bores", BLACK), ("carb_throat", BLACK), ("water_outlet_bore", BLACK),
     ("exhaust_manifold_bore", BLACK), ("exhaust_header_bore", BLACK), ("exhaust_manifold_heat_valve", STEEL),
     ("exhaust_manifold", CAST_IRON),
@@ -398,9 +407,8 @@ def bore_cut():
 
 def deck_holes():
     """The deck's small holes (x, a, diameter): head bolts, pushrods, water."""
-    holes = [(x, -2.55, 0.5) for x in [-11.3] + GAPS_X + [11.3]]
-    holes += [(x, 2.7, 0.5) for x in [-11.3] + GAPS_X + [11.3]]
-    holes += [(x + dx, 2.0, 0.42) for x in BORE_X for dx in (-0.65, 0.65)]
+    holes = [(x, a, 0.5) for x, a in HEAD_BOLTS]
+    holes += [(x + dx, 2.6, 0.42) for x in BORE_X for dx in (-0.65, 0.65)]
     holes += [(x, -2.75, 0.3) for x in BORE_X]
     holes += [(x, 0.0, 0.3) for x in GAPS_X]
     return holes
@@ -426,6 +434,14 @@ def deck(d):
                    operation="cut", targets=["engine_block_deck"], name="Holes cut"))
 
 
+def rocker_pocket_outline():
+    """The rocker gear's pocket's outline (x, a)."""
+    half, a0, a1, r, _ = ROCKER_POCKET
+    return [(cx + r * math.cos(t), ca + r * math.sin(t)) for cx, ca, q in (
+        (half - r, a1 - r, 0), (-half + r, a1 - r, 1), (-half + r, a0 + r, 2), (half - r, a0 + r, 3))
+        for t in np.linspace(q * math.pi / 2, (q + 1) * math.pi / 2, 7)]
+
+
 def head(d):
     b = HEAD_BEVEL
     sk = d.sketch("YZ", "Head", offset=-HEAD_HALF)
@@ -434,18 +450,19 @@ def head(d):
     d.finish()
     d.extrude(sk, "cylinder_head", 2 * HEAD_HALF)
 
-    # Bolt bosses down the plug side between the plugs, their bolt heads on top.
-    xs = [-11.3] + GAPS_X + [11.3]
-    sk = d.sketch("XY", "Head bosses", offset=DECK + 0.1)
-    for x in xs:
-        d.circle((x, HEAD_R), 0.45)
+    # Its top opened for the rocker gear, and the head bolts in there, on bosses that are
+    # drawn with the gear (tools/valve_gear.py).
+    lift = 0.05
+    sk = d.sketch("XY", "Rocker pocket", offset=HEAD_TOP + lift)
+    d.poly(rocker_pocket_outline())
     d.finish()
-    d.extrude(sk, "cylinder_head_bosses", 2.3)
-    sk = d.sketch("XY", "Head bolts", offset=DECK + 2.4)
-    for x in xs:
-        d.hexagon((x, HEAD_R), 0.56)
+    d.c.append(cmd("solid.extrude", sketch=sk, distance=inch(ROCKER_POCKET[4] + lift), direction="negative",
+                   operation="cut", targets=["cylinder_head"], name="Rocker pocket cut"))
+    sk = d.sketch("XY", "Head bolts", offset=HEAD_TOP - HEAD_BOLT_FOOT)
+    for spot in HEAD_BOLTS:
+        d.hexagon(spot, 0.62)
     d.finish()
-    d.extrude(sk, "head_bolts", 0.3)
+    d.extrude(sk, "head_bolts", 0.38)
 
     # Spark plugs out of the plug face, between the bosses.
     a = unit((0.0,) + PLUG_AXIS)
@@ -467,120 +484,140 @@ def plug_tip(i):
 
 # The valve cover.
 
-def rounded_box(x0, x1, a0, a1, base, top, r, seg=8):
-    """A box rounded over its top edges and corners and down its four corners, open at its
-    foot at base (bank frame): positions, normals, indices."""
-    hl, hw = (x1 - x0) / 2, (a1 - a0) / 2
-    xm, am = (x0 + x1) / 2, (a0 + a1) / 2
-    cx, ca, cz = hl - r, hw - r, top - r
-    cols = []
-    for q, (sx, sa) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
-        for k in range(seg + 1):
-            cols.append((math.radians(90 * q + 90 * k / seg), sx, sa))
-    rows = [None] + [math.radians(90 * k / seg) for k in range(seg + 1)]
-    p, nrm = [], []
-    for t, sx, sa in cols:
-        for f in rows:
-            if f is None:
-                p.append([xm + sx * cx + r * math.cos(t), am + sa * ca + r * math.sin(t), base])
-                nrm.append([math.cos(t), math.sin(t), 0.0])
-            else:
-                n = [math.cos(f) * math.cos(t), math.cos(f) * math.sin(t), math.sin(f)]
-                p.append([xm + sx * cx + r * n[0], am + sa * ca + r * n[1], cz + r * n[2]])
-                nrm.append(n)
-    nr, nc = len(rows), len(cols)
+LEVEL = math.tan(LEAN)          # how fast the cover's level top climbs across the bank
+CAR_UP = np.array([0.0, -math.sin(LEAN), math.cos(LEAN)])       # up in the car, in the bank's frame
+
+
+def rounded_corner(p0, p, p1, r, n):
+    """n + 1 points round the corner at p between the lines from p0 and to p1."""
+    p0, p, p1 = (np.asarray(q, float) for q in (p0, p, p1))
+    u, v = unit(p0 - p), unit(p1 - p)
+    half = math.acos(np.clip(u @ v, -1, 1)) / 2
+    mid = p + unit(u + v) * r / math.sin(half)
+    s = p + u * r / math.tan(half) - mid
+    e = p + v * r / math.tan(half) - mid
+    turn = math.pi - 2 * half
+    return [mid + (s * math.sin(turn * (1 - k / n)) + e * math.sin(turn * k / n)) / math.sin(turn) for k in range(n + 1)]
+
+
+def cover_section(top, left, right, foot, corners=COVER_CORNERS, inset=0.0):
+    """A cover's section (a, height over the rail) from its foot on the plug side up over its
+    level top to its foot on the other: always as many points. inset draws it in all round
+    but at its foot."""
+    lr, ll = COVER_LEAN
+    right, left, top = right - inset, left + inset, top - inset / math.cos(LEAN)
+    x0 = (right + lr * foot - lr * top) / (1 + lr * LEVEL)
+    x1 = (left - ll * foot + ll * top) / (1 - ll * LEVEL)
+    f0, f1 = np.array([right, foot]), np.array([left, foot])
+    p0, p1 = np.array([x0, top + LEVEL * x0]), np.array([x1, top + LEVEL * x1])
+    arc0 = rounded_corner(f0, p0, p1, max(corners[0] - inset, 0.12), 12)
+    arc1 = rounded_corner(p0, p1, f1, max(corners[1] - inset, 0.08), 8)
+
+    def run(a, b, n):
+        return [a + (b - a) * k / n for k in range(n)]
+    return np.array(run(f0, arc0[0], 5) + arc0[:-1] + run(arc0[-1], arc1[0], 6) + arc1[:-1] + run(arc1[-1], f1, 5) + [f1])
+
+
+def cover_skin(section, xs, half, roll, height=0.0):
+    """A cover's skin through section(x, inset) at each x and rounded over at its ends, in the
+    bank's frame, height over the rail."""
+    ts = np.linspace(math.pi / 2, 0, 9)
+    rows = [(-half + roll - roll * math.sin(t), roll * (1 - math.cos(t))) for t in ts]
+    rows += [(x, 0.0) for x in xs if abs(x) < half - roll - 0.01]
+    rows += [(half - roll + roll * math.sin(t), roll * (1 - math.cos(t))) for t in ts[::-1]]
+    pts = np.array([[(x, a, HEAD_TOP + height + u) for a, u in section(x, k)] for x, k in rows])
+    m = pts.shape[1]
     tris = []
-    for c in range(nc):
-        c2 = (c + 1) % nc
-        for k in range(nr - 1):
-            a, b, e, f = c * nr + k, c2 * nr + k, c2 * nr + k + 1, c * nr + k + 1
-            tris += [[a, b, e], [a, e, f]]
-    tops = [q * (seg + 1) * nr + nr - 1 for q in range(4)]
-    tris += [[tops[0], tops[1], tops[2]], [tops[0], tops[2], tops[3]]]
-    return em.orient(np.array(p), np.array(nrm), tris)
+    for i in range(len(pts) - 1):
+        for k in range(m - 1):
+            a = i * m + k
+            tris += [[a, a + 1, a + m + 1], [a, a + m + 1, a + m]]
+    for i, flip in ((0, False), (len(pts) - 1, True)):
+        for k in range(1, m - 1):
+            tri = [i * m, i * m + k, i * m + k + 1]
+            tris.append(tri[::-1] if flip else tri)
+    p = pts.reshape(-1, 3)
+    tris = np.array(tris)
+    q = p[tris] - p.mean(axis=0)
+    if np.einsum("ij,ij->i", q[:, 0], np.cross(q[:, 1], q[:, 2])).sum() < 0:
+        tris = tris[:, ::-1]
+    p, n, i = crease_normals(p, tris, 35.0)
+    return p, n, np.asarray(i, dtype=np.uint32).ravel()
 
 
-def cover_lip(d, r):
-    a0, a1 = COVER_A
-    sk = d.sketch("XY", "Valve cover lip", offset=HEAD_TOP)
-    d.rounded((-COVER_HL - COVER_LIP, a0 - COVER_LIP), (COVER_HL + COVER_LIP, a1 + COVER_LIP), r + COVER_LIP)
-    d.finish()
-    d.extrude(sk, "valve_cover_lip", COVER_BASE - HEAD_TOP)
-    # Bolts on tabs down both sides.
-    sk = d.sketch("XY", "Valve cover tabs", offset=HEAD_TOP)
-    for x in COVER_BOLT_X:
-        for a in (a0 - 0.3, a1 + 0.3):
-            d.circle((x, a), 0.36)
-    d.finish()
-    d.extrude(sk, "valve_cover_tabs", 0.3)
-    sk = d.sketch("XY", "Valve cover bolts", offset=HEAD_TOP + 0.3)
-    for x in COVER_BOLT_X:
-        for a in (a0 - 0.3, a1 + 0.3):
-            d.hexagon((x, a), 0.4)
-    d.finish()
-    d.extrude(sk, "valve_cover_bolts", 0.25)
+def flange_ring(grow=0.0):
+    half, a0, a1, r, _ = COVER_FLANGE
+    return [(cx + (r + grow) * math.cos(t), ca + (r + grow) * math.sin(t)) for cx, ca, q in (
+        (half - r, a1 - r, 0), (-half + r, a1 - r, 1), (-half + r, a0 + r, 2), (half - r, a0 + r, 3))
+        for t in np.linspace(q * math.pi / 2, (q + 1) * math.pi / 2, 9)]
 
 
-def cover_caps(d, z):
-    """The filler cap and the breather, standing on the cover's top at z."""
-    fx, fa = FILLER
-    d.cylinder("valve_cover_filler_neck", (fx, fa, z - 0.2), (0, 0, 1), 1.6, 0.55)
-    d.cylinder("valve_cover_filler", (fx, fa, z + 0.35), (0, 0, 1), 2.6, 0.75)
-    bx, ba = BREATHER
-    d.cylinder("valve_cover_breather_neck", (bx, ba, z - 0.2), (0, 0, 1), 1.2, 0.5)
-    d.cylinder("valve_cover_breather", (bx, ba, z + 0.3), (0, 0, 1), 2.2, 1.3)
+def cover_plate(u0, u1, grow=0.0, soft=0.03):
+    """The cover's flange, a rounded plate between two heights over the rail."""
+    rings = [[(x, a, HEAD_TOP + u) for x, a in flange_ring(grow + k)] for u, k in ((u0, 0.0), (u1 - soft, 0.0), (u1, -soft))]
+    m = len(rings[0])
+    p = np.array(rings).reshape(-1, 3)
+    tris = [q for i in range(2) for k in range(m) for q in (
+        [i * m + k, i * m + (k + 1) % m, (i + 1) * m + (k + 1) % m], [i * m + k, (i + 1) * m + (k + 1) % m, (i + 1) * m + k])]
+    tris += [[2 * m, 2 * m + k, 2 * m + k + 1] for k in range(1, m - 1)] + [[0, k + 1, k] for k in range(1, m - 1)]
+    p, n, i = crease_normals(p, np.array(tris), 35.0)
+    return p, n, np.asarray(i, dtype=np.uint32).ravel()
 
 
-def stock_cover(d):
-    cover_lip(d, COVER_R)
-    cover_caps(d, COVER_TOP)
+def cover_bolts(u):
+    """The cover's bolts on a flange whose top is u over the rail: the manifold side's from the
+    front, then the plug side's."""
+    from make_vw import hexagon, lathe      # here, since it imports this script
+    up = np.array([0.0, 0.0, 1.0])
+    out = {}
+    for i, (a, x) in enumerate((a, x) for a in COVER_BOLT_A for x in COVER_BOLT_X):
+        at = np.array([x, a, HEAD_TOP + u])
+        out[f"valve_bolt_{i}"] = em.merge([lathe(at, up, [(0, 0.26), (0.05, 0.26), (0.06, 0.24), (0.06, 0)], 18), hexagon(at + up * 0.06, up, 0.44, 0.22)])
+    return out
+
+
+def stock_top(x):
+    return float(np.interp(x, *zip(*COVER_TOP)))
+
+
+def cover_seat(spot, top=stock_top):
+    """A point of the cover's top, for what stands on it, in the bank's frame."""
+    x, a = spot
+    return np.array([x, a, HEAD_TOP + top(x) + LEVEL * a])
+
+
+def stock_section(x, inset=0.0):
+    """The stock cover's section at x: pressed in at the bolts, all the way on the manifold
+    side and a little on the plug side."""
+    half, run = COVER_BITE
+
+    def bite(bolts):
+        d = min(abs(x - b) for b in bolts)
+        q = np.clip((half + run - d) / run, 0, 1)
+        return q * q * (3 - 2 * q)
+    q = bite(COVER_BOLT_X) if abs(x) < COVER_BOLT_X[-1] else 1.0
+    left = COVER_LEFT + (COVER_POCKET - COVER_LEFT) * q
+    return cover_section(stock_top(x), left, COVER_RIGHT - 0.1 * bite(COVER_BOLT_X[1:3]), COVER_FLANGE[4] - 0.01, inset=inset)
 
 
 def stock_cover_meshes():
-    a0, a1 = COVER_A
-    am = (a0 + a1) / 2
-    beads = []
-    for s in (-1, 1):
-        path = [(x, am + s * SPINE, COVER_TOP) for x in np.linspace(-COVER_HL + COVER_R, COVER_HL - COVER_R, 2)]
-        beads.append(em.merge([tube3(path, 0.13, 8), em.disc(path[0], (-1, 0, 0), 0.13, 8),
-                               em.disc(path[-1], (1, 0, 0), 0.13, 8)]))
-    return {"valve_cover": rounded_box(-COVER_HL, COVER_HL, a0, a1, COVER_BASE, COVER_TOP, COVER_R),
-            "valve_cover_beads": em.merge(beads)}
-
-
-FIN_TOP = COVER_TOP - 0.2
-FIN_R = 0.14
-FINS = 7
-BOSS_TOP = FIN_TOP + 0.35
-
-
-def finned_cover(d):
-    cover_lip(d, 0.4)
-    cover_caps(d, BOSS_TOP)
-
-
-def finned_cover_meshes():
-    a0, a1 = COVER_A
-    r = 0.4
-    bosses = [(FILLER[0], FILLER[1], 1.6), (BREATHER[0], BREATHER[1], 1.4)]
-    fins = []
-    pitch = (a1 - a0 - 1.0) / (FINS - 1)
-    for k in range(FINS):
-        a = a0 + 0.5 + k * pitch
-        cuts = sorted((bx - math.sqrt((br + 0.15) ** 2 - (a - ba) ** 2), bx + math.sqrt((br + 0.15) ** 2 - (a - ba) ** 2))
-                      for bx, ba, br in bosses if abs(a - ba) < br + 0.15)
-        spans, start = [], -COVER_HL + r
-        for c0, c1 in cuts:
-            spans.append((start, c0))
-            start = c1
-        spans.append((start, COVER_HL - r))
-        for i, (s0, s1) in enumerate(spans):
-            path = [(s0, a, FIN_TOP), (s1, a, FIN_TOP)]
-            caps = [em.disc(path[0], (-1, 0, 0), FIN_R, 10), em.disc(path[-1], (1, 0, 0), FIN_R, 10)]
-            fins.append(em.merge([tube3(path, FIN_R, 10)] + caps))
-    boss = [em.cylinder((bx, ba, FIN_TOP - 0.1), (0, 0, 1), br, BOSS_TOP - FIN_TOP + 0.1, 32) for bx, ba, br in bosses]
-    return {"valve_cover": rounded_box(-COVER_HL, COVER_HL, a0, a1, COVER_BASE, FIN_TOP, r),
-            "valve_cover_fins": em.merge(fins), "valve_cover_bosses": em.merge(boss)}
+    """The stamped cover, its flange, its bolts, the filler's cap and the breather's."""
+    from make_vw import lathe
+    half, run = COVER_BITE
+    xs = set(np.linspace(-11, 11, 23))
+    for b in COVER_BOLT_X:
+        xs |= {b + s * (half + run * k / 6) for s in (-1, 1) for k in range(7)}
+    xs |= {x for x, _ in COVER_TOP}
+    out = {"valve_cover": cover_skin(stock_section, sorted(xs), COVER_HALF, COVER_ROLL),
+           "valve_cover_lip": cover_plate(0.0, COVER_FLANGE[4]), **cover_bolts(COVER_FLANGE[4])}
+    at = cover_seat(FILLER)
+    out["valve_cover_filler_neck"] = lathe(at - CAR_UP * 0.1, CAR_UP, [(0, 1.25), (0.14, 1.2), (0.26, 0.92), (0.45, 0.8), (0.6, 0.8)], 36)
+    out["valve_cover_filler"] = lathe(at + CAR_UP * 0.45, CAR_UP, [(0, 0.75), (0, 1.3), (0.05, 1.32), (0.09, 1.25), (0.95, 1.22)] +
+                                      [(0.95 + 0.4 * math.sin(t), 0.82 + 0.4 * math.cos(t)) for t in (math.pi / 6, math.pi / 3, math.pi / 2)] + [(1.35, 0)], 40)
+    at = cover_seat(BREATHER)
+    out["valve_cover_breather_neck"] = lathe(at - CAR_UP * 0.1, CAR_UP, [(0, 0.95), (0.13, 0.9), (0.24, 0.68), (0.6, 0.62)], 32)
+    out["valve_cover_breather"] = lathe(at + CAR_UP * 0.42, CAR_UP, [(0, 0.6), (0, 0.72), (0.8, 0.7), (0.88, 0.62), (0.88, 0)], 32)
+    return out
 
 
 # What shows with parts off (bank frame).
@@ -1339,8 +1376,8 @@ def flywheel_meshes():
 ROUND = "r0.35"
 REDUCE_FACTORS = [
     ("engine_block_deck", 0), ("engine_block_oil_pump", 0), ("engine_block_fuel", 0),
-    ("engine_block_distributor_pad", 0), ("engine_block", 0), ("cylinder_head_bosses", ROUND), ("cylinder_head", 0),
-    ("head_bolts", 0), ("valve_cover_bolts", 0), ("valve_cover_lip", "r0.3"), ("valve_cover", ROUND),
+    ("engine_block_distributor_pad", 0), ("engine_block", 0), ("cylinder_head", 0),
+    ("head_bolts", 0),
     ("timing_cover", "r0.3"), ("oil_pan", 0), ("intake_manifold_plenum", "r0.3"), ("intake_manifold_pad", "r0.3"),
     ("carburetor_base", 0), ("carburetor_air_horn", 0), ("carburetor_lever", 0), ("carburetor_bowl", ROUND),
     ("carburetor_horn", ROUND),
@@ -1356,9 +1393,6 @@ def reduce_obj(src, dst, blender):
 
 
 def finish_for(name, what="engine"):
-    if what == "cover" and name.startswith("valve_cover") and not name.startswith(
-            ("valve_cover_bolts", "valve_cover_filler", "valve_cover_breather")):
-        return SATIN_ALUMINUM
     if what in ("intake", "offy-2x1", "offy-4bbl") and name.startswith("intake_manifold") and \
             not name.startswith("intake_manifold_bores"):
         return SATIN_ALUMINUM
@@ -1377,10 +1411,6 @@ def build(what):
         with d.bank():
             headers(d)
         meshes.update(header_meshes())
-    elif what == "cover":
-        with d.bank():
-            finned_cover(d)
-        leaned_meshes.update(finned_cover_meshes())
     elif what in ("intake", "offy-2x1", "offy-4bbl"):
         with d.bank():
             port_flanges(d, "intake_manifold", "intake")
@@ -1393,7 +1423,6 @@ def build(what):
             block(d)
             deck(d)
             head(d)
-            stock_cover(d)
             port_flanges(d, "intake_manifold", "intake")
             port_flanges(d, "exhaust_manifold", "exhaust")
         stock_intake(d)
@@ -1427,8 +1456,8 @@ def finish_design(tool, sc, raw_obj, leaned, meshes, tmp):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", nargs="?", default="engine", choices=tuple(STEMS),
-                    help="the engine with its stock manifolds (default); or alone: the headers, the finned "
-                         "valve cover, the long-ram intake, or Offenhauser's dual one-barrel or four-barrel intake")
+                    help="the engine with its stock manifolds (default); or alone: the headers, "
+                         "the long-ram intake, or Offenhauser's dual one-barrel or four-barrel intake")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--solidcraft", default="solidcraft-cli", help="solidcraft-cli, or the SolidCraft AppImage")

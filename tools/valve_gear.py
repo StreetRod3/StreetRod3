@@ -6,6 +6,7 @@
     python3 tools/valve_gear.py sbf-302 --out DIR # the small-block Ford's, and sbf-351 on its tall deck
     python3 tools/valve_gear.py hemi-426 --out DIR # the 426 Hemi's
     python3 tools/valve_gear.py wedge-440 --out DIR # the big-block Chrysler wedges', and wedge-383 on the low deck
+    python3 tools/valve_gear.py slant6 --out DIR # the slant six's
 
 The covers are a part of their own, so the heads show without them: the springs under their
 retainers, the rockers, the pushrods up to them. Each engine's gear is drawn from numbers in
@@ -46,6 +47,12 @@ covers have a flat top with fins the length of it. There are two more kinds, aft
 reference/parts/mopar-big-block/valve-covers: the stock shape in chrome with the Direct
 Connection name (tools/mopar_lettering.py) pressed in a wider top between two ribs, and black
 castings with thick fins that run out over their ends, after Edelbrock's but without the name.
+
+The slant six's is measured off Chrysler's 1963 section of the 170 (reference/parts/slant-6),
+straightened to the bank: one shaft the length of the head on seven stands cast in it, twelve
+rockers with their adjusters on the pushrods' end, the valves leaning 13 degrees off the bores
+and the head bolts beside the stands. Its finned cover is the stock one's shape without the
+pockets, with fins along its level top and down the plug side, which faces up.
 """
 import argparse
 import math
@@ -60,6 +67,7 @@ import make_bbc as bbc  # noqa: E402
 import make_hemi as hemi  # noqa: E402
 import make_sbc as sbc  # noqa: E402
 import make_sbf as sbf  # noqa: E402
+import make_slant6 as slant  # noqa: E402
 import make_wedge as wedge  # noqa: E402
 import mopar_lettering  # noqa: E402
 from make_flathead import RUBBER, STEEL  # noqa: E402
@@ -1432,12 +1440,153 @@ def wedge_meshes(deck):
     return {"valve-gear": gear, "valve-covers-finned": finned, "valve-covers-connection": chrome, "valve-covers-cast": cast}
 
 
+# The slant six. Its rail's frame is the bank's: c across from the bores toward the plugs, so
+# its manifold side is less than nothing.
+SLANT_SHAFT = (0.53, 1.62, 0.436)       # c, u, radius
+SLANT_STANDS = (-11.26, -8.0, -4.0, 0.0, 4.0, 8.0, 11.26)
+SLANT_STAND = (0.36, 0.56)              # half along the shaft and across it
+SLANT_END_STAND = 0.13
+SLANT_STRAPS = {0.0: 0.44}              # the straps' half width: the middle one's is wider
+SLANT_TIP = (-1.27, 1.45)               # the valve stem's top
+SLANT_LEAN = (-0.229, 0.973)
+SLANT_STEM = 2.0
+SLANT_ROCKER_X = 0.75                   # the rockers', out from their bores
+# The rocker from the side (c, u), round from its nose, off the section.
+SLANT_ROCKER = [
+    (-1.42, 1.49), (-1.53, 1.6), (-1.56, 1.85), (-1.5, 2.08), (-1.35, 2.17), (-0.95, 2.22), (-0.55, 2.29), (-0.2, 2.39), (0.1, 2.47),
+    (0.5, 2.52), (0.9, 2.5), (1.3, 2.43), (1.5, 2.4), (1.9, 2.4), (2.0, 2.3), (2.0, 1.98), (1.93, 1.9), (1.6, 1.87), (1.44, 1.76),
+    (1.36, 1.55), (1.31, 1.28), (1.15, 1.0), (0.9, 0.83), (0.55, 0.75), (0.2, 0.83), (-0.05, 0.97), (-0.28, 1.3), (-0.48, 1.53),
+    (-0.72, 1.65), (-0.95, 1.63), (-1.07, 1.52), (-1.25, 1.45)]
+SLANT_WEB = 0.2                         # half its thickness
+SLANT_HUB = (0.66, 0.36)                # round the shaft: radius, half along
+SLANT_ADJUSTER = 1.7                    # c
+SLANT_ROD = (-0.165, 0.986)
+# The finned cover: the top's height at c = 0 and its sides, over the gasket; the fins on its
+# top, across from the plug side's edge of the frame below, and on its plug side, up.
+SLANT_FINNED = {"gasket": 0.06, "flange": 0.28, "top": 3.36, "left": -2.12, "right": 2.36, "corners": (0.5, 0.4), "roll": 0.5, "half": 11.7}
+SLANT_TOP_FINS = [-1.93 + 0.39 * k for k in range(9)]
+SLANT_SIDE_FINS = [1.0 + 0.39 * k for k in range(8)]
+SLANT_FIN = 0.2                         # how far they stand out
+SLANT_FLATS = 1.02                      # radius, under the filler and the breather
+
+
+def side_plate(rail, line, x0, x1, bevel=0.035):
+    """A flat piece across the bank, its outline (c, u), from x0 to x1 along it."""
+    from shapely.geometry import Polygon
+    mid, shape = (x0 + x1) / 2, Polygon(line)
+    return em.merge([raised(shape, lambda c, u, h, way=way: rail.at(mid + way * h, c, u), rail.x * way, 0.0, (x1 - x0) / 2, bevel) for way in (-1, 1)])
+
+
+def slant_gear(rail):
+    """The head's gear: {part: mesh}."""
+    from shapely.geometry import Polygon
+    springs, arms, steel, holes = [], [], [], []
+    depth = slant.ROCKER_POCKET[4]
+    casting = [pocket_casting(rail, slant.rocker_pocket_outline(), depth, Polygon(slant.flange_ring(-0.02)))]
+    floor = -depth + 0.015
+    c, u, r = SLANT_SHAFT
+    steel.append(rocker_shaft(rail, SLANT_STANDS[0] - 0.17, SLANT_STANDS[-1] + 0.17, c, u, r))
+    hc = SLANT_STAND[1]
+    for x in SLANT_STANDS:
+        end = abs(x) > 11
+        hx = SLANT_END_STAND if end else SLANT_STAND[0]
+        line = [(hc + 0.1, floor), (hc, floor + 0.35), (hc, u - 0.1), (hc - 0.08, u), (-hc + 0.08, u), (-hc, u - 0.1), (-hc, floor + 0.35), (-hc - 0.1, floor)]
+        rows = [[rail.at(x + dx * hx, c + a * k, b) for a, b in line] for dx, k in ((-1, 0.95), (-0.88, 1), (0.88, 1), (1, 0.95))]
+        p, tris = loft(rows)
+        casting.append(creased(p, turned_out(p, tris), 30.0))
+        w = SLANT_STRAPS.get(x, 0.3) if not end else SLANT_END_STAND
+        steel.append(lathe(rail.at(x - w, c, u), rail.x, [(0, r - 0.01), (0, r + 0.07), (2 * w, r + 0.07), (2 * w, r - 0.01)], 28))
+        top = u + r + 0.05
+        steel += [lathe(rail.at(x, c, top - 0.05), rail.u, [(0, min(w, 0.28)), (0.1, min(w, 0.28)), (0.12, min(w, 0.28) - 0.03), (0.12, 0)], 20),
+                  hexagon(rail.at(x, c, top + 0.07), rail.u, 0.5 if not end else 0.44, 0.3)]
+    for x, a in slant.HEAD_BOLTS:
+        h = -slant.HEAD_BOLT_FOOT - floor
+        casting.append(lathe(rail.at(x, a, floor - 0.02), rail.u, [(0, 0.4), (0.05, 0.37), (h - 0.05, 0.36), (h - 0.03, 0.34), (h - 0.03, 0)], 22))
+        steel.append(lathe(rail.at(x, a, floor + h - 0.07), rail.u, [(0, 0.35), (0.08, 0.35), (0.09, 0.33), (0.09, 0)], 22))
+    lean = em.unit(rail.way(0, *SLANT_LEAN))
+    rod = np.array(em.unit(SLANT_ROD))
+    for bore in slant.BORE_X:
+        for way in (-1, 1):
+            seat = rail.at(bore + way * slant.VALVE_OFF, *SLANT_TIP) - lean * SLANT_STEM
+            valve_stack(seat, lean, springs, steel, 1.08, SLANT_STEM - 1.955)
+            low = (seat - rail.o) @ rail.u - floor
+            casting.append(lathe(seat - lean * (low + 0.3), lean, [(0, 0.78), (low + 0.26, 0.76), (low + 0.3, 0.72), (low + 0.3, 0)], 26))
+            x = bore + way * SLANT_ROCKER_X
+            hr, hx = SLANT_HUB
+            arms.append(side_plate(rail, SLANT_ROCKER, x - SLANT_WEB, x + SLANT_WEB))
+            arms.append(lathe(rail.at(x - hx, c, u), rail.x, [(0, r), (0, hr - 0.05), (0.05, hr), (2 * hx - 0.05, hr), (2 * hx, hr - 0.05), (2 * hx, r)], 32))
+            # The adjuster in its boss, its ball in the pushrod's cup.
+            arms.append(lathe(rail.at(x, SLANT_ADJUSTER, 1.86), rail.u, [(0, 0), (0, 0.29), (0.03, 0.31), (0.53, 0.31), (0.56, 0.28), (0.56, 0)], 20))
+            steel += [lathe(rail.at(x, SLANT_ADJUSTER, 2.4), rail.u, [(0, 0.2), (0.12, 0.2), (0.12, 0)], 16), hexagon(rail.at(x, SLANT_ADJUSTER, 2.5), rail.u, 0.5, 0.26),
+                      lathe(rail.at(x, SLANT_ADJUSTER, 1.62), rail.u, [(0, 0), (0.05, 0.12), (0.26, 0.14)], 16)]
+            top = np.array([SLANT_ADJUSTER + 0.02, 1.74])
+            foot = top - rod * (top[1] - floor) / rod[1]
+            long_ = float(np.linalg.norm(top - foot))
+            steel.append(lathe(rail.at(x, *foot), rail.way(0, *rod), [(0, 0.155), (long_ - 0.36, 0.155), (long_ - 0.26, 0.23), (long_ - 0.02, 0.24), (long_, 0.22), (long_ - 0.08, 0)], 14))
+            holes.append(em.disc(rail.at(x, foot[0] - 0.02, floor + 0.006), rail.u, 0.22, 16))
+        # Between a cylinder's rockers a spring on the shaft keeps them on their stands' sides,
+        # a sleeve between each and its stand.
+        gap = SLANT_ROCKER_X - SLANT_HUB[1]
+        springs.append(spring(rail.at(bore - gap, c, u), rail.x, r + 0.07, 0.08, 2 * gap, 5.0, 5, 12))
+        for way in (-1, 1):
+            a = bore + way * (SLANT_ROCKER_X + SLANT_HUB[1])
+            stand = min(SLANT_STANDS, key=lambda s: abs(s - a) if (s - bore) * way > 0 else 99)
+            b = stand - way * (SLANT_END_STAND if abs(stand) > 11 else SLANT_STAND[0])
+            if (b - a) * way > 0.03:
+                x0, long_ = min(a, b), abs(b - a)
+                steel.append(lathe(rail.at(x0, c, u), rail.x, [(0, r), (0, r + 0.09), (long_, r + 0.09), (long_, r)], 28))
+    return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
+
+
+def slant_finned(rail):
+    """The finned cover, with its bolts and what stands on it: {name: mesh}."""
+    spec = SLANT_FINNED
+    g, ft, half, roll = (spec[k] for k in ("gasket", "flange", "half", "roll"))
+    foot = g + ft
+
+    def section(x, inset=0.0):
+        return slant.cover_section(g + spec["top"], spec["left"], spec["right"], foot - 0.01, spec["corners"], inset)
+
+    def skin_to_car(mesh):
+        p, n, i = mesh
+        return slant.lean(p), slant.lean(n), i
+    bright = [skin_to_car(slant.cover_skin(section, np.linspace(-half + roll, half - roll, 12), half, roll)), skin_to_car(slant.cover_plate(g, foot))]
+    black = []
+    # The top's frame, across it and square off it, and the plug side's.
+    tilt = slant.LEAN
+    top = Rail(rail.at(0, 0, g + spec["top"]), rail.way(0, math.cos(tilt), math.sin(tilt)), rail.way(0, -math.sin(tilt), math.cos(tilt)))
+    lean = math.atan(slant.COVER_LEAN[0])
+    side = Rail(rail.at(0, spec["right"] + slant.COVER_LEAN[0] * foot, 0), rail.way(0, -math.sin(lean), math.cos(lean)), rail.way(0, math.cos(lean), math.sin(lean)))
+    ends = half - roll - 0.12
+    spots = [(slant.FILLER[0], slant.FILLER[1] / math.cos(tilt), SLANT_FLATS), (slant.BREATHER[0], slant.BREATHER[1] / math.cos(tilt), SLANT_FLATS)]
+    from shapely.geometry import box
+    for frame, fins, flats in ((top, SLANT_TOP_FINS, spots), (side, [g + v for v in SLANT_SIDE_FINS], [])):
+        black.append(placed(frame, box(-ends + 0.1, fins[0] - 0.14 + 0.1, ends - 0.1, fins[-1] + 0.14 - 0.1).buffer(0.1, quad_segs=4), 0.012))
+        bars = [(c, -ends, ends) for c in fins]
+        for flat in flats:
+            bars = cut_round(bars, flat)
+            bright.append(lathe(frame.at(flat[0], flat[1], -0.05), frame.u, [(0, flat[2]), (SLANT_FIN + 0.05, flat[2]), (SLANT_FIN + 0.1, flat[2] - 0.06), (SLANT_FIN + 0.1, 0)], 36))
+        fin_bars(frame, bars, 0.0, 0.012, SLANT_FIN, black, bright)
+    out = {"valve_cover_finned": em.merge(bright), "valve_cover_recess": em.merge(black), "valve_cover_gasket": skin_to_car(slant.cover_plate(0.0, g + 0.005, 0.02, 0.002))}
+    out.update({n: skin_to_car(m) for n, m in slant.cover_bolts(foot).items()})
+    for (x, c, _), fit in zip(spots, (filler_cap, breather)):
+        out.update(fit(top.at(x, c, SLANT_FIN + 0.04), top.u))
+    return out
+
+
+def slant_meshes():
+    """The slant six's gear and its finned cover: {stem: {name: mesh}}."""
+    rail = Rail(slant.W3(0, 0, slant.HEAD_TOP), slant.Wdir(1, 0), slant.Wdir(0, 1))
+    return {"valve-gear": {f"cylinder_head_rocker_{part}": mesh for part, mesh in slant_gear(rail).items()}, "valve-cover-finned": slant_finned(rail)}
+
+
 ENGINES = {"sbc": sbc_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351"),
-           "hemi-426": hemi_meshes, "wedge-383": lambda: wedge_meshes("383"), "wedge-440": lambda: wedge_meshes("440")}
+           "hemi-426": hemi_meshes, "wedge-383": lambda: wedge_meshes("383"), "wedge-440": lambda: wedge_meshes("440"),
+           "slant6": slant_meshes}
 
 
 def finish_for(name):
-    short = name.split("_", 3)[-1] if name.startswith("cylinder_head") else name
+    short = name[name.index("rocker"):] if name.startswith("cylinder_head") else name
     return next(m for prefix, m in FINISHES if short.startswith(prefix))
 
 
