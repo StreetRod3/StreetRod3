@@ -887,6 +887,8 @@ func _target_text(target: Array) -> String:
 	var label := _wing_nut_name(index) if key == GameState.SLOT_AIR_CLEANER else str((BOLT_NAMES_FLAT if _engine.is_flat() else BOLT_NAMES)[key][index])
 	if key == GameState.SLOT_HEADS and GameState.engine_head_count() == 1:
 		label = ["Head, front bolt", "Head, rear bolt"][index % 2]
+	elif key == GameState.SLOT_COVERS and GameState.engine_head_count() == 1:
+		label = ["Valve cover, front bolt", "Valve cover, rear bolt"][index % 2]
 	if turns == 0:
 		return "%s — thread it in" % label
 	if _loosening[key][index] or turns >= GameState.GEARBOX_BOLT_TIGHT:

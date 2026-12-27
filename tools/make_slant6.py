@@ -532,7 +532,7 @@ def cover_skin(section, xs, half, roll, height=0.0):
         for k in range(m - 1):
             a = i * m + k
             tris += [[a, a + 1, a + m + 1], [a, a + m + 1, a + m]]
-    for i, flip in ((0, False), (len(pts) - 1, True)):
+    for i, flip in ((0, True), (len(pts) - 1, False)):
         for k in range(1, m - 1):
             tri = [i * m, i * m + k, i * m + k + 1]
             tris.append(tri[::-1] if flip else tri)

@@ -82,7 +82,7 @@ The Offenhauser intakes follow the two Classic Industries photos, measured off t
 
 | What | State |
 | --- | --- |
-| Rocker gear, stock cover in paint or chrome, finned cover in black or polished | Modeled, for review: `renders/valve-gear-and-covers.png`. Not in the game yet |
+| Rocker gear, stock cover in paint or chrome, finned cover in black or polished | In the game, a part of their own (`covers-slant6-*`). `renders/valve-gear-and-covers.png` |
 
 The photo shows only the manifold side of Offenhauser's cover: the plug side is drawn smooth with pockets of the same kind round its bolts. The name and its plate are left off, the fifth ridge running through where they were, and the breather pushed on the tube is not in the photo.
 

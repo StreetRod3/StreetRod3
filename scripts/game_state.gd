@@ -198,14 +198,14 @@ const ALL_SLOTS: Array[String] = [
 const NO_PART_ID := "none"
 ## 3: the VW's cylinders and valve covers are parts of their own. 4: the small-block
 ## Chevy's valve covers are. 5: the big-block Chevy's are. 6: the small-block Ford's are.
-## 7: the Hemi's are. 8: the wedges' are.
-const SAVE_VERSION := 8
+## 7: the Hemi's are. 8: the wedges' are. 9: the slant six's is.
+const SAVE_VERSION := 9
 ## The save version from which each engine family has its `FAMILY_ONLY_SLOTS`. Engines in
 ## older saves had those parts on them, unlisted.
-const FAMILY_ONLY_SINCE := {"vw-flat4": 3, "chevy-sbc": 4, "chevy-bbc": 5, "ford-windsor": 6, "chrysler-hemi": 7, "chrysler-wedge": 8}
+const FAMILY_ONLY_SINCE := {"vw-flat4": 3, "chevy-sbc": 4, "chevy-bbc": 5, "ford-windsor": 6, "chrysler-hemi": 7, "chrysler-wedge": 8, "chrysler-slant6": 9}
 ## Heads that came with covers of their own before their family had them as a part, and the
 ## covers an older save gets for them.
-const COVERS_FROM_HEADS := {"heads-windsor-finned": "covers-sbf-polished", "heads-hemi-finned": "covers-hemi-polished", "heads-wedge-finned": "covers-wedge-polished"}
+const COVERS_FROM_HEADS := {"heads-windsor-finned": "covers-sbf-polished", "heads-hemi-finned": "covers-hemi-polished", "heads-wedge-finned": "covers-wedge-polished", "heads-slant6-finned": "covers-slant6-polished"}
 const REMOVABLE_SLOTS: Array[String] = [
 	SLOT_EXHAUST, SLOT_MUFFLER, SLOT_MUFFLER_LEFT, SLOT_TIRES,
 	SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER,
@@ -1069,9 +1069,9 @@ func engine_trouble() -> String:
 	if not is_hood_part_bolted(SLOT_HEADS):
 		return "The cylinder heads are loose."
 	if family_has_slot(family, SLOT_COVERS) and slot_part(SLOT_COVERS).is_empty():
-		return "There are no valve covers."
+		return "There are no valve covers." if engine_head_count() > 1 else "There is no valve cover."
 	if family_has_slot(family, SLOT_COVERS) and not is_hood_part_bolted(SLOT_COVERS):
-		return "The valve covers are loose."
+		return "The valve covers are loose." if engine_head_count() > 1 else "The valve cover is loose."
 	if slot_part(SLOT_INTAKE).is_empty():
 		return "There is no intake manifold."
 	if not is_hood_part_bolted(SLOT_INTAKE):
@@ -1214,8 +1214,8 @@ func hood_part_blocker(key: String) -> String:
 				return "front"
 		SLOT_COVERS:
 			# The air cleaner's rim and the plug wires are over them, unless they are out at
-			# the engine's sides.
-			if slot_from_below(key, engine_family(get_equipped_engine())):
+			# the engine's sides or it has one head.
+			if not _covers_crowded():
 				return ""
 			if not slot_part(SLOT_AIR_CLEANER).is_empty():
 				return SLOT_AIR_CLEANER
@@ -1236,6 +1236,13 @@ func hood_part_blocker(key: String) -> String:
 			if plug_wires:
 				return "wires"
 	return ""
+
+
+## Whether the engine's air cleaner and plug wires are in the way of its valve covers: a
+## V8's. A flat engine's covers are out at its sides, and an inline engine's carburetor and
+## plugs are off either side of its one head.
+func _covers_crowded() -> bool:
+	return engine_head_count() > 1 and not slot_from_below(SLOT_COVERS, engine_family(get_equipped_engine()))
 
 
 ## Why a spare part cannot go into the empty spot at `key` under the hood, or "".
@@ -1264,7 +1271,7 @@ func hood_spot_trouble(key: String) -> String:
 		return ""
 	if slot_part(SLOT_HEADS).is_empty():
 		return "Put the cylinder heads on first."
-	if key == SLOT_COVERS and not slot_from_below(key, engine_family(get_equipped_engine())):
+	if key == SLOT_COVERS and _covers_crowded():
 		if not slot_part(SLOT_AIR_CLEANER).is_empty():
 			return "Take the air cleaner off first."
 		if plug_wires:

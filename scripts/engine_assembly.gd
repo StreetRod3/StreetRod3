@@ -1225,6 +1225,18 @@ class SixLayout:
 	var outlets: Dictionary = {}
 	var exhaust_run: Vector3
 	var nodes_heads: Array[String]
+	## A valve cover that is a part of its own (`GameState.SLOT_COVERS`): its nodes, the model
+	## of what is under it, the models of its styles, the two bolts on it that the hood screen
+	## turns (on the head) and which of the model's those are, and how high the stock one's
+	## seat and the others' are over the head. None on a six whose cover is on its head.
+	var nodes_covers: Array[String] = []
+	var valve_gear: String = ""
+	var covers: Dictionary = {}
+	var cover_bolts: Array[Vector3] = []
+	var cover_bolts_turned: Array[int] = []
+	var cover_bolt_dir: Vector3 = Vector3(0.0, 0.0, 1.0)
+	var cover_seat: float
+	var cover_seat_finned: float
 	var nodes_intake: Array[String] = ["intake_manifold"]
 	var nodes_carb: Array[String] = ["carburetor", "carb_throat"]
 	var nodes_cleaner: Array[String] = ["air_cleaner"]
@@ -1240,10 +1252,14 @@ class SixLayout:
 	func point(p: Vector3) -> Vector3:
 		return Vector3(p.x * FH_IN, (p.y - crank_y) * FH_IN, p.z * FH_IN + CRANK_Z)
 
+	## The model of `part`, a valve cover of its own. Empty for the stock one, in the engine's.
+	func cover_model(part: Dictionary) -> String:
+		return str(part.get("model", covers.get(str(part.get("style", "")), "")))
+
 	## Everything the long block leaves to the other parts' rigs.
 	func nodes_off_block() -> Array[String]:
 		var out: Array[String] = []
-		for nodes: Array[String] in [nodes_heads, nodes_intake, nodes_carb, nodes_cleaner, nodes_distributor, nodes_wires, nodes_front, nodes_balancer, nodes_exhaust]:
+		for nodes: Array[String] in [nodes_heads, nodes_covers, nodes_intake, nodes_carb, nodes_cleaner, nodes_distributor, nodes_wires, nodes_front, nodes_balancer, nodes_exhaust]:
 			out.append_array(nodes)
 		return out
 
@@ -1334,9 +1350,9 @@ static func _slant_layout() -> SixLayout:
 	six.cam_up = Vector3(0.0, sin(_SLANT_LEAN), cos(_SLANT_LEAN))
 	six.dist_axis = Vector3(0.0, 0.805, 0.594)
 	six.dist_bolt = Vector3(-1.3, 6.9, 1.9)
-	# On the bosses down the plug side between cylinders 1 and 2 and 5 and 6, where the
-	# model's bolt heads are (3.45 in out from the bores, 2.7 in over the deck).
-	six.head_bolts = [Vector3(-8.0, 9.68, 9.86), Vector3(8.0, 9.68, 9.86)]
+	# Under the valve cover on the plug side between cylinders 1 and 2 and 5 and 6, where the
+	# model's bolt heads are (1.75 in out from the bores, 3.3 in over the deck).
+	six.head_bolts = [Vector3(-8.0, 8.506, 11.232), Vector3(8.0, 8.506, 11.232)]
 	six.head_bolt_dir = six.cam_up
 	six.intake_bolts = [Vector3(-7.2, 3.31, 13.54), Vector3(7.2, 3.31, 13.54)]
 	six.intake_bolt_dir = Vector3(0.0, -cos(_SLANT_LEAN), sin(_SLANT_LEAN))
@@ -1348,7 +1364,16 @@ static func _slant_layout() -> SixLayout:
 		"split": [Vector3(-2.4, -5.15, 3.69), Vector3(3.0, -5.15, 3.69)],
 	}
 	six.exhaust_run = Vector3(11.0, -2.4, 9.7)
-	six.nodes_heads = ["cylinder_head", "valve_cover", "spark_plug", "water_outlet", "head_bolts"]
+	six.nodes_heads = ["cylinder_head", "spark_plug", "water_outlet", "head_bolts"]
+	# The cover's rail is 14.38 in up the bank; its bolts on the plug side, 2.78 in out.
+	six.nodes_covers = ["valve_cover", "valve_bolt"]
+	six.valve_gear = "res://assets/parts/slant6-valve-gear.glb"
+	six.covers = {"finned": "res://assets/parts/slant6-valve-cover-finned.glb"}
+	six.cover_bolts = [Vector3(-10.1, 9.598, 11.063), Vector3(10.1, 9.598, 11.063)]
+	six.cover_bolts_turned = [4, 7]
+	six.cover_bolt_dir = six.cam_up
+	six.cover_seat = 0.1
+	six.cover_seat_finned = 0.34
 	return six
 
 
@@ -1504,6 +1529,7 @@ const _NODES_FRONT_DRIVE: Array[String] = ["crank_pulley", "upper_pulley", "alte
 const PAINT := Color(0.41, 0.44, 0.46)
 const _ALUMINUM := Color(0.7, 0.7, 0.69)
 const _CHROME := Color(0.9, 0.9, 0.92)
+const _COVER_SATIN := Color(0.56, 0.56, 0.57)
 const _STEEL := Color(0.62, 0.62, 0.63)
 const _BLACK := Color(0.03, 0.03, 0.03)
 const _RUBBER := Color(0.05, 0.05, 0.05)
@@ -1759,6 +1785,8 @@ func rebuild(key: String) -> Node3D:
 		GameState.SLOT_COVERS:
 			if is_flat():
 				_build_flat_covers(rig, _view_part(key))
+			elif is_six():
+				_build_six_cover(rig, _view_part(key))
 			else:
 				_build_sb_covers(rig, _view_part(key))
 		GameState.SLOT_INTAKE:
@@ -1778,13 +1806,20 @@ func rebuild(key: String) -> Node3D:
 func _present(key: String) -> bool:
 	# Only the flat-four's cylinders are apart from the block, and only a few engines'
 	# covers from the heads.
-	if GameState.FAMILY_ONLY_SLOTS.has(key) and not is_flat() and not (key == GameState.SLOT_COVERS and is_sbc() and not _sb().nodes_covers.is_empty()):
+	if GameState.FAMILY_ONLY_SLOTS.has(key) and not is_flat() and not (key == GameState.SLOT_COVERS and _covers_apart()):
 		return false
 	if key == FRONT:
 		return _view_fitted(GameState.HOOD_ENGINE) and _view_front()
 	if key == WIRES:
 		return _view_fitted(GameState.HOOD_ENGINE) and _view_wires() and not _view_part(GameState.SLOT_DISTRIBUTOR).is_empty() and not _view_part(GameState.SLOT_HEADS).is_empty()
 	return _view_fitted(key)
+
+
+## Whether a small-block's or a six's valve covers are a part of their own.
+func _covers_apart() -> bool:
+	if is_six():
+		return not _six().nodes_covers.is_empty()
+	return is_sbc() and not _sb().nodes_covers.is_empty()
 
 
 ## Where each bolt of a part goes, in engine units: origin at the hole, +Z out of it.
@@ -1865,6 +1900,10 @@ func _six_bolt_spots(key: String) -> Array[Transform3D]:
 		GameState.SLOT_HEADS:
 			for p in layout.head_bolts:
 				out.append(Transform3D(_axis_basis(layout.head_bolt_dir), six(p)))
+		GameState.SLOT_COVERS:
+			var seat := layout.cover_seat if layout.cover_model(_view_part(key)).is_empty() else layout.cover_seat_finned
+			for p in layout.cover_bolts:
+				out.append(Transform3D(_axis_basis(layout.cover_bolt_dir), six(p + layout.cover_bolt_dir * seat)))
 		GameState.SLOT_INTAKE:
 			var lift := float(layout.style_lift.get(str(_view_part(GameState.SLOT_INTAKE).get("style", "")), 0.0))
 			for p in layout.intake_bolts:
@@ -2478,14 +2517,17 @@ func _build_heads(rig: Node3D, part: Dictionary) -> void:
 			casting.material_override = _mat("aluminum", _ALUMINUM, 0.75, 0.35)
 
 
-## The six's head from the engine's model, its valve cover from the part's own model when
-## it has one (the finned cover), and the exhaust bolted to it as the manifold part has it.
+## The six's head from the engine's model, with its valve gear where the cover is a part of
+## its own, or its valve cover from the part's own model when it has one (the finned cover),
+## and the exhaust bolted to it as the manifold part has it.
 func _build_six_head(rig: Node3D, part: Dictionary) -> void:
 	var head := Node3D.new()
 	head.name = "Head_1"
 	rig.add_child(head)
 	var cover := str(part.get("model", ""))
 	var nodes := _six().nodes_heads
+	if not _six().valve_gear.is_empty():
+		_add_model_filtered(head, _six().valve_gear, func(_n: String) -> bool: return true)
 	if cover.is_empty() or not ResourceLoader.exists(cover):
 		_add_model_nodes(head, nodes, true)
 	else:
@@ -2499,6 +2541,23 @@ func _build_six_head(rig: Node3D, part: Dictionary) -> void:
 		_add_model_nodes(head, _six().nodes_exhaust, true)
 	else:
 		_add_model_filtered(head, headers, func(n: String) -> bool: return n.begins_with("exhaust"))
+
+
+## The six's valve cover with what stands on it, from the part's model or the engine's own,
+## less the bolts the hood screen turns.
+func _build_six_cover(rig: Node3D, part: Dictionary) -> void:
+	var layout := _six()
+	var path := layout.cover_model(part)
+	if path.is_empty() or not ResourceLoader.exists(path):
+		path = _model_path()
+	var cover := Node3D.new()
+	cover.name = "Cover_1"
+	rig.add_child(cover)
+	var turned: Array[String] = []
+	for i in layout.cover_bolts_turned:
+		turned.append("valve_bolt_%d" % i)
+	_add_model_filtered(cover, path, func(n: String) -> bool: return _begins_any(n, layout.nodes_covers) and not turned.has(n))
+	finish_covers(rig, part)
 
 
 ## The flat-four's cylinders, each side's two in a node of its own, and the pistons in them:
@@ -2554,7 +2613,7 @@ func _build_sb_covers(rig: Node3D, part: Dictionary) -> void:
 
 
 ## Finned covers are black between the fins as modeled; the polished ones are bright all
-## over. Chrome ones are the stock ones plated, all but the bolts, the plugs' seals and the
+## over, the satin ones bright with the casting's dull metal between the fins. Chrome ones are the stock ones plated, all but the bolts, the plugs' seals and the
 ## PCV valve.
 static func finish_covers(covers: Node3D, part: Dictionary) -> void:
 	var finish := str(part.get("finish", ""))
@@ -2568,6 +2627,14 @@ static func finish_covers(covers: Node3D, part: Dictionary) -> void:
 			for node in covers.find_children(prefix, "MeshInstance3D", true, false):
 				if not node.name.begins_with("valve_cover_well") and not node.name.begins_with("valve_cover_pcv"):
 					(node as MeshInstance3D).material_override = plate
+		return
+	if finish == "satin":
+		var dull := StandardMaterial3D.new()
+		dull.albedo_color = _COVER_SATIN
+		dull.metallic = 0.35
+		dull.roughness = 0.6
+		for node in covers.find_children("valve_cover_recess*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).material_override = dull
 		return
 	if finish != "polished":
 		return
