@@ -736,3 +736,5 @@ The Stovebolt's valve cover is a part of its own now too, on the 216 and the 235
 The small-block Ford has chrome Power by Ford valve covers now, for the 260, 289, 302 and 351 Windsor. They are stamped covers with a flat top that slopes toward the valley and the name raised in the chrome, drawn from photos of a real set, with a black oil filler cap on one and a black breather on the other. They are $66 at Royal Rods and only change the looks, and cars in the paper can come with them.
 
 The pictures of valve covers at Royal Rods and in the paper show all their bolts. Two of each cover's bolts were missing, the ones that turn on the hood screen: the top row on the 383 and 440's, the top corners on the small-block Ford's, and both nuts on the Stovebolt's. The two covers of a pair no longer run into each other either, which the VW's did worst.
+
+The catalog at Royal Rods gives the picture of the part two fifths of its width in any window. In a small one the picture was squeezed to a strip with the end of the part cut off. The chrome valve covers' bolts are chrome too; the 383 and 440's were still engine orange.

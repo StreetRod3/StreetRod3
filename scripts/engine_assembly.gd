@@ -2641,7 +2641,7 @@ func _build_sb_covers(rig: Node3D, part: Dictionary) -> void:
 
 ## Finned covers are black between the fins as modeled; the polished ones are bright all
 ## over, the satin ones bright with the casting's dull metal between the fins. Chrome ones are
-## the stock ones plated, all but the bolts, the plugs' seals and the PCV valve; the Power by
+## the stock ones plated, bolts and all but the plugs' seals and the PCV valve; the Power by
 ## Ford ones keep a black cap and breather.
 static func finish_covers(covers: Node3D, part: Dictionary) -> void:
 	var finish := str(part.get("finish", ""))
@@ -2654,6 +2654,7 @@ static func finish_covers(covers: Node3D, part: Dictionary) -> void:
 		var plated: Array[String] = ["valve_cover*", "oil_filler*"]
 		if str(part.get("style", "")) == "power":
 			plated = ["valve_cover_power*"]
+		plated.append("valve_bolt*")
 		for prefix in plated:
 			for node in covers.find_children(prefix, "MeshInstance3D", true, false):
 				if not node.name.begins_with("valve_cover_well") and not node.name.begins_with("valve_cover_pcv"):

@@ -590,9 +590,10 @@ func _build_ui() -> void:
 	split.add_theme_constant_override(&"separation", 14)
 	margin.add_child(split)
 	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_FILL
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.custom_minimum_size = Vector2(1040, 0)
+	# Three fifths for the list, the rest for the picture beside it.
+	column.size_flags_stretch_ratio = 1.5
 	split.add_child(column)
 	_catalog_title = Label.new()
 	_catalog_title.add_theme_font_size_override(&"font_size", 22)
@@ -616,6 +617,7 @@ func _build_ui() -> void:
 	_catalog_scroll = ScrollContainer.new()
 	_catalog_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_catalog_scroll.follow_focus = true
+	_catalog_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_catalog_scroll)
 	_catalog_list = VBoxContainer.new()
 	_catalog_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -663,6 +665,7 @@ func _build_ui() -> void:
 			var button := Button.new()
 			button.text = "%s  —  $%d" % [_item_label(part), int(part.get("price", 0))]
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.set_meta(&"catalog_filter", filter)
 			button.set_meta(&"part_id", str(part["id"]))
@@ -717,6 +720,7 @@ func _build_part_preview() -> Control:
 	_preview_frame = SubViewportContainer.new()
 	_preview_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_preview_frame.stretch = true
+	_preview_frame.resized.connect(_frame_part_camera)
 	preview_column.add_child(_preview_frame)
 	var viewport := SubViewport.new()
 	viewport.own_world_3d = true
@@ -832,7 +836,9 @@ func _frame_part_camera() -> void:
 	var height := bounds.size.y * absf(scale.y)
 	var focus := Vector3(0.0, height * 0.5, 0.0)
 	var extent := maxf(bounds.size.x * absf(scale.x), maxf(height, bounds.size.z * absf(scale.z)))
-	var dist := extent * 0.72 / tan(deg_to_rad(_preview_camera.fov * 0.5))
+	# Farther off in a picture taller than it is wide, so the ends still fit.
+	var tall := maxf(1.0, _preview_frame.size.y / maxf(_preview_frame.size.x, 1.0))
+	var dist := extent * 0.72 * tall / tan(deg_to_rad(_preview_camera.fov * 0.5))
 	var eye := focus + _PartPreview.LOOK_FROM.normalized() * dist
 	_preview_camera.look_at_from_position(eye, focus)
 
