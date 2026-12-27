@@ -24,8 +24,9 @@ cylinder's two studs, and its covers are the small-block's to its own rail, with
 the oil filler or the breather.
 
 The small-block Ford's gear is the small-block Chevy's on its own valves, intake first on the
-right, its covers on the Windsor's slant-ended outline: fins the whole length, or open COBRA
-letters between short ones, as on the covers of the 1965 Shelby GT350.
+right, its covers on the Windsor's slant-ended outline: plain fins the whole length, or the Cobra
+covers, black castings with a crowned face, COBRA over POWERED BY FORD in a panel among their
+fins and a riveted plate, measured and traced from a photo of a set.
 """
 import argparse
 import math
@@ -50,7 +51,7 @@ ROCKER_STEEL = {"name": "rocker steel", "pbrMetallicRoughness": {
 BARE_IRON = {"name": "bare iron", "pbrMetallicRoughness": {
     "baseColorFactor": [0.3, 0.28, 0.26, 1], "metallicFactor": 0.5, "roughnessFactor": 0.6}}
 FINISHES = [("rocker_casting", BARE_IRON), ("rocker_springs", SPRING_STEEL), ("rocker_arms", ROCKER_STEEL), ("rocker_holes", sbc.BLACK),
-            ("rocker", STEEL), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED),
+            ("rocker", STEEL), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED), ("valve_cover_plate", STEEL),
             ("valve_cover_gasket", CORK), ("valve_cover_breather", sbc.BLACK), ("valve_cover_filler_neck", sbc.CHROME),
             ("oil_filler", sbc.BLACK), ("valve_bolt", STEEL)]
 
@@ -588,44 +589,276 @@ SBF_INTAKE, SBF_EXHAUST = -0.9, 0.95
 SBF_FINNED = {"gasket": 0.06, "flange": 0.25, "face": 2.9, "fin": 3.1, "round": 0.14}
 SBF_FINS = [3.5 + 0.345 * k for k in range(-3, 4)]
 SBF_FLAT = (6.35, 3.5, 1.0)         # the oil filler's on the left cover, the breather's on the right
-# The open-letter Cobra covers': the letters' height, width, stroke and gap, and how far out
-# from the middle the fins beside them start.
-COBRA = (1.2, 0.98, 0.24, 0.3)
-COBRA_FINS = {-2: 3.35, -1: 3.35, 0: 3.35, 1: 3.35, 2: 3.35}
+
+# The Cobra covers, measured from the photo in reference/parts/ford-windsor/valve-covers: the
+# face is crowned, level at the valley's edge and rolling over toward the exhaust side. t is
+# the distance along that curve from the first fin's row, h the height off it.
+COBRA_PITCH = 0.5                   # between the fins' rows
+COBRA_FALL = [-2, 1, 4.5, 8.5, 13, 18, 24, 31, 40, 53, 58]  # the face's slope at each row, in degrees
+COBRA_C0, COBRA_TOP = 4.78, 3.0     # the first row across, the face's highest over the gasket
+COBRA_RISE, COBRA_FIN = 0.17, 0.215     # the fins' height and width
+# Half the face's length, along the curve.
+COBRA_HALF = [(-0.16, 7.1), (0, 7.22), (0.5, 7.47), (1, 7.68), (1.5, 7.88), (2, 8.07), (2.5, 8.24), (3, 8.37), (3.5, 8.47), (4, 8.52), (4.3, 8.46), (4.5, 8.3), (4.62, 8.05), (4.68, 7.7)]
+COBRA_BITE = 0.47                   # the grooves over the outer bolts
+COBRA_NOTCH = (0.6, 0.98, 0.62)     # the valley bolt's: half as wide, how deep at the face and at the flange
+COBRA_HOLE = (4.4, 2.35, 1.02)      # the filler's or breather's pad: x, t, radius
+COBRA_PANEL = (1.28, -6.72, 1.14, 3.36)     # the panel the name stands in: x from and to, t from and to
+COBRA_PLATE = [(-0.95, 3.4), (0.98, 3.4), (0.98, 3.86), (0.82, 3.86), (0.82, 4.07), (-0.82, 4.07), (-0.82, 3.86), (-0.95, 3.86)]
+COBRA_RIVETS = [(-0.72, 3.56), (0.75, 3.56)]
+# The name, traced from the photo flattened out, in pixels (y down): each line's top, bottom,
+# uprights and bars, then its letters from and to. The scale, and where the middle bolt is.
+COBRA_SCALE, COBRA_MID = 200.0, (280.0, -220.0)
+COBRA_NAME = [
+    ((42, 290, 60, 57), [("C", 83, 338), ("O", 377, 648), ("B", 690, 945), ("R", 993, 1245), ("A", 1270, 1567)]),
+    ((340, 434, 26, 22), [("P", 87, 177), ("O", 186, 290), ("W", 298, 463), ("E", 470, 552), ("R", 567, 662), ("E", 677, 758), ("D", 777, 877), ("B", 922, 1022),
+                          ("Y", 1027, 1131), ("F", 1166, 1248), ("O", 1256, 1358), ("R", 1370, 1468), ("D", 1485, 1588)])]
 
 
-def cobra_shape():
-    """COBRA in block letters as one shape in inches, its middle on 0, 0."""
-    from shapely import affinity
-    from shapely.geometry import LineString, box
+def rounded(x0, y0, x1, y1, r, corners="nesw"):
+    """A box with the named corners rounded: n top left, e top right, s bottom right, w bottom left (y down)."""
+    from shapely.geometry import Point, box
+    shape = box(x0, y0, x1, y1)
+    for corner, x, y, cx, cy in (("n", x0, y0, x0 + r, y0 + r), ("e", x1, y0, x1 - r, y0 + r), ("s", x1, y1, x1 - r, y1 - r), ("w", x0, y1, x0 + r, y1 - r)):
+        if corner in corners:
+            shape = shape.difference(box(min(x, cx), min(y, cy), max(x, cx), max(y, cy)).difference(Point(cx, cy).buffer(r, quad_segs=6)))
+    return shape
+
+
+def letter(ch, x0, x1, y0, y1, stem, arm):
+    """One wide square-shouldered capital in the box given (y down), its uprights stem wide and
+    its bars arm deep."""
+    from shapely.geometry import Polygon, box
     from shapely.ops import unary_union
-    h, w, t, gap = COBRA
+    h, w = y1 - y0, x1 - x0
+    big, small = 0.29 * h, 0.12 * h
+    mid = (y0 + y1) / 2
+    if ch in "OCD":
+        cut = "es" if ch == "D" else "nesw"
+        shape = rounded(x0, y0, x1, y1, big, cut).difference(rounded(x0 + stem, y0 + arm, x1 - stem, y1 - arm, small, cut))
+        return shape.difference(box(x1 - stem * 1.02, y0 + 0.355 * h, x1 + 1, y0 + 0.625 * h)) if ch == "C" else shape
+    if ch in "EF":
+        bars = [box(x0, y0, x0 + stem, y1), box(x0, y0, x1, y0 + arm), box(x0, mid - arm / 2, x1 - 0.03 * w, mid + arm / 2)]
+        return unary_union(bars + ([box(x0, y1 - arm, x1, y1)] if ch == "E" else []))
+    if ch == "B":
+        waist = y0 + 0.51 * h
+        outer = unary_union([rounded(x0, y0, x1 - 0.03 * w, waist + 0.03 * h, 0.2 * h, "es"), rounded(x0, waist - 0.03 * h, x1, y1, 0.22 * h, "es")])
+        return outer.difference(unary_union([rounded(x0 + stem, y0 + arm, x1 - 0.03 * w - stem, waist - arm / 2, 0.07 * h, "es"),
+                                             rounded(x0 + stem, waist + arm / 2 - 0.01 * h, x1 - stem, y1 - arm, 0.07 * h, "es")]))
+    if ch in "PR":
+        foot = y0 + (0.75 if ch == "R" else 0.7) * h
+        if ch == "P":
+            shape = unary_union([rounded(x0, y0, x1, foot, 0.24 * h, "es"), box(x0, y0, x0 + stem, y1)])
+        else:
+            # Nipped in at the waist, between the bowl and the leg.
+            shape = unary_union([rounded(x0, y0, x1, y0 + 0.65 * h, 0.22 * h, "es"), box(x0, y0, x0 + stem, y1), box(x0, y0 + 0.5 * h, x1 - 0.14 * w, foot),
+                                 rounded(x1 - stem - 0.02 * w, y0 + 0.6 * h, x1, y1, 0.17 * h, "e")])
+        return shape.difference(rounded(x0 + stem, y0 + arm, x1 - stem, foot - arm, 0.09 * h, "es"))
+    if ch == "A":
+        c, top, leg = (x0 + x1) / 2, 0.145 * w, 0.225 * w
+        full = Polygon([(x0, y1), (c - top, y0), (c + top, y0), (x1, y1)])
+        lean = (c - top - x0) / h
 
-    def block(x0, y0, x1, y1, r=0.3):
-        return box(x0 + r, y0 + r, x1 - r, y1 - r).buffer(r, quad_segs=6)
-
-    def ring(x0, y0, x1, y1, r=0.3):
-        return block(x0, y0, x1, y1, r).difference(block(x0 + t, y0 + t, x1 - t, y1 - t, max(r - t, 0.06)))
-
-    def bowl(y0, y1, x1):
-        # Square on the left, where it stands against the letter's back.
-        outer = unary_union([block(0, y0, x1, y1, 0.26), box(0, y0, x1 / 2, y1)])
-        return outer.difference(unary_union([block(t, y0 + t * 0.9, x1 - t, y1 - t * 0.9, 0.08), box(t, y0 + t * 0.9, x1 / 2, y1 - t * 0.9)]))
-
-    o = ring(0, 0, w, h)
-    c = o.difference(box(w - t - 0.02, h * 0.36, w + 1, h * 0.64))
-    b = unary_union([bowl(0, h * 0.5 + t * 0.45, w), bowl(h * 0.5 - t * 0.45, h, w * 0.95)])
-    leg = LineString([(w * 0.42, h * 0.5), (w - t * 0.62, -0.2)]).buffer(t * 0.55, cap_style=2).intersection(box(0, 0, w + 0.1, h * 0.5))
-    r = unary_union([bowl(h * 0.42, h, w), box(0, 0, t, h), leg])
-    a = LineString([(t * 0.35, -0.3), (w / 2, h * 1.02), (w - t * 0.35, -0.3)]).buffer(t * 0.52, cap_style=2, join_style=2).intersection(box(-0.2, 0, w + 0.2, h))
-    a = unary_union([a, box(w * 0.22, h * 0.2, w * 0.78, h * 0.2 + t * 0.85)])
-    word = unary_union([affinity.translate(g, k * (w + gap)) for k, g in enumerate((c, o, b, r, a))])
-    return affinity.translate(word, -(5 * w + 4 * gap) / 2, -h / 2).simplify(0.004)
+        def inner(y):
+            return x0 + leg + (y1 - y) * lean * 0.93
+        hole = Polygon([(c, y0 + 0.22 * h), (inner(y0 + 0.61 * h), y0 + 0.61 * h), (2 * c - inner(y0 + 0.61 * h), y0 + 0.61 * h)])
+        foot = Polygon([(x0 + leg, y1 + 1), (inner(y0 + 0.82 * h), y0 + 0.82 * h), (2 * c - inner(y0 + 0.82 * h), y0 + 0.82 * h), (x1 - leg, y1 + 1)])
+        return full.difference(unary_union([hole, foot]))
+    if ch == "W":
+        half = [(0, 0), (0.18, 0), (0.29, 0.79), (0.4, 0), (0.6, 0), (0.71, 0.79), (0.82, 0), (1, 0), (0.825, 1), (0.63, 1), (0.5, 0.29), (0.37, 1), (0.175, 1)]
+        return Polygon([(x0 + a * w, y0 + b * h) for a, b in half])
+    if ch == "Y":
+        c, s, fork = (x0 + x1) / 2, stem * 1.2, y0 + 0.6 * h
+        return unary_union([box(c - stem / 2, fork - 0.05 * h, c + stem / 2, y1),
+                            Polygon([(x0, y0), (x0 + s, y0), (c, fork - 0.13 * h), (x1 - s, y0), (x1, y0), (c + stem / 2, fork), (c - stem / 2, fork)])])
+    raise ValueError(ch)
 
 
-def sbf_cover(rail, name=0):
-    """One of the Ford's finned covers: {part: mesh}. With name, 1 or -1 for which way along x
-    it reads, COBRA stands between short fins."""
+def cobra_name():
+    """COBRA over POWERED BY FORD, each letter a shape in inches (x to the reader's right, t)."""
+    from shapely import affinity
+    return [affinity.affine_transform(letter(ch, x0, x1, *line), [1 / COBRA_SCALE, 0, 0, 1 / COBRA_SCALE, -COBRA_MID[0] / COBRA_SCALE, -COBRA_MID[1] / COBRA_SCALE])
+            for line, letters in COBRA_NAME for ch, x0, x1 in letters]
+
+
+class Crown:
+    """The Cobra covers' curved face on a rail: points by x along, t down the curve, h off it."""
+
+    def __init__(self, rail, base):
+        self.rail = rail
+        self.t = np.linspace(-0.5, 5.0, 551)
+        fall = np.radians(np.interp(self.t, np.arange(len(COBRA_FALL)) * COBRA_PITCH, COBRA_FALL))
+        fall = np.convolve(np.pad(fall, 20, mode="edge"), np.ones(41) / 41, "valid")
+        step = np.diff(self.t, prepend=self.t[0])
+        self.fall, self.c, self.u = fall, -np.cumsum(np.cos(fall) * step), -np.cumsum(np.sin(fall) * step)
+        self.c += COBRA_C0 - np.interp(0.0, self.t, self.c)
+        self.u += base - self.u.max()
+
+    def across(self, t):
+        return np.interp(t, self.t, self.c)
+
+    def height(self, t):
+        return np.interp(t, self.t, self.u)
+
+    def way(self, x, t, h, at):
+        """A direction x along, t down the curve and h off it, at the place at down the curve."""
+        a = np.interp(at, self.t, self.fall)
+        return self.rail.way(x, -t * math.cos(a) - h * math.sin(a), -t * math.sin(a) + h * math.cos(a))
+
+    def at(self, x, t, h):
+        a = np.interp(t, self.t, self.fall)
+        return self.rail.at(x, self.across(t) - h * math.sin(a), self.height(t) + h * math.cos(a))
+
+    def cap(self, shape, h, step=0.25):
+        """A shape (x, t) laid on the curve at height h."""
+        import mapbox_earcut
+        from shapely.geometry import box
+        _, t0, _, t1 = shape.bounds
+        pieces = []
+        for k in range(math.floor(t0 / step), math.ceil(t1 / step)):
+            strip = shape.intersection(box(-20, k * step, 20, (k + 1) * step))
+            for poly in getattr(strip, "geoms", [strip]):
+                if poly.geom_type != "Polygon" or poly.area < 1e-6:
+                    continue
+                rings = [np.array(q.coords)[:-1] for q in [poly.exterior, *poly.interiors]]
+                flat = np.vstack(rings)
+                idx = mapbox_earcut.triangulate_float64(flat, np.cumsum([len(q) for q in rings]).astype(np.uint32)).reshape(-1, 3)
+                pieces.append(em.orient([self.at(x, t, h) for x, t in flat], [self.way(0, 0, 1, t) for _, t in flat], idx.tolist()))
+        return em.merge(pieces)
+
+    def wall(self, shape, h0, h1, grow=0.0, lean=0.0, step=0.25):
+        """The sides of a shape (x, t) from h0 up to h1, its foot wider by grow."""
+        from shapely.geometry import Point
+        from shapely.prepared import prep
+        pieces = []
+        for poly in getattr(shape, "geoms", [shape]):
+            inside = prep(poly.buffer(1e-6))
+            for ring in [poly.exterior, *poly.interiors]:
+                xy = np.array(ring.coords)
+                for a, b in zip(xy, xy[1:]):
+                    long = np.linalg.norm(b - a)
+                    if long < 1e-6:
+                        continue
+                    n = np.array([b[1] - a[1], a[0] - b[0]]) / long
+                    if inside.contains(Point(*((a + b) / 2 + n * 0.002))):
+                        n = -n
+                    m = max(1, math.ceil(abs(b[1] - a[1]) / step))
+                    for j in range(m):
+                        p, q = a + (b - a) * j / m, a + (b - a) * (j + 1) / m
+                        way = em.unit(self.way(n[0], n[1], lean, (p[1] + q[1]) / 2))
+                        pieces.append(em.orient([self.at(*(p + n * grow), h0), self.at(*(q + n * grow), h0), self.at(*q, h1), self.at(*p, h1)], [way] * 4, [[0, 1, 2], [0, 2, 3]]))
+        return em.merge(pieces)
+
+    def raised(self, shape, h0, h1, black, bright, bevel=0.012):
+        """A shape standing on the face: its sides go in black, its top in bright."""
+        top = shape.buffer(-bevel, join_style=2)
+        black.append(self.wall(shape, h0, h1 - bevel, 0.012))
+        bright += [self.wall(top, h1 - bevel, h1, bevel, 1.0), self.cap(top, h1)]
+
+
+def sbf_flange(grow=0.0):
+    """The Ford covers' flange's outline, (x, c)."""
+    co, ci, tip, big, kx, small = sbf.COVER_FLANGE
+    return sbf.cover_outline((co - grow, ci + grow, tip + grow, big + grow, kx, small + grow), notched=False)
+
+
+def skin(rows):
+    """A skin round an engine's cover through rows of points, turned to face out."""
+    pts = np.array(rows)
+    m = pts.shape[1]
+    tris = []
+    for i in range(len(pts) - 1):
+        for k in range(m):
+            a, b = i * m + k, i * m + (k + 1) % m
+            tris += [[a, b, b + m], [a, b + m, a + m]]
+    p, tris = pts.reshape(-1, 3), np.array(tris)
+    q = p[tris]
+    if np.einsum("ij,ij->i", q.mean(axis=1) - p.mean(axis=0), np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])).sum() < 0:
+        tris = tris[:, ::-1]
+    return creased(p, tris)
+
+
+def cobra_outline(crown, u):
+    """The Cobra covers' side as (x, c), at u from 0 at the flange to 1 at the face's edge, with
+    the grooves over the bolts in it."""
+    ts, half = np.array(COBRA_HALF).T
+    outer, inner = 7.4, 6.9         # where the straight edges end and the ends begin
+    co, ci, tip, big, kx, small = sbf.COVER_SECTIONS[0][1]
+    foot = np.array(sbf.cover_outline((co, ci, tip, big, kx, small), notched=False))
+    foot = foot[foot[:, 0] > outer]
+    foot = np.vstack([(outer, co), foot[np.argsort(np.arctan2(foot[:, 1] - 2.6, foot[:, 0] - 5.0))], (inner, ci)])
+    face = np.array([(outer, crown.across(ts[-1])), *zip(half[::-1], crown.across(ts[::-1])), (inner, crown.across(ts[0]))])
+
+    def even(line, n=30):
+        far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+        return np.column_stack([np.interp(np.linspace(0, far[-1], n), far, line[:, k]) for k in (0, 1)])
+
+    q = 0.75 * u + 0.25 * u * u
+    end = even(foot) * (1 - q) + even(face) * q
+    turn = np.sin(np.linspace(-math.pi / 2, math.pi / 2, 15))
+    bolts = [(x, c) for x, c in sbf.COVER_BOLTS if c < 2.5]
+    wide, deep, foot_deep = COBRA_NOTCH
+    out = []
+    for bx, bc in sorted(bolts):
+        out += [(bx - COBRA_BITE - 0.001, end[0, 1]), *[(bx + COBRA_BITE * w, bc + COBRA_BITE * math.sqrt(1 - w * w)) for w in turn], (bx + COBRA_BITE + 0.001, end[0, 1])]
+    reach = foot_deep + (deep - foot_deep) * u
+    back = [(wide + 0.001, end[-1, 1]), *[(-wide * w, end[-1, 1] - reach * math.sqrt(1 - w * w)) for w in turn], (-wide - 0.001, end[-1, 1])]
+    return np.array(out + end.tolist() + back + [(-x, c) for x, c in end[::-1]])
+
+
+def outward(ring):
+    """The way out from each point of a counterclockwise outline."""
+    d = np.roll(ring, -1, axis=0) - np.roll(ring, 1, axis=0)
+    return np.column_stack([d[:, 1], -d[:, 0]]) / np.linalg.norm(d, axis=1)[:, None]
+
+
+def cobra_cover(rail):
+    """One of the Ford's Cobra covers, all of it black but the tops of the fins and the name:
+    {part: mesh}, then where its cap or breather stands and which way it points."""
+    from shapely import affinity
+    from shapely.geometry import LineString, Point, Polygon, box
+    from shapely.ops import unary_union
+    g, ft, rnd = SBF_FINNED["gasket"], SBF_FINNED["flange"], 0.07
+    crown = Crown(rail, g + COBRA_TOP)
+    edge = cobra_outline(crown, 1.0)
+    rim = np.column_stack([edge[:, 0], np.interp(edge[:, 1], crown.c[::-1], crown.t[::-1])])
+    out_t = outward(edge) * (1, -1)         # t runs the other way from c
+    lip = crown.height(rim[:, 1]) - rnd - g - ft
+    rows = []
+    for u, grow in ((-0.02, 0.13), (0.015, 0.05), *[(k / 8, 0.0) for k in range(9)][1:]):
+        ring = cobra_outline(crown, max(u, 0.0))
+        ring = ring + outward(ring) * grow
+        rows.append([rail.at(x, c, g + ft + u * high) for (x, c), high in zip(ring, lip)])
+    for a in (math.pi / 6, math.pi / 3, math.pi / 2):
+        rows.append([crown.at(*(p - w * rnd * (1 - math.cos(a))), -rnd * (1 - math.sin(a))) for p, w in zip(rim, out_t)])
+    floor = Polygon(rim - out_t * rnd).buffer(0)
+    black, bright = [skin(rows), crown.cap(floor, 0.0)], []
+    base = Polygon(sbf_flange(-0.05))
+    black += [skin([[rail.at(x, c, g + u) for x, c in sbf_flange(grow)] for u, grow in ((0.0, 0.0), (ft - 0.05, 0.0), (ft, -0.05))]),
+              placed(rail, base.difference(Polygon(cobra_outline(crown, 0.0)).buffer(-0.1)), g + ft), placed(rail, Polygon(sbf_flange()), g, -1.0)]
+    # The fins, cut square at the face's edge, round the pad, beside the panel and at the plate.
+    px, pt, pr = COBRA_HOLE
+    x0, x1, t0, t1 = COBRA_PANEL
+    plate = Polygon(COBRA_PLATE)
+    keep = floor.buffer(-0.015).difference(unary_union([Point(px, pt).buffer(pr, quad_segs=12), box(x1, t0, x0, t1), plate.buffer(0.01, join_style=2)]))
+    for k in range(10):
+        fin = LineString([(-20, k * COBRA_PITCH), (20, k * COBRA_PITCH)]).buffer(COBRA_FIN / 2, cap_style=2).intersection(keep)
+        for piece in getattr(fin, "geoms", [fin]):
+            if piece.area > 0.03:
+                crown.raised(piece.simplify(0.002), 0.0, COBRA_RISE, black, bright)
+    for shape in cobra_name():
+        # The name reads against x, from the exhaust side.
+        crown.raised(affinity.scale(shape, -1, 1, origin=(0, 0)).simplify(0.002), 0.0, COBRA_RISE, black, bright)
+    up = crown.way(0, 0, 1, pt)
+    black.append(lathe(crown.at(px, pt, -0.1), up, [(0, pr - 0.08), (0.18, pr - 0.08), (0.2, pr - 0.1), (0.2, 0)], 40))
+    metal = []
+    crown.raised(plate, COBRA_RISE - 0.02, COBRA_RISE + 0.035, metal, metal, 0.008)
+    metal += [lathe(crown.at(x, t, COBRA_RISE + 0.03), crown.way(0, 0, 1, t), [(0, 0.085), (0.03, 0.08), (0.055, 0.055), (0.065, 0)], 14) for x, t in COBRA_RIVETS]
+    out = {"finned": em.merge(bright), "recess": em.merge(black), "plate": em.merge(metal)}
+    return out, crown.at(px, pt, 0.09), up
+
+
+def sbf_cover(rail):
+    """One of the Ford's plain finned covers: {part: mesh}."""
     from shapely.geometry import LineString, Polygon
     spec = SBF_FINNED
     g, ft, face, rnd = spec["gasket"], spec["flange"], spec["face"], spec["round"]
@@ -637,51 +870,37 @@ def sbf_cover(rail, name=0):
         co, ci, tip, big, kx, small = (np.polyval(c, u - ft) for c in curve)
         return sbf.cover_outline((co + inside, ci - inside, tip - inside, big - inside, kx, small - inside))
 
-    def flange(grow=0.0):
-        co, ci, tip, big, kx, small = sbf.COVER_FLANGE
-        return sbf.cover_outline((co - grow, ci + grow, tip + grow, big + grow, kx, small + grow), notched=False)
-
-    def skin(rows):
-        pts = np.array([[rail.at(x, c, g + u) for x, c in ring] for u, ring in rows])
-        m = pts.shape[1]
-        tris = []
-        for i in range(len(pts) - 1):
-            for k in range(m):
-                a, b = i * m + k, i * m + (k + 1) % m
-                tris += [[a, b, b + m], [a, b + m, a + m]]
-        p, tris = pts.reshape(-1, 3), np.array(tris)
-        # The outlines run clockwise from above in x and c.
-        q = p[tris]
-        if np.einsum("ij,ij->i", q.mean(axis=1) - p.mean(axis=0), np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])).sum() < 0:
-            tris = tris[:, ::-1]
-        return creased(p, tris)
+    def wrap(rows):
+        return skin([[rail.at(x, c, g + u) for x, c in ring] for u, ring in rows])
 
     top = face - rnd
     rows = [(ft - 0.02, section(ft, -0.14)), (ft + 0.04, section(ft, -0.05)), (ft + 0.14, section(ft + 0.14))]
     rows += [(u, section(u)) for u in np.linspace(ft + 0.4, top, 9)]
     rows += [(top + rnd * math.sin(t), section(top, rnd * (1 - math.cos(t)))) for t in (math.pi / 8, math.pi / 4, 3 * math.pi / 8, math.pi / 2)]
-    bright = [skin([(0.0, flange()), (ft - 0.05, flange()), (ft, flange(-0.05))]), skin(rows)]
-    bright.append(placed(rail, Polygon(flange(-0.05)).difference(Polygon(section(ft, 0.1))), g + ft))
+    bright = [wrap([(0.0, sbf_flange()), (ft - 0.05, sbf_flange()), (ft, sbf_flange(-0.05))]), wrap(rows)]
+    bright.append(placed(rail, Polygon(sbf_flange(-0.05)).difference(Polygon(section(ft, 0.1))), g + ft))
     flat = Polygon(rows[-1][1])
-    black = [placed(rail, flat, g + face), placed(rail, Polygon(flange()), g, -1.0)]
+    black = [placed(rail, flat, g + face), placed(rail, Polygon(sbf_flange()), g, -1.0)]
     room = flat.buffer(-0.14)
     bars = []
-    for k, c in enumerate(SBF_FINS):
-        run = room.intersection(LineString([(-20, c), (20, c)]))
-        x0, _, x1, _ = run.bounds
-        out = COBRA_FINS.get(k - len(SBF_FINS) // 2) if name else None
-        bars += [(c, x0, x1)] if out is None else [(c, x0, -out), (c, out, x1)]
+    for c in SBF_FINS:
+        x0, _, x1, _ = room.intersection(LineString([(-20, c), (20, c)])).bounds
+        bars.append((c, x0, x1))
     bars = cut_round(bars, SBF_FLAT)
     fx, fc, fr = SBF_FLAT
     rise = spec["fin"] - face
     bright.append(lathe(rail.at(fx, fc, g + face - 0.05), rail.u, [(0, fr), (rise, fr), (rise + 0.05, fr - 0.06), (rise + 0.05, 0)], 36))
-    if name:
-        bright.append(raised(cobra_shape(), lambda x, y, u: rail.at(x * name, SBF_FINS[len(SBF_FINS) // 2] + y, g + u), rail.u, face - 0.02, spec["fin"] - 0.012))
     fin_bars(rail, bars, g, face, spec["fin"], black, bright)
-    edge = flange(0.02)
+    return {"finned": em.merge(bright), "recess": em.merge(black)}
+
+
+def sbf_fixings(rail):
+    """What holds either of the Ford's finned covers down: its gasket and bolts."""
+    g, ft = SBF_FINNED["gasket"], SBF_FINNED["flange"]
+    edge = sbf_flange(0.02)
     ring = np.array([[rail.at(x, c, u) for x, c in edge] for u in (0.0, g)])
     way = np.array([em.unit(rail.way(x / 10.1 if abs(x) > 8.4 else 0.0, (c - 2.6) / 2.7, 0.0)) for x, c in edge])
-    out = {"finned": em.merge(bright), "recess": em.merge(black), "gasket": between(ring[0], ring[1], way)}
+    out = {"gasket": between(ring[0], ring[1], way)}
     for i, (x, c) in enumerate(sbf.COVER_BOLTS):
         out[f"bolt_{i}"] = em.merge([lathe(rail.at(x, c, g + ft), rail.u, [(0, 0.24), (0.04, 0.24), (0.05, 0.22), (0.05, 0)], 18),
                                      hexagon(rail.at(x, c, g + ft + 0.05), rail.u, 0.44, 0.22)])
@@ -706,10 +925,11 @@ def sbf_meshes(deck):
         for part, mesh in parts.items():
             gear[f"cylinder_head_{s}_rocker_{part}"] = mesh
         top = rail.at(SBF_FLAT[0], SBF_FLAT[1], SBF_FINNED["gasket"] + SBF_FINNED["fin"] - 0.01)
-        for covers, reads in ((plain, 0), (cobra, -1)):
-            for part, mesh in sbf_cover(rail, reads).items():
+        named, pad, up = cobra_cover(rail)
+        for covers, meshes, at, way in ((plain, sbf_cover(rail), top, rail.u), (cobra, named, pad, up)):
+            for part, mesh in {**meshes, **sbf_fixings(rail)}.items():
                 covers[f"valve_bolt_{s}_{part[5:]}" if part.startswith("bolt_") else f"valve_cover_{part}_{s}"] = mesh
-            covers.update(filler_cap(top, rail.u) if s < 0 else breather(top, rail.u))
+            covers.update(filler_cap(at, way) if s < 0 else breather(at, way))
     return {"valve-gear": gear, "valve-covers-finned": plain, "valve-covers-cobra": cobra}
 
 

@@ -35,7 +35,7 @@ Not in the STEP, so drawn from Ford's layout of the sixties: the stock cast-iron
 
 ## Valve gear and covers
 
-`tools/valve_gear.py sbf-302` and `sbf-351` draw the rocker gear the covers hide and two styles of finned cover for each head; `tools/make_sbf.py` cuts the pocket in the heads that the gear stands in. The STEP has nothing under its covers, so the gear is drawn from published figures where there are any and by proportion where there are none.
+`tools/valve_gear.py sbf-302` and `sbf-351` draw the rocker gear the covers hide and two styles of cover for each head; `tools/make_sbf.py` cuts the pocket in the heads that the gear stands in. The STEP has nothing under its covers, so the gear is drawn from published figures where there are any and by proportion where there are none.
 
 | Feature | Where it comes from |
 | --- | --- |
@@ -44,10 +44,12 @@ Not in the STEP, so drawn from Ford's layout of the sixties: the stock cast-iron
 | Springs, studs, rockers, pushrods | The small-block Chevy's, which are about the same size; the real rockers are 1.6 to 1 on 3/8 inch studs |
 | Pocket in the heads | By eye, inside the covers' outline, 0.86 inch deep |
 | Plain finned covers | The Windsor's outline, with fins the whole length |
-| COBRA covers | After the finned covers with open COBRA letters of the 1965 Shelby GT350 and the kits for the 260, 289 and 302; the letters are the script's own, not traced |
+| Cobra covers | `valve-covers/cobra-powered-by-ford.png`, a photo of a black set for the 260, 289, 302 and 351 W from https://www.kentuckymustang.com/valve-covers-cobra-289-powered-by-ford-black-1964-1-2-1973.html: the crowned face from the spacing of its ten fins, taken as half an inch along the curve, the scale from the outer bolts 13.14 inches apart, and the letters, panel, plate and breather hole traced from the photo flattened out |
 
-Every cover clears the gear by at least 0.24 inch, and the finned ones clear the stock engine, both headers, the blower and the aluminum intake on both decks.
+Every cover clears the gear by at least 0.24 inch, and the finned and Cobra ones clear the stock engine, both headers, the blower and the aluminum intake on both decks.
 
 | Step | State |
 | --- | --- |
-| Rocker gear, plain finned and COBRA covers in black or polished | For review, `review/valve-gear-and-covers.png`; not in the game yet |
+| Rocker gear, plain finned covers in black or polished, black Cobra covers | For review, `review/valve-gear-and-covers.png`; not in the game yet |
+| Plain finned Cobra Jet covers, after https://www.ansenvalvecovers.com/products/ford-428-cobra-jet-valve-covers-polished | Not drawn; needs photos |
+| Chrome Powered by Ford covers, Ford's C7OZ-6582-C, https://secure.cougarpartscatalog.com/c7oz-6582-c.html | Not drawn; needs photos |
