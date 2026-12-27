@@ -653,6 +653,7 @@ func _settle() -> void:
 
 
 func _lift_out(key: String) -> void:
+	var cover_turns := GameState.hood_bolts(GameState.SLOT_COVERS)
 	var err := GameState.remove_hood_part(key)
 	if not err.is_empty():
 		_hint.text = err
@@ -669,6 +670,18 @@ func _lift_out(key: String) -> void:
 	if key == GameState.HOOD_ENGINE and _engine.rigs.has(_EngineAssembly.FRONT):
 		(_engine.rigs[_EngineAssembly.FRONT] as Node3D).reparent(rig, false)
 		_engine.rigs.erase(_EngineAssembly.FRONT)
+	# Valve covers left on the heads come off with them, bolts and all.
+	if key == GameState.SLOT_HEADS and rig != null and _engine.rigs.has(GameState.SLOT_COVERS):
+		(_engine.rigs[GameState.SLOT_COVERS] as Node3D).reparent(rig, false)
+		_engine.rigs.erase(GameState.SLOT_COVERS)
+		var cover_bolts: Array = _bolts.get(GameState.SLOT_COVERS, [])
+		_bolts.erase(GameState.SLOT_COVERS)
+		for i in cover_bolts.size():
+			if i < cover_turns.size() and cover_turns[i] > 0:
+				(cover_bolts[i] as Node3D).reparent(rig)
+			else:
+				(cover_bolts[i] as Node3D).queue_free()
+		_build_bolts(GameState.SLOT_COVERS)
 	if key == GameState.SLOT_DISTRIBUTOR:
 		_engine.rebuild(_EngineAssembly.WIRES)
 	_engine.rebuild_joins(key)
@@ -706,10 +719,19 @@ func _fit(key: String, part_id: String) -> void:
 	for i in count:
 		(_bolts[key][i] as Node3D).global_transform = _tray_xform(key, i)
 	_hint.text = "Lowering the %s in…" % str(PART_NAMES[key]).to_lower()
+	# Heads that came off with their valve covers on bring them back.
+	var covers: Node3D = null
+	if key == GameState.SLOT_HEADS and rig != null and GameState.is_hood_part_fitted(GameState.SLOT_COVERS):
+		covers = _engine.rebuild(GameState.SLOT_COVERS)
+	if covers != null:
+		covers.reparent(rig, false)
 	if rig != null:
 		await _move_part(key, rig, true)
 		if not is_instance_valid(self):
 			return
+	if covers != null:
+		covers.reparent(rig.get_parent(), false)
+		_build_bolts(GameState.SLOT_COVERS)
 	_play(_sfx_clunk)
 	await _pause(T_PAUSE)
 	for i in count:
@@ -781,7 +803,10 @@ func _target_at(screen_pos: Vector2) -> Array:
 	var part_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, _LAYER_PARTS))
 	if not bolt_hit.is_empty():
 		var bolt_near := from.distance_to(bolt_hit["position"])
-		var solid_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, _LAYER_SOLID))
+		var sight := PhysicsRayQueryParameters3D.create(from, to, _LAYER_SOLID)
+		if _heads_showing():
+			sight.exclude = _cover_bodies()
+		var solid_hit := space.intersect_ray(sight)
 		if solid_hit.is_empty() or bolt_near <= from.distance_to(solid_hit["position"]) + BOLT_PICK_DEPTH:
 			var bolt := bolt_hit.get("collider") as Node
 			if bolt != null and bolt.has_meta(&"hood_bolt"):
@@ -795,6 +820,22 @@ func _target_at(screen_pos: Vector2) -> Array:
 	if node != null and node.has_meta(&"hood_part"):
 		return [str(node.get_meta(&"hood_part")), -1]
 	return []
+
+
+## Whether the heads' bolts show through what is in front of them. An inline engine's are
+## under its valve cover, which can stay on: then they turn through it.
+func _heads_showing() -> bool:
+	if _reveal_left > 0.0:
+		return _reveal_key == GameState.SLOT_HEADS
+	return not _hover.is_empty() and str(_hover[0]) == GameState.SLOT_HEADS
+
+
+func _cover_bodies() -> Array[RID]:
+	var out: Array[RID] = []
+	for body in _solid_bodies:
+		if str(body.get_meta(&"solid_part", "")) == GameState.SLOT_COVERS:
+			out.append(body.get_rid())
+	return out
 
 
 func _on_target(target: Array) -> void:
@@ -842,6 +883,10 @@ func _part_hint(key: String) -> String:
 		return "Pull the %s off first." % GameState.front_drive_name()
 	if not blocker.is_empty():
 		return "Take the %s off first." % str(PART_NAMES[blocker]).to_lower()
+	if key == GameState.SLOT_HEADS and GameState.is_hood_part_fitted(GameState.SLOT_COVERS):
+		if GameState.engine_head_count() == 1:
+			return "Back its bolts out and it lifts off with the valve cover on, or take the cover off first."
+		return "Back their bolts out and they lift off with the valve covers on, or take the covers off first."
 	return "Back its bolts out and it lifts off."
 
 
@@ -926,7 +971,9 @@ func _refresh_part_bodies() -> void:
 		var rig: Node3D = _engine.rigs[key]
 		if not is_instance_valid(rig):
 			continue
-		_solid_bodies.append(_solid_body(rig))
+		var solid := _solid_body(rig)
+		solid.set_meta(&"solid_part", key)
+		_solid_bodies.append(solid)
 		# The heads are one part but a box each, so the one box does not take in the
 		# whole top of the engine between them, and so are the cylinders and the covers of
 		# an engine with a pair on each side; the front drive a box for each piece (belt,
@@ -1172,6 +1219,10 @@ func _picker_row(key: String, part: Dictionary) -> HBoxContainer:
 		trouble = GameState.engine_fit_trouble(part)
 		if not trouble.is_empty():
 			detail += "\n" + trouble
+	if key == GameState.SLOT_HEADS:
+		var covers := GameState.listing_by_id(GameState.PARTS, str(GameState.covers_still_on(str(part.get("id", ""))).get("id", "")))
+		if not covers.is_empty():
+			detail += "\nStill with the %s on" % str(covers.get("name", "valve covers"))
 	var row := _picker_button_row(str(part.get("name", "Part")), detail, "Fit", _fit.bind(key, str(part.get("id", ""))))
 	if not trouble.is_empty():
 		(row.get_child(1) as Button).disabled = true

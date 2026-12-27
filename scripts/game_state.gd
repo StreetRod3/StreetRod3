@@ -504,6 +504,10 @@ var spare_conditions: Dictionary = {}
 ## tires on its spare sets as {"id", "c"}, one entry for each set that has any. Those tires
 ## are owned but are not spare parts.
 var spare_wheel_tires: Dictionary = {}
+## Heads can come off with their valve covers still on. For each heads id, the covers that
+## did as {"id", "bolts"}: they go back on with those heads. They are spare parts until then,
+## and can be used or sold as any.
+var covers_on_heads: Dictionary = {}
 ## The last offer made for each spare, so the next one differs.
 var _last_offers: Dictionary = {}
 ## Shop manuals and hot-rodding books stored on the garage bookshelf.
@@ -1205,8 +1209,8 @@ func hood_part_blocker(key: String) -> String:
 		SLOT_HEADS:
 			if not slot_part(SLOT_INTAKE).is_empty():
 				return SLOT_INTAKE
-			# Some of the heads' nuts are under the covers.
-			if not slot_part(SLOT_COVERS).is_empty():
+			# A VW's covers just unclip. Any others can stay on and come off with the heads.
+			if not slot_part(SLOT_COVERS).is_empty() and slot_from_below(SLOT_COVERS, engine_family(get_equipped_engine())):
 				return SLOT_COVERS
 			# The plugs are in the heads.
 			if plug_wires:
@@ -1307,14 +1311,27 @@ func fit_hood_part(part_id: String, slot: String) -> String:
 		return "That part is not in spare parts."
 	if spare_count(part_id) <= 0:
 		return "That part is on a car, not in spare parts."
+	var covers := covers_still_on(part_id) if slot == SLOT_HEADS else {}
 	slot_part_ids[slot] = part_id
 	engine_bolts[slot] = _loose_bolts(slot)
+	if slot == SLOT_HEADS:
+		covers_on_heads.erase(part_id)
+	if not covers.is_empty():
+		slot_part_ids[SLOT_COVERS] = str(covers["id"])
+		engine_bolts[SLOT_COVERS] = covers["bolts"]
 	_sync_record_from_active()
 	refresh_car_stats()
 	return ""
 
 
 ## Lowers a spare engine into the empty bay. Its mounts start in, but loose.
+## The valve covers still on spare heads as {"id", "bolts"}, or empty when they have none:
+## they came off alone, or have been used or sold since.
+func covers_still_on(heads_id: String) -> Dictionary:
+	var covers: Dictionary = covers_on_heads.get(heads_id, {})
+	return covers if not covers.is_empty() and spare_count(str(covers["id"])) > 0 else {}
+
+
 func fit_engine(engine_id: String) -> String:
 	if not has_active_car():
 		return "There is no car in the garage."
@@ -1417,6 +1434,10 @@ func remove_hood_part(key: String) -> String:
 			return "Take the bolts out first."
 	if not hood_part_blocker(key).is_empty():
 		return "Something is on top of it."
+	if key == SLOT_HEADS and not slot_part(SLOT_COVERS).is_empty():
+		covers_on_heads[str(slot_part_ids[SLOT_HEADS])] = {"id": str(slot_part_ids[SLOT_COVERS]), "bolts": hood_bolts(SLOT_COVERS)}
+		slot_part_ids[SLOT_COVERS] = NO_PART_ID
+		engine_bolts.erase(SLOT_COVERS)
 	engine_bolts.erase(key)
 	if key == HOOD_ENGINE:
 		equipped_engine_id = NO_ENGINE_ID
@@ -1652,6 +1673,7 @@ func new_game() -> void:
 	car_records.clear()
 	spare_conditions.clear()
 	spare_wheel_tires.clear()
+	covers_on_heads.clear()
 	_last_offers.clear()
 	owned_book_ids.clear()
 	current_car_id = _add_owned_car(DEFAULT_CAR_ID, car_color)
@@ -1754,6 +1776,7 @@ func save_game(slot: int) -> bool:
 		"equipped_wheel_id": equipped_wheel_id,
 		"spare_conditions": spare_conditions,
 		"spare_wheel_tires": spare_wheel_tires,
+		"covers_on_heads": covers_on_heads,
 		"owned_book_ids": owned_book_ids,
 		"radio_preset": radio_preset,
 		"radio_frequency": radio_frequency,
@@ -1846,6 +1869,7 @@ func load_game(slot: int) -> bool:
 	equipped_wheel_id = str(d.get("equipped_wheel_id", equipped_wheel_id))
 	spare_conditions = _conditions_pool_from(d.get("spare_conditions", null))
 	spare_wheel_tires = _spare_wheel_tires_from(d.get("spare_wheel_tires", null))
+	covers_on_heads = _covers_on_heads_from(d.get("covers_on_heads", null))
 	if d.has("owned_book_ids"):
 		owned_book_ids = _valid_book_ids(_string_array(d.get("owned_book_ids", [])))
 	else:
@@ -5166,6 +5190,21 @@ func _hood_bolts_from(value: Variant) -> Dictionary:
 		for turns: Variant in saved[key]:
 			bolts.append(clampi(int(turns), 0, GEARBOX_BOLT_TIGHT))
 		out[key] = bolts
+	return out
+
+
+func _covers_on_heads_from(value: Variant) -> Dictionary:
+	var out := {}
+	if typeof(value) != TYPE_DICTIONARY:
+		return out
+	var saved: Dictionary = value
+	for heads_id: String in saved.keys():
+		if typeof(saved[heads_id]) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = saved[heads_id]
+		var id := str(row.get("id", ""))
+		if part_slot(heads_id) == SLOT_HEADS and part_slot(id) == SLOT_COVERS:
+			out[heads_id] = {"id": id, "bolts": _hood_bolts_from({SLOT_COVERS: row.get("bolts", null)}).get(SLOT_COVERS, [])}
 	return out
 
 
