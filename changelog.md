@@ -748,3 +748,5 @@ Every set of valve covers and the rocker gear under them have a SolidCraft desig
 Under the hood, clicking a bolt in the tray puts it back in the hole it came out of, the same as clicking the hole. The tray is shorter and has three rows, and each bolt goes to the first free place in it. Before, places were kept for three carburetors and their air cleaners whether the car had them or not, which left a gap, and since the valve covers got bolts of their own the row ran on past the end of the tray. The stand for the Beetle's bolts is closer to the car, so all of it is on the screen.
 
 The transmission's two bolts go into a tray on a stand under the engine when they come out, and clicking one there puts it back in its hole, as under the hood. They used to drop to the floor, which was never on the screen.
+
+The game is version 0.4.0.
