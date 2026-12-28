@@ -235,7 +235,7 @@ static func _piece(parent: Node3D, mesh: Mesh, at: Transform3D, mat: Material) -
 
 static func _wheel(part: Dictionary) -> Node3D:
 	var path := str(part.get("path", ""))
-	if path.is_empty() or not FileAccess.file_exists(path):
+	if path.is_empty() or not ResourceLoader.exists(path):
 		return null
 	var root := Node3D.new()
 	var mesh := MeshInstance3D.new()
