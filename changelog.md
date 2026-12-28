@@ -749,4 +749,6 @@ Under the hood, clicking a bolt in the tray puts it back in the hole it came out
 
 The transmission's two bolts go into a tray on a stand under the engine when they come out, and clicking one there puts it back in its hole, as under the hood. They used to drop to the floor, which was never on the screen.
 
+The downloadable and web builds no longer crash on going into the garage. The radio's button texture was read from its PNG file, which is there when the game runs from the project but not in an exported build, where the missing picture stopped the whole game. It now comes from the imported texture. Exported builds also show the wheels' pictures at Royal Rods again, which were left out because the check for the model looked for the original GLB file.
+
 The game is version 0.4.0.

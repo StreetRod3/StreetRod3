@@ -443,7 +443,11 @@ func _button_material() -> StandardMaterial3D:
 func _even_aluminium_texture() -> Texture2D:
 	if _even_alu != null:
 		return _even_alu
-	var src := Image.load_from_file(ProjectSettings.globalize_path("res://assets/locations/common/radio-alu-texture.png"))
+	# The imported texture, not the PNG: an exported game does not have the PNG.
+	var src := _ALU_TEXTURE.get_image()
+	if src.is_compressed():
+		src.decompress()
+	src.clear_mipmaps()
 	src.resize(16, 16, Image.INTERPOLATE_LANCZOS)
 	_even_alu = ImageTexture.create_from_image(src)
 	return _even_alu
