@@ -109,12 +109,19 @@ const FH_MOUNTS: Array[Vector3] = [Vector3(-11.5, 6.9, 0.0), Vector3(-11.5, -6.9
 const FH_CAM := Vector3(-9.5, 9.5, 11.0)
 const FH_INTAKE_TOP := 12.0
 const FH_INTAKE_BOLTS: Array[Vector3] = [Vector3(-8.5, 2.92, 12.0), Vector3(8.5, -2.92, 12.0)]
+## Under the car: each exhaust style's outlets, the right bank's and the left's, and how far
+## along the block and how high the stock logs run, from their middle.
+const FH_OUTLETS := {
+	"log": [Vector3(-10.0, 9.04, 0.45), Vector3(-9.0, -9.04, 0.45)],
+	"cast": [Vector3(8.55, 11.88, -0.28), Vector3(6.5, -9.4, -2.9)],
+}
+const FH_EXHAUST_RUN := Vector3(9.6, 9.04, 3.95)
 ## Plug wires run along the heads' inner edges, this far in from the outer edge and up.
 const FH_WIRE_A := 8.0
 const FH_WIRE_H := 2.5
 ## Model nodes that are not the long block's: they are other parts' rigs, or the crank
 ## pulley the balancer stands in for.
-const _FH_NODES_OFF_BLOCK: Array[String] = ["cylinder_head", "spark_plug", "water_outlet", "plug_conduit", "intake_manifold", "carburetor", "carb_throat", "distributor", "pulley_crank", "crank_snout", "belt", "generator", "pulley_generator", "pulley_pump", "fan_"]
+const _FH_NODES_OFF_BLOCK: Array[String] = ["exhaust", "cylinder_head", "spark_plug", "water_outlet", "plug_conduit", "intake_manifold", "carburetor", "carb_throat", "distributor", "pulley_crank", "crank_snout", "belt", "generator", "pulley_generator", "pulley_pump", "fan_"]
 ## The flathead's front drive in its model: belt, generator, fan, and the pulleys the belt
 ## turns. The water pump housings stay on the block.
 const _FH_NODES_FRONT: Array[String] = ["belt", "generator", "pulley_generator", "pulley_pump", "fan_"]
@@ -2327,9 +2334,14 @@ func _build_front(rig: Node3D) -> void:
 
 
 ## The flathead's long block from its model, less the other parts' nodes and its crank
-## pulley, with mount ears off the front corners and the balancer on the crank.
+## pulley, with the exhaust the car has on it, mount ears off the front corners and the balancer on the crank.
 func _build_flathead_block(rig: Node3D) -> void:
 	_add_model_filtered(rig, _model_path(), func(n: String) -> bool: return not _begins_any(n, _FH_NODES_OFF_BLOCK))
+	# Its exhaust bolts to the block, the heads being only lids. A rival's parts may list none:
+	# theirs is the stock one.
+	var manifold := _view_part(GameState.SLOT_MANIFOLD)
+	if not manifold.is_empty() or _spec_on:
+		_add_model_filtered(rig, _part_model(manifold), func(n: String) -> bool: return n.begins_with("exhaust"))
 	var steel := _mat("steel", _STEEL, 0.6, 0.35)
 	var rubber := _mat("rubber", _RUBBER, 0.0, 0.85)
 	for p in FH_MOUNTS:

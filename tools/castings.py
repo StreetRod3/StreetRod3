@@ -12,6 +12,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
+from scipy.interpolate import CubicSpline
 from scipy.spatial import cKDTree
 
 
@@ -47,6 +48,19 @@ def rod(p, a, b, r0, r1=None):
     a, b = np.asarray(a, float), np.asarray(b, float)
     t = np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
     return np.linalg.norm(p - a - t[:, None] * (b - a), axis=-1) - (r0 + ((r0 if r1 is None else r1) - r0) * t)
+
+
+def tube(p, path, radii, step=0.05):
+    """A tube bending smoothly through the points of path, its radius going from one of radii to the next."""
+    path, radii = np.asarray(path, float), np.asarray(radii, float)
+    start = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    s = np.linspace(0, start[-1], max(2, int(start[-1] / step)))
+    fine = CubicSpline(start, path)(s)
+    far, k = cKDTree(fine).query(p)
+    way = np.gradient(fine, s, axis=0)[k]
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    on = np.clip(((p - fine[k]) * way).sum(axis=1), -step, step)
+    return np.sqrt(np.maximum(far * far - on * on, 0)) - np.interp(s[k] + on, start, radii)
 
 
 def outline(u, v, ring):

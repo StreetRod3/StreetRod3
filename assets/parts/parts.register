@@ -1685,6 +1685,17 @@
       "vmax": 0
     },
     {
+      "id": "headers-flathead-cast",
+      "slot": "manifold",
+      "family": "ford-flathead",
+      "name": "Flathead cast-iron headers",
+      "price": 280,
+      "style": "cast",
+      "model": "res://assets/parts/flathead-headers-cast.glb",
+      "hp": 12,
+      "vmax": 2
+    },
+    {
       "id": "manifold-stovebolt-iron",
       "slot": "manifold",
       "family": "chevy-stovebolt",

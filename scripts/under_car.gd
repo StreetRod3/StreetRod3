@@ -26,13 +26,8 @@ const WHEEL_R := 0.34
 const TRACK_HALF := 0.74
 const FRAME_HALF := 0.48
 const BODY_HALF := 0.86
-## The Ford flathead's exhaust, from tools/make_flathead.py in inches on the right bank:
-## where each cast log's outlet flange takes the head pipe, below its front end, the
-## log's ends and height, and the back of the bell housing cast on the block, which is
-## where the transmission starts. Its logs are its model's own `exhaust_*` nodes.
-const _FH_OUTLET := Vector3(-8.375, 9.042, 0.45)
-const _FH_LOG_X := Vector2(-9.375, 9.8)
-const _FH_LOG_Z := 3.951
+## The back of the bell housing cast on the Ford flathead's block (tools/make_flathead.py,
+## inches), which is where the transmission starts.
 const _FH_BELL_BACK := 15.3
 ## Engine model nodes that come off with the belt (`GameState.front_drive`): the
 ## flathead's belt, generator, fan and pulleys, and the small-block's pulleys and bracket.
@@ -1031,6 +1026,13 @@ func _engine_xform(flathead: bool = _is_flathead(), sb: _EngineAssembly.SmallBlo
 	return Transform3D(basis, Vector3(_engine_rear - rear_x * ENGINE_SCALE, CRANK_Y - ENGINE_CRANK_Y * ENGINE_SCALE, 0.0))
 
 
+## Where the flathead's exhaust outlet of manifold style `style` is on the scene's `side`, placed.
+func _fh_outlet(style: String, side: float) -> Vector3:
+	var both: Array = _EngineAssembly.FH_OUTLETS.get(style, _EngineAssembly.FH_OUTLETS["log"])
+	var p: Vector3 = both[0] if side == RIGHT else both[1]
+	return _engine_xform(true) * _EngineAssembly.fh(p)
+
+
 ## A point of the flathead in inches on the scene's `side` (its right is -Z), placed.
 func _fh_point(p: Vector3, side: float) -> Vector3:
 	return _engine_xform(true) * _EngineAssembly.fh(Vector3(p.x, -side * p.y, p.z))
@@ -1201,8 +1203,8 @@ func _build_exhaust(rig: Node3D, dual: bool) -> void:
 		_cylinder_x(rig, 0.024, 0.024, 0.002, end_x, soot, PIPE_Y, MUFFLER_Z * side, 16)
 	if dual:
 		return
-	if flathead:
-		# The left pipe drops and crosses under the front of the pan, ahead of the sump,
+	if flathead and _pipe_start(-RIGHT).x < _fh_point(Vector3.ZERO, RIGHT).x:
+		# Out of the stock manifolds' front ends. The left pipe drops and crosses under the front of the pan, ahead of the sump,
 		# into the right one.
 		var from := _pipe_start(-RIGHT)
 		var into := _pipe_start(RIGHT)
@@ -1270,15 +1272,15 @@ func _build_tailpipe(rig: Node3D, side: float) -> void:
 	_pipe(rig, tail, 0.027, _exhaust_pipe_mat())
 
 
-## Where a head pipe leaves the manifold on `side`: behind the bellhousing, or on a
-## flathead under the front of its log.
+## Where a head pipe leaves the manifold on `side`: behind the bellhousing, or wherever the
+## model of the engine's own manifold or headers ends.
 func _pipe_start(side: float) -> Vector3:
 	if _is_six():
 		# Both pipes start on the six's left: the front outlet feeds the right-hand run.
 		var outlets := _six_outlets()
 		return outlets[0] if side == RIGHT else outlets[outlets.size() - 1]
 	if _is_flathead():
-		return _fh_point(_FH_OUTLET, side)
+		return _fh_outlet(str(GameState.slot_part(GameState.SLOT_MANIFOLD).get("style", "log")), side)
 	if _is_sbc():
 		var style := str(GameState.slot_part(GameState.SLOT_MANIFOLD).get("style", "log"))
 		return _sb_outlet(style, side)
@@ -1299,8 +1301,9 @@ func _build_zones() -> void:
 		if _is_six():
 			break
 		if _is_flathead():
-			var front := _fh_point(Vector3(_FH_LOG_X.x, _FH_OUTLET.y, _FH_LOG_Z), side)
-			var back := _fh_point(Vector3(_FH_LOG_X.y, _FH_OUTLET.y, _FH_LOG_Z), side)
+			var run := _EngineAssembly.FH_EXHAUST_RUN
+			var front := _fh_point(Vector3(-run.x, run.y, run.z), side)
+			var back := _fh_point(run, side)
 			_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x + 0.06, 0.2, 0.14), (front + back) * 0.5 + Vector3(0.0, -0.03, 0.0))
 		elif _is_sbc():
 			# Along the exhaust face, down to the manifold's outlet.
@@ -1465,10 +1468,13 @@ func _port(i: int, side: float) -> Vector3:
 	return Vector3(_engine_rear - 0.12 - PORT_STEP * float(i), CRANK_Y + 0.08, HEAD_Z * side)
 
 
-## The model a manifold part is drawn from: the model of a flathead for a flathead's; on
+## The model a manifold part is drawn from: its own; or the model of a flathead for a flathead's; on
 ## the small-block, its cast-iron manifolds' (its own model) or the headers'; or "" for
 ## the others', which are drawn here.
 func _family_model(part: Dictionary) -> String:
+	var own := str(part.get("model", ""))
+	if not own.is_empty():
+		return own
 	if GameState.engine_family(part) != _EngineAssembly.FH_FAMILY:
 		var sb := _part_layout(part)
 		if sb == null:
