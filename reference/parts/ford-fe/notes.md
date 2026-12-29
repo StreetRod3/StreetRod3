@@ -89,8 +89,20 @@ What the photos show:
 
 | Valve cover styles | State |
 | --- | --- |
-| Chrome Power by Ford | Photos here; waits for the engine |
-| Plain finned Cobra Jet, after https://www.ansenvalvecovers.com/products/ford-428-cobra-jet-valve-covers-polished | Waits for the engine |
+| Chrome Power by Ford | Modeled, `fe-valve-covers-power` |
+| Plain finned Cobra Jet, after https://www.ansenvalvecovers.com/products/ford-428-cobra-jet-valve-covers-polished | Modeled, `fe-valve-covers-finned` |
+
+`python3 tools/valve_gear.py fe --out assets/parts` builds both with the rocker gear. `renders/covers-vs-photos.png` has them beside the photos and `renders/covers-on-engine.png` on the engine.
+
+| Part | Where its numbers are from |
+| --- | --- |
+| Finned cover's outline, fins, plate pad, filler boss and cut-off corner | Ford's drawing, `rmiller0735cjvalvecoverview.jpg`, set to scale by its five bolts |
+| Finned cover's height and section | `valve-covers/cobra-jet-finned-*.jpg`, from the listing above, which gives 4 1/8 in outside and 3 5/16 in inside; Ford's drawing has 3.30 in for reference |
+| Chrome cover's plan | `valve-covers/power-by-ford-inside.png`, set to scale by its bolts |
+| Chrome cover's height and section | By eye from the other three photos; no dimension for it was found |
+| Chrome cover's name | The small-block Ford's Power by Ford lettering, sized to this cover, with the line under it unbroken as it is here |
+
+Both sides' covers are one part turned end for end, so the filler's hole is at the front on the left and at the back on the right. The left one has the oil cap and the right one a breather. The rocker gear clears the outer skin by a third of an inch or more in both.
 
 ## The headers
 

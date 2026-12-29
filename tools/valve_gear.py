@@ -8,7 +8,7 @@
     python3 tools/valve_gear.py wedge-440 --out DIR # the big-block Chrysler wedges', and wedge-383 on the low deck
     python3 tools/valve_gear.py slant6 --out DIR # the slant six's
     python3 tools/valve_gear.py chevy-235 --out DIR # the Stovebolt's
-    python3 tools/valve_gear.py fe --out DIR # the Ford FE's, no finned covers yet
+    python3 tools/valve_gear.py fe --out DIR # the Ford FE's
 
 Each GLB's meshes are written as a SolidCraft design too, resources/engines/STEM.sc, with every
 piece a mesh body of its own: --sc DIR puts them elsewhere, --sc none skips them.
@@ -71,6 +71,10 @@ stands, springs and bolts are, the stand's C5AE-6531-A and the adjustable rocker
 shaft stands on four iron supports bolted to the head, the valves leaning 13 degrees off the bores,
 square to the rail. The pushrods come up through the intake, so they are make_fe.py's. The head's
 floor between the drawings' heights is by eye, after a photo of a pair of heads without the shafts.
+
+The Ford FE's covers are drawn in a frame of their own and turned to each side, the same part for
+both. Their bodies are fields skinned by castings.py, with everything on top draped over them: the
+Cobra Jet's fins, set out from Ford's drawing of the cover, and the Power by Ford name.
 """
 import argparse
 import json
@@ -108,8 +112,10 @@ BARE_IRON = {"name": "bare iron", "pbrMetallicRoughness": {
     "baseColorFactor": [0.3, 0.28, 0.26, 1], "metallicFactor": 0.5, "roughnessFactor": 0.6}}
 COVER_CHROME = {"name": "cover chrome", "pbrMetallicRoughness": {
     "baseColorFactor": [0.9, 0.9, 0.92, 1], "metallicFactor": 0.87, "roughnessFactor": 0.12}}     # as finish_covers()'s in the game
+CAST_GROOVE = {"name": "cast aluminum", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.14, 0.14, 0.145, 1], "metallicFactor": 0.5, "roughnessFactor": 0.6}}       # between the FE covers' fins
 FINISHES = [("valve_cover_chrome", COVER_CHROME), ("valve_cover_power", COVER_CHROME), ("rocker_casting", BARE_IRON), ("rocker_springs", SPRING_STEEL), ("rocker_arms", ROCKER_STEEL), ("rocker_holes", sbc.BLACK),
-            ("rocker", STEEL), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED), ("valve_cover_plate", STEEL), ("valve_cover_well", RUBBER),
+            ("rocker", STEEL), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED), ("valve_cover_groove", CAST_GROOVE), ("valve_cover_plate", STEEL), ("valve_cover_well", RUBBER),
             ("valve_cover_gasket", CORK), ("valve_cover_grommet", RUBBER), ("valve_cover_breather", sbc.BLACK), ("valve_cover_filler", sbc.CHROME),
             ("oil_filler", sbc.BLACK), ("valve_bolt", STEEL)]
 
@@ -2417,8 +2423,261 @@ def fe_gear():
     return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
 
 
+# The covers' own frame: x to the right of somebody looking at them from the exhausts' side, c across
+# toward the valley, u up off the flange. Both sides' are one part turned end for end, so each has its
+# filler's hole at x's low end: at the front on the left and at the back on the right.
+FE_FLANGE = (-0.42, 5.05, 10.5, 1.3)                # c from, to, half long, corner
+FE_CJ = {"gasket": 0.06, "flange": 0.26, "face": 3.2, "rise": 0.14, "triangles": 5600}
+FE_CJ_SLOPE = (3.2, 36.0)           # c where the face starts down to the valley, and how steeply
+# Ford's drawing: a fin's c, where it ends at the front and at the back, and where it stops short of the filler's boss
+FE_CJ_FINS = [(4.24, -8.98, 9.0, None), (3.98, -8.9, 8.83, (-5.35, -4.2)), (3.72, -8.78, 8.69, (-5.71, -3.82)), (3.44, -8.68, 8.58, (-5.92, -3.68)),
+              (3.14, -8.6, 8.53, (-5.99, -3.63)), (2.82, -8.55, 8.53, (-5.98, -3.62)), (2.5, -8.54, 8.53, (-5.9, -3.7)), (2.18, -8.54, 8.53, (-5.63, -4.0)),
+              (1.84, -8.54, 8.34, (-5.08, -4.55)), (1.51, -8.54, 7.87, None), (1.19, -8.54, 7.41, None), (0.9, -8.54, 6.98, None)]
+FE_CJ_FIN = (0.115, 0.085)             # half its foot and half its top
+FE_CJ_PAD = (4, 5, -0.2, 1.95)      # the plate's pad: the fins it breaks, from and to
+FE_CJ_BOSS = ((-4.79, 3.27, 3.37), 28.0, 1.0)       # the middle of its rim, how far it leans to the valley, its radius
+FE_POWER = {"gasket": 0.06, "flange": 0.1, "top": 3.4, "triangles": 5200}
+FE_POWER_NAME = (3.29, 0.92, 1.62, 0.885)           # its middle and size along, the line's lower edge and its size across
+FE_POWER_HOLE = (-4.5, 2.75)
+FE_POWER_CLIP = (-0.1, 1.65, 0.8, 1.42, 0.36)       # the wires' bracket: x and c from and to, how far its lip stands up
+FE_POWER_TABS = [(-4.75, 1), (4.9, 1), (-8.45, -1), (0.2, -1), (8.55, -1)]      # the gasket's, bent out of the edge
+
+
+def fe_side(q, nx, nc, foot, top, high):
+    """A flat side facing (nx, nc), foot out from the middle at the flange and top at high up."""
+    lean = (foot - top) / high
+    return (nx * q[:, 0] + nc * q[:, 1] - foot + lean * q[:, 2]) / np.sqrt(nx * nx + nc * nc + lean * lean)
+
+
+def fe_bites(solid, q, sizes, k=0.16):
+    """The covers' sides let in round their bolts, by sizes: over the exhausts, at the ends, at the valley."""
+    for i, (x, c) in enumerate(fe.COVER_BOLTS):
+        size = sizes[min(i // 2, 2)] - (0.07 * np.maximum(q[:, 2], 0.0) if i < 2 else 0.0)
+        solid = ca.smax(solid, size - np.hypot(q[:, 0] - x, q[:, 1] - c), k)
+    return solid
+
+
+def fe_cj_body(q):
+    """The finned covers' casting without its flange and boss."""
+    c, u = q[:, 1], q[:, 2]
+    long_ = ca.smax(fe_side(q, 0, -1, -0.04, -0.62, 3.2), fe_side(q, 0, 1, 4.56, 4.36, 2.4), 0.05)
+    ends = np.maximum(fe_side(q, -1, 0, 9.87, 8.75, 3.2), fe_side(q, 1, 0, 9.87, 8.75, 3.2))
+    side = ca.smax(ca.smax(long_, ends, np.clip(0.95 - 0.2 * u, 0.3, 0.95)), fe_side(q, 0.574, -0.819, 5.99, 3.35, 3.2), 0.22)
+    at, fall = FE_CJ_SLOPE
+    a = math.radians(fall)
+    face = ca.smax(u - FE_CJ["face"], (c - at) * math.sin(a) + (u - FE_CJ["face"]) * math.cos(a), 0.4)
+    return fe_bites(ca.smax(side, face, 0.2), q, (0.54, 0.5, 0.55))
+
+
+def fe_plate(q, thick, grow=0.0, r=0.04):
+    """The flange: a rounded plate thick down from u 0."""
+    c0, c1, half, corner = FE_FLANGE
+    d = np.abs(np.column_stack([q[:, 0], q[:, 1] - (c0 + c1) / 2])) - (half + grow - corner, (c1 - c0) / 2 + grow - corner)
+    edge = np.hypot(*np.maximum(d, 0).T) + np.minimum(d.max(axis=1), 0) - corner
+    return ca.smax(edge, np.abs(q[:, 2] + thick / 2) - thick / 2, r)
+
+
+def fe_edge(grow=0.0):
+    """The flange's outline."""
+    c0, c1, half, r = FE_FLANGE
+    return np.array([(sx * (half - r) + (r + grow) * math.cos(a), (c1 - r if sc > 0 else c0 + r) + (r + grow) * math.sin(a))
+                     for k, (sx, sc) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))) for a in np.radians(np.linspace(90 * k, 90 * k + 90, 9))])
+
+
+def fe_power_body(q):
+    """The Power by Ford covers' stamping: a sharp-edged roof round the filler, let down and
+    rounded over where the name is, a corner cut off each end over the exhausts."""
+    x, c, u = q.T
+    t = np.clip((x + 2.9) / 1.5, 0, 1)
+    t = t * t * (3 - 2 * t)
+    top = FE_POWER["top"]
+    roof = (c - 2.6) * 0.07 + (u - top)
+    k = 0.3 + 0.75 * t
+    solid = ca.smax(fe_side(q, 0, -1, -0.08, -1.52, top), roof, k)
+    # The valley's side stands up past the adjusters, then rolls over to the roof.
+    a = math.radians(50)
+    over = (c - 3.8 + 0.3 * t) * math.sin(a) + (u - top) * math.cos(a)
+    solid = ca.smax(ca.smax(solid, over, 0.3 + 0.3 * t), fe_side(q, 0, 1, 4.56, 4.32, top), 0.35)
+    solid = ca.smax(solid, np.maximum(fe_side(q, -1, 0, 9.85, 8.8, top), fe_side(q, 1, 0, 9.85, 8.8, top)), 0.55)
+    solid = ca.smax(ca.smax(solid, fe_side(q, -0.49, -0.87, 4.61, 1.65, top), 0.4), fe_side(q, 0.72, -0.69, 6.7, 4.05, top), 0.22)
+    return fe_bites(solid, q, (0.6, 0.52, 0.55), 0.22)
+
+
+class Draped:
+    """The top of a cover given as a field, to lay things on: points by x and c, h off it."""
+
+    def __init__(self, solid, high):
+        self.solid, self.high = solid, high
+
+    def foot(self, xc):
+        xc = np.atleast_2d(xc)
+        lo, hi = np.full(len(xc), 0.8), np.full(len(xc), self.high)
+        for _ in range(24):
+            mid = (lo + hi) / 2
+            inside = self.solid(np.column_stack([xc, mid])) < 0
+            lo, hi = np.where(inside, mid, lo), np.where(inside, hi, mid)
+        p = np.column_stack([xc, lo])
+        return p, ca._slope(self.solid, p)
+
+    def at(self, xc, h):
+        p, n = self.foot(xc)
+        return p + n * np.reshape(h, (-1, 1))
+
+    def sheet(self, shape, h, xs=(), step=0.2):
+        """A flat shape laid on it at height h, cut at each x in xs and every step across."""
+        import mapbox_earcut
+        from shapely.geometry import box
+        x0, c0, x1, c1 = shape.bounds
+        cuts = [x0 - 1, *[x for x in xs if x0 < x < x1], x1 + 1]
+        out = []
+        for a, b in zip(cuts, cuts[1:]):
+            for k in range(math.floor(c0 / step), math.ceil(c1 / step)):
+                piece = shape.intersection(box(a, k * step, b, (k + 1) * step))
+                for poly in getattr(piece, "geoms", [piece]):
+                    if poly.geom_type != "Polygon" or poly.area < 1e-6:
+                        continue
+                    rings = [np.array(r.coords)[:-1] for r in (poly.exterior, *poly.interiors)]
+                    flat = np.vstack(rings)
+                    idx = mapbox_earcut.triangulate_float64(flat, np.cumsum([len(r) for r in rings]).astype(np.uint32)).reshape(-1, 3)
+                    p, n = self.foot(flat)
+                    out.append(em.orient(p + n * h, n, idx.tolist()))
+        return em.merge(out)
+
+
+def fe_fin(top, c, x0, x1, square):
+    """A fin along x laid on a cover: it runs out into the face at each end that is not square."""
+    foot, tip = FE_CJ_FIN
+    rise, nose = FE_CJ["rise"], 0.42
+    ways = [(a, math.sqrt(max(1 - (1 - a / nose) ** 2, 0.0))) for a in (0.0, 0.03, 0.09, 0.18, 0.3, 0.42)]
+    line = [(x0 + (0.0 if square[0] else a), 1.0 if square[0] else h) for a, h in (ways[:1] if square[0] else ways)]
+    line += [(x1 - (0.0 if square[1] else a), 1.0 if square[1] else h) for a, h in (ways[:1] if square[1] else ways[::-1])]
+    across = [(-foot, 0.0), (-tip - 0.012, 1.0), (-tip, 1.0), (tip, 1.0), (tip + 0.012, 1.0), (foot, 0.0)]
+    down = [-0.03, -0.014, 0.0, 0.0, -0.014, -0.03]
+    rows = []
+    for x, h in line:
+        p, _ = top.foot([(x, c + a) for a, _ in across])
+        n = top.foot([(x, c)])[1][0]
+        rows.append(p + n * np.array([[(rise * h if up else 0.0) + d * (1.0 if not up else h)] for (_, up), d in zip(across, down)]))
+    p = np.array(rows).reshape(-1, 3)
+    m = len(across)
+    tris = [t for i in range(len(rows) - 1) for k in range(m - 1) for t in ([i * m + k, i * m + m + k, i * m + m + k + 1], [i * m + k, i * m + m + k + 1, i * m + k + 1])]
+    for i, end in ((0, square[0]), (len(rows) - 1, square[1])):
+        if end:
+            tris += [[i * m + v for v in (q if i else q[::-1])] for q in ([0, 5, 4], [0, 4, 1], [1, 4, 3], [1, 3, 2])]
+    tris = np.array(tris)
+    if np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]])[:, 2].sum() < 0:
+        tris = tris[:, ::-1]
+    return creased(p, tris, 35.0)
+
+
+def fe_finned():
+    """The Cobra Jet's finned cover in its own frame: {part: mesh}, then its cap's place and way up."""
+    from shapely import affinity
+    from shapely.geometry import Point, Polygon, box
+    ft = FE_CJ["flange"]
+    rim, lean, r = FE_CJ_BOSS
+    a = math.radians(lean)
+    way = np.array([0.0, math.sin(a), math.cos(a)])
+
+    def solid(q):
+        cover = ca.smax(ca.smin(fe_cj_body(q), fe_plate(q, ft), 0.22), -ft - q[:, 2], 0.03)
+        return ca.smin(cover, ca.post(q, np.array(rim) - 1.3 * way, way, r, 1.3, 0.05), 0.07)
+    c0, c1, half, _ = FE_FLANGE
+    bright = [ca.skin(solid, (-half - 0.15, c0 - 0.15, -ft - 0.1), (half + 0.15, c1 + 0.15, 4.2), 0.07, FE_CJ["triangles"])]
+    top = Draped(fe_cj_body, 4.5)
+    first, last, p0, p1 = FE_CJ_PAD
+    for k, (c, x0, x1, gap) in enumerate(FE_CJ_FINS):
+        cuts = [gap] if gap else []
+        if first <= k <= last:
+            cuts.append((p0, p1))
+        if k < 2:       # the valley's bolt
+            cuts.append((-0.62, 0.62) if k == 0 else (-0.4, 0.4))
+        ends = [x0, *[v for cut in sorted(cuts) for v in cut], x1]
+        for i in range(0, len(ends), 2):
+            bright.append(fe_fin(top, c, ends[i], ends[i + 1], (i > 0, i + 2 < len(ends))))
+    lo, hi = FE_CJ_FINS[last + 1][0] + FE_CJ_FIN[1], FE_CJ_FINS[first - 1][0] - FE_CJ_FIN[1]
+    pad = box(p0, lo, p1, hi)
+    bright.append(top.sheet(pad, FE_CJ["rise"] - 0.004))
+    for x, s in ((p0, -1), (p1, 1)):
+        cs = np.linspace(lo, hi, 7)
+        feet, n = top.foot([(x, c) for c in cs])
+        wall = np.vstack([feet - n * 0.03, feet + n * (FE_CJ["rise"] - 0.004)])
+        bright.append(em.orient(wall, [(s, 0, 0)] * 14, [t for k in range(6) for t in ([k, k + 1, k + 8], [k, k + 8, k + 7])]))
+    # The floors of the grooves, left as they were cast.
+    floors = Polygon([(x0 + 0.12, c) for c, x0, _, _ in FE_CJ_FINS] + [(x1 - 0.12, c) for c, _, x1, _ in FE_CJ_FINS[::-1]])
+    floors = floors.difference(Point(0.0, 4.48).buffer(0.68)).difference(box(p0, lo, p1, hi))
+    floors = floors.difference(affinity.scale(Point(rim[0], 3.0).buffer(1.16), 1.0, 0.97))
+    out = {"finned": em.merge(bright), "groove": top.sheet(floors, 0.012, (-8.75, -8.6, -8.4, 7.0, 8.0, 8.4, 8.6, 8.75), 0.16)}
+    return out, np.array(rim) - 0.02 * way, way
+
+
+def fe_power():
+    """The chrome Power by Ford cover in its own frame, as fe_finned() is."""
+    from shapely import affinity
+    from shapely.geometry import Polygon, box
+    from shapely.ops import unary_union
+    ft = FE_POWER["flange"]
+    c0, c1, half, _ = FE_FLANGE
+    flat = Rail((0, 0, 0), (0, 1, 0), (0, 0, 1))
+    chrome = [ca.skin(lambda q: ca.smin(fe_power_body(q), q[:, 2], 0.2), (-half, c0, -0.1), (half, c1, 3.8), 0.07, FE_POWER["triangles"],
+                      keep=lambda p: p[:, 2] > 0.004)]
+    rows = [[(x, c, u) for x, c in fe_edge(grow)] for u, grow in ((-ft, 0.0), (-0.03, 0.0), (0.0, -0.03))]
+    chrome += [skin(rows), placed(flat, Polygon(fe_edge(-0.03)), 0.0), placed(flat, Polygon(fe_edge()), -ft, -1.0)]
+    top = Draped(fe_power_body, 4.5)
+    mid, wide, foot, deep = FE_POWER_NAME
+    # The name is the small-block's, but the line under it runs on where that one has its bracket.
+    *name, left, right = power_name()
+    name.append(unary_union([left, right, box(-1.45, 2.54, 0.95, 2.81)]).simplify(0.003))
+    for shape in name:
+        shape = affinity.affine_transform(shape, [wide, 0, 0, -deep, mid - 1.61 * wide, foot + 2.81 * deep])
+        loops = []
+        for k, ring in enumerate((shape.exterior, *shape.interiors)):
+            q = np.array(ring.coords)[:-1]
+            if (k == 0) != ring.is_ccw:
+                q = q[::-1]
+            q = np.vstack([a + (b - a) * np.arange(n)[:, None] / n for a, b in zip(q, np.roll(q, -1, axis=0)) for n in [max(1, math.ceil(abs(b[1] - a[1]) / 0.3))]])
+            ins = stepped_in(q, [inset for inset, _ in POWER_RISE])
+            p = np.vstack([top.at(loop, h if i else -0.012) for i, (loop, (_, h)) in enumerate(zip(ins, POWER_RISE))])
+            m = len(q)
+            tris = np.array([t for i in range(len(POWER_RISE) - 1) for j in range(m) for t in ([i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m], [i * m + j, (i + 1) * m + (j + 1) % m, (i + 1) * m + j])])
+            size = np.linalg.norm(np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]]), axis=1)
+            chrome.append(creased(p, tris[size > 1e-9], 60.0))
+            loops.append(ins[-1][np.linalg.norm(ins[-1] - np.roll(ins[-1], 1, axis=0), axis=1) > 1e-7])
+        chrome.append(top.sheet(Polygon(loops[0], loops[1:]), POWER_RISE[-1][1], step=0.3))
+    # The bracket for the plug wires: a plate on the side under the name, its upper edge turned out with a gap in it.
+    x0, x1, a, b, tall = FE_POWER_CLIP
+    p, n = top.foot([((x0 + x1) / 2, a), ((x0 + x1) / 2, b)])
+    up, along = em.unit(p[1] - p[0]), np.array([1.0, 0, 0])
+    out_ = em.unit(np.cross(along, up))
+    lift = max((top.foot([(x, c)])[0][0] - p[0]) @ out_ for x in (x0, x1) for c in np.linspace(a, b, 5))
+    long_ = np.linalg.norm(p[1] - p[0])
+    chrome.append(box_on((p[0] + p[1]) / 2 + out_ * (lift - 0.02), along, up, out_, (x1 - x0) / 2, long_ / 2, 0.055))
+    for u, v, h in ((x0, x0 + 0.72, tall), (x0 + 0.72, x1 - 0.72, tall - 0.12), (x1 - 0.72, x1, tall)):
+        chrome.append(box_on(np.array([(u + v) / 2, *p[1][1:]]) + out_ * (lift + 0.03), along, up, out_, (v - u) / 2, 0.018, h))
+    for x, s in FE_POWER_TABS:
+        edge = c1 if s > 0 else c0
+        chrome.append(box_on(np.array([x, edge + s * 0.1, -ft]), along, np.array([0.0, 1, 0]), flat.u, 0.1, 0.12, 0.04))
+    at, way = (v[0] for v in top.foot([FE_POWER_HOLE]))
+    return {"power": em.merge(chrome)}, at - 0.03 * way, way
+
+
+def fe_fixings(rail, g, ft):
+    """What holds the FE's covers down, over a flange ft thick: the gasket and bolts."""
+    edge = fe_edge(0.02)
+    ring = np.array([[rail.at(x, c, u) for x, c in edge] for u in (0.0, g)])
+    out_ = np.array([em.unit(rail.way(x / 10.5 if abs(x) > 9.2 else 0.0, (c - 2.3) / 2.7, 0.0)) for x, c in edge])
+    out = {"gasket": between(ring[0], ring[1], out_)}
+    for i, (x, c) in enumerate(fe.COVER_BOLTS):
+        out[f"bolt_{i}"] = em.merge([lathe(rail.at(x, c, g + ft), rail.u, [(0, 0.27), (0.04, 0.27), (0.05, 0.25), (0.05, 0)], 18),
+                                     hexagon(rail.at(x, c, g + ft + 0.05), rail.u, 0.44, 0.22)])
+    return out
+
+
 def fe_meshes():
+    """The FE's gear, its finned covers and its Power by Ford ones: {stem: {name: mesh}}."""
     gear, one = {}, fe_gear()
+    kinds = {"valve-covers-finned": (FE_CJ, *fe_finned()), "valve-covers-power": (FE_POWER, *fe_power())}
+    covers = {stem: {} for stem in kinds}
     for s in (1, -1):
         o, across, up = fe.rail_frame(s)
         rail = Rail(fe.p3(fe.bank_x(s, 0.0), o), fe.v3(across), fe.v3(up))
@@ -2428,7 +2687,17 @@ def fe_meshes():
             if np.linalg.det(turn) < 0:
                 i = i.reshape(-1, 3)[:, ::-1].ravel()
             gear[f"cylinder_head_{s}_rocker_{part}"] = (p @ turn + rail.o, n @ turn, i)
-    return {"valve-gear": gear}
+        rail.x = -s * rail.x
+        turn = np.stack([rail.x, rail.c, rail.u])
+        for stem, (spec, parts, at, way) in kinds.items():
+            g, ft = spec["gasket"], spec["flange"]
+            foot, put = rail.at(0, 0, g + ft), covers[stem]
+            for part, (p, n, i) in parts.items():
+                put[f"valve_cover_{part}_{s}"] = (np.asarray(p) @ turn + foot, np.asarray(n) @ turn, i)
+            for part, mesh in fe_fixings(rail, g, ft).items():
+                put[f"valve_bolt_{s}_{part[5:]}" if part.startswith("bolt_") else f"valve_cover_{part}_{s}"] = mesh
+            put.update((filler_cap if s < 0 else breather)(at @ turn + foot, way @ turn))
+    return {"valve-gear": gear, **covers}
 
 
 ENGINES = {"sbc": sbc_meshes, "fe": fe_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351"),
