@@ -106,7 +106,7 @@ def body_field(p):
         cover = ca.smin(cover, ca.post(q, (a, b, SEAM), Z, 0.19, 0.45, 0.03), 0.06)
     for a, b in TABS:
         cover = ca.smin(cover, ca.post(q, (BORE + a, b, SEAM + 0.1), Z, 0.23, TOP - SEAM - 0.1, 0.04), 0.1)
-    return ca.smin(solid, cover, 0.08)
+    return ca.smax(ca.smin(solid, cover, 0.08), -z, 0.06)      # flat on its gaskets
 
 
 def screen(center, r, pitch=SCREEN_PITCH, web=0.075):
@@ -213,7 +213,7 @@ def carburetor(style="screened"):
             at = c + np.array([e * a, b, 0.41])
             steel += [lathe(at, Z, [(0, 0.34), (0.05, 0.34), (0.05, 0)], 16), bar(at + Z * 0.05, Z, 0.235, 0.32, 14, 0.03)]
             dark.append(em.disc(at + Z * 0.374, Z, 0.12, 6))
-        steel.append(hexagon(X * e * (SHAFT_END - 0.3) + Z * SHAFT_Z, X * e, 0.5, 0.16))
+        steel.append(hexagon(X * e * (BORE + 1.61) + Z * SHAFT_Z, X * e, 0.5, 0.09))
         for a, b in SCREWS:                             # slotted, cheese-headed
             at = np.array([e * a, b, SEAM + 0.44])
             steel.append(bar(at, Z, 0.15, 0.13, 12, 0.02))
