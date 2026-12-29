@@ -500,8 +500,8 @@ const BBC_DIST_BOSS_TOP := 12.6
 const BBC_LOG_OUTLETS: Array[Vector3] = [Vector3(8.95, 11.587, 2.4), Vector3(7.97, -11.587, 2.4)]
 const BBC_EXHAUST_RUN := Vector3(9.0, 11.5, 6.0)
 const BBC_COLLECTOR_ENDS := {
-	"shorty": Vector3(8.91, 13.6, -4.83),
-	"long-tube": Vector3(15.2, 12.9, -10.22),
+	"shorty": Vector3(11.697, 12.6, -3.449),
+	"long-tube": Vector3(15.491, 12.6, -7.407),
 }
 const BBC_HEADERS := {
 	"shorty": "res://assets/parts/bbc-454-headers-shorty.glb",
