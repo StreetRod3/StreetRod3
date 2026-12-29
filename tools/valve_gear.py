@@ -238,15 +238,17 @@ def stamped_rocker(rail, valve_x, stud, rod_x, size=(1.0, 1.0, 1.0), lift=0.0, p
     return em.merge([skin, dome])
 
 
-def valve_stack(seat, lean, springs, steel, wide=1.0, extra=0.0):
+def valve_stack(seat, lean, springs, steel, wide=1.0, extra=0.0, fine=1.0, coil=(5, 13)):
     """A valve's spring on its seat, the stem up through its retainer and keepers, the seal
-    under it. The small-block's, or wide times that across and extra taller."""
-    springs.append(spring(seat + lean * 0.04, lean, 0.545 * wide, 0.17 * wide, 1.66 + extra, 5.2))
-    steel.append(lathe(seat, lean, [(0, 0.63 * wide), (0.05, 0.63 * wide), (0.05, 0.3)], 24))
-    steel.append(bar(seat, lean, 0.17, 1.955 + extra, 14, 0.02))
-    steel.append(lathe(seat + lean * 0.05, lean, [(0, 0.33), (0.62, 0.33), (0.72, 0.2)], 16))
+    under it. The small-block's, or wide times that across and extra taller. fine scales how many
+    sides its round pieces have; coil is the spring's: round its wire, and to a turn."""
+    sides = lambda n: max(8, round(n * fine))
+    springs.append(spring(seat + lean * 0.04, lean, 0.545 * wide, 0.17 * wide, 1.66 + extra, 5.2, *coil))
+    steel.append(lathe(seat, lean, [(0, 0.63 * wide), (0.05, 0.63 * wide), (0.05, 0.3)], sides(24)))
+    steel.append(bar(seat, lean, 0.17, 1.955 + extra, sides(14), 0.02))
+    steel.append(lathe(seat + lean * 0.05, lean, [(0, 0.33), (0.62, 0.33), (0.72, 0.2)], sides(16)))
     steel.append(lathe(seat + lean * (1.42 + extra), lean, [(u, r * wide if r > 0.3 else r) for u, r in (
-        (0, 0.4), (0.2, 0.44), (0.24, 0.625), (0.32, 0.625), (0.38, 0.59), (0.4, 0.42), (0.5, 0.36), (0.5, 0.27), (0.44, 0.17))], 24))
+        (0, 0.4), (0.2, 0.44), (0.24, 0.625), (0.32, 0.625), (0.38, 0.59), (0.4, 0.42), (0.5, 0.36), (0.5, 0.27), (0.44, 0.17))], sides(24)))
 
 
 def stud_stack(foot, up, steel):
@@ -2302,6 +2304,7 @@ FE_HUB = (0.58, 0.49)               # round the shaft: radius, half along
 FE_ARM = [(0.8, 0.79), (0.42, 0.77), (0.0, 0.85), (-0.35, 0.86), (-0.75, 0.83), (-1.1, 0.78), (-1.42, 0.76), (-1.55, 0.4), (-1.5, 0.27),
           (-1.3, 0.25), (-1.08, 0.36), (-0.85, 0.36), (-0.62, 0.12), (-0.4, 0.0), (0.4, 0.2), (0.6, 0.42), (0.8, 0.41)]
 FE_ADJUSTER = 0.8                   # across from the shaft
+FE_TRIANGLES = {"floor": 3200, "stand": 420, "rocker": 520}     # about how many each casting is thinned to
 
 
 def fe_floor(q):
@@ -2345,7 +2348,7 @@ def fe_rocker(tip):
         boss = ca.post(q, (tip, FE_ADJUSTER, 0.41), (0, 0, 1), 0.36, 0.38, 0.03)
         arm = ca.smin(ca.smin(np.minimum(web, rim), pad, 0.12), boss, 0.1)
         return ca.smin(hub, ca.smax(arm, r - 0.1 - np.hypot(c, u), 0.03), 0.14)
-    return ca.skin(solid, (-0.75, -1.75, -0.7), (0.75, 1.3, 1.05), 0.05, 760)
+    return ca.skin(solid, (-0.75, -1.75, -0.7), (0.75, 1.3, 1.05), 0.05, FE_TRIANGLES["rocker"])
 
 
 def fe_stand(q):
@@ -2366,7 +2369,7 @@ def fe_gear():
     moved = lambda mesh, by, turn=1: (mesh[0] * (turn, 1, 1) + by, mesh[1] * (turn, 1, 1), mesh[2].reshape(-1, 3)[:, ::turn].ravel())
     c, u, r = FE_SHAFT
     c0, _, half, corner, deep = fe.ROCKER_POCKET
-    casting = [ca.skin(fe_floor, (-half + 0.01, c0 + 0.01, -1.4), (half - 0.01, 3.8, -0.4), 0.08, 6500)]
+    casting = [ca.skin(fe_floor, (-half + 0.01, c0 + 0.01, -1.4), (half - 0.01, 3.8, -0.4), 0.08, FE_TRIANGLES["floor"])]
     # The pocket's other three walls and the rail's top round them.
     end = 3.3
     line = np.array([(-half, end), (-half, c0 + corner), (-half + corner, c0), (half - corner, c0), (half, c0 + corner), (half, end)])
@@ -2375,16 +2378,16 @@ def fe_gear():
     t = np.array([q for k in range(0, 2 * len(line) - 2, 2) for q in ((k, k + 1, k + 3), (k, k + 3, k + 2))])
     casting.append(creased(p, t))
     casting.append(placed(flat, box(-10.0, -0.36, 10.0, end).difference(Polygon(line)), 0.012))
-    stand = ca.skin(fe_stand, (-0.8, -0.9, -0.2), (0.8, 0.9, 2.4), 0.06, 700)
+    stand = ca.skin(fe_stand, (-0.8, -0.9, -0.2), (0.8, 0.9, 2.4), 0.06, FE_TRIANGLES["stand"])
     top = FE_PAD + FE_STAND[2]
     steel.append(rocker_shaft(flat, -FE_SHAFT_END, FE_SHAFT_END, c, u, r))
     for x in FE_STANDS:
         casting.append(moved(stand, (x, c, FE_PAD)))
-        steel += [lathe((x, c, top - 0.01), flat.u, [(0, 0.34), (0.08, 0.34), (0.08, 0.0)], 20), hexagon(np.array([x, c, top + 0.07]), flat.u, 0.56, 0.32)]
+        steel += [lathe((x, c, top - 0.01), flat.u, [(0, 0.34), (0.08, 0.34), (0.08, 0.0)], 14), hexagon(np.array([x, c, top + 0.07]), flat.u, 0.56, 0.32)]
     bolt_c, way = fe_head_bolt()
     for x in fe.HEAD_BOLT_X:
         foot = np.array([x, bolt_c, FE_BENCH]) + 0.03 * way
-        steel += [lathe(foot, way, [(0, 0.42), (0.12, 0.42), (0.12, 0.0)], 22), hexagon(foot + 0.12 * way, way, 0.72, 0.4)]
+        steel += [lathe(foot, way, [(0, 0.42), (0.12, 0.42), (0.12, 0.0)], 16), hexagon(foot + 0.12 * way, way, 0.72, 0.4)]
     hubs = []
     for v in (1.4, 3.35, 6.0, 7.95):
         near = min((q for q in FE_STANDS if q > 0), key=lambda q: abs(q - v))
@@ -2394,21 +2397,21 @@ def fe_gear():
         for turn in (1, -1):
             arms.append(moved(rocker, (turn * hub, c, u), turn))
             seat = flat.at(turn * v, FE_VALVE_C, u + 0.245 - FE_STEM)
-            valve_stack(seat, flat.u, springs, steel, 1.12, FE_STEM - 1.955)
+            valve_stack(seat, flat.u, springs, steel, 1.12, FE_STEM - 1.955, 0.67, (4, 13))
             # The adjuster: its head, the thread through the boss, the ball in the pushrod's cup.
             ball = u - 0.206
             steel += [hexagon(flat.at(turn * v, c + FE_ADJUSTER, u + 0.9), flat.u, 0.54, 0.24),
                       lathe(flat.at(turn * v, c + FE_ADJUSTER, ball), flat.u,
-                            [(0, 0), (0.05, 0.13), (0.13, 0.19), (0.22, 0.2), (0.32, 0.17), (0.38, 0.14), (0.43, 0.2), (1.12, 0.2)], 14),
-                      lathe(flat.at(turn * v, c + FE_ADJUSTER, ball - 0.12), flat.u, [(0, 0.17), (0.08, 0.215), (0.25, 0.215), (0.25, 0.0)], 14)]
+                            [(0, 0), (0.05, 0.13), (0.13, 0.19), (0.22, 0.2), (0.32, 0.17), (0.38, 0.14), (0.43, 0.2), (1.12, 0.2)], 10),
+                      lathe(flat.at(turn * v, c + FE_ADJUSTER, ball - 0.12), flat.u, [(0, 0.17), (0.08, 0.215), (0.25, 0.215), (0.25, 0.0)], 10)]
     # The springs that hold the rockers against their stands, between each two and at the ends.
     for a, b in ((-hubs[0], hubs[0]), (hubs[1], hubs[2]), (-hubs[2], -hubs[1])):
         a, b = a + FE_HUB[1] + 0.02, b - FE_HUB[1] - 0.02
-        springs.append(spring(flat.at(a, c, u), flat.x, r + 0.07, 0.1, b - a, 7.0, 5, 12))
+        springs.append(spring(flat.at(a, c, u), flat.x, r + 0.07, 0.1, b - a, 7.0, 4, 11))
     for turn in (1, -1):
         out = turn * flat.x
         for k in range(3):
-            steel.append(lathe(flat.at(turn * (hubs[3] + FE_HUB[1] + 0.02 + 0.07 * k), c, u), out, [(0, r - 0.01), (0, r + 0.13 + 0.03 * (k % 2)), (0.055, r + 0.13 + 0.03 * (k % 2)), (0.055, r - 0.01)], 24))
+            steel.append(lathe(flat.at(turn * (hubs[3] + FE_HUB[1] + 0.02 + 0.07 * k), c, u), out, [(0, r - 0.01), (0, r + 0.13 + 0.03 * (k % 2)), (0.055, r + 0.13 + 0.03 * (k % 2)), (0.055, r - 0.01)], 18))
         steel.append(bar(flat.at(turn * (hubs[3] + FE_HUB[1] + 0.29), c, u - r - 0.12), flat.u, 0.05, 2 * r + 0.2, 8))
         holes.append(em.disc(flat.at(turn * 9.2, 1.15, -deep + 0.03), flat.u, 0.3, 20))
     return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
