@@ -298,7 +298,7 @@ LINK_X = 0.0                        # the rod across from bank to bank
 LINK_ARM = 1.55
 # The line from the left front Weber: round behind the distributor and down between it and the
 # thermostat's housing, under the vacuum advance, behind the coil to the pump's fitting.
-FUEL_LINE = [(-6.4, -2.2, 18.2), (-7.2, -0.9, 17.2), (-7.6, 0.5, 15.2), (-8.6, 1.2, 13.6), (-9.9, 1.2, 13.15), (-11.35, 0.2, 12.75), (-12.0, -1.6, 11.6), (-11.75, -4.0, 10.9),
+FUEL_LINE = [(-6.4, -2.2, 17.93), (-7.2, -0.9, 17.0), (-7.6, 0.5, 15.2), (-8.6, 1.2, 13.6), (-9.9, 1.2, 13.15), (-11.35, 0.2, 12.75), (-12.0, -1.6, 11.6), (-11.75, -4.0, 10.9),
              (-11.3, -5.3, 9.9), (-10.98, -5.74, 8.5), (-10.98, -5.76, 5.5), (-10.98, -5.8, 2.9), (-10.8, -6.3, 1.5), (-10.35, -7.5, 1.3), (-10.2, -8.35, 1.5),
              (-10.55, -8.55, 1.6), (-10.95, -8.24, 1.6)]
 BREATHER_TUBE = [(0.0, 0.0), (0.0, 0.8), (0.35, 1.5), (0.85, 2.1), (1.05, 2.8), (1.05, 3.1)]     # back and up from its seat, to the cap's foot
