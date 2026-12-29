@@ -116,7 +116,7 @@ TAPPET_BOSS = 0.66
 COLUMN = ((5.2, 4.82), 0.5, 2.6)        # a at its top and foot, radius, how far down
 DRAINS = [(-3.1, 0.95), (1.88, 0.95), (6.5, 0.95), (-3.97, -0.95), (-2.17, -0.95), (2.82, -0.95)]
 DRAIN_FOOT = 5.95
-VALLEY_TRIANGLES = 11000
+VALLEY_TRIANGLES = 6000
 END_WALLS = [(BLOCK_FRONT + 0.01, -10.05), (10.1, BLOCK_BACK - 0.01)]
 BELL_FLANGE = [(7.75, RAIL_Z), (8.15, 0.8), (7.8, 3.9), (5.7, 7.4), (2.5, 8.75)]
 BELL_BOSSES = [(7.27, -1.16), (7.1, 3.4), (4.87, 7.1), (1.89, 8.2)]
@@ -224,7 +224,7 @@ RUNNERS = [
 RUNNER_TOPS = ([(0.0, 11.95), (0.12, 12.15), (0.5, 12.3), (1.0, 12.2)], [(0.0, 11.95), (0.12, 12.3), (0.45, 13.05), (1.0, 13.2)])
 RUNNER_WIDTHS = ([(0.0, 1.6), (1.0, 1.7)], [(0.0, 1.65), (0.4, 1.8), (1.0, 1.9)])
 RUNNER_ROUND = 0.4
-INTAKE_TRIANGLES = 26000
+INTAKE_TRIANGLES = 12000
 PAD_X = 0.09
 PAD = (2.2, 1.95, 0.4)      # half long, half wide between its ears, thick
 PAD_TOP = 13.8
@@ -285,7 +285,7 @@ INTAKES = {
               "breather": BREATHER, "breather_r": BREATHER_R},
     # tools/make_blower.py's, which has its own design: a box (front and back along x, half wide at
     # its foot and top) up to the blower's case, a runner bulging out of its side to each port.
-    "blower": {"pads": [], "bores": [], "studs": [], "bosses": INTAKE_BOSSES[:3], "top": 16.2, "triangles": 17000, "box": (-4.6, 10.8, 4.45, 5.25)},
+    "blower": {"pads": [], "bores": [], "studs": [], "bosses": INTAKE_BOSSES[:3], "top": 16.2, "triangles": 8000, "box": (-4.6, 10.8, 4.45, 5.25)},
 }
 # Four upright Webers (weber.py), a barrel to a cylinder: each runner turned up out of the head to
 # a pad of its own. The carburetors' middles from their bank's, their y, the pads' tops.
@@ -1100,7 +1100,7 @@ def intake_meshes(kind):
             bent = np.min([ca.rod(p, a, b, 0.6) for a, b in zip(line, line[1:])], axis=0)
             cap = ca.post(p, line[-1] - (0, 0, 0.1), (0, 0, 1), cap_r, tall, 0.45)
             return ca.smax(ca.smin(bent, cap, 0.12), bz + 0.1 - p[:, 2], 0.02)
-        out["intake_breather_tube"] = ca.skin(tube, (bx - 0.8, by - 1.5, bz), (line[-1][0] + 1.5, by + 1.5, bz + 4.4), 0.07, 3600)
+        out["intake_breather_tube"] = ca.skin(tube, (bx - 0.8, by - 1.5, bz), (line[-1][0] + 1.5, by + 1.5, bz + 4.4), 0.07, 1500)
     if "webers" in style:
         out["intake_manifold_bores"] = em.merge([em.disc((at[0] + e * weber.BORE, at[1], WEBER_PAD + 0.004), (0, 0, 1), 0.95, 20)
                                                  for at, _ in weber_places() for e in (1, -1)])
@@ -1170,7 +1170,7 @@ def weber_linkage():
     o = at[-1, -1] - X * half
     blue.append(weber.hexagon(o, -X, 0.5, 0.45))
     line = [q for q, _ in smooth([o - X * 0.4, *FUEL_LINE], 0.3)]
-    out["fuel_line"] = weber.pipe(line, 0.16, 10)
+    out["fuel_line"] = weber.pipe([*line[:-1:2], line[-1]], 0.16, 8)
     # The gauge, facing forward.
     g = at[1, -1] - X * half - Y * 0.24        # to the block's inner edge, clear of the cover's screws
     bolts.append(weber.hexagon(g, -X, 0.4, 0.25))
@@ -1596,40 +1596,44 @@ def bottom(d):
               [(0.0, 0.0), (0.0, 1.68), (0.15, 1.83), (4.9, 1.83), (5.13, 1.62), (5.2, 0.0)])
 
 
-# Run inside Blender: thin each body to a budget by its size, as make_bbc.py does.
-ROUND = "r0.2"
+# Run inside Blender: thin each body to about so many triangles ("n300"), to a share of its own
+# ("r0.2"), or by its size (a number; 0 leaves it whole), as make_sbc.py does.
 SMALL = "r0.05"
 REDUCE_FACTORS = [
-    ("cylinder_head_1_plug_seats", SMALL), ("cylinder_head_-1_plug_seats", SMALL),
+    ("cylinder_head_1_plug_seats", "n64"), ("cylinder_head_-1_plug_seats", "n64"),
     ("cylinder_head_1_exhaust_ports", "r0.06"), ("cylinder_head_-1_exhaust_ports", "r0.06"),
-    ("cylinder_head_1_port_ears", SMALL), ("cylinder_head_-1_port_ears", SMALL),
-    ("head_bolt_washers", SMALL), ("valve_cover_body", "r0.45"), ("valve_cover_pcv", SMALL), ("valve_cover_filler", SMALL),
-    ("oil_filler", "r0.12"), ("air_cleaner_lid_ribs", "r0.02"),
-    ("air_cleaner_stud", SMALL), ("air_cleaner_wingnut_wings", 0), ("air_cleaner_wingnut", SMALL),
+    ("cylinder_head_1_port_ears", "n100"), ("cylinder_head_-1_port_ears", "n100"),
+    ("head_bolt_washers", SMALL), ("valve_cover_body", "r0.45"), ("valve_cover_pcv_nipple", "n160"), ("valve_cover_pcv_grommet", "n96"),
+    ("valve_cover_pcv", "n200"), ("valve_cover_filler", SMALL),
+    ("oil_filler", "r0.12"), ("air_cleaner_lid_ribs", "n160"),
+    ("air_cleaner_stud", "n80"), ("air_cleaner_wingnut_wings", 0), ("air_cleaner_wingnut", "n100"),
     ("air_cleaner_snorkel", "r0.5"), ("air_cleaner", "r0.35"),
-    ("engine_block_distributor", SMALL), ("engine_block_ribs", "r0.03"), ("engine_block_mount", SMALL), ("engine_block_deck", 0),
-    ("engine_block_", 1), ("engine_block", 0),
-    ("intake_manifold_distributor", "r0.1"),
-    ("intake_manifold_breather", ROUND), ("intake_manifold_pushrod_seats", "r0.08"), ("intake_manifold_rail", 0),
+    ("engine_block_distributor", SMALL), ("engine_block_ribs", "n120"), ("engine_block_mount", SMALL),
+    ("engine_block_deck", "n1200"), ("engine_block_bell_bosses", "n60"), ("engine_block_plug_rings", "n80"),
+    ("engine_block_", 1), ("engine_block", 0), ("freeze_plug", "n80"),
+    ("intake_manifold_distributor_seat (", "n60"), ("intake_manifold_distributor", "n92"),
+    ("intake_manifold_breather", "r0.2"), ("intake_manifold_pushrod_seats", "n72"), ("intake_manifold_rail", 0),
     ("intake_manifold_pad", "r0.1"), ("intake_manifold", 0),
-    ("intake_breather", "r0.1"), ("intake_plugs_sender", SMALL), ("intake_bolt_washers", SMALL), ("intake", 0),
-    ("fuel_pump_fitting", SMALL), ("fuel_pump", "r0.15"),
-    ("thermostat_neck", "r0.1"), ("thermostat_bolts", SMALL), ("thermostat", "r0.12"),
-    ("water_pump_heater", SMALL), ("water_pump_inlet", "r0.1"), ("water_pump_bolts", 0), ("water_pump_hub", SMALL),
-    ("water_pump_arm", "r0.3"), ("water_pump", ROUND), ("timing_cover_bolts", 0), ("timing_cover", ROUND),
-    ("distributor_cap_tower", SMALL), ("distributor_cap_coil", SMALL), ("distributor_vacuum_arm", SMALL),
-    ("distributor_clamp_", SMALL), ("distributor_clamp", 1), ("distributor", "r0.15"),
-    ("carburetor_base", 0), ("carburetor_choke", SMALL), ("carburetor", "r0.4"),
-    ("oil_filter_sender", SMALL), ("oil_filter", "r0.12"), ("ignition_coil_post", SMALL), ("ignition_coil_strap", 1),
-    ("ignition_coil", "r0.12"), ("spark_plug_base", 0), ("spark_plug", SMALL),
-    ("exhaust_manifold_nuts", 0), ("exhaust_manifold_studs", SMALL), ("exhaust_manifold_bore", ROUND),
-    ("exhaust_manifold_outlet", ROUND), ("exhaust_manifold_body", "r0.3"), ("exhaust_manifold_neck", "r0.3"),
-    ("exhaust_manifold", ROUND),
-    ("cylinder_head", 0), ("head_bolts", 0), ("alternator_fan_vanes", 0), ("crank_pulley", ROUND),
-    ("upper_pulley_bolts", 0), ("upper_pulley", ROUND), ("alternator", ROUND),
-    ("harmonic_balancer", ROUND), ("crank_bolt", SMALL), ("starter_nose_mount", 1), ("starter", "r0.12"),
-    ("flywheel", ROUND), ("fan_spacer", SMALL), ("fan_clutch_fins", 0), ("fan_clutch", "r0.15"), ("fan_hub", ROUND),
-    ("fan_blades", 2), ("belt", 3), ("oil_pan_body", 0), ("oil_pan_tray", 0), ("oil_pan_drain", SMALL),
+    ("intake_breather", "n220"), ("intake_plugs_sender", "n60"), ("intake_bolt_washers", SMALL), ("intake", 0),
+    ("fuel_pump_fitting", "n80"), ("fuel_pump_arm", "n700"), ("fuel_pump_bowl", "n400"), ("fuel_pump_mount", "n200"), ("fuel_pump", "n800"),
+    ("thermostat_neck_bore", "n50"), ("thermostat_neck", "n600"), ("thermostat_bolts", "n80"), ("thermostat_elbow", "n700"), ("thermostat", "r0.12"),
+    ("water_pump_heater_bore", "n24"), ("water_pump_heater", "n200"), ("water_pump_inlet_bore", "n50"), ("water_pump_inlet", "n600"), ("water_pump_bolts", 0), ("water_pump_hub", "n280"),
+    ("water_pump_arm", "n900"), ("water_pump_foot", "n200"), ("water_pump", "n1100"), ("timing_cover_bolts", 0), ("timing_cover", "r0.2"),
+    ("distributor_cap_tower", "n160"), ("distributor_cap_coil", "n160"), ("distributor_vacuum_arm", "n200"), ("distributor_vacuum", "n500"),
+    ("distributor_clamp_", "n80"), ("distributor_clamp", 1), ("distributor", "n800"),
+    ("carburetor_base", 0), ("carburetor_choke", SMALL), ("carburetor_bowl", "n1100"), ("carburetor", "r0.4"),
+    ("oil_filter_sender", "n200"), ("oil_filter_adapter_cap", "n400"), ("oil_filter_adapter_foot", "n212"), ("oil_filter_adapter", "n420"), ("oil_filter", "n900"),
+    ("ignition_coil_post", "n80"), ("ignition_coil_strap", 1), ("ignition_coil_bracket", "n260"), ("ignition_coil_tower", "n180"),
+    ("ignition_coil", "n560"), ("spark_plug_base", 0), ("spark_plug_tip", "n100"), ("spark_plug", "n220"),
+    ("exhaust_manifold_nuts", 0), ("exhaust_manifold_studs", "n100"), ("exhaust_manifold_bore", "r0.2"),
+    ("exhaust_manifold_outlet", "n700"), ("exhaust_manifold_body", "n4200"), ("exhaust_manifold_neck", "n640"),
+    ("exhaust_manifold", "n280"),
+    ("cylinder_head", 0), ("head_bolts", 0), ("alternator_fan_vanes", 0), ("alternator_nut", "n100"), ("alternator_pulley", "n480"),
+    ("alternator_ear", "n260"), ("alternator", "r0.2"), ("crank_pulley", "n1600"), ("upper_pulley_bolts", 0), ("upper_pulley", "n2380"),
+    ("harmonic_balancer_ring", "n300"), ("harmonic_balancer", "n800"), ("crank_bolt", "n100"),
+    ("starter_nose_mount", 1), ("starter_post", "n240"), ("starter_hump", "n560"), ("starter_end", "n122"), ("starter_nose", "n396"), ("starter", "n900"),
+    ("flywheel_crank_flange", "n240"), ("flywheel", "r0.2"), ("fan_spacer", SMALL), ("fan_clutch_fins", 0), ("fan_clutch", "r0.15"), ("fan_hub", "r0.2"),
+    ("fan_blades", "n460"), ("belt", 3), ("oil_pan_body", 0), ("oil_pan_tray", 0), ("oil_pan_drain", "n80"),
 ]
 
 # Body name prefixes to finishes, first match wins; anything else is the block's paint.
@@ -1765,6 +1769,9 @@ def main():
                                     f"({', '.join(ENGINE_STEPS)}); give --sc and --glb with it")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
+    ap.add_argument("--obj", help="also keep SolidCraft's unthinned OBJ here")
+    ap.add_argument("--obj-in", help="thin this OBJ, kept with --obj from an earlier run, instead of building "
+                                     "in SolidCraft again (to try budgets; the .sc is left as it is)")
     ap.add_argument("--solidcraft", default="solidcraft-cli", help="solidcraft-cli, or the SolidCraft AppImage")
     ap.add_argument("--blender", default="blender", help="Blender, which thins the mesh")
     args = ap.parse_args()
@@ -1804,9 +1811,14 @@ def main():
         with open(script, "w") as f:
             json.dump({"commands": d.c}, f)
         os.makedirs(os.path.dirname(sc), exist_ok=True)
-        print(f"building {stem}")
-        SolidCraft(tool).run(script, "--save", sc)
-        em.insert_meshes(SolidCraft(tool).run, sc, meshes, tmp)
+        if args.obj_in:
+            obj = args.obj_in
+        else:
+            print(f"building {stem}")
+            SolidCraft(tool).run(script, "--save", sc)
+            em.insert_meshes(SolidCraft(tool).run, sc, meshes, tmp)
+        if args.obj and not args.obj_in:
+            shutil.copy(obj, args.obj)
         print("thinning the mesh")
         thin = os.path.join(tmp, "thin.obj")
         # The aluminum intakes' pads are thin, and lose their round bores to a small budget.

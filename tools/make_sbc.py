@@ -1604,7 +1604,7 @@ for ob in list(bpy.context.scene.objects):
     if isinstance(factor, str):
         mod = ob.modifiers.new("reduce", "DECIMATE")
         mod.decimate_type = "COLLAPSE"
-        mod.ratio = float(factor[1:])
+        mod.ratio = float(factor[1:]) if factor[0] == "r" else min(1.0, int(factor[1:]) / max(tris, 1))
         continue
     if factor == 0:
         continue
@@ -1617,7 +1617,8 @@ for ob in list(bpy.context.scene.objects):
 bpy.ops.wm.obj_export(filepath=dst, apply_modifiers=True, export_normals=False, export_uv=False,
                       export_materials=False, export_triangulated_mesh=True)
 """
-# Budget multipliers by body name prefix, first match wins; 0 leaves the body whole.
+# Budget multipliers by body name prefix, first match wins; 0 leaves the body whole, "r0.2" keeps
+# that share of its triangles, and "n300" about that many.
 ROUND = "r0.35"
 REDUCE_FACTORS = [
     ("engine_block_deck", 0), ("engine_block_", 1), ("engine_block", 0),

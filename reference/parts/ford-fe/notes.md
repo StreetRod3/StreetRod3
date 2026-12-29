@@ -91,3 +91,7 @@ What the photos show:
 | --- | --- |
 | Chrome Power by Ford | Photos here; waits for the engine |
 | Plain finned Cobra Jet, after https://www.ansenvalvecovers.com/products/ford-428-cobra-jet-valve-covers-polished | Waits for the engine |
+
+## Triangle budgets
+
+The stock engine and every intake were thinned once they were all modeled: the engine from 178,148 triangles to 107,207, the blower from 36,492 to 16,650, the single four-barrel intake from 37,740 to 18,072, the dual-quad from 39,698 to 18,674, the tri-power from 40,168 to 19,144 and the Webers' manifold from 43,084 to 22,260. The intakes' castings get 12,000 triangles and the blower's 8,000; at 8,000 the smaller bosses of an ordinary intake start to melt into the casting. The upper pulley keeps its full budget because the highlight on its cone turns lumpy below that. Before and after, side by side: `renders/thinned-before-after.png`.

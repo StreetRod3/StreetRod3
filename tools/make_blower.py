@@ -207,7 +207,7 @@ ENGINES = {
         "case": (-4.6, 16.2),
         "belt_x": -20.05,
         "crank_front": -14.75,
-        "manifold": "fe",
+        "manifold": "fe", "light": True,
     },
 }
 
@@ -231,6 +231,14 @@ REDUCE_FACTORS = [
     ("thermostat", 1), ("blower_bosses", 1), ("blower_nuts", 0),
     ("blower_bearing_bolts", 0), ("blower_top_floor", 0), ("blower_top", 2), ("blower_snout", 1),
     ("blower_pulley", 1), ("blower_idler", 1), ("blower_crank", 1), ("blower_belt", 3), ("blower", 0),
+]
+# Tighter budgets for the shared pieces, for the engines with "light" set; they come before the list
+# above. The other engines' blowers are built without them.
+LIGHT_FACTORS = [
+    ("blower_pulley_nut", "n60"), ("blower_pulley", "n560"), ("blower_idler_axle", "n44"), ("blower_idler_bracket", 1), ("blower_idler", "n560"),
+    ("blower_crank_pulley", "n560"), ("blower_belt", "n800"), ("blower_top_floor", "n50"), ("blower_top", "n600"), ("blower_bosses", "n44"),
+    ("blower_case_flange", "n180"), ("blower_inlet_flange", "n180"), ("blower_bearing_plate", "n200"),
+    ("blower_snout_collar", "n120"), ("blower_crank_hub", "n90"), ("blower_crank_bolt", "n60"),
 ]
 
 
@@ -649,10 +657,10 @@ def main():
             shutil.copy(obj, args.obj)
         print("thinning the mesh")
         thin = os.path.join(tmp, "thin.obj")
-        own = []
+        own = list(LIGHT_FACTORS) if engine.get("light") else []
         if engine["manifold"] == "fe":      # its script's budgets and finishes for what it draws
             import make_fe
-            own = [r for r in make_fe.REDUCE_FACTORS if r[0].startswith("intake")]
+            own += [("intake_manifold_top", "n180")] + [r for r in make_fe.REDUCE_FACTORS if r[0].startswith("intake")]
         reduce_obj(obj, thin, blender, own)
         bodies = read_tris(thin)
     made = {n.replace(" ", "_") for n in bodies}
