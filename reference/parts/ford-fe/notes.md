@@ -64,6 +64,19 @@ The carburetor is a part of its own, `carb-weber-48ida`, for any engine: `python
 
 The Beetle's pair in the game is this same model.
 
+## The blower
+
+`python3 tools/make_blower.py fe` builds it: the 6-71 the other engines have, its case, top and drive unchanged, on a manifold for the FE. `renders/blower-vs-photos.png` has it beside the photos.
+
+| Part | Where its numbers are from |
+| --- | --- |
+| Case, top plate, snout, pulleys, belt | `reference/parts/supercharger/`, as on the other engines |
+| Manifold's flanges, rails, bolts, water crossover, distributor's seat | The other FE intakes' |
+| Manifold's box, the runners out of its sides | `intakes/blower-front.jpg`, `blower-back.jpg`, `blower-ports-1.jpg`, `blower-ports-2.jpg` |
+| Box's height, 16.2 in over the crank | Taller than the photos' manifold: the snout has to pass half an inch over the distributor's cap |
+
+The box is closed on top, where the case always covers it. The fan and its clutch come off with a blower, since the belt runs through their place.
+
 | Path | What it is |
 | --- | --- |
 | `valve-covers/power-by-ford-*.png` | Photos of Scott Drake's C6OZ-6A582-C chrome covers, stamped steel for the 390 and 428, from https://www.summitracing.com/part/scott-drake/c6oz-6a582-c/2215788: the pair, one from below, the letters close up, and one from the side |

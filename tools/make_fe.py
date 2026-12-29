@@ -283,6 +283,9 @@ INTAKES = {
         "breather": (8.75, 0.0, 11.55), "breather_r": 1.35, "tube": True, "log": (1.3, 12.6)},
     "weber": {"pads": [], "bores": [], "studs": [], "webers": True, "bosses": INTAKE_BOSSES[:2] + INTAKE_BOSSES[5:],
               "breather": BREATHER, "breather_r": BREATHER_R},
+    # tools/make_blower.py's, which has its own design: a box (front and back along x, half wide at
+    # its foot and top) up to the blower's case, a runner bulging out of its side to each port.
+    "blower": {"pads": [], "bores": [], "studs": [], "bosses": INTAKE_BOSSES[:3], "top": 16.2, "triangles": 17000, "box": (-4.6, 10.8, 4.45, 5.25)},
 }
 # Four upright Webers (weber.py), a barrel to a cylinder: each runner turned up out of the head to
 # a pad of its own. The carburetors' middles from their bank's, their y, the pads' tops.
@@ -916,6 +919,28 @@ def riser_field(p):
     return solid
 
 
+def blower_box(p, style):
+    """The box under a blower: flaring up to the case's footprint, its shoulders rounded down to
+    the deck ahead of it, and a runner out of its side to each port."""
+    (x0, x1, foot, head), top = style["box"], style["top"] - 0.5
+    x, y, z = p.T
+    t = np.clip((z - 11.0) / (top - 11.0), 0, 1)
+    wide = foot + (head - foot) * t ** 1.5
+    front = x0 - 0.9 * (1 - t) ** 2
+    q = np.stack([np.maximum(front - x, x - x1), np.abs(y) - wide], axis=1) + 0.6
+    solid = np.hypot(*np.maximum(q, 0).T) + np.minimum(q.max(axis=1), 0) - 0.6
+    # A dome from the deck up to the box's front.
+    dome = ca.smax(ca.rod(p, (x0 + 0.6, -3.0, 11.0), (x0 + 0.6, 3.0, 11.0), 2.0), z - 12.8, 0.3)
+    solid = ca.smin(solid, dome, 0.5)
+    for s in (1, -1):
+        for port in INTAKE_X:
+            at = bank_x(s, port)
+            inner = float(np.clip(at, x0 + 0.8, x1 - 0.9))
+            path = [q for q, _ in smooth([(at, s * 6.6), (at, s * 5.6), (inner, s * 4.2), (inner, s * 3.4)], 0.1)]
+            solid = ca.smin(solid, ca.runner(p, path, [(0.0, 11.95), (0.15, 12.25), (0.45, 13.1), (1.0, 13.6)], [(0.0, 1.65), (0.5, 1.9), (1.0, 2.1)], 0.5), 0.45)
+    return ca.smax(solid, z - top - 0.05, 0.04)
+
+
 def intake_field(p, style):
     """An intake's casting, less its machined faces."""
     x0, x1 = INTAKE_ENDS
@@ -929,9 +954,10 @@ def intake_field(p, style):
     line = [(CROSSOVER[0][0] + 0.25, 9.5), (CROSSOVER[0][0] + 0.2, 10.9), (CROSSOVER[1][0] + 0.13, 11.85), (4.5, 11.85), (5.65, 11.4), (5.65, 9.5)]
     water = ca.smax(ca.outline(y, z, line) - 0.25, x - CROSSOVER_BACK, 0.3)
     solid = ca.smin(solid, water, 0.5)
-    bx, by, bz = style["breather"]
-    solid = ca.smin(solid, ca.box(p, (bx - style["breather_r"] - 0.15, -2.6, 9.5), (x1 + 1, 2.5, bz - 0.25), 0.35), 0.5)
-    solid = ca.smin(solid, ca.post(p, (bx, by, 9.5), (0, 0, 1), style["breather_r"], bz - 0.04 - 9.5), 0.3)
+    if "breather" in style:
+        bx, by, bz = style["breather"]
+        solid = ca.smin(solid, ca.box(p, (bx - style["breather_r"] - 0.15, -2.6, 9.5), (x1 + 1, 2.5, bz - 0.25), 0.35), 0.5)
+        solid = ca.smin(solid, ca.post(p, (bx, by, 9.5), (0, 0, 1), style["breather_r"], bz - 0.04 - 9.5), 0.3)
     solid = ca.smin(solid, ca.post(p, (*DIST, 9.5), (0, 0, 1), 1.4, DIST_SEAT - 0.04 - 9.5), 0.35)
     under = PAD_TOP - style.get("thick", 0.0)
     if len(style["pads"]) == 1:
@@ -956,6 +982,8 @@ def intake_field(p, style):
     top = ca.smin(ca.smin(runners[0], runners[1], 0.3), box, 0.4)
     if "webers" in style:       # and the fins' base
         top = np.minimum(riser_field(p), ca.box(p, (FINS[0] - 0.15, FIN_Y[0] - 0.3, 9.5), (FINS[1] + 0.15, FIN_Y[-1] + 0.3, FINS[2] - 0.3), 0.12))
+    if "box" in style:
+        top = blower_box(p, style)
     # No runner goes on past the wall.
     for s in (1, -1):
         a = (12.95 - s * y / S45 + z / S45 - 7.39) / 2
@@ -994,9 +1022,10 @@ def intake(d, kind="iron"):
     """An intake's machined faces, and what is screwed into it."""
     nm, style = "intake_manifold", INTAKES[kind]
     intake_rails(d)
-    bx, by, bz = style["breather"]
-    seat = style["breather_r"] - 0.1
-    d.cylinder(f"{nm}_breather_seat", (bx, by, bz - 0.1), (0, 0, 1), 2 * seat, 0.1)
+    if "breather" in style:
+        bx, by, bz = style["breather"]
+        seat = style["breather_r"] - 0.1
+        d.cylinder(f"{nm}_breather_seat", (bx, by, bz - 0.1), (0, 0, 1), 2 * seat, 0.1)
     if "tube" in style:
         d.cylinder("intake_breather_flange", (bx, by, bz), (0, 0, 1), 2 * seat - 0.3, 0.14)
         for k in range(2):
@@ -1004,7 +1033,7 @@ def intake(d, kind="iron"):
             d.hexagon((bx, by + (2 * k - 1) * (seat - 0.42)), 0.4)
             d.finish()
             d.extrude(sk, f"intake_bolts_breather ({10 + k})", 0.18)
-    else:
+    elif "breather" in style:
         d.cylinder("intake_breather", (bx, by, bz), (0, 0, 1), 2.9, 0.16)
         d.cylinder("intake_breather (10)", (bx, by, bz + 0.1), (0, 0, 1), 1.5, 0.55)
         d.cylinder("intake_breather (20)", (bx, by, bz + 0.42), unit([-0.5, 0.85, 0.0]), 0.55, 1.5)
@@ -1048,7 +1077,7 @@ def intake(d, kind="iron"):
 def intake_meshes(kind):
     """{name: mesh} in inches: an intake's casting, the dark down its bores, the breather's tube."""
     style, (x0, x1) = INTAKES[kind], INTAKE_ENDS
-    out = {"intake_manifold_casting": ca.skin(lambda p: intake_field(p, style), (x0 - 0.3, -9.0, 8.9), (x1 + 0.3, 9.0, 13.8), 0.1, INTAKE_TRIANGLES)}
+    out = {"intake_manifold_casting": ca.skin(lambda p: intake_field(p, style), (x0 - 0.3, -9.0, 8.9), (x1 + 0.3, 9.0, style.get("top", 13.8)), 0.1, style.get("triangles", INTAKE_TRIANGLES))}
     if style["pads"]:
         out["intake_manifold_plenum_floor"] = em.merge([
             em.disc((cx + x, y, BORE_FOOT + 0.03), (0, 0, 1), hx, 20) if hx == hy else em.rounded_rect((cx + x, y, BORE_FOOT + 0.03), (0, 0, 1), (1, 0, 0), hx, hy, hy - 0.005, 8)
@@ -1730,7 +1759,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", nargs="?", default="engine", choices=("engine", "intake"),
                     help="the whole engine (default); or an intake alone")
-    ap.add_argument("--intake", default="single", choices=sorted(k for k in INTAKES if k != "iron"),
+    ap.add_argument("--intake", default="single", choices=sorted(k for k in INTAKES if k not in ("iron", "blower")),
                     help="which intake: one four-barrel's (default), two four-barrels', three two-barrels' or four Webers'")
     ap.add_argument("--steps", help="build only these of the engine's steps, comma-separated, to try them "
                                     f"({', '.join(ENGINE_STEPS)}); give --sc and --glb with it")

@@ -6,6 +6,7 @@
     python3 tools/make_blower.py hemi-426   # the 426 Hemi's
     python3 tools/make_blower.py bbc-454    # the big-block Chevy's (the 396, 427 and 454)
     python3 tools/make_blower.py wedge-440  # the big-block Chrysler wedge's, on the 440's deck or the 383's
+    python3 tools/make_blower.py fe         # the Ford FE's (the 352, 390, 427 and 428)
 
 A blower intake is everything that takes the intake's place: a low manifold bolted to the
 heads, a GMC-type Roots blower standing on it with two four-barrel pads in tandem on its
@@ -39,7 +40,8 @@ and the Hemi have theirs at the front, so their cases sit back on a box the floo
 and a long snout reaches forward over the distributor to the belt.
 
 Every part is a body of its own, drawn from numbers in this script and, for what bolts to
-the engine, from the engine's own script (make_sbc.py, make_sbf.py, make_hemi.py, make_bbc.py, make_wedge.py), in the
+the engine, from the engine's own script (make_sbc.py, make_sbf.py, make_hemi.py, make_bbc.py, make_wedge.py,
+make_fe.py), in the
 engines' design frame: inches, +X toward the back, +Y right, +Z up, the crank on the X
 axis. Writes resources/engines/blower-ENGINE.sc and assets/parts/blower-ENGINE.glb, in the engine
 models' frame (engine units of 0.22 m, the crank at Z -0.36). Needs SolidCraft's command
@@ -63,6 +65,7 @@ from make_flathead import (  # noqa: E402
 from make_sbc import BLENDER_REDUCE, SBC, ccw, hose_neck, p3, unit, v3  # noqa: E402
 from make_sbf import shrunk  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
+import engine_meshes as em  # noqa: E402
 import make_sbc  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -196,6 +199,15 @@ ENGINES = {
         "manifold": "wedge",
         "deck": "383",
         "box": (-7.3, 8.8, -7.3),
+    },
+    # The FE's distributor stands at the front (its cap back to x -7.61, its towers up to z
+    # 16.9), so the case sits back behind it and half an inch over it; the belt is ahead of the
+    # water pump pulley's bolts (-18.25). The hub reaches in to the balancer's face.
+    "fe": {
+        "case": (-4.6, 16.2),
+        "belt_x": -20.05,
+        "crank_front": -14.75,
+        "manifold": "fe",
     },
 }
 
@@ -535,6 +547,22 @@ def wedge_manifold(d, engine):
     box(d, W.intake_levels()[1] - 0.05, (fx0, fx1, W.flange_face_y() + 1.0), hx0)
 
 
+def fe_manifold(d, engine):
+    """The FE's: its intakes' sides under the valve covers, flanges, bolts, water crossover and
+    distributor's seat (make_fe.py), and a cast box up to the case with a runner out of its side
+    to each port, as on the blower manifolds in reference/parts/ford-fe/intakes/. Gives the
+    casting's meshes, which are drawn there."""
+    import make_fe as F
+    top = F.INTAKES["blower"]["top"]
+    assert (d.x0, d.zb) == (F.INTAKES["blower"]["box"][0], top)
+    F.intake(d, "blower")
+    sk = d.sketch("XY", "Manifold top", offset=top - 0.5)
+    d.rounded((d.x0, -CASE_FLANGE[0]), (d.x0 + CASE_LEN, CASE_FLANGE[0]), 0.35)
+    d.finish()
+    d.extrude(sk, "intake_manifold_top", 0.5)
+    return F.intake_meshes("blower")
+
+
 def box(d, z_floor, foot, head_front):
     """The manifold's box from the floor (its foot: front and back along x, half wide) up,
     flaring out to its head under the case, from head_front back to the case's back end,
@@ -557,13 +585,13 @@ def box(d, z_floor, foot, head_front):
 
 
 MANIFOLDS = {"sbc": sbc_manifold, "sbf": sbf_manifold, "hemi": hemi_manifold, "bbc": bbc_manifold,
-             "wedge": wedge_manifold}
+             "wedge": wedge_manifold, "fe": fe_manifold}
 
 
-def reduce_obj(src, dst, blender):
+def reduce_obj(src, dst, blender, first=()):
     import subprocess
     r = subprocess.run([blender, "-b", "--factory-startup", "--python-expr", BLENDER_REDUCE,
-                        "--", src, dst, json.dumps(REDUCE_FACTORS)], capture_output=True, text=True)
+                        "--", src, dst, json.dumps([*first, *REDUCE_FACTORS])], capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(dst):
         sys.exit(f"blender: {r.stderr.strip() or r.stdout.strip()}")
 
@@ -597,7 +625,7 @@ def main():
 
     engine = ENGINES[args.engine]
     d = Blower(engine)
-    MANIFOLDS[engine["manifold"]](d, engine)
+    meshes = MANIFOLDS[engine["manifold"]](d, engine) or {}
     case(d)
     pads = top(d)
     drive(d)
@@ -615,11 +643,17 @@ def main():
         else:
             print(f"building {stem}")
             SolidCraft(tool).run(script, "--save", sc)
+            if meshes:
+                em.insert_meshes(SolidCraft(tool).run, sc, meshes, tmp)
         if args.obj and not args.obj_in:
             shutil.copy(obj, args.obj)
         print("thinning the mesh")
         thin = os.path.join(tmp, "thin.obj")
-        reduce_obj(obj, thin, blender)
+        own = []
+        if engine["manifold"] == "fe":      # its script's budgets and finishes for what it draws
+            import make_fe
+            own = [r for r in make_fe.REDUCE_FACTORS if r[0].startswith("intake")]
+        reduce_obj(obj, thin, blender, own)
         bodies = read_tris(thin)
     made = {n.replace(" ", "_") for n in bodies}
     wanted = {c["params"]["body_name"] for c in d.c if "body_name" in c.get("params", {})}
@@ -636,10 +670,12 @@ def main():
             merged[base] = (np.vstack([mp, p]), np.vstack([mn, nr]), np.concatenate([mi, i + len(mp)]))
         else:
             merged[base] = (p, nr, i)
+    merged.update(em.to_mm(meshes))
     parts = []
     for name, (p, nr, i) in merged.items():
         p = p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36])
-        parts.append((name, p, nr, i, finish_for(name)))
+        fe = engine["manifold"] == "fe" and name.startswith("intake")
+        parts.append((name, p, nr, i, make_fe.finish_for(name, "intake") if fe else finish_for(name)))
     write_glb(glb, parts)
     allp = np.concatenate([p for _, p, *_ in parts])
     print(f"{os.path.relpath(sc, ROOT)}\n{os.path.relpath(glb, ROOT)}: {len(parts)} bodies, "
