@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build a Ford FE big-block V8 (the 352, 390, 427 or 428) in SolidCraft and export it as a game GLB.
 
-    python3 tools/make_fe.py            # the engine
+    python3 tools/make_fe.py                            # the engine
+    python3 tools/make_fe.py intake --intake single     # an aluminum intake for it: single, dualquad or tripower
 
 The FE's sizes share one deck, 10.17 in from the crank, and one bore spacing, 4.63 in: they differ
 in the bore and stroke, so one model stands for all of them. Its two banks are at 90 degrees with
@@ -37,10 +38,13 @@ The exhaust manifolds are traced from photos of a pair, set to scale by the head
   manifolds     the Cobra Jet's: the front three ports into a log, the back one into the outlet; the
                 right one carried back over the starter, the left one down behind its last port
 
-The intake and the valley are blended solids (castings.py), put into the design as meshes, with
+The aluminum intakes are the 428 Police Interceptor's for one four-barrel, the 427 low-riser's for
+two and the tri-power's for three two-barrels, after photos of each (reference/parts/ford-fe/
+intakes). They sit on the heads and the block as the stock one does, without carburetors.
+
+The intakes and the valley are blended solids (castings.py), put into the design as meshes, with
 their machined faces drawn on them. Every part is a body of its own, drawn from numbers in this
-script; to change the engine, change
-the numbers and run it again. The helpers are make_wedge.py's, make_bbc.py's, make_slant6.py's,
+script; to change the engine, change the numbers and run it again. The helpers are make_wedge.py's, make_bbc.py's, make_slant6.py's,
 make_sbf.py's, make_sbc.py's and make_flathead.py's.
 
 Writes resources/engines/engine-fe.sc, the SolidCraft design, and assets/parts/engine-fe.glb.
@@ -222,7 +226,7 @@ PAD = (2.2, 1.95, 0.4)      # half long, half wide between its ears, thick
 PAD_TOP = 13.8
 PAD_EAR = 0.52              # round each of the carburetor's studs
 PLENUM = (2.25, 2.0)
-PLENUM_DEEP = 1.5
+BORE_FOOT = 11.9            # the bores are dark from there down
 CROSSOVER = [(0.3, 11.0), (0.9, 12.1), (4.6, 12.1), (5.9, 11.6)]    # over the front's right (y, z)
 CROSSOVER_BACK = -8.75
 DIST = (-9.455, -1.57)
@@ -234,6 +238,48 @@ HOLE_FOOT = 1.7             # the pushrods' holes are dark from there down, h
 INTAKE_BOSSES = [((-9.25, 2.1), 12.25, 0.62), ((-7.28, -0.2), 11.1, 0.62), ((-8.35, -4.35), 12.1, 0.42), ((6.0, -4.9), 12.0, 0.4),
                  ((-0.2, 3.0), 12.35, 0.42), ((9.6, 4.1), 11.9, 0.42), ((9.75, -3.6), 11.9, 0.42)]
 BREATHER = (8.3, 0.0, 11.55)
+BREATHER_R = 1.8            # its seat's boss
+STUDS = [(x, y) for x, y, r in FOUR_BARREL_BORES if r < 0.4]
+ROUND_BORES = [(x, y, r, r) for x, y, r in FOUR_BARREL_BORES if r > 0.4]     # (x, y) on the pad's middle, half long, half wide
+TWO_STUDS = [(x, y) for x in (-1.81, 1.81) for y in (-2.58, 2.58)]
+TWO_BORES = [(0.12, y, 0.84, 0.84) for y in (-0.97, 0.97)]
+# The intakes: each carburetor's pad (x, half long and half wide between its ears), the bores and
+# studs in it, its ears' radius at the stud and at the root, how thick it is, the runners, the bosses, the breather. The iron one's is the Cobra Jet's plain cap; the
+# others' own tube is after the photos.
+INTAKES = {
+    "iron": {"pads": [(PAD_X, *PAD[:2])], "bores": ROUND_BORES, "studs": STUDS, "runners": RUNNERS, "tops": RUNNER_TOPS,
+             "ear": (PAD_EAR, PAD_EAR), "thick": PAD[2], "bosses": INTAKE_BOSSES, "breather": BREATHER, "breather_r": BREATHER_R},
+    "single": {"pads": [(PAD_X, *PAD[:2])], "bores": [(0.0, y, 1.72, 0.8) for y in (-0.9, 0.9)], "studs": STUDS, "runners": RUNNERS,
+               "tops": RUNNER_TOPS,
+               "ear": (0.48, 0.8), "thick": 0.36, "bosses": INTAKE_BOSSES[:4] + INTAKE_BOSSES[5:] + [((4.1, 3.4), 12.0, 0.42), ((6.35, -2.75), 12.9, 0.36), ((5.45, -3.2), 12.9, 0.36), ((-4.35, -2.75), 12.95, 0.42)],
+               "breather": BREATHER, "breather_r": BREATHER_R},
+    "dualquad": {"pads": [(-3.75, 2.15, 1.95), (3.85, 2.15, 1.95)], "ear": (0.48, 0.95), "thick": 0.12, "bores": ROUND_BORES, "studs": STUDS, "runners": [
+        ([(-7.555, 6.6), (-7.35, 4.6), (-6.3, 2.9), (-4.8, 1.3)], 1),
+        ([(-2.925, 6.6), (-2.95, 4.6), (-3.1, 2.8), (-3.3, 1.0)], 0),
+        ([(2.045, 6.6), (2.3, 4.6), (2.8, 2.8), (3.3, 1.0)], 0),
+        ([(6.675, 6.6), (6.6, 4.6), (5.9, 2.9), (4.8, 1.3)], 1),
+        ([(-6.675, -6.6), (-6.65, -4.6), (-5.9, -2.9), (-4.6, -1.3)], 0),
+        ([(-2.045, -6.6), (-2.15, -4.6), (-2.6, -2.8), (-3.2, -1.0)], 0),
+        ([(2.925, -6.6), (2.95, -4.6), (3.1, -2.8), (3.4, -1.0)], 0),
+        ([(7.555, -6.6), (7.2, -4.6), (6.1, -2.9), (4.7, -1.3)], 1)],
+        "tops": ([(0.0, 11.95), (0.15, 12.1), (1.0, 12.3)], [(0.0, 11.95), (0.15, 12.25), (0.6, 12.9), (1.0, 13.0)]),
+        "bosses": INTAKE_BOSSES[:3] + INTAKE_BOSSES[5:] + [((0.05, 2.9), 11.05, 0.36), ((0.05, -2.9), 11.05, 0.36)],
+        "breather": (8.55, 0.0, 11.55), "breather_r": 1.4, "tube": True},
+    "tripower": {"pads": [(-4.05, 1.17, 2.1), (1.1, 1.45, 2.2), (6.25, 1.17, 2.1)], "ear": (0.44, 0.85), "thick": 0.12, "bores": TWO_BORES, "studs": TWO_STUDS, "runners": [
+        ([(-7.555, 6.6), (-7.45, 4.6), (-6.5, 2.9), (-4.6, 1.5)], 0),
+        ([(-2.925, 6.6), (-2.95, 4.6), (-2.5, 2.6), (-1.6, 0.8)], 0),
+        ([(2.045, 6.6), (2.2, 4.6), (2.7, 2.6), (3.4, 0.8)], 0),
+        ([(6.675, 6.6), (6.7, 4.6), (6.5, 2.8), (6.1, 1.2)], 0),
+        ([(-6.675, -6.6), (-6.6, -4.6), (-5.8, -2.9), (-4.4, -1.5)], 0),
+        ([(-2.045, -6.6), (-2.1, -4.6), (-1.8, -2.6), (-1.2, -0.8)], 0),
+        ([(2.925, -6.6), (3.0, -4.6), (3.2, -2.6), (3.7, -0.8)], 0),
+        ([(7.555, -6.6), (7.4, -4.6), (6.9, -2.8), (6.2, -1.2)], 0)],
+        "tops": ([(0.0, 11.95), (0.15, 12.15), (0.6, 12.45), (1.0, 12.5)],) * 2,
+        "bosses": INTAKE_BOSSES[:3] + INTAKE_BOSSES[5:] + [((0.0, 3.6), 11.05, 0.36), ((0.2, -3.6), 11.05, 0.36)],
+        "breather": (8.75, 0.0, 11.55), "breather_r": 1.35, "tube": True, "log": (1.3, 12.6)},
+}
+BREATHER_TUBE = [(0.0, 0.0), (0.0, 0.8), (0.35, 1.5), (0.85, 2.1), (1.05, 2.8), (1.05, 3.1)]     # back and up from its seat, to the cap's foot
+BREATHER_CAP = (1.3, 1.0)       # radius, tall
 THERMOSTAT = (1.95, 10.95)      # on the front face (y, z)
 
 # The air cleaner: radius, the tub's height, the snorkel's way, how far out it reaches, its size.
@@ -802,8 +848,19 @@ def smooth(points, step=0.55):
     return out + [(k[-2], unit(k[-1] - k[-3]))]
 
 
-def intake_field(p):
-    """The cast-iron dual plane, less its machined faces."""
+def pad_ring(style, k):
+    """Carburetor pad k's outline from above: a square with an ear out at each of its studs."""
+    from shapely.geometry import Point, box
+    from shapely.ops import unary_union
+    cx, hx, hy = style["pads"][k]
+    r, root = style["ear"]
+    ears = [unary_union([Point(x, y).buffer(r), Point(x * 0.6, y * 0.6).buffer(root)]).convex_hull for x, y in style["studs"]]
+    ring = unary_union([box(-hx, -hy, hx, hy), *ears]).buffer(0.5).buffer(-0.5).simplify(0.012)
+    return [(cx + x, y) for x, y in list(ring.exterior.coords)[:-1]]
+
+
+def intake_field(p, style):
+    """An intake's casting, less its machined faces."""
     x0, x1 = INTAKE_ENDS
     x, y, z = p.T
     # Its deck over the valley, rising to the walls over the pushrods.
@@ -815,20 +872,29 @@ def intake_field(p):
     line = [(CROSSOVER[0][0] + 0.25, 9.5), (CROSSOVER[0][0] + 0.2, 10.9), (CROSSOVER[1][0] + 0.13, 11.85), (4.5, 11.85), (5.65, 11.4), (5.65, 9.5)]
     water = ca.smax(ca.outline(y, z, line) - 0.25, x - CROSSOVER_BACK, 0.3)
     solid = ca.smin(solid, water, 0.5)
-    bx, by, bz = BREATHER
-    solid = ca.smin(solid, ca.box(p, (bx - 1.95, -2.6, 9.5), (x1 + 1, 2.5, bz - 0.25), 0.35), 0.5)
-    solid = ca.smin(solid, ca.post(p, (bx, by, 9.5), (0, 0, 1), 1.8, bz - 0.04 - 9.5), 0.3)
+    bx, by, bz = style["breather"]
+    solid = ca.smin(solid, ca.box(p, (bx - style["breather_r"] - 0.15, -2.6, 9.5), (x1 + 1, 2.5, bz - 0.25), 0.35), 0.5)
+    solid = ca.smin(solid, ca.post(p, (bx, by, 9.5), (0, 0, 1), style["breather_r"], bz - 0.04 - 9.5), 0.3)
     solid = ca.smin(solid, ca.post(p, (*DIST, 9.5), (0, 0, 1), 1.4, DIST_SEAT - 0.04 - 9.5), 0.35)
-    # The plenum, a post under each of the carburetor's studs.
-    under = PAD_TOP - PAD[2]
-    wx, wy = PLENUM
-    box = ca.box(p, (PAD_X - wx, -wy, 9.5), (PAD_X + wx, wy, under + 0.05), 0.35)
-    for hx, hy, r in FOUR_BARREL_BORES:
-        if r < 0.4:
+    under = PAD_TOP - style["thick"]
+    if len(style["pads"]) == 1:
+        # The plenum, a post under each of the carburetor's studs.
+        wx, wy = PLENUM
+        box = ca.box(p, (PAD_X - wx, -wy, 9.5), (PAD_X + wx, wy, under + 0.05), 0.35)
+        for hx, hy in style["studs"]:
             box = ca.smin(box, ca.post(p, (PAD_X + hx, hy, 9.5), (0, 0, 1), 0.46, under + 0.05 - 9.5, 0.03, 0.03), 0.3)
+    else:
+        # A tower under each pad to its shape, its sides drafted, on the log between them.
+        box = np.full(len(p), 9.0)
+        for k in range(len(style["pads"])):
+            tower = ca.outline(x, y, pad_ring(style, k)) + 0.015 - 0.05 * np.maximum(under - z, 0)
+            box = np.minimum(box, ca.smax(tower, z - under - 0.05, 0.04))
+        if "log" in style:
+            wide, top_ = style["log"]
+            box = ca.smin(box, ca.box(p, (style["pads"][0][0], -wide, 9.5), (style["pads"][-1][0], wide, top_), 0.4), 0.4)
     runners = [np.full(len(p), 9.0)] * 2
-    for path, upper in RUNNERS:
-        one = ca.runner(p, [q for q, _ in smooth(path, 0.1)], RUNNER_TOPS[upper], RUNNER_WIDTHS[upper], RUNNER_ROUND)
+    for path, upper in style["runners"]:
+        one = ca.runner(p, [q for q, _ in smooth(path, 0.1)], style["tops"][upper], RUNNER_WIDTHS[upper], RUNNER_ROUND)
         runners[upper] = ca.smin(runners[upper], one, 0.3)
     top = ca.smin(ca.smin(runners[0], runners[1], 0.3), box, 0.4)
     # No runner goes on past the wall.
@@ -845,39 +911,42 @@ def intake_field(p):
             if abs(along - 10.24) < 9:
                 top_ = foot + (BOLT_BOSS - 0.85) * inn - 0.3 * u
                 solid = ca.smin(solid, ca.rod(p, top_, (top_[0], s * 2.6, 10.8), 0.17), 0.25)
-    for q, z1, r in INTAKE_BOSSES:
+    for q, z1, r in style["bosses"]:
         solid = ca.smin(solid, ca.post(p, (*q, 9.8), (0, 0, 1), r, z1 - 9.8, 0.06, 0.05), 0.25)
     solid = ca.smin(solid, sides_field(p), 0.2)
-    for hx, hy, r in FOUR_BARREL_BORES:
-        solid = ca.smax(solid, -ca.post(p, (PAD_X + hx, hy, under - PLENUM_DEEP if r > 0.4 else under - 0.5), (0, 0, 1), r + 0.02, 3.0, 0.02), 0.03)
+    for cx, _, _ in style["pads"]:
+        for bx, by, hx, hy in style["bores"]:
+            if hx == hy:
+                bore = ca.post(p, (cx + bx, by, BORE_FOOT), (0, 0, 1), hx + 0.02, 3.0, 0.02)
+            else:
+                bore = np.maximum(np.hypot(np.maximum(np.abs(x - cx - bx) - (hx - hy), 0), y - by) - hy - 0.02, BORE_FOOT - z)
+            solid = ca.smax(solid, -bore, 0.03)
+        for sx, sy in style["studs"]:
+            solid = ca.smax(solid, -ca.post(p, (cx + sx, sy, under - 0.5), (0, 0, 1), 0.19, 3.0, 0.02), 0.03)
     # Clear of the heads' faces and the block it sits on.
     a = (12.95 - np.abs(y) / S45 + z / S45 - 7.39) / 2
     solid = np.maximum(solid, np.maximum(HEAD_W + 0.012 - a, INTAKE_FOOT + 0.012 - z))
     return ca.smax(solid, ends, 0.12)
 
 
-def pad_outline():
-    """The carburetor's pad from above: a square with an ear out at each of its studs."""
-    from shapely.geometry import MultiPoint, Point, box
-    from shapely.ops import unary_union
-    hx, hy = PAD[:2]
-    studs = [(x, y) for x, y, r in FOUR_BARREL_BORES if r < 0.4]
-    ears = [MultiPoint([(x, y), (x * 0.6, y * 0.6)]).convex_hull.buffer(PAD_EAR) for x, y in studs]
-    shape = unary_union([box(-hx, -hy, hx, hy), *ears, *(Point(q).buffer(PAD_EAR) for q in studs)])
-    ring = shape.buffer(0.5).buffer(-0.5).simplify(0.012)
-    return [(PAD_X + x, y) for x, y in list(ring.exterior.coords)[:-1]]
-
-
-def intake(d):
-    """The machined faces of the cast-iron dual plane, and what is screwed into it."""
-    nm = "intake_manifold"
-    x0, x1 = INTAKE_ENDS
+def intake(d, kind="iron"):
+    """An intake's machined faces, and what is screwed into it."""
+    nm, style = "intake_manifold", INTAKES[kind]
     intake_rails(d)
-    bx, by, bz = BREATHER
-    d.cylinder(f"{nm}_breather_seat", (bx, by, bz - 0.1), (0, 0, 1), 3.4, 0.1)
-    d.cylinder("intake_breather", (bx, by, bz), (0, 0, 1), 2.9, 0.16)
-    d.cylinder("intake_breather (10)", (bx, by, bz + 0.1), (0, 0, 1), 1.5, 0.55)
-    d.cylinder("intake_breather (20)", (bx, by, bz + 0.42), unit([-0.5, 0.85, 0.0]), 0.55, 1.5)
+    bx, by, bz = style["breather"]
+    seat = style["breather_r"] - 0.1
+    d.cylinder(f"{nm}_breather_seat", (bx, by, bz - 0.1), (0, 0, 1), 2 * seat, 0.1)
+    if "tube" in style:
+        d.cylinder("intake_breather_flange", (bx, by, bz), (0, 0, 1), 2 * seat - 0.3, 0.14)
+        for k in range(2):
+            sk = d.sketch("XY", f"Breather bolt {k}", offset=bz + 0.14)
+            d.hexagon((bx, by + (2 * k - 1) * (seat - 0.42)), 0.4)
+            d.finish()
+            d.extrude(sk, f"intake_bolts_breather ({10 + k})", 0.18)
+    else:
+        d.cylinder("intake_breather", (bx, by, bz), (0, 0, 1), 2.9, 0.16)
+        d.cylinder("intake_breather (10)", (bx, by, bz + 0.1), (0, 0, 1), 1.5, 0.55)
+        d.cylinder("intake_breather (20)", (bx, by, bz + 0.42), unit([-0.5, 0.85, 0.0]), 0.55, 1.5)
     d.cylinder(f"{nm}_distributor_seat", (*DIST, DIST_SEAT - 0.1), (0, 0, 1), 2.6, 0.1)
     for k, ((x, y), z, _) in enumerate(INTAKE_BOSSES[:2]):
         sk = d.sketch("XY", f"Intake plug {k}", offset=z - 0.01)
@@ -886,12 +955,47 @@ def intake(d):
         d.extrude(sk, f"intake_plugs_{k}", 0.3)
     (x, y), z, _ = INTAKE_BOSSES[0]
     d.cylinder("intake_plugs_sender", (x, y, z + 0.25), (0, 0, 1), 0.4, 0.5)
-    sk = d.sketch("XY", "Carb pad", offset=PAD_TOP - PAD[2])
-    d.poly(ccw(pad_outline()))
-    for x, y, r in FOUR_BARREL_BORES:
-        d.circle((PAD_X + x, y), r)
-    d.finish()
-    d.extrude(sk, f"{nm}_pad", PAD[2])
+    for k, (cx, _, _) in enumerate(style["pads"]):
+        sk = d.sketch("XY", f"Carb pad {k}", offset=PAD_TOP - style["thick"])
+        d.poly(ccw(pad_ring(style, k)))
+        for x, y, hx, hy in style["bores"]:
+            if hx == hy:
+                d.circle((cx + x, y), hx)
+            else:
+                d.rounded((cx + x - hx, y - hy), (cx + x + hx, y + hy), hy - 0.005)
+        for x, y in style["studs"]:
+            d.circle((cx + x, y), 0.17)
+        d.finish()
+        d.extrude(sk, f"{nm}_pad" + (f" ({10 * k})" if k else ""), style["thick"])
+
+
+def intake_meshes(kind):
+    """{name: mesh} in inches: an intake's casting, the dark down its bores, the breather's tube."""
+    style, (x0, x1) = INTAKES[kind], INTAKE_ENDS
+    out = {"intake_manifold_casting": ca.skin(lambda p: intake_field(p, style), (x0 - 0.3, -9.0, 8.9), (x1 + 0.3, 9.0, 13.8), 0.1, INTAKE_TRIANGLES)}
+    out["intake_manifold_plenum_floor"] = em.merge([
+        em.disc((cx + x, y, BORE_FOOT + 0.03), (0, 0, 1), hx, 20) if hx == hy else em.rounded_rect((cx + x, y, BORE_FOOT + 0.03), (0, 0, 1), (1, 0, 0), hx, hy, hy - 0.005, 8)
+        for cx, _, _ in style["pads"] for x, y, hx, hy in style["bores"]])
+    out["intake_manifold_distributor_hole"] = em.disc((*DIST, DIST_SEAT + 0.004), (0, 0, 1), 0.98, 24)
+    holes = []
+    for s in (1, -1):
+        foot, head = rod_line(s)
+        way = unit(p3(0.0, on_head(s, *head)) - p3(0.0, on_head(s, *foot)))
+        at = foot + (head - foot) * (HOLE_FOOT + 0.03 - foot[1]) / (head - foot)[1]
+        holes += [em.disc(p3(bank_x(s, x), on_head(s, *at)), way, 0.31, 12) for x in VALVE_X]
+    out["intake_manifold_pushrod_holes"] = em.merge(holes)
+    if "tube" in style:
+        bx, by, bz = style["breather"]
+        line = [np.array([bx + a, by, bz + u]) for a, u in BREATHER_TUBE]
+        line = [q for q, _ in smooth(line, 0.15)]
+        cap_r, tall = BREATHER_CAP
+
+        def tube(p):
+            bent = np.min([ca.rod(p, a, b, 0.6) for a, b in zip(line, line[1:])], axis=0)
+            cap = ca.post(p, line[-1] - (0, 0, 0.1), (0, 0, 1), cap_r, tall, 0.45)
+            return ca.smax(ca.smin(bent, cap, 0.12), bz + 0.1 - p[:, 2], 0.02)
+        out["intake_breather_tube"] = ca.skin(tube, (bx - 0.8, by - 1.5, bz), (line[-1][0] + 1.5, by + 1.5, bz + 4.4), 0.07, 3600)
+    return out
 
 
 # The carburetor and the air cleaner.
@@ -1382,7 +1486,7 @@ def internals_meshes(want=lambda name: True):
     bores and pistons, the deck's holes, the lifters and pushrods, the ports and bolt holes in the
     heads' intake faces, the holes the pushrods come up through, the carburetor's throats."""
     bore, stroke, rod = SIZES[SIZE]
-    out, walls, floors, lifters, holes = {}, [], [], [], []
+    out, walls, floors, lifters = {}, [], [], []
     cut = bore_cut(stroke, rod)
     ly, lz, lr, lh = LIFTER
     for s in (1, -1):
@@ -1403,8 +1507,6 @@ def internals_meshes(want=lambda name: True):
             foot, head = rod_line(s)
             way = p3(0.0, on_head(s, *head)) - p3(0.0, on_head(s, *foot))
             rods.append(em.cylinder(top, unit(way), PUSHROD_R, float(np.linalg.norm(way)), 8))
-            at = foot + (head - foot) * (HOLE_FOOT + 0.03 - foot[1]) / (head - foot)[1]
-            holes.append(em.disc(p3(bank_x(s, x), on_head(s, *at)), unit(way), 0.31, 12))
         out[f"cylinder_head_{s}_pushrods"] = em.merge(rods)
         hl, hh, cr, ph = INTAKE_PORT
         ports = [em.rounded_rect(p3(bank_x(s, x), on_head(s, HEAD_W + 0.004, ph)), inn, (1, 0, 0), hl, hh, cr)
@@ -1421,31 +1523,29 @@ def internals_meshes(want=lambda name: True):
     out["engine_block_tappet_seats"] = em.merge(seats)
     drains = [em.rounded_rect((x, y, DRAIN_FOOT + 0.02), (0, 0, 1), (1, 0, 0), 0.4, 0.21, 0.2) for x, y in DRAINS]
     out["engine_block_drains"] = em.merge(drains)
-    # The intake's casting, and the dark at the bottom of its bores.
     if want("intake_manifold"):
-        x0, x1 = INTAKE_ENDS
-        out["intake_manifold_casting"] = ca.skin(intake_field, (x0 - 0.3, -9.0, 8.9), (x1 + 0.3, 9.0, 13.8), 0.1, INTAKE_TRIANGLES)
-    floor = PAD_TOP - PAD[2] - PLENUM_DEEP + 0.03
-    out["intake_manifold_plenum_floor"] = em.merge([em.disc((PAD_X + x, y, floor), (0, 0, 1), r, 20) for x, y, r in FOUR_BARREL_BORES if r > 0.4])
-    # The distributor's hole, through the intake and on down the block's boss.
-    seat, boss = ((*DIST, z + 0.004) for z in (DIST_SEAT, DIST_BOSS_TOP))
+        out.update(intake_meshes("iron"))
     out.update({"cylinder_bores": em.merge(walls), "engine_block_deck_holes": em.merge(floors),
-                "intake_manifold_distributor_hole": em.disc(seat, (0, 0, 1), 0.98, 24),
-                "engine_block_distributor_hole": em.disc(boss, (0, 0, 1), 0.89, 24),
-                "engine_block_lifters": em.merge(lifters), "intake_manifold_pushrod_holes": em.merge(holes),
-                "carb_throat": four_barrel_throats(PAD_X, 0.0, PAD_TOP)})
+                "engine_block_distributor_hole": em.disc((*DIST, DIST_BOSS_TOP + 0.004), (0, 0, 1), 0.89, 24),
+                "engine_block_lifters": em.merge(lifters), "carb_throat": four_barrel_throats(PAD_X, 0.0, PAD_TOP)})
     return out
 
 
-def reduce_obj(src, dst, blender):
+def reduce_obj(src, dst, blender, first=()):
     r = subprocess.run([blender, "-b", "--factory-startup", "--python-expr", BLENDER_REDUCE,
-                        "--", src, dst, json.dumps(REDUCE_FACTORS)], capture_output=True, text=True)
+                        "--", src, dst, json.dumps([*first, *REDUCE_FACTORS])], capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(dst):
         sys.exit(f"blender: {r.stderr.strip() or r.stdout.strip()}")
 
 
-def finish_for(name):
-    for prefix, mat in FINISHES:
+INTAKE_FINISHES = [("intake_manifold_rail", MACHINED), ("intake_manifold_pad", MACHINED), ("intake_manifold_pushrod_seats", MACHINED),
+                   ("intake_manifold_distributor_seat", MACHINED), ("intake_manifold_breather_seat", MACHINED),
+                   *(f for f in FINISHES if f[0].startswith("intake_manifold")), ("intake_manifold", CAST_ALUMINUM),
+                   ("intake_breather_tube", CHROME), ("intake_breather_flange", CHROME), ("intake_breather", BLACK), ("intake_plugs", ZINC), ("intake", STEEL)]
+
+
+def finish_for(name, what="engine"):
+    for prefix, mat in (INTAKE_FINISHES if what == "intake" else []) + FINISHES:
         if name.startswith(prefix):
             return mat
     return FORD_BLUE
@@ -1460,7 +1560,10 @@ ENGINE_STEPS = {
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("what", nargs="?", default="engine", choices=("engine",), help="the whole engine (default)")
+    ap.add_argument("what", nargs="?", default="engine", choices=("engine", "intake"),
+                    help="the whole engine (default); or an intake alone")
+    ap.add_argument("--intake", default="single", choices=sorted(k for k in INTAKES if k != "iron"),
+                    help="which intake: one four-barrel's (default), two four-barrels' or three two-barrels'")
     ap.add_argument("--steps", help="build only these of the engine's steps, comma-separated, to try them "
                                     f"({', '.join(ENGINE_STEPS)}); give --sc and --glb with it")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
@@ -1470,7 +1573,9 @@ def main():
     args = ap.parse_args()
     if args.steps and not (args.sc and args.glb):
         ap.error("--steps needs --sc and --glb, so a part of the engine never replaces the whole one")
-    stem = "engine-fe"
+    if args.steps and args.what != "engine":
+        ap.error("--steps is for the engine")
+    stem = "engine-fe" if args.what == "engine" else f"fe-intake-{args.intake}"
     sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "engines", stem + ".sc"))
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
     tool = shutil.which(args.solidcraft) or args.solidcraft
@@ -1481,8 +1586,11 @@ def main():
         sys.exit(f"no Blender at {args.blender}")
 
     d = SBC()
-    for step in args.steps.split(",") if args.steps else ENGINE_STEPS:
-        ENGINE_STEPS[step](d)
+    if args.what == "intake":
+        intake(d, args.intake)
+    else:
+        for step in args.steps.split(",") if args.steps else ENGINE_STEPS:
+            ENGINE_STEPS[step](d)
 
     only = None
     if args.steps:      # only what goes with the steps being tried
@@ -1491,7 +1599,7 @@ def main():
         only = tuple(p for st in args.steps.split(",") if st in keep
                      for p in (keep[st] if isinstance(keep[st], tuple) else (keep[st],)))
     want = lambda name: only is None or bool(only) and name.startswith(only)
-    meshes = {n: m for n, m in internals_meshes(want).items() if want(n)}
+    meshes = intake_meshes(args.intake) if args.what == "intake" else {n: m for n, m in internals_meshes(want).items() if want(n)}
     with tempfile.TemporaryDirectory() as tmp:
         obj = os.path.join(tmp, "engine.obj")
         d.c.append(cmd("file.export_obj", path=obj))
@@ -1504,7 +1612,8 @@ def main():
         em.insert_meshes(SolidCraft(tool).run, sc, meshes, tmp)
         print("thinning the mesh")
         thin = os.path.join(tmp, "thin.obj")
-        reduce_obj(obj, thin, blender)
+        # The aluminum intakes' pads are thin, and lose their round bores to a small budget.
+        reduce_obj(obj, thin, blender, [("intake_manifold_pad", "r0.4")] if args.what == "intake" else ())
         bodies = read_tris(thin)
     # SolidCraft can skip a body it cannot make without failing the run: name any missing.
     made = {n.replace(" ", "_") for n in bodies}
@@ -1529,7 +1638,7 @@ def main():
     parts = []
     for name, (p, nr, i) in merged.items():
         p = p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36])
-        parts.append((name, p, nr, i, finish_for(name)))
+        parts.append((name, p, nr, i, finish_for(name, args.what)))
     write_glb(glb, parts)
     allp = np.concatenate([p for _, p, *_ in parts])
     print(f"{os.path.relpath(sc, ROOT)}\n{os.path.relpath(glb, ROOT)}: {len(parts)} bodies, "

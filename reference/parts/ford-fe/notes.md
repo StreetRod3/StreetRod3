@@ -34,6 +34,18 @@ The GrabCAD model is not to be used for the engine itself: its core plugs are 4.
 
 The block has no cross-bolts, which only the 427 has.
 
+## The aluminum intakes
+
+`python3 tools/make_fe.py intake --intake NAME` builds each one, to go on in place of the stock intake. `renders/intakes-vs-photos.png` has them beside the photos.
+
+| Intake | After | Carburetors' pads, inches back from the block's middle |
+| --- | --- | --- |
+| `single` | The 428 Police Interceptor's, C7AE-9425-F | One four-barrel at 0.09 |
+| `dualquad` | The 427 low-riser's, C3AE-9425-J | Two four-barrels at -3.75 and 3.85, their pads 7.6 apart so that the carburetors clear each other and the distributor |
+| `tripower` | The tri-power in `intakes/tri-power-bare.jpg` | Three two-barrels at -4.05, 1.1 and 6.25 |
+
+The flanges, bolts and pushrod holes are the stock one's, from Ford's drawings; the runners, pads and bosses are by eye from the photos. The low-riser's right side is hidden in its photos, so its runners there follow the left side's. The cast lettering is left off.
+
 | Path | What it is |
 | --- | --- |
 | `valve-covers/power-by-ford-*.png` | Photos of Scott Drake's C6OZ-6A582-C chrome covers, stamped steel for the 390 and 428, from https://www.summitracing.com/part/scott-drake/c6oz-6a582-c/2215788: the pair, one from below, the letters close up, and one from the side |
