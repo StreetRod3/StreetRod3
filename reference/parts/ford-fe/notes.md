@@ -2,6 +2,22 @@
 
 The engine is not in the game yet (`docs/todo.md`, "Ford FE and the 427 Cobra"). What is here is for when it is built.
 
+The links are in `source.md`. Everything here is used for shapes and dimensions only; nothing of it goes into the game.
+
+| What | Reference |
+| --- | --- |
+| Block | Ford's drawings of the 427 block: `Block Assembly - *.jpg`, `FordBlock-*.jpg`, `picture*frame*.jpg`, `All mixed 007` to `027`, `085` to `087`; the rear face, `rm1458rear427block.jpg` |
+| Heads | Ford's drawing of the medium-riser head, C5AE-6049-G: `rm0742` to `rm0767`; the exhaust face, `feexhpattern2a075.jpg` |
+| Front and bottom | Ford's drawings of the timing cover (`rm1100` to `rm1110`), water pump, pulleys, damper, thermostat housing, distributor and 428 Cobra Jet oil pan (`rm0886cjoilpanc9ze6675b.jpg`) |
+| Stock dress | Ford's photos: `428CJ.jpg`, `1966 390 4V.jpg`, `427Mustang.jpg` |
+| Cobra Jet valve cover | Ford's drawing, `rmiller0735cjvalvecoverview.jpg` |
+| Single four-barrel intake | Ford's drawing of the medium-riser, C6AE-9425-H (`rm1150` to `rm1163`), for the flanges, bolts and ends all FE intakes share; photos of it, the aluminum Police Interceptor and the iron 428 Cobra Jet in `intakes/` |
+| Tri-power, dual-quad, Weber and blower intakes | Photos in `intakes/`. The dual-quad is the 427 low-riser, C3AE-9425-J |
+| Exhaust manifolds | Photos of the 390 GT and 428 Cobra Jet castings in `exhaust-manifolds/` |
+| Weber carburetors and linkage | `engine-ford-427.snapshot.4.zip`, a CAD model from GrabCAD |
+
+The GrabCAD model is not to be used for the engine itself: its core plugs are 4.34 in apart and its spark plugs 4.13 in, where Ford's drawing has the FE's bores 4.63 in apart, and its valve covers do not reach over the intake as an FE's do.
+
 | Path | What it is |
 | --- | --- |
 | `valve-covers/power-by-ford-*.png` | Photos of Scott Drake's C6OZ-6A582-C chrome covers, stamped steel for the 390 and 428, from https://www.summitracing.com/part/scott-drake/c6oz-6a582-c/2215788: the pair, one from below, the letters close up, and one from the side |
