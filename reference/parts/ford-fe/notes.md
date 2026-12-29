@@ -1,4 +1,4 @@
-# Ford FE big-block (390, 427, 428)
+# Ford FE big-block (352, 390, 427, 428)
 
 The engine is not in the game yet (`docs/todo.md`, "Ford FE and the 427 Cobra"). What is here is for when it is built.
 
@@ -17,6 +17,19 @@ The links are in `source.md`. Everything here is used for shapes and dimensions 
 | Weber carburetors and linkage | `engine-ford-427.snapshot.4.zip`, a CAD model from GrabCAD |
 
 The GrabCAD model is not to be used for the engine itself: its core plugs are 4.34 in apart and its spark plugs 4.13 in, where Ford's drawing has the FE's bores 4.63 in apart, and its valve covers do not reach over the intake as an FE's do.
+
+## The model
+
+`tools/make_fe.py` builds the stock engine, one model for all four sizes. The renders beside the photos are in `renders/`: `stock-vs-photos.png`, `stock-four-sides.png` and `stock-parts-off.png`.
+
+| Part | Where its numbers are from |
+| --- | --- |
+| Block, heads, intake flanges and bolts, valve cover bolts, timing cover, distributor, pan | Ford's drawings |
+| Exhaust manifolds | Traced from `428-cj-left-late-c8oe-9431-b.jpg` and `428-cj-right-late-c9oe-9430-d.jpg`, set to scale by the head's bolt holes. How far they stand out from the head, and where the right one's outlet ends, are estimates: the photos are straight on |
+| Stamped valve covers' section, water pump, alternator, fuel pump, oil filter adapter, starter, air cleaner | Judged by eye from Ford's photos |
+| Bellhousing flange's outline | The bolts' spacing is from `rm1458rear427block.jpg`; the outline round them is an estimate |
+
+The block has no cross-bolts, which only the 427 has.
 
 | Path | What it is |
 | --- | --- |
