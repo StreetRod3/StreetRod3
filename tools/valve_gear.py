@@ -8,6 +8,7 @@
     python3 tools/valve_gear.py wedge-440 --out DIR # the big-block Chrysler wedges', and wedge-383 on the low deck
     python3 tools/valve_gear.py slant6 --out DIR # the slant six's
     python3 tools/valve_gear.py chevy-235 --out DIR # the Stovebolt's
+    python3 tools/valve_gear.py fe --out DIR # the Ford FE's, no finned covers yet
 
 Each GLB's meshes are written as a SolidCraft design too, resources/engines/STEM.sc, with every
 piece a mesh body of its own: --sc DIR puts them elsewhere, --sc none skips them.
@@ -64,6 +65,12 @@ sleeve between them, a rocker each side of every stand, slanting along the shaft
 and its pushrod, and the valves leaning 14.5 degrees off the bores toward the manifolds. Its
 finned cover is after photos of two (its valve-cover-finned): eight fins on a crowned top, the
 grooves between them running out over its ends.
+
+The Ford FE's is off Ford's own drawings (reference/parts/ford-fe): the head's C5AE-F for where the
+stands, springs and bolts are, the stand's C5AE-6531-A and the adjustable rocker's EDC-6529-C. Its
+shaft stands on four iron supports bolted to the head, the valves leaning 13 degrees off the bores,
+square to the rail. The pushrods come up through the intake, so they are make_fe.py's. The head's
+floor between the drawings' heights is by eye, after a photo of a pair of heads without the shafts.
 """
 import argparse
 import json
@@ -76,8 +83,10 @@ import tempfile
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import castings as ca  # noqa: E402
 import engine_meshes as em  # noqa: E402
 import make_bbc as bbc  # noqa: E402
+import make_fe as fe  # noqa: E402
 import make_hemi as hemi  # noqa: E402
 import make_sbc as sbc  # noqa: E402
 import make_sbf as sbf  # noqa: E402
@@ -2278,7 +2287,148 @@ def stove_meshes():
     return {"valve-gear": {f"cylinder_head_rocker_{part}": mesh for part, mesh in stove_gear(rail).items()}, "valve-cover-finned": stove_finned(rail)}
 
 
-ENGINES = {"sbc": sbc_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351"),
+# The Ford FE. Its rail's frame: x along the bank, c across from the cover's outer bolts toward the
+# valley, u up off the rail.
+FE_SHAFT = (2.94, 0.757, 0.42)      # c, u, radius
+FE_STANDS = (-7.095, -2.465, 2.465, 7.095)
+FE_STAND = (0.69, 0.55, 2.19, 0.46)     # its radius, half along the shaft, tall, half across its top
+FE_PAD = -0.625                     # the stands' feet
+FE_BENCH = -0.75                    # the head between the springs and the intake
+FE_VALVE_C = 1.43
+FE_STEM = 2.09                      # a spring's seat to the stem's tip
+FE_SHAFT_END = 8.95
+FE_HUB = (0.58, 0.49)               # round the shaft: radius, half along
+# The rocker's arm side on, across from the shaft (+ toward the pushrod) and up from it, off the drawing.
+FE_ARM = [(0.8, 0.79), (0.42, 0.77), (0.0, 0.85), (-0.35, 0.86), (-0.75, 0.83), (-1.1, 0.78), (-1.42, 0.76), (-1.55, 0.4), (-1.5, 0.27),
+          (-1.3, 0.25), (-1.08, 0.36), (-0.85, 0.36), (-0.62, 0.12), (-0.4, 0.0), (0.4, 0.2), (0.6, 0.42), (0.8, 0.41)]
+FE_ADJUSTER = 0.8                   # across from the shaft
+
+
+def fe_floor(q):
+    """The top of the head inside the cover, in the rail's frame: a bench along the intake's side,
+    let in round the springs, the stands' pads and the bolts' bosses standing on it."""
+    x, c, u = q.T
+    solid = ca.box(q, (-9.95, 2.0, -3), (9.95, 5, FE_BENCH), 0.1)
+    for v in (0.0, -4.68, 4.68):
+        solid = ca.smin(solid, ca.post(q, (v, 1.75, -3), (0, 0, 1), 0.5, 3 + FE_BENCH - 0.1, 0.08, 0.05), 0.25)
+    wells = np.full(len(q), 9.0)
+    for v in fe.VALVE_X:
+        wells = np.minimum(wells, np.hypot(x - v, c - FE_VALVE_C) - 0.82)
+    solid = ca.smax(solid, -wells, 0.12)
+    solid = ca.smin(solid, u + fe.ROCKER_POCKET[4] - 0.02, 0.15)
+    for v in FE_STANDS:
+        solid = ca.smin(solid, ca.post(q, (v, FE_SHAFT[0], -3), (0, 0, 1), 0.74, 3 + FE_PAD, 0.03, 0.05), 0.12)
+    bolt_c, way = fe_head_bolt()
+    for v in fe.HEAD_BOLT_X:
+        solid = ca.smin(solid, ca.post(q, np.array([v, bolt_c, FE_BENCH]) - 0.6 * way, way, 0.47, 0.64, 0.03, 0.05), 0.1)
+    # To the face the intake is on, and the walls round it.
+    a = fe.RAIL_O[0] + c * math.cos(fe.RAIL_TILT) + u * math.sin(fe.RAIL_TILT)
+    return ca.smax(solid, a - fe.HEAD_W + 0.012, 0.03)
+
+
+def fe_head_bolt():
+    """The inner head bolts: c where they come through the bench, and their way, square to the deck."""
+    k, t = math.cos(fe.RAIL_TILT), math.sin(fe.RAIL_TILT)
+    return (fe.HEAD_BOLT_A[1] - fe.RAIL_O[0] - FE_BENCH * t) / k, np.array([0.0, -t, k])
+
+
+def fe_rocker(tip):
+    """A forged rocker about its shaft's middle, its valve's tip and its pushrod tip along from its hub's."""
+    def solid(q):
+        x, c, u = q.T
+        r, half = FE_HUB
+        hub = ca.post(q, (-half, 0, 0), (1, 0, 0), r, 2 * half, 0.04)
+        edge = ca.outline(c, u, FE_ARM)
+        web = ca.smax(edge, np.abs(x - tip) - 0.17, 0.1)
+        rim = ca.smax(np.maximum(edge, -edge - 0.13), np.abs(x - tip) - 0.24, 0.06)
+        pad = ca.box(q, (tip - 0.27, -1.58, 0.25), (tip + 0.27, -1.24, 0.55), 0.09)
+        boss = ca.post(q, (tip, FE_ADJUSTER, 0.41), (0, 0, 1), 0.36, 0.38, 0.03)
+        arm = ca.smin(ca.smin(np.minimum(web, rim), pad, 0.12), boss, 0.1)
+        return ca.smin(hub, ca.smax(arm, r - 0.1 - np.hypot(c, u), 0.03), 0.14)
+    return ca.skin(solid, (-0.75, -1.75, -0.7), (0.75, 1.3, 1.05), 0.05, 760)
+
+
+def fe_stand(q):
+    r, half, tall, top = FE_STAND
+    x, c, u = q.T
+    k = FE_SHAFT[1] - FE_PAD
+    side = ca.outline(c, u, [(r, 0), (r, k), (top, tall), (-top, tall), (-r, k), (-r, 0)])
+    solid = ca.smax(ca.smax(ca.smax(np.hypot(x, c) - r, np.abs(x) - half, 0.06), side, 0.05), -u, 0.02)
+    # Split along the shaft's middle, as they are cast in one and broken apart.
+    return ca.smax(solid, 0.03 - np.maximum(np.abs(u - k), r - 0.1 - np.abs(c)), 0.02)
+
+
+def fe_gear():
+    """One head's gear in the rail's frame, the same for both heads: {part: mesh}."""
+    from shapely.geometry import Polygon, box
+    flat = Rail((0, 0, 0), (0, 1, 0), (0, 0, 1))
+    springs, arms, steel, holes = [], [], [], []
+    moved = lambda mesh, by, turn=1: (mesh[0] * (turn, 1, 1) + by, mesh[1] * (turn, 1, 1), mesh[2].reshape(-1, 3)[:, ::turn].ravel())
+    c, u, r = FE_SHAFT
+    c0, _, half, corner, deep = fe.ROCKER_POCKET
+    casting = [ca.skin(fe_floor, (-half + 0.01, c0 + 0.01, -1.4), (half - 0.01, 3.8, -0.4), 0.08, 6500)]
+    # The pocket's other three walls and the rail's top round them.
+    end = 3.3
+    line = np.array([(-half, end), (-half, c0 + corner), (-half + corner, c0), (half - corner, c0), (half, c0 + corner), (half, end)])
+    line = line * (1 - 0.015 / half, 1) + (0, 0.015)
+    p = np.array([(x, y, z) for x, y in line for z in (-deep, 0.012)])
+    t = np.array([q for k in range(0, 2 * len(line) - 2, 2) for q in ((k, k + 1, k + 3), (k, k + 3, k + 2))])
+    casting.append(creased(p, t))
+    casting.append(placed(flat, box(-10.0, -0.36, 10.0, end).difference(Polygon(line)), 0.012))
+    stand = ca.skin(fe_stand, (-0.8, -0.9, -0.2), (0.8, 0.9, 2.4), 0.06, 700)
+    top = FE_PAD + FE_STAND[2]
+    steel.append(rocker_shaft(flat, -FE_SHAFT_END, FE_SHAFT_END, c, u, r))
+    for x in FE_STANDS:
+        casting.append(moved(stand, (x, c, FE_PAD)))
+        steel += [lathe((x, c, top - 0.01), flat.u, [(0, 0.34), (0.08, 0.34), (0.08, 0.0)], 20), hexagon(np.array([x, c, top + 0.07]), flat.u, 0.56, 0.32)]
+    bolt_c, way = fe_head_bolt()
+    for x in fe.HEAD_BOLT_X:
+        foot = np.array([x, bolt_c, FE_BENCH]) + 0.03 * way
+        steel += [lathe(foot, way, [(0, 0.42), (0.12, 0.42), (0.12, 0.0)], 22), hexagon(foot + 0.12 * way, way, 0.72, 0.4)]
+    hubs = []
+    for v in (1.4, 3.35, 6.0, 7.95):
+        near = min((q for q in FE_STANDS if q > 0), key=lambda q: abs(q - v))
+        hub = near + math.copysign(FE_STAND[1] + 0.015 + FE_HUB[1], v - near)
+        hubs.append(hub)
+        rocker = fe_rocker(v - hub)
+        for turn in (1, -1):
+            arms.append(moved(rocker, (turn * hub, c, u), turn))
+            seat = flat.at(turn * v, FE_VALVE_C, u + 0.245 - FE_STEM)
+            valve_stack(seat, flat.u, springs, steel, 1.12, FE_STEM - 1.955)
+            # The adjuster: its head, the thread through the boss, the ball in the pushrod's cup.
+            ball = u - 0.206
+            steel += [hexagon(flat.at(turn * v, c + FE_ADJUSTER, u + 0.9), flat.u, 0.54, 0.24),
+                      lathe(flat.at(turn * v, c + FE_ADJUSTER, ball), flat.u,
+                            [(0, 0), (0.05, 0.13), (0.13, 0.19), (0.22, 0.2), (0.32, 0.17), (0.38, 0.14), (0.43, 0.2), (1.12, 0.2)], 14),
+                      lathe(flat.at(turn * v, c + FE_ADJUSTER, ball - 0.12), flat.u, [(0, 0.17), (0.08, 0.215), (0.25, 0.215), (0.25, 0.0)], 14)]
+    # The springs that hold the rockers against their stands, between each two and at the ends.
+    for a, b in ((-hubs[0], hubs[0]), (hubs[1], hubs[2]), (-hubs[2], -hubs[1])):
+        a, b = a + FE_HUB[1] + 0.02, b - FE_HUB[1] - 0.02
+        springs.append(spring(flat.at(a, c, u), flat.x, r + 0.07, 0.1, b - a, 7.0, 5, 12))
+    for turn in (1, -1):
+        out = turn * flat.x
+        for k in range(3):
+            steel.append(lathe(flat.at(turn * (hubs[3] + FE_HUB[1] + 0.02 + 0.07 * k), c, u), out, [(0, r - 0.01), (0, r + 0.13 + 0.03 * (k % 2)), (0.055, r + 0.13 + 0.03 * (k % 2)), (0.055, r - 0.01)], 24))
+        steel.append(bar(flat.at(turn * (hubs[3] + FE_HUB[1] + 0.29), c, u - r - 0.12), flat.u, 0.05, 2 * r + 0.2, 8))
+        holes.append(em.disc(flat.at(turn * 9.2, 1.15, -deep + 0.03), flat.u, 0.3, 20))
+    return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
+
+
+def fe_meshes():
+    gear, one = {}, fe_gear()
+    for s in (1, -1):
+        o, across, up = fe.rail_frame(s)
+        rail = Rail(fe.p3(fe.bank_x(s, 0.0), o), fe.v3(across), fe.v3(up))
+        turn = np.stack([rail.x, rail.c, rail.u])
+        for part, (p, n, i) in one.items():
+            i = np.asarray(i, dtype=np.uint32)
+            if np.linalg.det(turn) < 0:
+                i = i.reshape(-1, 3)[:, ::-1].ravel()
+            gear[f"cylinder_head_{s}_rocker_{part}"] = (p @ turn + rail.o, n @ turn, i)
+    return {"valve-gear": gear}
+
+
+ENGINES = {"sbc": sbc_meshes, "fe": fe_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351"),
            "hemi-426": hemi_meshes, "wedge-383": lambda: wedge_meshes("383"), "wedge-440": lambda: wedge_meshes("440"),
            "slant6": slant_meshes, "chevy-235": stove_meshes}
 

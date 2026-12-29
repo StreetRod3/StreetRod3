@@ -15,15 +15,18 @@ the Cobra Jet's valve cover and pan, the timing cover, distributor, pulleys and 
 The exhaust manifolds are traced from photos of a pair, set to scale by the head's bolt holes. It has:
 
   block         one outline across the engine, its skirts 2.67 in down past the crank; the valley
-                with the lifters' bosses leaning out along the banks; core plugs, the ribs down from
+                with the oil gallery's ridge down its middle, the tappets' bosses leaning out along
+                the banks and the slots the oil drains through; core plugs, the ribs down from
                 the head bolts, the bellhousing flange
-  heads         narrow, 5.56 in across: the FE's intake reaches out over them and carries the inner
+  heads         (the rocker gear on them is a part of its own, tools/valve_gear.py's)
+                narrow, 5.56 in across: the FE's intake reaches out over them and carries the inner
                 part of the valve cover's rail. The ports in tall bosses with a bolt over and under
                 each and the Cobra Jet's pair at its sides; the plugs up between the bosses
   valve covers  stamped, painted, half on the head and half on the intake: five bolts, two on the
                 head and three on the intake; the filler cap on the left one, the PCV valve on the right
-  intake        cast iron, painted, as wide as the engine: the trough the pushrods come up through
-                under each cover, the rail along it, the eight runners in two levels, the water
+  intake        cast iron, painted, as wide as the engine: a lug to the head round each port under
+                the covers with the pushrods coming up through it, the rail along them, the eight
+                runners in two levels, 1, 4, 6 and 7 on the upper one, the water
                 crossover, the distributor's seat and the breather's hole
   carburetor    a four-barrel (make_slant6.py's) under a closed air cleaner with a snorkel
   distributor   upright at the left front, through the intake; the coil on the left head's front
@@ -34,7 +37,9 @@ The exhaust manifolds are traced from photos of a pair, set to scale by the head
   manifolds     the Cobra Jet's: the front three ports into a log, the back one into the outlet; the
                 right one carried back over the starter, the left one down behind its last port
 
-Every part is a body of its own, drawn from numbers in this script; to change the engine, change
+The intake and the valley are blended solids (castings.py), put into the design as meshes, with
+their machined faces drawn on them. Every part is a body of its own, drawn from numbers in this
+script; to change the engine, change
 the numbers and run it again. The helpers are make_wedge.py's, make_bbc.py's, make_slant6.py's,
 make_sbf.py's, make_sbc.py's and make_flathead.py's.
 
@@ -66,9 +71,10 @@ from make_sbc import BLENDER_REDUCE, CHROME, FILTER_CAN, SBC, ccw, hose_neck, p3
 from make_sbf import FORD_BLUE, grooves, shrunk  # noqa: E402
 from make_bbc import pan_section  # noqa: E402
 from make_slant6 import FOUR_BARREL_BORES, four_barrel, four_barrel_throats  # noqa: E402
-from make_wedge import GLOSS_BLACK, ccw_outline, cut_corners, inset, limb_sections, mirrored, rounded_section  # noqa: E402
+from make_wedge import GLOSS_BLACK, ccw_outline, cut_corners, inset, limb_sections, rounded_section  # noqa: E402
 import make_wedge  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
+import castings as ca  # noqa: E402
 import engine_meshes as em  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -89,11 +95,20 @@ BORE_X = [-6.945, -2.315, 2.315, 6.945]     # 4.63 in apart
 RAIL_Z = -2.67          # the pan rail
 # The right half's outline up from the pan rail to the foot of the outer wall (|y|, z).
 SKIRT = [(4.9, RAIL_Z), (4.9, 0.55), (5.2, 1.27)]
-CAM_Z = 5.04
-# The valley's side down from the deck's inner edge, in the head's frame (a, h), then its floor
-# with the lifters' bosses standing up along the banks (|y|, z), out to in.
+# The valley's side down from the deck's inner edge, in the head's frame (a, h), then the block's
+# own floor (|y|, z), which the valley's casting covers.
 VALLEY_SIDE = [(5.56, -1.0), (5.15, -1.7), (5.15, -3.4)]
-VALLEY_FLOOR = [(2.75, 5.95), (2.45, 6.2), (1.3, 7.35), (0.75, 6.75)]
+VALLEY_FLOOR = [(2.75, 5.6), (1.6, 5.6), (0.5, 6.6)]
+# The casting over it, off the block drawing's sections: the main oil gallery's ridge down the
+# middle, the floor falling from it, the tappets' bosses along both sides, the columns under the
+# heads' inner bolts, the oval holes the oil goes down through (x, y).
+RIDGE = (7.6, 0.46)
+VALLEY_LINE = [(3.4, 5.95), (2.7, 5.9), (1.75, 6.05), (0.75, 7.0)]
+TAPPET_BOSS = 0.66
+COLUMN = ((5.2, 4.82), 0.5, 2.6)        # a at its top and foot, radius, how far down
+DRAINS = [(-3.1, 0.95), (1.88, 0.95), (6.5, 0.95), (-3.97, -0.95), (-2.17, -0.95), (2.82, -0.95)]
+DRAIN_FOOT = 5.95
+VALLEY_TRIANGLES = 11000
 END_WALLS = [(BLOCK_FRONT + 0.01, -10.05), (10.1, BLOCK_BACK - 0.01)]
 BELL_FLANGE = [(7.75, RAIL_Z), (8.15, 0.8), (7.8, 3.9), (5.7, 7.4), (2.5, 8.75)]
 BELL_BOSSES = [(7.27, -1.16), (7.1, 3.4), (4.87, 7.1), (1.89, 8.2)]
@@ -113,7 +128,7 @@ DECK_HOLES = ([(x, a, 0.27) for x in HEAD_BOLT_X for a in HEAD_BOLT_A] +
 LIFTER = (1.875, 6.775, 0.44, 0.35)     # |y|, z on its boss, radius, standing out
 VALVE_X = [-7.95, -6.0, -3.35, -1.4, 1.4, 3.35, 6.0, 7.95]     # E I E I I E I E
 PUSHROD_R = 0.16
-PUSHROD_TOP = 3.45      # up out of the intake's trough, h over the deck
+PUSHROD_TOP = (3.74, 0.55)      # the ball in the rocker's adjuster, on the cover's rail (c, lift)
 
 # The head, in its own frame: a in from the deck's outer edge, h up off the deck. The ledge the
 # outer bolts are on, the wall over it back behind the ports' bosses, the cover's rail leaning 13
@@ -150,7 +165,7 @@ PLUG = (0.95, 1.95)
 PLUG_WAY = (-0.5, 0.866)
 PLUG_LEAN = math.tan(math.radians(15))
 # The pocket under the cover, open toward the intake: c from and to, half long, corner, deep.
-ROCKER_POCKET = (0.45, 4.0, 9.5, 0.45, 1.11)
+ROCKER_POCKET = (0.45, 4.0, 9.8, 0.45, 1.11)
 
 # The intake's face on the head: the ports, the bolts.
 INTAKE_X = [-7.115, -2.485, 2.485, 7.115]
@@ -182,30 +197,42 @@ TROUGH_H = 2.95             # the floor of the trough the pushrods come through,
 RAIL_A = (6.55, 7.15)       # the rail along it, a from and to
 WALL_Y = 6.4
 WALL_FOOT_Z = 12.0
-# Each runner from above, from its port's end at the wall in to the plenum: (x, y); its top at the
-# wall and at the plenum. The middle pair on the right and the end pair on the left are the upper level.
-RUNNERS = {
-    1: [([(-7.55, 6.48), (-7.4, 4.5), (-6.4, 2.6), (-4.5, 1.3), (-2.2, 0.95)], 12.25, 12.3),
-        ([(-2.92, 6.48), (-3.2, 4.5), (-2.95, 2.7), (-1.7, 1.2)], 12.3, 13.2),
-        ([(2.05, 6.48), (2.5, 4.5), (2.75, 2.9), (1.8, 1.2)], 12.3, 13.2),
-        ([(6.75, 6.48), (6.7, 4.5), (5.8, 2.4), (3.8, 1.1), (2.3, 0.9)], 12.25, 12.3)],
-    -1: [([(-6.75, -6.48), (-6.95, -4.3), (-6.0, -2.4), (-4.4, -1.1), (-2.2, -0.9)], 12.3, 13.2),
-         ([(-2.03, -6.48), (-2.15, -4.3), (-2.0, -2.8), (-1.5, -1.2)], 12.25, 12.3),
-         ([(2.93, -6.48), (2.6, -4.3), (2.4, -2.8), (1.6, -1.2)], 12.25, 12.3),
-         ([(7.6, -6.48), (7.6, -4.3), (6.5, -2.1), (4.7, -0.7), (2.3, -0.8)], 12.3, 13.2)],
-}
-RUNNER_W = (1.75, 1.7)
-RUNNER_CROWN = 0.55
+TROUGH_END = 9.45           # the trough is closed past here, along the bank
+RAIL_HALF = 10.2            # and the rail round it ends
+LUG = (1.6, 2.4)            # round each port: half long, its top between the pushrods' tubes, h
+# Each runner from above, from its port's end at the wall in to the plenum: (x, y), and whether it
+# is on the upper level: 1, 4, 6 and 7 are, as on the Police Interceptor's and the Cobra Jet's.
+RUNNERS = [
+    ([(-7.555, 6.6), (-7.5, 4.6), (-6.5, 2.5), (-4.6, 1.2), (-2.0, 0.9)], 1),
+    ([(-2.925, 6.6), (-2.95, 4.6), (-2.6, 2.9), (-1.6, 1.2)], 0),
+    ([(2.045, 6.6), (2.3, 4.6), (2.35, 2.9), (1.6, 1.2)], 0),
+    ([(6.675, 6.6), (6.6, 4.6), (5.8, 2.6), (4.2, 1.3), (2.0, 0.9)], 1),
+    ([(-6.675, -6.6), (-6.75, -4.6), (-5.9, -2.5), (-4.3, -1.2), (-2.0, -0.9)], 0),
+    ([(-2.045, -6.6), (-2.1, -4.6), (-1.9, -3.0), (-1.3, -1.2)], 1),
+    ([(2.925, -6.6), (2.75, -4.6), (2.3, -3.0), (1.4, -1.2)], 1),
+    ([(7.555, -6.6), (7.4, -4.6), (6.4, -2.4), (4.6, -1.2), (2.0, -0.9)], 0),
+]
+# Their tops along them, low and upper level, how wide, and how round their shoulders.
+RUNNER_TOPS = ([(0.0, 11.95), (0.12, 12.15), (0.5, 12.3), (1.0, 12.2)], [(0.0, 11.95), (0.12, 12.3), (0.45, 13.05), (1.0, 13.2)])
+RUNNER_WIDTHS = ([(0.0, 1.6), (1.0, 1.7)], [(0.0, 1.65), (0.4, 1.8), (1.0, 1.9)])
+RUNNER_ROUND = 0.4
+INTAKE_TRIANGLES = 26000
 PAD_X = 0.09
-PAD = (2.95, 2.65, 0.4)     # half long, half wide, thick
+PAD = (2.2, 1.95, 0.4)      # half long, half wide between its ears, thick
 PAD_TOP = 13.8
-PLENUM = (2.65, 2.3)
-PLENUM_DEEP = 1.0
+PAD_EAR = 0.52              # round each of the carburetor's studs
+PLENUM = (2.25, 2.0)
+PLENUM_DEEP = 1.5
 CROSSOVER = [(0.3, 11.0), (0.9, 12.1), (4.6, 12.1), (5.9, 11.6)]    # over the front's right (y, z)
 CROSSOVER_BACK = -8.75
 DIST = (-9.455, -1.57)
 DIST_SEAT = 10.95
 DIST_BOSS_TOP = 7.5     # the block's own boss under it
+BOLT_BOSS = 1.95            # the intake's bolts' bosses, in from the head's face
+HOLE_FOOT = 1.7             # the pushrods' holes are dark from there down, h
+# Bosses on it: (x, y), top, radius. The first two have plugs in them, the rest are for brackets.
+INTAKE_BOSSES = [((-9.25, 2.1), 12.25, 0.62), ((-7.28, -0.2), 11.1, 0.62), ((-8.35, -4.35), 12.1, 0.42), ((6.0, -4.9), 12.0, 0.4),
+                 ((-0.2, 3.0), 12.35, 0.42), ((9.6, 4.1), 11.9, 0.42), ((9.75, -3.6), 11.9, 0.42)]
 BREATHER = (8.3, 0.0, 11.55)
 THERMOSTAT = (1.95, 10.95)      # on the front face (y, z)
 
@@ -373,7 +400,6 @@ def block(d):
         d.poly(both([(2.7, 5.9)] + side[::-1] + [on_head(1, HEAD_W, -0.02)]))
         d.finish()
         d.extrude(sk, f"engine_block_end_{k}", x1 - x0)
-    d.cylinder("engine_block_distributor_boss", (*DIST, 6.2), (0, 0, 1), 2.5, DIST_BOSS_TOP - 6.2)
 
     sk = d.sketch("YZ", "Bell flange", offset=BLOCK_BACK - 0.5)
     d.poly(both(BELL_FLANGE))
@@ -408,6 +434,48 @@ def block(d):
         c, _, n = outer_wall(s, MOUNT_DOWN)
         for k, x in enumerate(MOUNT_X):
             d.cylinder(f"engine_block_mount_{s} ({10 + k})", p3(x, c - 0.3 * n), v3(n), 1.15, 0.75)
+
+
+def valley_field(p):
+    """The tappets' valley, standing just proud of the block's own walls below their tops."""
+    x, y, z = p.T
+    ay = np.abs(y)
+    fx0, fx1 = END_WALLS[0][1], END_WALLS[1][0]
+    solid = ca.outline(ay, z, [(-1, 4.0), (9, 4.0), (9, 5.9)] + VALLEY_LINE + [(-1, 7.0)])
+    solid = ca.smin(solid, ca.rod(p, (-14, 0, RIDGE[0] - RIDGE[1]), (14, 0, RIDGE[0] - RIDGE[1]), RIDGE[1]), 0.4)
+    ly, lz, _, _ = LIFTER
+    for s in (1, -1):
+        u = v3(bank(s)[0])
+        more, less = z / S45 - 7.39, 12.95 - s * y / S45
+        a, h = (more + less) / 2, (more - less) / 2
+        # The side wall: under the block's own at its top, over it from a little way down.
+        wall = ca.outline(a, h, [(5.60, 0.5), (5.60, -0.45), (5.5, -0.55), (5.5, -1.0), (5.09, -1.7), (5.09, -6.0), (-9.0, -6.0), (-9.0, 0.5)])
+        q = np.stack([x - bank_x(s, 0.0), a, h], axis=1)
+        for bolt in HEAD_BOLT_X[1:4]:
+            wall = ca.smin(wall, ca.rod(q, (bolt, COLUMN[0][0], 0.4), (bolt, COLUMN[0][1], -COLUMN[2]), COLUMN[1], 0.25), 0.25)
+        solid = ca.smin(solid, wall, 0.7)
+        for v in VALVE_X:
+            seat = np.array([bank_x(s, v), s * ly, lz])
+            solid = ca.smin(solid, ca.post(p, seat - 1.6 * u, u, TAPPET_BOSS, 1.59, 0.05, 0.05), 0.28)
+        for bore in BORE_X:     # a cylinder's pair in one lump
+            seat = np.array([bank_x(s, bore), s * ly, lz])
+            solid = ca.smin(solid, ca.rod(p, seat - np.array([0.8, 0, 0]) - 0.85 * u, seat + np.array([0.8, 0, 0]) - 0.85 * u, 0.6), 0.3)
+    solid = ca.smin(solid, ca.post(p, (*DIST, 4.5), (0, 0, 1), 1.22, DIST_BOSS_TOP - 4.5, 0.05), 0.35)
+    ends = np.minimum(x - fx0 - 0.04, fx1 - 0.04 - x)
+    solid = ca.smin(solid, ca.smax(ends, z - INTAKE_FOOT + 0.35, 0.3), 0.5)
+    for x_, y_ in DRAINS:
+        solid = ca.smax(solid, -ca.box(p, (x_ - 0.42, y_ - 0.23, DRAIN_FOOT), (x_ + 0.42, y_ + 0.23, 12.0), 0.22), 0.06)
+    # Nothing over the decks, nor up through the end walls' tops.
+    for s in (1, -1):
+        h = (z / S45 - 7.39 - 12.95 + s * y / S45) / 2
+        solid = ca.smax(solid, h + 0.05, 0.03)
+    return solid
+
+
+def in_valley(p):
+    """Which points are on the valley's side of the decks' inner edges, the bores' side being left out."""
+    a, h = (12.95 - np.abs(p[:, 1]) / S45 + p[:, 2] / S45 - 7.39) / 2, (p[:, 2] / S45 - 7.39 - 12.95 + np.abs(p[:, 1]) / S45) / 2
+    return (h < -0.1) | (a > 5.0)
 
 
 # The insides.
@@ -509,22 +577,15 @@ def heads(d):
         d.finish()
         d.extrude(sk, f"{nm}_exhaust_ports", 0.02)
 
-        # The head bolts: the outer row on the ledge, the inner one down in the pocket.
-        inner = rail_ah(0.0, -ROCKER_POCKET[4])
-        a_in = HEAD_BOLT_A[1]
-        h_in = inner[1] - (a_in - inner[0]) * math.tan(RAIL_TILT) - 0.12
-        for row, (a, h) in enumerate(((HEAD_BOLT_A[0], HEAD_BOLT_LEDGE), (a_in, h_in))):
-            sk, to2d = d.plane(p3(0.0, on_head(s, a, h)), (1, 0, 0), v3(u), f"Head bolt washers {s} {row}")
+        # The head bolts' outer row, on the ledge; the inner one is with the rocker gear (valve_gear.py).
+        a, h = HEAD_BOLT_A[0], HEAD_BOLT_LEDGE
+        for top, name, thick in ((h, "head_bolt_washers", 0.12), (h + 0.12, "head_bolts", 0.4)):
+            sk, to2d = d.plane(p3(0.0, on_head(s, a, top)), (1, 0, 0), v3(u), f"{name} {s}")
             for x in HEAD_BOLT_X:
-                d.circle(to2d(p3(bank_x(s, x), on_head(s, a, h))), 0.42)
+                at_ = to2d(p3(bank_x(s, x), on_head(s, a, top)))
+                d.hexagon(at_, 0.72) if name == "head_bolts" else d.circle(at_, 0.42)
             d.finish()
-            d.extrude(sk, f"head_bolt_washers_{s}" + (" (10)" if row else ""), 0.22 if row else 0.12)
-            top = h + (0.22 if row else 0.12)
-            sk, to2d = d.plane(p3(0.0, on_head(s, a, top)), (1, 0, 0), v3(u), f"Head bolts {s} {row}")
-            for x in HEAD_BOLT_X:
-                d.hexagon(to2d(p3(bank_x(s, x), on_head(s, a, top))), 0.72)
-            d.finish()
-            d.extrude(sk, f"head_bolts_{s}" + (" (10)" if row else ""), 0.4)
+            d.extrude(sk, f"{name}_{s}", thick)
 
         # The spark plugs up between the bosses.
         for k, (exit_, way) in enumerate(plug_exits(s)):
@@ -635,39 +696,96 @@ def valve_covers(d):
 
 # The intake.
 
-def intake_sides(d, x0, x1, name="intake_manifold"):
-    """What of an FE's intake sits on the heads: on each side the face against the head, the trough
-    the pushrods come up through and the rail the valve cover's inner side bolts to; closed at
-    both ends. Any intake for these heads needs them."""
-    a0, a1 = RAIL_A
-    slope = math.tan(RAIL_TILT)
-    rail = lambda a: RAIL_O[1] - (a - RAIL_O[0]) * slope
-    face = HEAD_W + 0.015
+def rod_line(s):
+    """Bank s's pushrods seen along the crank: from the lifter's top to the rocker's adjuster, as (a, h)."""
+    ly, lz, _, lh = LIFTER
+    foot = np.array([s * ly, lz]) + lh * bank(s)[0] - deck_edge(s)
+    return np.array([foot @ bank(s)[2], foot @ bank(s)[0]]), np.array(rail_ah(*PUSHROD_TOP))
+
+
+def rail_h(a):
+    """How high the valve cover's rail is over the deck, a in from its outer edge."""
+    return RAIL_O[1] - (a - RAIL_O[0]) * math.tan(RAIL_TILT)
+
+
+def rail_outline(grow=0.0):
+    """The machined rail round an FE intake's trough, in the cover rail's frame (x, c): along the
+    intake's side and round both ends to the head's face, its corners rounded."""
+    from shapely.geometry import box
+    c = [(a - RAIL_O[0]) / math.cos(RAIL_TILT) for a in (HEAD_W - 1.0, HEAD_W + 0.02, *RAIL_A)]
+    outer = box(-RAIL_HALF, c[0] - 1, RAIL_HALF, c[3]).buffer(-0.5).buffer(0.5, quad_segs=6)
+    inner = box(-TROUGH_END, c[0] - 1, TROUGH_END, c[2]).buffer(-0.4).buffer(0.4, quad_segs=5)
+    ring = outer.difference(inner).intersection(box(-20, c[1], 20, 20)).buffer(grow, join_style=2)
+    return list(ring.exterior.coords)[:-1]
+
+
+def sides_field(p):
+    """What of an FE's intake sits on the heads, as a field (castings.py): on each side the wall
+    under the valve cover's rail, and past it under the cover a lug round every port to the
+    head's face, the pushrods in tubes through it. Any intake for these heads needs them."""
+    a1 = RAIL_A[1]
+    out = np.abs(p[:, 1]) > 4.4
+    if not out.all():
+        solid = np.maximum(4.8 - np.abs(p[:, 1]), 0.4)
+        if out.any():
+            solid[out] = sides_field(p[out])
+        return solid
+    solid, ring = np.full(len(p), 9.0), rail_outline(-0.03)
     for s in (1, -1):
-        foot = [on_head(s, face, 0.03), on_head(s, face, TROUGH_H), on_head(s, a0 - 0.05, TROUGH_H), on_head(s, a0, rail(a0)),
-                on_head(s, a1, rail(a1)), (s * WALL_Y, 11.3), (s * (WALL_Y - 0.35), INTAKE_FOOT + 0.6), (s * 5.1, INTAKE_FOOT)]
-        sk = d.sketch("YZ", f"Intake side {s}", offset=x0 + 0.02)
-        d.poly(ccw([tuple(map(float, p)) for p in foot]))
+        less, more = 12.95 - s * p[:, 1] / S45, p[:, 2] / S45 - 7.39      # a - h, a + h
+        a, h = (more + less) / 2, (more - less) / 2
+        x = p[:, 0] - bank_x(s, 0.0)
+        q = np.stack([x, a, h], axis=1)
+        c = (a - RAIL_O[0]) * math.cos(RAIL_TILT) - (h - RAIL_O[1]) * math.sin(RAIL_TILT)
+        wall = ca.smax(ca.outline(x, c, ring), np.maximum(h - rail_h(a) + 0.1, 0.8 - h), 0.05)
+        lugs = np.full(len(p), 9.0)
+        half, top = LUG
+        for port in INTAKE_X:
+            lugs = np.minimum(lugs, ca.smin(ca.box(q, (port - half, 5.575, 0.1), (port + half, 5.92, 2.96), 0.12),
+                                            ca.box(q, (port - half + 0.1, 5.65, 0.1), (port + half - 0.1, a1, top), 0.15), 0.2))
+        for along in INTAKE_BOLTS[s]:
+            bolt = INTAKE_O + along - bank_x(s, 0.0)
+            lugs = np.minimum(lugs, ca.rod(q, (bolt, 5.98, INTAKE_BOLT_H), (bolt, a1, INTAKE_BOLT_H), 0.42))
+        foot, head = rod_line(s)
+        way = np.array([0.0, *unit(head - foot)])
+        tubes, holes = np.full(len(p), 9.0), np.full(len(p), 9.0)
+        for v in VALVE_X:
+            at = lambda up: np.array([v, *(foot + (head - foot) * (up - foot[1]) / (head - foot)[1])])
+            tubes = np.minimum(tubes, ca.post(q, at(0.6), way, 0.47, TROUGH_H - 0.63, 0.03))
+            holes = np.minimum(holes, ca.post(q, at(HOLE_FOOT), way, 0.33, 4.0, 0.02))
+        side = ca.smin(ca.smin(lugs, tubes, 0.18), wall, 0.25)
+        solid = np.minimum(solid, ca.smax(ca.smax(side, -holes, 0.05), HEAD_W + 0.015 - a, 0.12))
+    return solid
+
+
+def intake_rails(d, name="intake_manifold"):
+    """The machined parts of the sides: the rail the valve cover's inner side bolts to, closed at
+    both ends, and the bolts through the casting to the head."""
+    for s in (1, -1):
+        o, across, up = rail_frame(s)
+        at = lambda x, c, lift=0.0: p3(bank_x(s, x), o) + c * v3(across) + lift * v3(up)
+        sk, to2d = d.plane(at(0, 0, -0.25), (1, 0, 0), v3(up), f"Intake rail {s}")
+        d.poly(ccw([to2d(at(x, c, -0.25)) for x, c in rail_outline()]))
         d.finish()
-        d.extrude(sk, f"{name}_side_{s}", x1 - x0 - 0.04)
-        # The trough closed at the ends, up to the rail, with the ears the end cover bolts go in.
-        half = ROCKER_POCKET[2]
-        for k, (a, b) in enumerate(((bank_x(s, -HEAD_HALF), bank_x(s, -half)), (bank_x(s, half), bank_x(s, HEAD_HALF)))):
-            sk = d.sketch("YZ", f"Trough end {s} {k}", offset=a)
-            d.poly(ccw([tuple(map(float, on_head(s, *q))) for q in
-                        ((face, TROUGH_H - 0.4), (face, rail(face)), (a1, rail(a1)), (a1, TROUGH_H - 0.4))]))
-            d.finish()
-            d.extrude(sk, f"{name}_ends_{s} ({10 + k})", b - a)
-        # The bolts down through it to the head, each in a tower.
+        d.extrude(sk, f"{name}_rail_{s}", 0.25)
+        # The pushrods' holes, spot-faced.
+        foot, head = rod_line(s)
+        at = foot + (head - foot) * (TROUGH_H - 0.17 - foot[1]) / (head - foot)[1]
+        way = unit(p3(0.0, on_head(s, *head)) - p3(0.0, on_head(s, *foot)))
+        sk, to2d = d.plane(p3(0.0, on_head(s, *at)), (1, 0, 0), way, f"Pushrod holes {s}")
+        for x in VALVE_X:
+            for r in (0.49, 0.29):
+                d.circle(to2d(p3(bank_x(s, x), on_head(s, *at))), r)
+        d.finish()
+        d.extrude(sk, f"{name}_pushrod_seats_{s}", 0.18)
         inn = v3(bank(s)[2])
         for k, along in enumerate(INTAKE_BOLTS[s]):
-            base = p3(INTAKE_O + along, on_head(s, HEAD_W + 0.9, INTAKE_BOLT_H))
-            d.cylinder(f"{name}_bolt_bosses_{s} ({10 + k})", base, inn, 0.98, 1.2)
-            top = base + 1.2 * inn
+            top = p3(INTAKE_O + along, on_head(s, HEAD_W + BOLT_BOSS, INTAKE_BOLT_H))
             sk, to2d = d.plane(top, (1, 0, 0), inn, f"Intake bolt {s} {k}")
             d.hexagon(to2d(top), 0.56)
             d.finish()
-            d.extrude(sk, f"intake_bolts_{s} ({10 + k})", 0.32)
+            d.extrude(sk, f"intake_bolts_{s} ({10 + k})", 0.36)
+            d.cylinder(f"intake_bolt_washers_{s} ({10 + k})", top - 0.01 * inn, inn, 0.76, 0.07)
 
 
 def smooth(points, step=0.55):
@@ -684,96 +802,96 @@ def smooth(points, step=0.55):
     return out + [(k[-2], unit(k[-1] - k[-3]))]
 
 
-def cast_runner(d, name, path, top0, top1):
-    """A runner cast into the intake's deck: upright sections across its path from above, each from
-    the deck up to a rounded crown."""
-    pts = smooth(path, 1.1)
-    sks = []
-    for j, (c, way) in enumerate(pts):
-        t = j / (len(pts) - 1)
-        w = RUNNER_W[0] + (RUNNER_W[1] - RUNNER_W[0]) * t
-        top = top0 + (top1 - top0) * math.sin(math.pi / 2 * min(1.0, 1.25 * t))
-        foot = SKIN_Z - 0.3
-        across = np.array([way[1], -way[0], 0.0])
-        sk, _ = d.plane((c[0], c[1], 0.0), across, (way[0], way[1], 0.0), f"{name} section {j}")
-        up = float(np.cross([way[0], way[1], 0.0], across)[2])
-        r = min(RUNNER_CROWN, 0.6 * (top - foot))
-        sec = [(w / 2 + 0.12, foot)] + [(w / 2 - r + r * math.cos(a), top - r + r * math.sin(a)) for a in
-                                        np.linspace(0, math.pi / 2, 5)]
-        sec += [(-a, z) for a, z in reversed(sec)]
-        d.poly([(float(a), float(z) * up) for a, z in sec])
-        d.finish()
-        sks.append(sk)
-    d.loft(name, sks)
-
-
-def carb_pad(d, cx, pad_z, name="intake_manifold"):
-    """A square-flange four-barrel pad at cx, its underside at pad_z: the plenum's walls under it
-    round the barrels' bores down to a dark floor, the pad with its bores and stud holes."""
-    hx, hy, thick = PAD
-    bores = [b for b in FOUR_BARREL_BORES if b[2] > 0.4]
+def intake_field(p):
+    """The cast-iron dual plane, less its machined faces."""
+    x0, x1 = INTAKE_ENDS
+    x, y, z = p.T
+    # Its deck over the valley, rising to the walls over the pushrods.
+    ends = np.maximum(x0 - x, x - x1)
+    solid = ca.outline(y, z, both([(5.15, INTAKE_FOOT), (5.75, INTAKE_FOOT + 0.6), (5.75, SKIN_Z)]))
+    foot = [(5.15, INTAKE_FOOT), (WALL_Y - 0.3, INTAKE_FOOT + 0.85), (WALL_Y + 0.05, WALL_FOOT_Z), (WALL_Y - 0.1, WALL_FOOT_Z), (4.55, SKIN_Z - 0.4), (4.55, INTAKE_FOOT)]
+    solid = ca.smin(solid, ca.outline(np.abs(y), z, foot), 0.8)
+    # The water crossover over to the outlet at the front, the raised back round the breather.
+    line = [(CROSSOVER[0][0] + 0.25, 9.5), (CROSSOVER[0][0] + 0.2, 10.9), (CROSSOVER[1][0] + 0.13, 11.85), (4.5, 11.85), (5.65, 11.4), (5.65, 9.5)]
+    water = ca.smax(ca.outline(y, z, line) - 0.25, x - CROSSOVER_BACK, 0.3)
+    solid = ca.smin(solid, water, 0.5)
+    bx, by, bz = BREATHER
+    solid = ca.smin(solid, ca.box(p, (bx - 1.95, -2.6, 9.5), (x1 + 1, 2.5, bz - 0.25), 0.35), 0.5)
+    solid = ca.smin(solid, ca.post(p, (bx, by, 9.5), (0, 0, 1), 1.8, bz - 0.04 - 9.5), 0.3)
+    solid = ca.smin(solid, ca.post(p, (*DIST, 9.5), (0, 0, 1), 1.4, DIST_SEAT - 0.04 - 9.5), 0.35)
+    # The plenum, a post under each of the carburetor's studs.
+    under = PAD_TOP - PAD[2]
     wx, wy = PLENUM
-    sk = d.sketch("XY", "Plenum", offset=INTAKE_FOOT + 0.3)
-    d.rounded((cx - wx, -wy), (cx + wx, wy), 0.7)
-    d.finish()
-    d.extrude(sk, f"{name}_plenum", pad_z - PLENUM_DEEP - INTAKE_FOOT - 0.3)
-    sk = d.sketch("XY", "Plenum walls", offset=pad_z - PLENUM_DEEP)
-    d.rounded((cx - wx, -wy), (cx + wx, wy), 0.7)
-    for x, y, r in bores:
-        d.circle((cx + x, y), r)
-    d.finish()
-    d.extrude(sk, f"{name}_plenum_walls", PLENUM_DEEP)
-    sk = d.sketch("XY", "Plenum floor", offset=pad_z - PLENUM_DEEP)
-    for x, y, r in bores:
-        d.circle((cx + x, y), r - 0.01)
-    d.finish()
-    d.extrude(sk, f"{name}_plenum_floor", 0.02)
-    sk = d.sketch("XY", "Carb pad", offset=pad_z)
-    d.rounded((cx - hx, -hy), (cx + hx, hy), 0.55)
-    for x, y, r in FOUR_BARREL_BORES:
-        d.circle((cx + x, y), r)
-    d.finish()
-    d.extrude(sk, f"{name}_pad", thick)
+    box = ca.box(p, (PAD_X - wx, -wy, 9.5), (PAD_X + wx, wy, under + 0.05), 0.35)
+    for hx, hy, r in FOUR_BARREL_BORES:
+        if r < 0.4:
+            box = ca.smin(box, ca.post(p, (PAD_X + hx, hy, 9.5), (0, 0, 1), 0.46, under + 0.05 - 9.5, 0.03, 0.03), 0.3)
+    runners = [np.full(len(p), 9.0)] * 2
+    for path, upper in RUNNERS:
+        one = ca.runner(p, [q for q, _ in smooth(path, 0.1)], RUNNER_TOPS[upper], RUNNER_WIDTHS[upper], RUNNER_ROUND)
+        runners[upper] = ca.smin(runners[upper], one, 0.3)
+    top = ca.smin(ca.smin(runners[0], runners[1], 0.3), box, 0.4)
+    # No runner goes on past the wall.
+    for s in (1, -1):
+        a = (12.95 - s * y / S45 + z / S45 - 7.39) / 2
+        top = ca.smax(top, RAIL_A[0] + 0.1 - a, 0.05)
+    solid = ca.smin(solid, top, 0.55)
+    # The bolts' bosses, a rib in from each, and the odd bosses for brackets and plugs.
+    for s in (1, -1):
+        inn, u = v3(bank(s)[2]), v3(bank(s)[0])
+        for along in INTAKE_BOLTS[s]:
+            foot = p3(INTAKE_O + along, on_head(s, HEAD_W + 0.7, INTAKE_BOLT_H))
+            solid = ca.smin(solid, ca.post(p, foot, inn, 0.46, BOLT_BOSS - 0.7, 0.05, 0.08), 0.3)
+            if abs(along - 10.24) < 9:
+                top_ = foot + (BOLT_BOSS - 0.85) * inn - 0.3 * u
+                solid = ca.smin(solid, ca.rod(p, top_, (top_[0], s * 2.6, 10.8), 0.17), 0.25)
+    for q, z1, r in INTAKE_BOSSES:
+        solid = ca.smin(solid, ca.post(p, (*q, 9.8), (0, 0, 1), r, z1 - 9.8, 0.06, 0.05), 0.25)
+    solid = ca.smin(solid, sides_field(p), 0.2)
+    for hx, hy, r in FOUR_BARREL_BORES:
+        solid = ca.smax(solid, -ca.post(p, (PAD_X + hx, hy, under - PLENUM_DEEP if r > 0.4 else under - 0.5), (0, 0, 1), r + 0.02, 3.0, 0.02), 0.03)
+    # Clear of the heads' faces and the block it sits on.
+    a = (12.95 - np.abs(y) / S45 + z / S45 - 7.39) / 2
+    solid = np.maximum(solid, np.maximum(HEAD_W + 0.012 - a, INTAKE_FOOT + 0.012 - z))
+    return ca.smax(solid, ends, 0.12)
+
+
+def pad_outline():
+    """The carburetor's pad from above: a square with an ear out at each of its studs."""
+    from shapely.geometry import MultiPoint, Point, box
+    from shapely.ops import unary_union
+    hx, hy = PAD[:2]
+    studs = [(x, y) for x, y, r in FOUR_BARREL_BORES if r < 0.4]
+    ears = [MultiPoint([(x, y), (x * 0.6, y * 0.6)]).convex_hull.buffer(PAD_EAR) for x, y in studs]
+    shape = unary_union([box(-hx, -hy, hx, hy), *ears, *(Point(q).buffer(PAD_EAR) for q in studs)])
+    ring = shape.buffer(0.5).buffer(-0.5).simplify(0.012)
+    return [(PAD_X + x, y) for x, y in list(ring.exterior.coords)[:-1]]
 
 
 def intake(d):
-    """The cast-iron dual plane."""
+    """The machined faces of the cast-iron dual plane, and what is screwed into it."""
     nm = "intake_manifold"
     x0, x1 = INTAKE_ENDS
-    intake_sides(d, x0, x1)
-    # Its deck between them, over the valley, rising to the walls over the pushrods.
-    sk = d.sketch("YZ", "Intake deck", offset=x0)
-    d.poly(both([(5.15, INTAKE_FOOT), (WALL_Y - 0.3, INTAKE_FOOT + 0.85), (WALL_Y + 0.05, WALL_FOOT_Z),
-                 (WALL_Y - 0.1, WALL_FOOT_Z), (5.05, SKIN_Z)]))
-    d.finish()
-    d.extrude(sk, f"{nm}_deck", x1 - x0)
-    # The water crossover across the front, over to the outlet; the raised back round the breather.
-    sk = d.sketch("YZ", "Water crossover", offset=x0 - 0.01)
-    d.poly(ccw([(CROSSOVER[0][0], SKIN_Z - 0.4)] + CROSSOVER + [(CROSSOVER[-1][0], SKIN_Z - 0.4)]))
-    d.finish()
-    d.extrude(sk, f"{nm}_crossover", CROSSOVER_BACK - x0)
+    intake_rails(d)
     bx, by, bz = BREATHER
-    sk = d.sketch("XY", "Intake back", offset=SKIN_Z - 0.3)
-    d.rounded((bx - 1.95, -2.6), (x1 - 0.12, 2.5), 0.7)
-    d.finish()
-    d.extrude(sk, f"{nm}_back", bz - 0.3 - SKIN_Z + 0.3)
-    d.cylinder(f"{nm}_breather_seat", (bx, by, SKIN_Z), (0, 0, 1), 3.5, bz - SKIN_Z)
+    d.cylinder(f"{nm}_breather_seat", (bx, by, bz - 0.1), (0, 0, 1), 3.4, 0.1)
     d.cylinder("intake_breather", (bx, by, bz), (0, 0, 1), 2.9, 0.16)
     d.cylinder("intake_breather (10)", (bx, by, bz + 0.1), (0, 0, 1), 1.5, 0.55)
     d.cylinder("intake_breather (20)", (bx, by, bz + 0.42), unit([-0.5, 0.85, 0.0]), 0.55, 1.5)
-    # The distributor's seat, and the two plugs in the water passage beside it.
-    d.cylinder(f"{nm}_distributor_seat", (*DIST, SKIN_Z - 0.4), (0, 0, 1), 2.7, DIST_SEAT - SKIN_Z + 0.4)
-    for k, (x, y, z) in enumerate(((-9.25, 2.1, CROSSOVER[1][1]), (-7.28, -0.2, SKIN_Z + 0.25))):
-        d.cylinder(f"{nm}_plug_bosses ({10 + k})", (x, y, z - 0.6), (0, 0, 1), 1.24, 0.75)
-        sk = d.sketch("XY", f"Intake plug {k}", offset=z + 0.15)
+    d.cylinder(f"{nm}_distributor_seat", (*DIST, DIST_SEAT - 0.1), (0, 0, 1), 2.6, 0.1)
+    for k, ((x, y), z, _) in enumerate(INTAKE_BOSSES[:2]):
+        sk = d.sketch("XY", f"Intake plug {k}", offset=z - 0.01)
         d.hexagon((x, y), 0.75)
         d.finish()
         d.extrude(sk, f"intake_plugs_{k}", 0.3)
-    d.cylinder("intake_plugs_sender", (-9.25, 2.1, CROSSOVER[1][1] + 0.4), (0, 0, 1), 0.4, 0.5)
-    for s in (1, -1):
-        for k, (path, t0, t1) in enumerate(RUNNERS[s]):
-            cast_runner(d, f"{nm}_runner_{s}_{k}", path, t0, t1)
-    carb_pad(d, PAD_X, PAD_TOP - PAD[2])
+    (x, y), z, _ = INTAKE_BOSSES[0]
+    d.cylinder("intake_plugs_sender", (x, y, z + 0.25), (0, 0, 1), 0.4, 0.5)
+    sk = d.sketch("XY", "Carb pad", offset=PAD_TOP - PAD[2])
+    d.poly(ccw(pad_outline()))
+    for x, y, r in FOUR_BARREL_BORES:
+        d.circle((PAD_X + x, y), r)
+    d.finish()
+    d.extrude(sk, f"{nm}_pad", PAD[2])
 
 
 # The carburetor and the air cleaner.
@@ -1201,10 +1319,10 @@ REDUCE_FACTORS = [
     ("air_cleaner_snorkel", "r0.5"), ("air_cleaner", "r0.35"),
     ("engine_block_distributor", SMALL), ("engine_block_ribs", "r0.03"), ("engine_block_mount", SMALL), ("engine_block_deck", 0),
     ("engine_block_", 1), ("engine_block", 0),
-    ("intake_manifold_bolt_bosses", SMALL), ("intake_manifold_plug", SMALL), ("intake_manifold_distributor", "r0.1"),
-    ("intake_manifold_breather", ROUND), ("intake_manifold_plenum_walls", ROUND), ("intake_manifold_plenum_floor", ROUND),
-    ("intake_manifold_plenum", "r0.1"), ("intake_manifold_back", ROUND), ("intake_manifold_pad", "r0.3"), ("intake_manifold_runner", "r0.35"), ("intake_manifold", 0),
-    ("intake_breather", "r0.1"), ("intake_plugs_sender", SMALL), ("intake", 0),
+    ("intake_manifold_distributor", "r0.1"),
+    ("intake_manifold_breather", ROUND), ("intake_manifold_pushrod_seats", "r0.08"), ("intake_manifold_rail", 0),
+    ("intake_manifold_pad", "r0.1"), ("intake_manifold", 0),
+    ("intake_breather", "r0.1"), ("intake_plugs_sender", SMALL), ("intake_bolt_washers", SMALL), ("intake", 0),
     ("fuel_pump_fitting", SMALL), ("fuel_pump", "r0.15"),
     ("thermostat_neck", "r0.1"), ("thermostat_bolts", SMALL), ("thermostat", "r0.12"),
     ("water_pump_heater", SMALL), ("water_pump_inlet", "r0.1"), ("water_pump_bolts", 0), ("water_pump_hub", SMALL),
@@ -1227,6 +1345,7 @@ REDUCE_FACTORS = [
 # Body name prefixes to finishes, first match wins; anything else is the block's paint.
 FINISHES = [
     ("engine_block_deck_holes", BLACK), ("engine_block_deck", MACHINED), ("engine_block_lifters", STEEL),
+    ("engine_block_tappet_seats", MACHINED), ("engine_block_drains", BLACK),
     ("cylinder_bores", MACHINED), ("piston", CAST_ALUMINUM),
     ("cylinder_head_1_ports", BLACK), ("cylinder_head_-1_ports", BLACK),
     ("cylinder_head_1_exhaust_ports", BLACK), ("cylinder_head_-1_exhaust_ports", BLACK),
@@ -1258,7 +1377,7 @@ FINISHES = [
 ]
 
 
-def internals_meshes():
+def internals_meshes(want=lambda name: True):
     """{name: mesh} in inches: the stock valve covers' bodies, and what shows with parts off: the
     bores and pistons, the deck's holes, the lifters and pushrods, the ports and bolt holes in the
     heads' intake faces, the holes the pushrods come up through, the carburetor's throats."""
@@ -1279,12 +1398,13 @@ def internals_meshes():
         rods = []
         for x in VALVE_X:
             base = np.array([bank_x(s, x), s * ly, lz]) - u * 0.2
-            lifters.append(em.cylinder(base, u, lr, lh + 0.2, 12))
+            lifters.append(em.cylinder(base, u, lr, lh + 0.2, 20))
             top = base + u * (lh + 0.2)
-            rel = top[1:] - deck_edge(s)
-            a, h = rel @ bank(s)[2], rel @ bank(s)[0]
-            rods.append(em.cylinder(top, u, PUSHROD_R, PUSHROD_TOP - h, 6))
-            holes.append(em.disc(p3(bank_x(s, x), on_head(s, a - 0.12, TROUGH_H + 0.004)), u, 0.36, 12))
+            foot, head = rod_line(s)
+            way = p3(0.0, on_head(s, *head)) - p3(0.0, on_head(s, *foot))
+            rods.append(em.cylinder(top, unit(way), PUSHROD_R, float(np.linalg.norm(way)), 8))
+            at = foot + (head - foot) * (HOLE_FOOT + 0.03 - foot[1]) / (head - foot)[1]
+            holes.append(em.disc(p3(bank_x(s, x), on_head(s, *at)), unit(way), 0.31, 12))
         out[f"cylinder_head_{s}_pushrods"] = em.merge(rods)
         hl, hh, cr, ph = INTAKE_PORT
         ports = [em.rounded_rect(p3(bank_x(s, x), on_head(s, HEAD_W + 0.004, ph)), inn, (1, 0, 0), hl, hh, cr)
@@ -1294,6 +1414,19 @@ def internals_meshes():
         ports += [em.disc(p3(INTAKE_O + x, on_head(s, HEAD_W + 0.004, INTAKE_BOLT_H)), inn, 0.2, 8) for x in INTAKE_BOLTS[s]]
         out[f"cylinder_head_{s}_ports"] = em.merge(ports)
         out[f"valve_cover_body_{s}"] = cover_body(s)
+    if want("engine_block_valley"):
+        out["engine_block_valley"] = ca.skin(valley_field, (END_WALLS[0][1] - 0.12, -6.5, 5.3), (END_WALLS[1][0] + 0.12, 6.5, 9.4), 0.1, VALLEY_TRIANGLES, in_valley)
+    seats = [em.annulus(np.array([bank_x(s, x), s * ly, lz]) + 0.004 * v3(bank(s)[0]), v3(bank(s)[0]), lr, TAPPET_BOSS - 0.05, 24)
+             for s in (1, -1) for x in VALVE_X]
+    out["engine_block_tappet_seats"] = em.merge(seats)
+    drains = [em.rounded_rect((x, y, DRAIN_FOOT + 0.02), (0, 0, 1), (1, 0, 0), 0.4, 0.21, 0.2) for x, y in DRAINS]
+    out["engine_block_drains"] = em.merge(drains)
+    # The intake's casting, and the dark at the bottom of its bores.
+    if want("intake_manifold"):
+        x0, x1 = INTAKE_ENDS
+        out["intake_manifold_casting"] = ca.skin(intake_field, (x0 - 0.3, -9.0, 8.9), (x1 + 0.3, 9.0, 13.8), 0.1, INTAKE_TRIANGLES)
+    floor = PAD_TOP - PAD[2] - PLENUM_DEEP + 0.03
+    out["intake_manifold_plenum_floor"] = em.merge([em.disc((PAD_X + x, y, floor), (0, 0, 1), r, 20) for x, y, r in FOUR_BARREL_BORES if r > 0.4])
     # The distributor's hole, through the intake and on down the block's boss.
     seat, boss = ((*DIST, z + 0.004) for z in (DIST_SEAT, DIST_BOSS_TOP))
     out.update({"cylinder_bores": em.merge(walls), "engine_block_deck_holes": em.merge(floors),
@@ -1351,13 +1484,14 @@ def main():
     for step in args.steps.split(",") if args.steps else ENGINE_STEPS:
         ENGINE_STEPS[step](d)
 
-    meshes = internals_meshes()
+    only = None
     if args.steps:      # only what goes with the steps being tried
-        keep = {"covers": "valve_cover", "deck": ("piston", "cylinder_bores", "engine_block"), "heads": "cylinder_head",
+        keep = {"covers": "valve_cover", "block": "engine_block", "deck": ("piston", "cylinder_bores", "engine_block"), "heads": "cylinder_head",
                 "intake": "intake", "carb": "carb"}
-        want = tuple(p for st in args.steps.split(",") if st in keep
+        only = tuple(p for st in args.steps.split(",") if st in keep
                      for p in (keep[st] if isinstance(keep[st], tuple) else (keep[st],)))
-        meshes = {n: m for n, m in meshes.items() if want and n.startswith(want)}
+    want = lambda name: only is None or bool(only) and name.startswith(only)
+    meshes = {n: m for n, m in internals_meshes(want).items() if want(n)}
     with tempfile.TemporaryDirectory() as tmp:
         obj = os.path.join(tmp, "engine.obj")
         d.c.append(cmd("file.export_obj", path=obj))

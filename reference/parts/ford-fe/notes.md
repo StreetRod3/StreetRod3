@@ -20,11 +20,14 @@ The GrabCAD model is not to be used for the engine itself: its core plugs are 4.
 
 ## The model
 
-`tools/make_fe.py` builds the stock engine, one model for all four sizes. The renders beside the photos are in `renders/`: `stock-vs-photos.png`, `stock-four-sides.png` and `stock-parts-off.png`.
+`tools/make_fe.py` builds the stock engine, one model for all four sizes, and `tools/valve_gear.py fe` the rocker gear under its covers. The renders beside the photos are in `renders/`: `stock-vs-photos.png`, `stock-four-sides.png` and `stock-parts-off.png`.
 
 | Part | Where its numbers are from |
 | --- | --- |
 | Block, heads, intake flanges and bolts, valve cover bolts, timing cover, distributor, pan | Ford's drawings |
+| Rocker gear | Ford's drawings: the head's for the stands, springs and bolts, `Support - Valve Rocker Arm Shafts C5AE-6531-A.jpg` for the stands and `Arm Assembly - Valve Rocker EDC-6529-C.jpg` for the adjustable rockers. The head's floor between them is by eye from `intakes/medium-riser-4v-on-heads.jpg`. The sheet-metal drip tray under the shafts is left off |
+| Intake's runners, plenum and bosses | By eye from `intakes/428-cj-iron-c8oe-9425-c.jpg`, `intakes/police-interceptor-c7ae-9425-f.jpg` and `intakes/medium-riser-4v-on-heads.jpg`. Cylinders 1, 4, 6 and 7 feed from the upper level and 2, 3, 5 and 8 from the lower one |
+| Lifter valley | The ridge, tappet bosses and drain slots are from the block drawing's sections and its view from above; the ribs' depth and the fillets are by eye |
 | Exhaust manifolds | Traced from `428-cj-left-late-c8oe-9431-b.jpg` and `428-cj-right-late-c9oe-9430-d.jpg`, set to scale by the head's bolt holes. How far they stand out from the head, and where the right one's outlet ends, are estimates: the photos are straight on |
 | Stamped valve covers' section, water pump, alternator, fuel pump, oil filter adapter, starter, air cleaner | Judged by eye from Ford's photos |
 | Bellhousing flange's outline | The bolts' spacing is from `rm1458rear427block.jpg`; the outline round them is an estimate |
