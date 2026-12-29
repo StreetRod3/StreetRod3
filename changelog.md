@@ -758,3 +758,5 @@ The Beetle's dual Webers are a new and more accurate model of the 48 IDA, with a
 ## 2026-12-29
 
 The small-block Chevy's headers are new models, after photos of real sets. The shorties and the long tubes both run their tubes straight from the ports to the collector in even bends, merge them into it so each tube can be seen going in, and bolt up with a flange shaped like the gasket, its six bolts showing. The collectors end in a three-bolt flange. Under the car, the long tubes' exhaust pipes start a little further out to meet them. The drawing is shared with the Ford FE's headers in `tools/headers.py`, so the other engines' can be redone the same way.
+
+With headers on, the small-block Chevy's spark plugs have right-angle boots that turn the wires up between the tubes, clear of them all. The straight boots stuck out through the tubes on two of the four plugs a side, and on three with the new headers. The cast-iron manifolds keep the straight ones. The wires also go over the finned and script valve covers now instead of cutting into their fins.
