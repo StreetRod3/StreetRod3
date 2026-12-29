@@ -776,3 +776,5 @@ The Ford flathead can have headers now, starting with a cast-iron pair after pho
 The flathead also has two sets of tube headers. The lakes headers ($420, 18 horsepower) run three tubes a side into a long cone with a capped end, and the center-dump set ($380, 16 horsepower) brings them together in the middle and straight down to a square flange. On a single exhaust, the left pipe runs back past the bell housing before it crosses to the right one.
 
 The slant six's headers are redone after photos of Clifford's set. They come in two halves, three tubes each into a merged collector, and the pipes under the car start where the collectors end.
+
+The Stovebolt's split cast-iron headers are redone after photos of Fenton's. Each half is one casting that drops from its end port under the intake, takes in the middle port's leg and turns down to a two-bolt flange, and the pipes under the car start at the new outlets.

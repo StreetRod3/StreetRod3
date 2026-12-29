@@ -1418,7 +1418,7 @@ static func _stovebolt_layout() -> SixLayout:
 	# The stock manifold's one outlet under the carburetor, the split headers' two.
 	six.outlets = {
 		"log": [Vector3(-1.0, -5.85, 6.6)],
-		"split": [Vector3(-1.75, -4.55, 7.2), Vector3(1.75, -4.55, 7.2)],
+		"split": [Vector3(-2.85, -7.55, 5.35), Vector3(1.2, -7.9, 5.75)],
 	}
 	six.exhaust_run = Vector3(10.5, -4.6, 9.4)
 	six.nodes_heads = ["cylinder_head", "spark_plug", "water_outlet"]
