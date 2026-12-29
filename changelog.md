@@ -752,3 +752,35 @@ The transmission's two bolts go into a tray on a stand under the engine when the
 The downloadable and web builds no longer crash on going into the garage. The radio's button texture was read from its PNG file, which is there when the game runs from the project but not in an exported build, where the missing picture stopped the whole game. It now comes from the imported texture. Exported builds also show the wheels' pictures at Royal Rods again, which were left out because the check for the model looked for the original GLB file.
 
 The game is version 0.4.0.
+
+The Beetle's dual Webers are a new and more accurate model of the 48 IDA, with a taller body, shorter velocity stacks, the float bowl's brass lid and the mixture screws. The carburetor is a part on its own instead of being built into the Beetle's intake, so other engines can use it too.
+
+## 2026-12-29
+
+The small-block Chevy's headers are new models, after photos of real sets. The shorties and the long tubes both run their tubes straight from the ports to the collector in even bends, merge them into it so each tube can be seen going in, and bolt up with a flange shaped like the gasket, its six bolts showing. The collectors end in a three-bolt flange. Under the car, the long tubes' exhaust pipes start a little further out to meet them. The drawing is shared with the Ford FE's headers in `tools/headers.py`, so the other engines' can be redone the same way.
+
+With headers on, the small-block Chevy's spark plugs have right-angle boots that turn the wires up between the tubes, clear of them all. The straight boots stuck out through the tubes on two of the four plugs a side, and on three with the new headers. The cast-iron manifolds keep the straight ones. The wires also go over the finned and script valve covers now instead of cutting into their fins.
+
+The small-block Ford's headers are new models too, for the 260, 289, 302 and 351 Windsor. The shorties follow the tubes of a real set, which run back along the block and end high beside the bell housing, and the long tubes are after photos of a full-length set for the early Mustang. They have the same merged collectors, gasket-shaped flanges and showing bolts as the Chevy's, and the exhaust pipes under the car start where each side's collector ends. The Ford's plugs get the right-angle boots with headers on as well, and its wires go clear of the tall valve covers.
+
+The big-block Chevy's headers are new as well, for the 396, 427 and 454, after photos of two real sets. The shorties sweep back and down over each other into an angled collector, and the long tubes drop from the heads and turn back into one lying along the engine. The tubes are 1 3/4 inch instead of 2, and the flanges have the scalloped shape and staggered bolts of the real gaskets.
+
+The 383 and 440's headers are new too, after photos of real big-block Mopar sets. The front tube climbs over the middle pair before it drops, as they do on these engines, and the shorties run differently on each side. The exhaust pipes under the car start where each side's collector ends. The plug wires are shorter, about a third with headers on, and run down close to the covers and straight into their boots instead of swinging out and hooking back up.
+
+The 426 Hemi's headers are new too. The long tubes follow a real set for the 426 in the Challenger, four 2 inch tubes sweeping back into a collector beside the transmission, and the shorties are an even Y into a short collector, after a set for the older Hemis. Both bolt on through one straight flange, as the real ones do, and the exhaust pipes under the car start where the collectors end.
+
+The 426 Hemi's stock dual-quad intake is new, modeled after photos of the real Street Hemi manifold. It is a low casting on two levels, half the runners level with the carburetors' plate and the other half coming out from under it, held down by upright bolts in tall bosses. The two carburetors and the air cleaner sit 3 inches lower with it. With the exhaust manifolds off, the Hemi's heads now show their port openings, which were missing.
+
+The Ford flathead can have headers now, starting with a cast-iron pair after photos of Fenton's. Each side is one casting that gathers its three ports and leaves at the back, and the two sides differ, as on the real ones. They cost $280 and add 12 horsepower. The flathead's exhaust manifolds show under the hood as the part that is fitted, come off with it, and leave the block's port openings and bolt holes showing. The stock manifolds' branches moved slightly to line up with the real port spacing.
+
+The flathead also has two sets of tube headers. The lakes headers ($420, 18 horsepower) run three tubes a side into a long cone with a capped end, and the center-dump set ($380, 16 horsepower) brings them together in the middle and straight down to a square flange. On a single exhaust, the left pipe runs back past the bell housing before it crosses to the right one.
+
+The slant six's headers are redone after photos of Clifford's set. They come in two halves, three tubes each into a merged collector, and the pipes under the car start where the collectors end.
+
+The Stovebolt's split cast-iron headers are redone after photos of Fenton's. Each half is one casting that drops from its end port under the intake, takes in the middle port's leg and turns down to a two-bolt flange, and the pipes under the car start at the new outlets.
+
+Exhaust manifolds are easier to find and click from under the car. The floor used to cover most of the engine, and the click areas were boxes that did not follow the part fitted, so the Stovebolt's manifold could not be seen or picked out at all. The floor is now open round the engine, a six-cylinder car is first seen from the side its exhaust is on, and a click on a manifold or a pipe goes by the part's own shape.
+
+The Ford FE big-block is in the game: the 352, 390, 427 and 428, sold in the newspaper, with the 427 as an option on the Cobra and the 390 on the 1970 F-100, whose hot rods can also have the 428. All four are one model, drawn after a late-1960s 390 GT and 428 Cobra Jet. It has its own aluminum four-barrel, tri-power and dual-quad intakes, a 6-71 blower, shorty and long-tube headers, and chrome, finned and Power by Ford valve covers. As on the real engine the covers sit half on the intake, so they come off before it does.
+
+The FE can also run four Weber carburetors, one barrel for each cylinder, as the GT40 did. They are the same Webers the Beetle uses, bought one at a time, and engines can now have up to four carburetors.

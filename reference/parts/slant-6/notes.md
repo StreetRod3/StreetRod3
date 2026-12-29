@@ -65,6 +65,17 @@ The Hyper-Pak (Chrysler kit A785, 1960-61): a long-ram cast aluminum intake with
 
 The Offenhauser intakes follow the two Classic Industries photos, measured off the dual one-barrel's top view with the end ports 18.4 in apart. The dual one-barrel has a pad straight out from ports 2 and 5 about 7.4 in from the flanges, runners 1 and 6 looped round into the pads' outer sides, 3 and 4 side by side with a rib between them, then splitting over a web to the pads' inner sides; a round boss on top of runners 2 and 5. The four-barrel has one plenum in the middle, 3 and 4 straight into its back, 2 and 5 curling in to its sides and 1 and 6 sweeping round wider below them. How high the runners and pads sit is not in the photos: they run level at the stock runners' height. The carburetors (one-barrels like the stock one, an AFB on the four-barrel) and the round open-element air cleaners are picks, not from the photos.
 
+## Headers
+
+`tools/make_slant6.py headers` draws them with `tools/headers.py`, which the V8s' use too.
+
+| What | From |
+| --- | --- |
+| Shape | `headers/clifford-225.jpg`, Clifford's two-piece set for the 225: https://forabodiesonly.com/mopar/threads/clifford-headers-for-a-225.444460 |
+| Render | `renders/headers.png` |
+
+Three tubes a half into a collector of its own. The photo's rear tube runs sideways before it drops; the model's goes straight to the collector.
+
 ## Valve gear and covers
 
 `tools/valve_gear.py slant6` draws the rocker gear the cover hides and the finned cover; `tools/make_slant6.py` draws the stock cover and cuts the pocket in the head that the gear stands in. Most of it is measured off `1963-Slant-6-170-CID.webp`, turned 30 degrees to stand the bank upright and scaled by the 170's 3.125 in stroke. In the table a is across the bank from the bores, toward the plugs, and u is up off the cover's rail.

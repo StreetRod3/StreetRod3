@@ -31,7 +31,22 @@ The STEP is in inches (millimeters once FreeCAD reads it). Measured in the scrip
 | Oil pan | rail 2.62 in below the crank; the bottom 6.55 in below the crank at the front, 5.57 through the middle, the rear sump 7.93 |
 | Balancer | 6.4 in across, X -13.45 to -14.75 |
 
-Not in the STEP, so drawn from Ford's layout of the sixties: the stock cast-iron four-barrel intake, the carburetor and air cleaner (`make_sbc.py`'s), the distributor and coil, the water pump, the V-belt pulleys and fan, the alternator on the right, the fuel pump on the timing cover's left, the oil filter low at the front on the left, the starter on the right, the stamped valve covers and the headers. The cast-iron exhaust manifolds are shaped from product photos of stock 260/289/302 manifolds the user sent on 2026-11-25 (not kept here): a flange on each port, a runner curving down from each into a body well under the ports, the plugs in the openings between the runners, the outlet turned down at one end. Sizes were scaled from the 4.38 in port spacing.
+Not in the STEP, so drawn from Ford's layout of the sixties: the stock cast-iron four-barrel intake, the carburetor and air cleaner (`make_sbc.py`'s), the distributor and coil, the water pump, the V-belt pulleys and fan, the alternator on the right, the fuel pump on the timing cover's left, the oil filter low at the front on the left, the starter on the right and the stamped valve covers. The headers have their own section below. The cast-iron exhaust manifolds are shaped from product photos of stock 260/289/302 manifolds the user sent on 2026-11-25 (not kept here): a flange on each port, a runner curving down from each into a body well under the ports, the plugs in the openings between the runners, the outlet turned down at one end. Sizes were scaled from the 4.38 in port spacing.
+
+## Headers
+
+`tools/make_sbf.py` draws them for each deck with `tools/headers.py`, which the small-block Chevy's and the Ford FE's use too.
+
+| Set | From | Source |
+| --- | --- | --- |
+| Shorty | A 3D model of Scott Drake's EXHD76 shorty headers for the 260, 289 and 302, measured and not kept here | https://www.scottdrake.com |
+| Long tube | `headers/long-tube-d668.jpg`, Doug's Headers D668 | https://pertronixbrands.com/products/dougs-headers-d668-1-5-8-4-tube-full-length-header-ford-mustang-small-block-ford-64-73-metallic-ceramic-coating |
+
+- The shorties follow the EXHD76's tubes bend for bend, each bank its own way, with small shifts where two tubes came too close. They end high beside the bell housing, the left one further back and closer in than the right.
+- The long tubes' look is the D668's, but their routes are fitted to this engine, clear of the plugs, the starter and the oil filter.
+- The 351 Windsor has the same sets, moved up and out with its taller deck.
+- The plugs have right-angle boots with either set on. The tightest is 0.06 inch from a tube, on the right bank's shorty.
+- `review/headers-old-and-new.png` shows the references, the first models and these.
 
 ## Valve gear and covers
 

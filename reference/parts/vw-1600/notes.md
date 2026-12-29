@@ -86,7 +86,7 @@ The SolidCraft designs in `resources/engines/` (`engine-vw-1600.sc`, `vw-transax
 | Transaxle's other sizes estimated | The parts book gives shapes, counts and thread sizes, but no dimensions of the castings |
 | Square mount strap under the housing | The Type 3's, from the drawing; not checked against a Beetle's |
 | Webers' two barrels join at one port | The real manifolds are for dual-port heads; this engine's heads have a single port |
-| Weber's sizes above its flange estimated | The drawing gives the flange, the bores and nothing of the carburetor's own height |
+| Weber's sizes above its flange from owners and a photo | The drawing gives the flange, the bores and nothing of the carburetor's own height. It is a part of its own now, `tools/weber.py`, shared with the Ford FE; `reference/parts/ford-fe/notes.md` has where its numbers are from |
 | Header's crossing tubes under the crank pulley | Clear of the timing marks and the belt |
 | Header's collector and muffler low, behind the engine | The body's apron comes down to about 130 mm below the crank there |
 | Caps on the shroud's heater necks with the header | It has no heater boxes for the hoses to go to |

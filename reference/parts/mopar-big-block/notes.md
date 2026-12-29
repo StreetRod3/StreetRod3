@@ -10,6 +10,7 @@ References for `tools/make_wedge.py`. The links are in `source.md`; the numbers 
 | `mm255-tech-440-001.jpg` | The same engine's bare block (3) |
 | `calp5160208aa_3.jpg` | The back and side of an aftermarket 10.725 in block (5): the bellhousing face, the core plugs, the lugs |
 | `644304200_1762388708447759_3730077753553165957_n.jpg` | A 440 with aluminum heads, finned covers and a single-plane four-barrel intake (4) |
+| `headers/` | Product photos of the sets of headers the game's are modeled after, one of them on an engine |
 | `images` | A 440 with inline dual quads, finned black covers and headers, from the right front. A JPEG with no extension, so it has its own line in `.gitattributes` |
 | `greg-gjerdingen-from-willmar-usa-1280px-64_dodge_440_313civ-8_-7339904392.jpg` | An engine bay with the round black air cleaner, for the colors (the car is a 1964 Dodge 440, which is a model name) |
 | `3018744108.jpg` | The 1970-71 B- and E-body high-performance exhaust manifolds for the 383 and 440, both castings from outside (6): 2899879 on top, the right bank's, with the heat valve; 2951865 below, the left bank's |
@@ -20,7 +21,7 @@ References for `tools/make_wedge.py`. The links are in `source.md`; the numbers 
 | `valve-covers/direct-connection-chrome.png` | A chrome stamped cover with the Direct Connection emblem pressed in its top, Proform 440-301 (8). Three bolts along the near edge, so the one in the photo is the small-block's |
 | `valve-covers/edelbrock-classic-black-1.png`, `-2.png` | Edelbrock's Classic covers in black, 41923 (9): long fins with bright tops, the Edelbrock script in a gap between the middle ones. Four bolts along the near edge and two notches on the far side, the B and RB pattern |
 
-`renders/` holds the review sheets: the stock 440 from four sides, the 383 and the speed parts, the exhaust manifolds beside their photo, the Six Pack intake beside its photos, and the valve gear and covers.
+`renders/` holds the review sheets: the stock 440 from four sides, the 383 and the speed parts, the exhaust manifolds beside their photo, the Six Pack intake beside its photos, the valve gear and covers, and the headers beside their photos and the first models.
 
 They are used for shapes and dimensions only; nothing of them goes into the game.
 
@@ -62,6 +63,22 @@ The bolt holes are round in the photo, so it looks straight at the port faces, a
 The pads' places and height come from solving photos 1, 2, 4 and 5 together for where each was taken from, on the pads' twelve bolt holes and the flanges' bolt holes. Leaving any one photo out moves the height by no more than 0.2 in, and the flanges' distance from the middle and the offset between the banks come out within 0.2 in of the engine's own numbers. The outlines are from photo 1 at 79.5 pixels to the inch; the shapes of the arms, the end walls and the choke well are by eye.
 
 The photos are of the 440's intake. The 383's is the same casting drawn on the lower deck's narrower valley.
+
+## Headers
+
+`tools/make_wedge.py headers` draws them for each deck with `tools/headers.py`, which the other V8s' use too.
+
+| Set | From | Source |
+| --- | --- | --- |
+| Shorty | `headers/shorty-tti.jpg` and `headers/shorty-tti-on-engine.jpg`, TTi's 1 3/4 inch shorties for the 383, 400 and 440 | https://www.manciniracing.com/13shherawbmi.html |
+| Long tube | `headers/long-tube-d452.jpg`, Doug's Headers D452 for the 440 | https://pertronixbrands.com/products/dougs-headers-d452-2-4-tube-full-length-header-mopar-b-body-big-block-mopar-62-72-metallic-ceramic-coating |
+| Long tube | `headers/long-tube-d451.jpg`, Doug's Headers D451 for the 383, to compare | https://pertronixbrands.com |
+
+- The front tube climbs over the middle pair before it drops, on both long tubes and on the left shorty. On the right shorty it runs back under them and the rear tube loops forward to the collector, as TTi's do.
+- The routes are fitted to this engine and are not the sets' own bends. They clear every valve cover, and leave room for the plugs' boots, which come out under the ports between the tubes.
+- The long tubes are 1 3/4 inch where Doug's D452 are 2: there is only room for that over the head bolts under the ports.
+- The flange has the gaskets' outline but is no taller than fits between those bolts and the head's lip.
+- Each plug's wire has its own way past the tubes, as short as clears them and every cover (`WEDGE_WIRE_DROPS` in `scripts/engine_assembly.gd`).
 
 ## Valve gear and covers
 

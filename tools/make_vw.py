@@ -38,7 +38,7 @@ follows the cylinders is closed up to Volkswagen's 112 here.
 
 The speed parts bolt on in place of the stock ones:
 
-  idas          two Weber 48 IDAs, each on a manifold that joins its two barrels at the head's
+  idas          manifolds for two Weber 48 IDAs (weber.py), each joining its two barrels at the head's
                 one port, the bar across that works them
   covers        cast covers bolted to the rocker posts: polished fins, rim and sides, black
                 between the fins
@@ -157,6 +157,7 @@ WIRE = mat("condenser_wire", (0.02, 0.16, 0.10), 0.0, 0.5)
 WEBER = mat("weber", (0.42, 0.42, 0.41), 0.6, 0.5)
 HOSE = mat("hose", (0.17, 0.165, 0.155), 0.1, 0.85)
 FINISHES = [
+    ("intake_manifold_bores", BLACK),
     ("engine_block_hole", BLACK), ("engine_block_stud", STEEL), ("engine_block_bolt", STEEL),
     ("engine_block_cylinder_top", MACHINED), ("engine_block_cylinder", BARREL), ("engine_block", CASE),
     ("cylinder_bores", MACHINED), ("piston", CAST_ALUMINUM), ("cylinder_head_hole", BLACK),
@@ -1431,19 +1432,19 @@ def exhaust():
 IDA = (364.0, 156.0)        # y, z of the middle of a carburetor's base
 IDA_BORE = 60.0             # its barrels, this far either way along the engine
 IDA_STUD = (22.5, 32.0)
-IDA_TOP = 103.0             # the top of its cover over the base
 
 
 def ida():
-    """The left bank's Weber and manifold, x from the bank's middle."""
+    """The left bank's manifold for a Weber (a part of its own, weber.py's), x from the bank's
+    middle, the throttle's lever on its shaft and the banjo on its fuel inlet: (meshes, steel,
+    brass, the lever's ball, where the hose goes on)."""
+    import weber        # it takes its helpers from here
     y, z = IDA
     c = np.array([0.0, y, z])
-    out = {}
     n = np.array([0, math.sin(INTAKE_LEAN), math.cos(INTAKE_LEAN)])
     port = np.array([0.0, *INTAKE])
     cast = [plate([(0, 0, 25), (INTAKE_STUD_X, 0, 11), (-INTAKE_STUD_X, 0, 11)], port, n, X, 11, 1.5)]
     nuts = [nut(port + X * e * INTAKE_STUD_X + n * 11, n, 13, 7, 8) for e in (1, -1)]
-    metal, hard, brass, throats, stacks, gaskets, screens = [], [], [], [], [], [], []
     for e in (1, -1):
         q = c + X * e * IDA_BORE
         ears = [(0, 0, 34), (e * IDA_STUD[0], IDA_STUD[1], 10), (-e * IDA_STUD[0], -IDA_STUD[1], 10)]
@@ -1452,70 +1453,28 @@ def ida():
         f = np.linspace(0, 1, len(path))
         cast.append(pipe(path, np.interp(f, [0, 0.15, 0.7, 1], [23, 22.5, 26, 29]), 28, False))
         cast.append(plate(ears, q - Z * 11, Z, X, 11, 1.5))
-        gaskets.append(plate(ears, q, Z, X, 1.4, 0.2))
-        metal.append(plate(ears, q + Z * 1.4, Z, X, 9))
-        for a, b, _ in ears[1:]:
-            nuts.append(nut(q + np.array([a, b, 10.4]), Z, 13, 7, 6))
-        # The barrel: waisted at the throttle, a band at the top; the shaft's bosses.
-        metal.append(lathe(q, Z, [(8, 31), (32, 30.5), (38, 33), (84, 33), (86, 35), (92, 35)], 40))
-        metal.append(bar(q + np.array([-e * 20, 0, 20]), X * e, 11, 58, 20, 1.5))
-        # The top: the horn's seat, the stack with its rolled lip, the small venturi inside.
-        metal.append(lathe(q, Z, [(IDA_TOP - 2, 34), (IDA_TOP + 5, 32), (IDA_TOP + 5, 28)], 40))
-        s0 = IDA_TOP + 5
-        flare = [(s0 + 58 + 14 * math.sin(t), 27.5 + 11 * (1 - math.cos(t))) for t in np.linspace(0, math.pi / 2, 8)]
-        lip = [(s0 + 72 + 1.6 * math.sin(t), 38.5 + 1.6 * (1 - math.cos(t)) - 0.8) for t in (0.8, 1.6, 2.4, 3.1)]
-        inner = [(h + 1.4 * k / 7, r - 1.6 + 1.2 * k / 7) for k, (h, r) in enumerate(flare)][::-1]
-        stacks.append(lathe(q, Z, [(s0, 27.5)] + flare + lip[:3] + inner + [(s0 - 22, 25.9)], 44, True))
-        stacks.append(lathe(q, Z, [(s0 - 3, 33), (s0 + 3, 33), (s0 + 3, 27)], 40))
-        throats.append(em.disc(q + Z * (s0 - 21), Z, 26.5, 32))
-        metal.append(lathe(q, Z, [(s0 - 20, 9), (s0 + 34, 9), (s0 + 34, 7), (s0 - 8, 6.5)], 20))
-        metal.append(bar(q + Z * (s0 + 4) - Y * 26, Y, 4, 52, 10))
-        for a in (1, -1):       # the tabs that hold the stack down
-            tab = q + np.array([a * 26, -a * 24, s0 + 1])
-            brass += [plate([(0, 0, 6), (-a * 9, a * 8, 4)], tab, Z, X, 2.4), nut(tab + Z * 2.4, Z, 9, 5, 4)]
-        # Brass on the outside: the idle jet's holder up high, the mixture screw and the progression
-        # plug low down.
-        brass.append(hexagon(q + np.array([e * 8, 32, 70]), Y, 11, 7))
-        brass.append(bar(q + np.array([e * 8, 39, 70]), Y, 3.4, 5, 10, 1))
-        brass.append(pipe([q + np.array([-e * 16, 24, 26]), q + np.array([-e * 21, 47, 32])], 3.2, 10))
-        brass.append(lathe(q + np.array([-e * 21, 47, 32]), em.unit((-e * 5, 23, 6)), [(0, 0), (0, 5.5), (7, 5.5), (7, 0)], 14))
-        brass.append(hexagon(q + np.array([e * 14, 28, 44]), Y, 9, 6))
     # The web where the runners part.
     crotch = rounded([(-40, z - 42, 3), (0, 84, 10), (40, z - 42, 3), (24, z - 58, 6), (0, 68, 6), (-24, z - 58, 6)][::-1], 4)
     lean = (y - port[1] - 26) / (z - 40 - 84)
     p, m, i = slab(crotch, (0, 0, 0), X, Z, -7, 7, 1.5, 1.5, 2)
     cast.append((p + Y * (port[1] + 26 + np.clip(p[:, 2] - 84, -20, 60) * lean)[:, None], m, i))
-    # Between the barrels: the float bowl over the web, its plugs; the cover on its gasket.
-    metal += [boxed(-34, 34, y - 27, y + 27, z + 16, z + 91, 9, 4), boxed(-38, 38, y - 7, y + 7, z + 2, z + 20, 3, 2),
-              boxed(-24, 24, y + 20, y + 33, z + 24, z + 62, 6, 3)]
-    gaskets.append(plate([(IDA_BORE, 0, 35.6), (-IDA_BORE, 0, 35.6)], c + Z * 91.4, Z, X, 1.6, 0.2))
-    metal += [plate([(IDA_BORE, 0, 36), (-IDA_BORE, 0, 36)], c + Z * 93, Z, X, IDA_TOP - 93, 1.5),
-              boxed(-22, 22, y - 20, y + 32, z + IDA_TOP - 1, z + IDA_TOP + 5, 8, 1.5)]
-    brass.append(slab(rect(-19, 19, y - 14, y + 29, 8), (0, 0, z), X, Y, IDA_TOP + 4, IDA_TOP + 6.4, 0, 0.8))
-    screens.append(slab(rect(-16, 16, y - 11, y + 26, 6), (0, 0, z), X, Y, IDA_TOP + 6, IDA_TOP + 7.6, 0, 1.2))
-    hard += [bar((a, y + b * 31, z + IDA_TOP), Z, 4.5, 4, 10, 1) for a in (-28, 28) for b in (1, -1)]
-    brass += [hexagon(c + np.array([a, 33, 52]), Y, 13, 6) for a in (-12, 12)]
-    # The accelerator pump's rod, down to the lever on the throttle's shaft.
-    hard += [bar(c + np.array([0, 31, 66]), Z, 3, 30, 10), plate([(0, 0, 6), (0, 20, 4)], c + np.array([-3, 0, 14]), X, Y, 3)]
-    shaft = c + Z * 20
-    hard += [bar(shaft - X * 112, X, 4, 216, 12), nut(shaft - X * 109, -X, 11, 5, 3), nut(shaft + X * 98, X, 11, 5, 3)]
-    hard.append(plate([(0, 0, 8), (-26, 0, 6), (24, 0, 5)], shaft - X * 103, -X, Y, 3))
-    hard.append(pipe([shaft + np.array([-99 + 0.7 * k, 8 * math.cos(k * 0.8), 8 * math.sin(k * 0.8)]) for k in range(16)], 1.0, 6))
-    ball = shaft + np.array([-111.0, -26.0, 0.0])
-    # The fuel's banjo on the side toward the shroud.
-    inlet = c + np.array([0, -29.0, IDA_TOP - 1])
-    metal.append(bar(inlet, Z, 9, 8, 18, 1))
-    brass += [lathe(inlet + Z * 8, Z, [(0, 0), (0, 10), (12, 10), (12, 0)], 20), hexagon(inlet + Z * 20, Z, 15, 7), bar(inlet + Z * 14 - X * 8, -X, 4.4, 20, 12, 1)]
-    out["intake_manifold_cast"] = em.merge(cast)
-    out["intake_manifold_nuts"] = em.merge(nuts)
-    out["carburetor_gaskets"] = em.merge(gaskets)
-    out["carburetor_weber"] = em.merge(metal)
-    out["carburetor_hardware"] = em.merge(hard)
-    out["carburetor_solenoid"] = em.merge(brass)
-    out["carburetor_screen"] = em.merge(screens)
-    out["carb_throat"] = em.merge(throats)
-    out["velocity_stack"] = em.merge(stacks)
-    return out, ball, inlet + Z * 14 - X * 14
+    base = c + Z * IDA_GASKET
+    end = base + 25.4 * (Z * weber.SHAFT_Z - X * (weber.SHAFT_END - 0.05))
+    steel = [plate([(0, 0, 9), (-26, 0, 6), (18, 0, 5)], end, -X, Y, 3), nut(end - X * 3, -X, 11, 5, 3)]
+    ball = end + np.array([-9.0, -26.0, 0.0])
+    inlet = base + 25.4 * (Y * weber.INLET[0] + Z * weber.INLET[1])
+    brass = [lathe(inlet, -Y, [(0, 0), (0, 10), (15.5, 10), (15.5, 0)], 20), hexagon(inlet - Y * 15.5, -Y, 15, 4.5), bar(inlet - Y * 10 - X * 8, -X, 4.4, 20, 12, 1)]
+    bores = em.merge([em.disc(c + X * e * IDA_BORE + Z * 0.15, Z, 25.0, 28) for e in (1, -1)])
+    return {"intake_manifold_cast": em.merge(cast), "intake_manifold_nuts": em.merge(nuts), "intake_manifold_bores": bores}, steel, brass, ball, inlet - Y * 10 - X * 14
+
+
+IDA_GASKET = 1.5            # the carburetors stand on it
+IDA_HOSE_Y = 305.0          # the hoses, up between them and the shroud
+
+
+def ida_places():
+    """Where each Weber's base goes, and its bank: the right one is turned half round."""
+    return [(np.array([Bank(s).o[0], s * IDA[0], IDA[1] + IDA_GASKET]), s) for s in (1, -1)]
 
 
 def riser_plates():
@@ -1525,20 +1484,23 @@ def riser_plates():
 
 
 def idas():
-    """Both sides, the round bar across that works them, and the fuel's hoses."""
-    one, ball, inlet = ida()
-    out, steel, hoses = {}, [], []
+    """Both sides' manifolds, the round bar across that works the throttles, and the fuel's hoses."""
+    one, levers, banjo, ball, inlet = ida()
+    out, steel, hoses, brass = {}, [], [], []
     bx, bz = CROSSBAR
     half = IDA[0] - 46.0
     for s, side in ((1, "left"), (-1, "right")):
         cx = Bank(s).o[0]
         for name, mesh in one.items():
             out[f"{name}_{side}"] = shifted(mesh if s > 0 else mirror(mesh), (cx, 0, 0))
+        side_of = (lambda mesh: shifted(mesh if s > 0 else mirror(mesh), (cx, 0, 0)))
+        steel += [side_of(mesh) for mesh in levers]
+        brass += [side_of(mesh) for mesh in banjo]
         # A bracket off the front of the carburetor to the bar's end, the arm and the rod down.
-        foot = np.array([cx - IDA_BORE - 31.0, s * (IDA[0] - 12.0), IDA[1] + 72.0])
+        foot = np.array([cx - IDA_BORE - 32.0, s * (IDA[0] - 12.0), IDA[1] + 84.0])
         end = np.array([bx, s * half, bz])
         steel += [bar(foot, -X, 10, 7, 18, 1), hexagon(foot - X * 7, -X, 11, 5)]
-        steel.append(pipe(fillet_path([foot - X * 4 + Z * 6, foot - X * 4 + Z * 24, end - Z * 34, end], 14, 6), 4.0, 10))
+        steel.append(pipe(fillet_path([foot - X * 4, foot - X * 17, foot - X * 17 + Z * 26, end - Z * 22, end], 9, 6), 4.0, 10))
         steel.append(lathe(end - Y * s * 9, Y * s, [(0, 0), (0, 10), (18, 10), (18, 0)], 20))
         arm_y = s * (half - 22.0)
         tip = np.array([bx + CROSSBAR_ARM, arm_y, bz])
@@ -1547,7 +1509,7 @@ def idas():
         steel += [em.merge([lathe(q, d, [(-6, 0), (-6, 5), (6, 5), (6, 0)], 14) for q, d in ((low, X), (tip + Y * s * 8, Y))]), pipe([low, tip + Y * s * 8], 3.0, 10)]
         # The hose: along the shroud's foot, up between it and the carburetor, back to the banjo.
         e = np.array([inlet[0] + cx, inlet[1] * s, inlet[2]])
-        hoses.append(pipe(fillet_path([FUEL_TEE + Y * s * 10, np.array([FUEL_TEE[0], s * 311.0, FUEL_TEE[2]]), np.array([FUEL_TEE[0], s * 311.0, e[2]]),
+        hoses.append(pipe(fillet_path([FUEL_TEE + Y * s * 10, np.array([FUEL_TEE[0], s * IDA_HOSE_Y, FUEL_TEE[2]]), np.array([FUEL_TEE[0], s * IDA_HOSE_Y, e[2]]),
                                        np.array([e[0] - 14, e[1], e[2]]), e + X * 6], 16, 6), 5.5, 12))
     chrome = lathe((bx, -half + 6, bz), Y, [(0, 0), (0, 6.4), (2 * half - 12, 6.4), (2 * half - 12, 0)], 20)
     steel += [plate([(0, 0, 11)], (bx, 36, bz), Y, X, 8), slab(rect(-5, 5, -44, 0, 4), (bx, 40, bz), X, Z, -4, 4),
@@ -1557,6 +1519,7 @@ def idas():
     hoses.append(pipe(droop(pump, (0.5, 0.86, 0), tee - X * 8, -X, 24), 5.0, 12))
     out["fuel_tee"] = em.merge([bar(tee - Y * 14, Y, 5, 28, 12), bar(tee, -X, 5, 16, 12)])
     out["linkage_bar"] = chrome
+    out["fuel_tee_banjos"] = em.merge(brass)
     out["linkage"] = em.merge(steel)
     out["fuel_hoses"] = em.merge(hoses)
     out["exhaust_hardware_riser_plates"] = em.merge(riser_plates())

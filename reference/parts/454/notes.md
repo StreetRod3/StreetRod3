@@ -7,6 +7,7 @@
 | `textures/` | Its PBR textures (`Chevy_454_*`, `Belt_*`) |
 | `th400.blend` | The model's TH400 transmission on its own |
 | `source.md` | The download link |
+| `headers/` | Product photos of the two sets of headers the game's are modeled after, with their gaskets |
 
 Source: <https://sketchfab.com/3d-models/blown-454-cid-v8-b7a63eeaa12d4c1d93324a4c09fc79c7>, published 2024-08-11 under CC Attribution (CC BY 4.0). Its description: "Go wild. Originally made this for Unnamed and Untamed. It has some errors and it is not most game friendly topology or polycount. Textures look like crap, I have to redo this engine later. Based of RAT engine, big block. 671 blower, Predator carbs, TH-400 tranny." It is used for shapes only; nothing of its mesh goes into the game.
 
@@ -42,6 +43,20 @@ The 396, 402, 427 and 454 share the 9.80 in deck, so one model serves them all.
 | Oil pan | the rail at the crank's height, the pan about 4.6 in each side of the middle, 4.9 in deep at the front and 9.2 in deep in the sump at the back, the step down just behind the middle |
 
 Not from the model, which is a blower engine: the cast-iron intake with one square-flange four-barrel, the 14 inch air cleaner, the coil on the intake, the thermostat housing on the intake's front, the cast-iron exhaust manifolds, the fuel pump at the right front and the starter on the right, as Chevrolet laid them out about 1970.
+
+## Headers
+
+`tools/make_bbc.py headers` draws them with `tools/headers.py`, which the small-blocks' and the Ford FE's use too.
+
+| Set | From | Source |
+| --- | --- | --- |
+| Shorty | `headers/shorty-d306.jpg`, Doug's Headers D306, for the 396 to 502 | https://pertronixbrands.com/products/dougs-headers-d306-1-3-4-4-tube-shorty-header-chevrolet-camaro-big-block-chevrolet-67-81-metallic-ceramic-coating |
+| Long tube | `headers/long-tube-d313.jpg`, Doug's Headers D313, for the 396 to 454 | https://pertronixbrands.com/products/dougs-headers-d313-1-3-4-4-tube-full-length-header-chevrolet-camaro-big-block-chevrolet-67-74-metallic-ceramic-coating |
+
+- Taken from the sets: 1 3/4 inch primaries, a 3 inch collector, a 3/8 inch flange, near-square ports, and the gaskets' scalloped outline with a bolt low on one side of each port and high on the other. The two heads are one casting, so the pattern is turned end for end from one side to the other.
+- The tubes' routes are fitted to this engine and are not the sets' own bends: about half an inch off the heads, an inch or more from the starter and the oil filter.
+- The plugs are above the ports, so the straight boots clear the tubes.
+- `review/headers-old-and-new.png` shows the photos, the first models and these.
 
 ## Valve gear and covers
 

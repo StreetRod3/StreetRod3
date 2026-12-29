@@ -171,18 +171,20 @@ const SLOT_HEADS := "heads"
 const SLOT_COVERS := "covers"
 const SLOT_INTAKE := "intake"
 const SLOT_CARB := "carb"
-## The second and third carburetors of a dual-quad or tri-power intake. They take the
-## same parts as `SLOT_CARB`.
+## The second and third carburetors of a dual-quad or tri-power intake, and the fourth of
+## an intake with a two-barrel for each pair of a V8's cylinders. They take the same parts
+## as `SLOT_CARB`.
 const SLOT_CARB_2 := "carb_2"
 const SLOT_CARB_3 := "carb_3"
+const SLOT_CARB_4 := "carb_4"
 const SLOT_DISTRIBUTOR := "distributor"
 const SLOT_AIR_CLEANER := "air_cleaner"
-const CARB_SLOTS: Array[String] = [SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3]
+const CARB_SLOTS: Array[String] = [SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_CARB_4]
 ## Hood parts that are changed from under a car with a flat engine, where they can be
 ## reached (`slot_from_below()`). They come off under the hood too, on the way to what is
 ## under them.
 const HOOD_SLOTS_FROM_BELOW: Array[String] = [SLOT_COVERS]
-const HOOD_SLOTS: Array[String] = [SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER]
+const HOOD_SLOTS: Array[String] = [SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_CARB_4, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER]
 ## Slots whose parts bolt to the engine and fit only its family (`PartsRegister`).
 const FAMILY_SLOTS: Array[String] = [SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_DISTRIBUTOR, SLOT_MANIFOLD]
 ## Slots only the families with parts for them have (`family_has_slot()`).
@@ -191,7 +193,7 @@ const FAMILY_ONLY_SLOTS: Array[String] = [SLOT_BARRELS, SLOT_COVERS]
 const MAKE_SLOTS: Array[String] = [SLOT_DIFFERENTIAL]
 const ALL_SLOTS: Array[String] = [
 	SLOT_MANIFOLD, SLOT_EXHAUST, SLOT_MUFFLER, SLOT_MUFFLER_LEFT, SLOT_DIFFERENTIAL, SLOT_SPRINGS, SLOT_SHOCKS, SLOT_TIRES,
-	SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER,
+	SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_CARB_4, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER,
 ]
 ## Slot id for an empty slot. The exhaust, the mufflers, and everything under the hood
 ## can come off for good.
@@ -209,7 +211,7 @@ const FAMILY_ONLY_SINCE := {"vw-flat4": 3, "chevy-sbc": 4, "chevy-bbc": 5, "ford
 const COVERS_FROM_HEADS := {"heads-windsor-finned": "covers-sbf-polished", "heads-hemi-finned": "covers-hemi-polished", "heads-wedge-finned": "covers-wedge-polished", "heads-slant6-finned": "covers-slant6-polished", "heads-stovebolt-finned": "covers-stovebolt-polished"}
 const REMOVABLE_SLOTS: Array[String] = [
 	SLOT_EXHAUST, SLOT_MUFFLER, SLOT_MUFFLER_LEFT, SLOT_TIRES,
-	SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER,
+	SLOT_CAM, SLOT_BARRELS, SLOT_HEADS, SLOT_COVERS, SLOT_INTAKE, SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_CARB_4, SLOT_DISTRIBUTOR, SLOT_AIR_CLEANER,
 ]
 ## What every car rolls out of the factory with.
 const STOCK_SLOT_PARTS := {
@@ -229,6 +231,7 @@ const STOCK_SLOT_PARTS := {
 	SLOT_CARB: "carb-4bbl-stock",
 	SLOT_CARB_2: NO_PART_ID,
 	SLOT_CARB_3: NO_PART_ID,
+	SLOT_CARB_4: NO_PART_ID,
 	SLOT_DISTRIBUTOR: "dist-points",
 	SLOT_AIR_CLEANER: "air-cleaner-stock",
 }
@@ -249,6 +252,7 @@ const HOOD_BOLT_COUNTS := {
 	SLOT_CARB: 2,
 	SLOT_CARB_2: 2,
 	SLOT_CARB_3: 2,
+	SLOT_CARB_4: 2,
 	SLOT_DISTRIBUTOR: 1,
 	SLOT_AIR_CLEANER: 1,
 }
@@ -674,6 +678,12 @@ func family_has_slot(family: String, slot: String) -> bool:
 ## car: a flat engine's valve covers, out at its sides. The others' are on top.
 func slot_from_below(slot: String, family: String) -> bool:
 	return HOOD_SLOTS_FROM_BELOW.has(slot) and family == "vw-flat4"
+
+
+## Whether the valve covers of `family` bolt down half on the intake manifold, so they come
+## off before it and go back on after it.
+func covers_on_intake(family: String) -> bool:
+	return family == "ford-fe"
 
 
 func engine_make(engine: Dictionary) -> String:
@@ -1174,7 +1184,8 @@ func is_hood_part_bolted(key: String) -> bool:
 	return true
 
 
-## The carburetor slots the intake has: one, two for dual quads, three for a tri-power.
+## The carburetor slots the intake has: one, two for dual quads, three for a
+## tri-power, four for Webers on a V8.
 func carb_slots() -> Array[String]:
 	var out: Array[String] = []
 	var intake := slot_part(SLOT_INTAKE)
@@ -1227,9 +1238,11 @@ func hood_part_blocker(key: String) -> String:
 					return slot
 			if not slot_part(SLOT_DISTRIBUTOR).is_empty():
 				return SLOT_DISTRIBUTOR
+			if covers_on_intake(engine_family(get_equipped_engine())) and not slot_part(SLOT_COVERS).is_empty():
+				return SLOT_COVERS
 			if front_drive and shroud_over_heads(get_equipped_engine()):
 				return "front"
-		SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3:
+		SLOT_CARB, SLOT_CARB_2, SLOT_CARB_3, SLOT_CARB_4:
 			if not slot_part(SLOT_AIR_CLEANER).is_empty():
 				return SLOT_AIR_CLEANER
 		SLOT_DISTRIBUTOR:
@@ -1272,6 +1285,8 @@ func hood_spot_trouble(key: String) -> String:
 		return "Put the cylinder heads on first."
 	if key == SLOT_COVERS and plug_wires and _wires_over_covers():
 		return "Pull the plug wires off first."
+	if key == SLOT_COVERS and covers_on_intake(engine_family(get_equipped_engine())) and slot_part(SLOT_INTAKE).is_empty():
+		return "Put an intake manifold on first."
 	if key == SLOT_INTAKE or key == SLOT_COVERS:
 		return ""
 	if slot_part(SLOT_INTAKE).is_empty():
@@ -3815,12 +3830,12 @@ func part_slot(part_id: String) -> String:
 	return str(listing_by_id(PARTS, part_id).get("slot", ""))
 
 
-## The kind of part `slot` takes: the left muffler slot takes mufflers, and the second
-## and third carburetor slots take carburetors.
+## The kind of part `slot` takes: the left muffler slot takes mufflers, and all the
+## carburetor slots take carburetors.
 func spot_kind(slot: String) -> String:
 	if slot == SLOT_MUFFLER_LEFT:
 		return SLOT_MUFFLER
-	if slot == SLOT_CARB_2 or slot == SLOT_CARB_3:
+	if CARB_SLOTS.has(slot):
 		return SLOT_CARB
 	return slot
 

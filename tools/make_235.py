@@ -72,8 +72,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
+import castings as ca  # noqa: E402
 import engine_meshes as em  # noqa: E402
-from make_flathead import (Design, hull_outline, outline_commands, read_tris,  # noqa: E402
+from make_flathead import (Design, cast_face, eared, hull_outline, outline_commands, read_tris,  # noqa: E402
                            BLENDER_REDUCE,
                            crease_normals, skp, inch, pt3, BLACK, STEEL,
                            CAST_IRON, CAST_ALUMINUM, PORCELAIN, RUBBER)
@@ -135,12 +136,8 @@ INTAKE_Y = -6.85
 INTAKE_Z = 11.5
 INTAKE_D = 1.7
 INTAKE_PORT_X = 8.5
-EXH_Y = -4.55
 EXH_PORT_X = 3.7
-EXH_LOG_Z = 9.0
 EXH_INNER_Z = 10.7      # the inner ports, high enough to sit wholly on the head
-EXH_OUT_X = 1.75
-EXH_FLANGE_Z = 7.2
 CARB_X = -1.0
 CLEANER = (7.3, 18.9, 23.9)  # diameter, bottom, top
 CARB_PAD = INTAKE_Z + 0.9       # the stock carburetor's pad on the intake
@@ -192,10 +189,10 @@ MACHINED = {"name": "machined iron", "pbrMetallicRoughness": {
 FINISHES = [
     ("engine_block_deck_holes", BLACK), ("intake_manifold_carb_bore", BLACK),
     ("carb_throat", BLACK), ("water_outlet_bore", BLACK), ("exhaust_manifold_bore", BLACK),
-    ("exhaust_header_bore", BLACK), ("engine_block_distributor_hole", BLACK), ("cylinder_head_port", BLACK),
+    ("engine_block_distributor_hole", BLACK), ("cylinder_head_port", BLACK),
     ("flywheel_holes", BLACK), ("flywheel", STEEL), ("engine_block_deck", MACHINED), ("cylinder_bore", MACHINED),
     ("piston", CAST_ALUMINUM),
-    ("exhaust", CAST_IRON), ("air_cleaner_neck", STEEL), ("carburetor", CAST_ALUMINUM),
+    ("exhaust_face", STEEL), ("exhaust_bolts", STEEL), ("exhaust", CAST_IRON), ("air_cleaner_neck", STEEL), ("carburetor", CAST_ALUMINUM),
     ("air_cleaner_screen", SCREEN), ("air_cleaner", BLACK), ("plug_wire", WIRE),
     ("distributor_body", STEEL), ("distributor_shank", STEEL), ("distributor_cap", BLACK),
     ("vacuum_advance", STEEL), ("coil", BLACK), ("fuel_pump_bowl", GLASS),
@@ -879,13 +876,106 @@ def stock_exhaust(d):
           (x - hl - 0.47, (y0 + y1) / 2 + 0.1, 9.1))
 
 
+# The split headers, a casting for each half of the engine, after Fenton's (photos from above and
+# below in reference/parts/chevy-235/headers/). In the car's axes, front half and back: the end
+# port's arm, out past the intake's end, down and along under it to the outlet; then the middle
+# pair's leg into it. Each with its radii.
+SPLIT_ARM = {
+    -1: ([(-10.45, -3.25, 11.9), (-10.5, -4.1, 11.85), (-10.56, -5.4, 11.1), (-10.2, -6.4, 9.9), (-9.0, -6.9, 9.2), (-7.4, -7.0, 9.05),
+          (-5.8, -7.0, 8.95), (-4.4, -7.1, 8.6), (-3.4, -7.3, 7.85), (-2.95, -7.62, 6.75), (-2.85, -8.05, 5.35)],
+         [0.78, 0.9, 0.92, 0.93, 0.94, 0.95, 0.98, 1.06, 1.16, 1.18, 1.18]),
+    1: ([(10.45, -3.25, 11.9), (10.5, -4.1, 11.85), (10.56, -5.4, 11.1), (10.2, -6.4, 9.9), (9.0, -6.9, 9.2), (7.4, -7.0, 9.1),
+         (5.6, -7.05, 9.05), (3.8, -7.15, 8.9), (2.2, -7.35, 8.45), (1.05, -7.62, 7.65), (0.85, -7.98, 6.75), (1.2, -8.4, 5.75)],
+        [0.78, 0.9, 0.92, 0.93, 0.94, 0.95, 1.0, 1.08, 1.14, 1.18, 1.18, 1.18]),
+}
+SPLIT_LEG = {
+    -1: ([(-3.7, -3.25, 10.7), (-3.75, -4.1, 10.5), (-3.9, -5.2, 9.85), (-3.9, -6.2, 8.95), (-3.5, -7.0, 8.1)], [0.8, 1.05, 1.05, 1.0, 0.95]),
+    1: ([(3.7, -3.25, 10.7), (3.65, -4.1, 10.5), (3.4, -5.2, 9.85), (2.9, -6.3, 8.95), (2.1, -7.1, 8.3)], [0.8, 1.05, 1.05, 1.0, 0.95]),
+}
+# Its outlet's flange: the way it faces, the way to its bolts, their distance out, the radius at
+# each and round the bore, the bore, and its thickness. Both face down, each square on a straight end
+# and its bolts turned so that a wrench gets to them past the other half.
+SPLIT_WAY = {-1: (0.06, -0.33, -0.94), 1: (0.35, -0.42, -0.84)}
+SPLIT_EAR = {-1: (-0.28, -0.87, 0.41), 1: (-0.61, -0.78, 0.16)}
+SPLIT_FLANGE = (1.75, 0.42, 1.42, 1.05, 0.45)
+SPLIT_FACE = 0.06       # the machined faces' depth
+SPLIT_GAP = 0.035       # the gasket
+SPLIT_PORT = 0.4        # the port flanges' thickness
+# The port flanges round their ports (toward the engine's end, up): the end one drawn out to its
+# bolt, the middle one to a tongue that the intake's clamp holds down.
+SPLIT_END = [(-0.58, -0.75), (0.35, -0.92), (1.15, -0.42), (1.38, -0.2), (1.38, 0.2), (1.15, 0.42), (0.35, 0.92), (-0.35, 0.92), (-0.58, 0.7)]
+SPLIT_MIDDLE = [(0.95, -0.78), (1.42, -0.3), (1.42, 0.3), (0.95, 0.85), (-2.2, 0.75), (-2.2, 0.0), (-1.55, 0.0), (-1.55, -0.45), (-1.1, -0.78)]
+# Their openings (toward the engine's end from, to; half high).
+SPLIT_HOLES = ((-0.38, 0.7, 0.52), (-0.62, 0.62, 0.52))
+SPLIT_BOLT = (1.03, 0.0)
+SPLIT_CLAMP = (-1.75, -0.42)
+# Bosses tapped for the heat riser's plumbing: middle, way, radius, height.
+SPLIT_BOSSES = {-1: [((-3.6, -7.7, 8.3), (-0.35, -0.85, -0.4), 0.5, 0.95), ((-5.0, -6.2, 9.3), (0.0, 0.55, 0.83), 0.3, 0.75)],
+                1: [((4.1, -7.4, 8.7), (0.0, -0.8, -0.6), 0.55, 1.1), ((4.75, -6.3, 9.4), (0.0, 0.55, 0.83), 0.3, 0.75)]}
+
+
+def split_ports(k):
+    return [((k * END_PORT[0], END_PORT[1]), SPLIT_END), ((k * INNER_PORT[0], INNER_PORT[1]), SPLIT_MIDDLE)]
+
+
+def split_outlet(k):
+    """The outlet's face on half k: its middle, the way out and the way to one of its bolts."""
+    way = unit(SPLIT_WAY[k])
+    ear = np.array(SPLIT_EAR[k], float)
+    return np.array(SPLIT_ARM[k][0][-1]), way, unit(ear - (ear @ way) * way)
+
+
+def split_field(k):
+    face, way, ear = split_outlet(k)
+    reach, r_ear, r_mid, bore, thick = SPLIT_FLANGE
+
+    def solid(p):
+        body = ca.smin(ca.tube(p, *SPLIT_ARM[k]), ca.tube(p, *SPLIT_LEG[k]), 0.7)
+        for at, to, r, high in SPLIT_BOSSES[k]:
+            body = ca.smin(body, ca.post(p, at, to, r, high, 0.06), 0.2)
+            body = ca.smax(body, -ca.post(p, np.array(at) + (high - 0.3) * unit(to), to, r * 0.55, 1.0, 0.02), 0.03)
+        lip = eared(p, face - thick * way, way, ear, reach, thick, r_ear, r_mid)
+        body = np.maximum(ca.smin(body, lip, 0.25), np.minimum((p - face) @ way + SPLIT_FACE - 0.005, 2.6 - np.linalg.norm(p - face, axis=1)))
+        body = ca.smax(body, -ca.tube(p, [face - 1.1 * way, face - 0.5 * way, face, face + 0.6 * way], [bore * 0.8, bore * 0.94, bore, bore]), 0.03)
+        for j in (1, -1):
+            body = ca.smax(body, -ca.post(p, face - 0.6 * way + j * reach * ear, way, 0.17, 3.0, 0.01), 0.02)
+        for ((x, z), ring), (a, b, high) in zip(split_ports(k), SPLIT_HOLES):
+            u, h = k * (p[:, 0] - x), -HEAD_Y - p[:, 1]
+            plate = ca.smax(ca.outline(u, p[:, 2] - z, ring) - 0.03, np.maximum(-h, h - SPLIT_PORT), 0.06)
+            body = ca.smin(body, plate, 0.2)
+            hole = ca.box(np.stack([u, p[:, 2] - z, h], axis=1), (a, -high, -1.0), (b, high, 0.75), 0.2)
+            body = ca.smax(body, -hole, 0.05)
+        end = split_ports(k)[0][0]
+        bolt = (end[0] + k * SPLIT_BOLT[0], -HEAD_Y - SPLIT_PORT, end[1])
+        body = ca.smax(body, -ca.post(p, bolt, (0, -1, 0), 0.36, 0.9, 0.05), 0.05)
+        return np.maximum(body, p[:, 1] + HEAD_Y + SPLIT_GAP + SPLIT_FACE - 0.005)
+
+    return solid
+
+
 def headers(d):
-    """The split cast iron headers' port flanges and round outlet flanges; their tubes are
-    exact meshes (header_meshes)."""
-    port_pads(d, "exhaust_header")
+    """What is machined on the split headers, and the bolts holding them to the head: their
+    castings are header_meshes()."""
     for k, half in ((-1, "front"), (1, "back")):
-        eared_flange(d, f"exhaust_header_flange_{half}", k * EXH_OUT_X, EXH_Y, EXH_FLANGE_Z,
-                     radius=1.2, ear=(1.37, 0.3))
+        face, way, ear = split_outlet(k)
+        reach, r_ear, r_mid, bore, _ = SPLIT_FLANGE
+        cast_face(d, f"Outlet face {half}", face, way, ear, reach, r_ear, r_mid, bore, 0.17, deep=SPLIT_FACE)
+        d.extrude(f"Outlet face {half}", f"exhaust_face_{half}", SPLIT_FACE)
+        for j, (((x, z), ring), (a, b, high)) in enumerate(zip(split_ports(k), SPLIT_HOLES)):
+            sk = d.sketch("XZ", f"Port face {half} {j}", offset=-HEAD_Y - SPLIT_GAP - SPLIT_FACE)
+            d.poly([(x + k * u, -(z + v)) for u, v in ring])
+            d.c.append(cmd("sketch.rectangle.rounded", p0=skp(min(x + k * a, x + k * b), -(z + high)), p1=skp(max(x + k * a, x + k * b), -(z - high)), radius=inch(0.2)))
+            d.finish()
+            d.extrude(sk, f"exhaust_face_{half} ({j + 10})", SPLIT_FACE)
+        # The end port's bolt, and the clamp's washer over the middle flange's tongue with its own.
+        (ex, ez), (mx, mz) = (port for port, _ in split_ports(k))
+        at = -HEAD_Y - SPLIT_PORT
+        d.cylinder(f"exhaust_bolts_{half} (12)", (mx + k * SPLIT_CLAMP[0], at, mz + SPLIT_CLAMP[1]), (0, -1, 0), 1.1, 0.14)
+        for j, (x, z, y) in enumerate(((ex + k * SPLIT_BOLT[0], ez + SPLIT_BOLT[1], at), (mx + k * SPLIT_CLAMP[0], mz + SPLIT_CLAMP[1], at - 0.14))):
+            sk = d.sketch("XZ", f"Bolt {half} {j}", offset=y - 0.28)
+            d.c.append(cmd("sketch.polygon.inscribed", center=skp(x, -z), radius=0.3 * 25.4, sides=6))
+            d.finish()
+            d.extrude(sk, f"exhaust_bolts_{half} ({j + 10})", 0.28)
 
 
 def fillet_path(pts, r, n=6):
@@ -963,19 +1053,14 @@ def stock_exhaust_meshes():
 
 
 def header_meshes():
-    """The split headers: each half from its end port out, down, along to its outlet and
-    down to the flange, with the middle pair's shared port joining it from above."""
-    out, bores = [], []
-    head = -HEAD_Y - 0.25
-    ex, ez = END_PORT
-    for k in (-1, 1):
-        main = fillet_path([(k * ex, head, ez), (k * ex, EXH_Y, ez), (k * ex, EXH_Y, EXH_LOG_Z),
-                            (k * EXH_OUT_X, EXH_Y, EXH_LOG_Z), (k * EXH_OUT_X, EXH_Y, EXH_FLANGE_Z + 0.3)], 0.9)
-        inner = fillet_path([(k * INNER_PORT[0], head, INNER_PORT[1]), (k * INNER_PORT[0], EXH_Y, INNER_PORT[1]),
-                             (k * INNER_PORT[0], EXH_Y, EXH_LOG_Z + 0.3)], 0.6)
-        out += [tube3(main, EXH_R), tube3(inner, FINGER_R)]
-        bores.append(disc_facing((k * EXH_OUT_X, EXH_Y, EXH_FLANGE_Z - 0.004), (0, 0, -1), 0.8, 16))
-    return {"exhaust_header": merge(out), "exhaust_header_bore": merge(bores)}
+    """The split headers' two castings."""
+    out = {}
+    for k, half in ((-1, "front"), (1, "back")):
+        pts = np.array(SPLIT_ARM[k][0] + SPLIT_LEG[k][0])
+        lo, hi = pts.min(axis=0) - 2.2, pts.max(axis=0) + 2.2
+        hi[1] = -HEAD_Y + 0.1
+        out[f"exhaust_casting_{half}"] = ca.skin(split_field(k), lo, hi, 0.07, 6400)
+    return out
 
 
 def front(d):
