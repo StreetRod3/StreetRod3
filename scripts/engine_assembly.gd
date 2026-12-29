@@ -165,17 +165,19 @@ const SB_WIRE_BEND := Vector2(13.0, 11.8)
 ## How far the wires are lifted off the finned covers, which stand taller than the stamped.
 const SB_WIRE_FINNED := 1.3
 ## Right-angle boots, in inches: from the boot's start to its corner and from there to its
-## end, and where their wires come over the cover's edge and down past the headers' flange
-## (out from the middle, height).
+## end. Their wires drop from over the cover in one curve: pulled out past the cover's edge
+## (out, up) at the top, and in line with the boot this far from its end at the bottom.
 const BOOT_CORNER := 0.75
 const BOOT_LEG := 1.2
-const BOOT_WIRE_OVER := Vector2(11.6, 11.6)
-const BOOT_WIRE_PAST := Vector2(11.3, 9.6)
+const BOOT_WIRE_OUT := Vector2(5.3, -1.0)
+const BOOT_WIRE_IN := 1.5
+## How far on past its boot's end, the way the boot leans, each wire leaves the run over
+## the cover: a little, so the drop is one curve and neighbors stay apart.
+const BOOT_WIRE_LEAD := 0.4
 ## With headers on, right-angle boots turn the wires up between the tubes: how far each
-## leans back along the engine from upright (degrees, front plug first), and how far back of
-## its plug its wire goes up past the flange. Both sets of headers are clear of these.
+## leans back along the engine from upright (degrees, front plug first). Both sets of
+## headers are clear of these.
 const SB_BOOT_LEANS: Array[float] = [20.0, -45.0, 45.0, -50.0]
-const SB_BOOT_RISERS: Array[float] = [0.0, -1.0, 0.0, -1.0]
 ## Intake bolts: the right flange's front one and the left's back one, on the flange's
 ## face (y, z) and square to it.
 const SB_INTAKE_BOLT_X := 9.42
@@ -738,10 +740,9 @@ class SmallBlock:
 	## How far off the cover, along its bolts' way up, the wires are lifted when the covers are
 	## not the stamped ones.
 	var wire_finned: float = 0.0
-	## Right-angle boots for the headers, as `SB_BOOT_LEANS` and `SB_BOOT_RISERS`; empty where
-	## the boots are straight whatever the exhaust.
+	## Right-angle boots for the headers, as `SB_BOOT_LEANS`; empty where the boots are
+	## straight whatever the exhaust.
 	var boot_leans: Array[float] = []
-	var boot_risers: Array[float] = []
 	var nodes_cover_right: Array[String] = []
 	var nodes_cover_left: Array[String] = []
 	var nodes_intake: Array[String]
@@ -844,7 +845,6 @@ static func _chevy_layout() -> SmallBlock:
 	sb.wire_bend = SB_WIRE_BEND
 	sb.wire_finned = SB_WIRE_FINNED
 	sb.boot_leans = SB_BOOT_LEANS
-	sb.boot_risers = SB_BOOT_RISERS
 	sb.intake_bolt_x = SB_INTAKE_BOLT_X
 	sb.intake_bolt = SB_INTAKE_BOLT
 	sb.intake_normal = SB_INTAKE_NORMAL
@@ -3304,6 +3304,10 @@ func _sb_wire_stops(tower: Vector3, plug: Transform3D, plugs: Array[Transform3D]
 		var middle := sb.bank_x(side, 0.0)
 		over_x = clampf(over_x, middle - sb.wire_inside, middle + sb.wire_inside)
 		bend_x = clampf(bend_x, middle - sb.wire_inside - 0.6, middle + sb.wire_inside + 0.6)
+	var corners := PackedVector3Array()
+	if _boots_turned():
+		corners = _boot_corners(plug, plugs)
+		over_x = corners[2].x / FH_IN + corners[1].direction_to(corners[2]).x * BOOT_WIRE_LEAD
 	var clear := Vector2.ZERO
 	if sb.wire_finned > 0.0 and not sb.cover_model(_view_part(GameState.SLOT_COVERS)).is_empty():
 		clear = sb.cover_normal * sb.wire_finned
@@ -3312,15 +3316,12 @@ func _sb_wire_stops(tower: Vector3, plug: Transform3D, plugs: Array[Transform3D]
 	if absf(leave.x - over.x) > 4.0 * FH_IN:
 		stops.append((leave + over) * 0.5 - Vector3(0.0, 0.0, 0.35 * FH_IN))
 	stops.append(over)
-	if _boots_turned():
-		# Down between the tubes: over the cover's edge, past the headers' flange and into the
-		# boot's upper end.
-		var boot := _boot_corners(plug, plugs)
-		var riser := x + sb.boot_risers[plugs.find(plug) % sb.boot_risers.size()]
-		stops.append(fh(Vector3(riser, side * (BOOT_WIRE_OVER.x + clear.x), BOOT_WIRE_OVER.y + clear.y)))
-		stops.append(fh(Vector3(riser, side * BOOT_WIRE_PAST.x, BOOT_WIRE_PAST.y)))
-		stops.append(boot[2] + boot[1].direction_to(boot[2]) * 0.6 * FH_IN)
-		stops.append(boot[2])
+	if not corners.is_empty():
+		# Down between the tubes, over the cover's edge and past the headers' flange.
+		var pull := over + Vector3(0.0, side * BOOT_WIRE_OUT.x, BOOT_WIRE_OUT.y) * FH_IN
+		var into := corners[2] + corners[1].direction_to(corners[2]) * BOOT_WIRE_IN * FH_IN
+		for t: float in [0.25, 0.5, 0.75, 1.0]:
+			stops.append(over.bezier_interpolate(pull, into, corners[2], t))
 		return stops
 	stops.append(fh(Vector3(bend_x, side * (sb.wire_bend.x + 0.15 * lane), sb.wire_bend.y)))
 	if sb.wire_under != Vector2.ZERO:
