@@ -948,6 +948,8 @@ def intake(d, kind="iron"):
         d.cylinder("intake_breather (10)", (bx, by, bz + 0.1), (0, 0, 1), 1.5, 0.55)
         d.cylinder("intake_breather (20)", (bx, by, bz + 0.42), unit([-0.5, 0.85, 0.0]), 0.55, 1.5)
     d.cylinder(f"{nm}_distributor_seat", (*DIST, DIST_SEAT - 0.1), (0, 0, 1), 2.6, 0.1)
+    way = 1.75 * unit(CLAMP_WAY)      # the boss its clamp's bolt goes in
+    d.cylinder(f"{nm}_distributor_seat (10)", (DIST[0] + way[0], DIST[1] + way[1], SKIN_Z - 0.4), (0, 0, 1), 0.75, DIST_SEAT + 0.6 - SKIN_Z)
     for k, ((x, y), z, _) in enumerate(INTAKE_BOSSES[:2]):
         sk = d.sketch("XY", f"Intake plug {k}", offset=z - 0.01)
         d.hexagon((x, y), 0.75)
@@ -1086,8 +1088,6 @@ def distributor(d):
     d.c += wrapped([(tuple((o + 0.75 * way)[:2]), 0.4), (tuple(bolt[:2]), 0.36)])
     d.finish()
     d.extrude(sk, "distributor_clamp", 0.2)
-    d.cylinder("intake_manifold_distributor_seat (10)", bolt + np.array([0, 0, SKIN_Z - 0.4]), (0, 0, 1), 0.75,
-               z + 0.2 - SKIN_Z + 0.4)
     d.cylinder("distributor_clamp_bolt", bolt + np.array([0, 0, z + 0.4]), (0, 0, 1), 0.55, 0.3)
 
 
