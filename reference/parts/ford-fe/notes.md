@@ -48,7 +48,7 @@ The flanges, bolts and pushrod holes are the stock one's, from Ford's drawings; 
 
 ## The Webers
 
-`python3 tools/make_fe.py intake --intake weber` builds four Weber 48 IDAs on a manifold of their own, with the linkage and the fuel line. The carburetor itself is `tools/weber.py`, for any engine. `renders/webers-vs-photo.png` has them beside the photo.
+The carburetor is a part of its own, `carb-weber-48ida`, for any engine: `python3 tools/weber.py` builds it with straight screened stacks as in the photo, and `--stacks flared` with open flared ones. `python3 tools/make_fe.py intake --intake weber` builds the FE's bare manifold with the linkage and fuel line that go on once the carburetors are fitted; `weber_places()` in that script has where the four stand, the left bank's turned half round. `renders/webers-vs-photo.png` has them together beside the photo and `renders/weber-parts.png` has the parts apart.
 
 | Part | Where its numbers are from |
 | --- | --- |

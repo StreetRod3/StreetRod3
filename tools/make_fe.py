@@ -41,7 +41,8 @@ The exhaust manifolds are traced from photos of a pair, set to scale by the head
 The aluminum intakes are the 428 Police Interceptor's for one four-barrel, the 427 low-riser's for
 two and the tri-power's for three two-barrels, after photos of each (reference/parts/ford-fe/
 intakes). They sit on the heads and the block as the stock one does, without carburetors. The
-fourth has four Weber 48 IDAs on it (weber.py), with their linkage and fuel line.
+fourth is for four Weber 48 IDAs, with their linkage and fuel line; the carburetor is a part of
+its own, weber.py's.
 
 The intakes and the valley are blended solids (castings.py), put into the design as meshes, with
 their machined faces drawn on them. Every part is a body of its own, drawn from numbers in this
@@ -1074,14 +1075,14 @@ def intake_meshes(kind):
     if "webers" in style:
         out["intake_manifold_bores"] = em.merge([em.disc((at[0] + e * weber.BORE, at[1], WEBER_PAD + 0.004), (0, 0, 1), 0.95, 20)
                                                  for at, _ in weber_places() for e in (1, -1)])
-        out.update(webers())
+        out.update(weber_linkage())
     return out
 
 
-def webers():
-    """{name: mesh}: the four Webers, the linkage that works them and their fuel line."""
-    one, places = weber.carburetor(), weber_places()
-    out = {name: em.merge([weber.place(mesh, *at) for at in places]) for name, mesh in one.items()}
+def weber_linkage():
+    """{name: mesh}: the linkage that works the four Webers and their fuel line. The carburetors
+    are a part of their own, weber.py's, one to a place of weber_places()."""
+    out, places = {}, weber_places()
     X, Y, Z = np.eye(3)
     steel, brass, rod_ends = [], [], []
     zs = WEBER_BASE + weber.SHAFT_Z
@@ -1700,11 +1701,8 @@ INTAKE_FINISHES = [("intake_manifold_rail", MACHINED), ("intake_manifold_pad", M
                    ("intake_breather_tube", CHROME), ("intake_breather_flange", CHROME), ("intake_breather", BLACK), ("intake_plugs", ZINC), ("intake", STEEL)]
 
 
-# With the Webers: the manifold polished, the carburetors in their own grey.
+# The Webers' manifold is polished; their linkage and fuel line.
 WEBER_FINISHES = [("intake_manifold_bores", BLACK), ("intake_manifold_casting", POLISHED), ("intake_manifold_fins", POLISHED), ("intake_manifold_pad", POLISHED),
-                  ("carburetor_weber", mat("weber_grey", (0.40, 0.42, 0.44), 0.6, 0.45)), ("carburetor_brass", BRASS),
-                  ("carburetor_gaskets", mat("gasket", (0.30, 0.22, 0.12), 0.0, 0.8)), ("carburetor_slots", BLACK), ("carburetor_hardware", STEEL),
-                  ("velocity_stack_lip", RUBBER), ("velocity_stack_screen", CHROME), ("velocity_stack", SATIN_ALUMINUM),
                   ("linkage_levers", BRASS), ("linkage_rod", SATIN_ALUMINUM), ("linkage", STEEL),
                   ("fuel_blocks", SATIN_ALUMINUM), ("fuel_bolts", BRASS), ("fuel_line", mat("fuel_tube", (0.62, 0.62, 0.58), 0.4, 0.45)),
                   ("fuel_fittings_blue", mat("anodized_blue", (0.02, 0.10, 0.42), 0.7, 0.3)),
@@ -1733,7 +1731,7 @@ def main():
     ap.add_argument("what", nargs="?", default="engine", choices=("engine", "intake"),
                     help="the whole engine (default); or an intake alone")
     ap.add_argument("--intake", default="single", choices=sorted(k for k in INTAKES if k != "iron"),
-                    help="which intake: one four-barrel's (default), two four-barrels', three two-barrels' or four Webers, with them on it")
+                    help="which intake: one four-barrel's (default), two four-barrels', three two-barrels' or four Webers'")
     ap.add_argument("--steps", help="build only these of the engine's steps, comma-separated, to try them "
                                     f"({', '.join(ENGINE_STEPS)}); give --sc and --glb with it")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
