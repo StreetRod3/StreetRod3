@@ -104,8 +104,8 @@ func _check_build(id: String, rec: Dictionary, hot_rod: bool) -> bool:
 		assert(part["slot"] == _state.call("spot_kind", slot), label)
 		assert(str(part.get("family", family)) == family and str(part.get("make", make)) == make and not part.has("shop"), label)
 	var intake := _part(str(slots["intake"]))
-	for i in 3:
-		var carb := _part(str(slots[["carb", "carb_2", "carb_3"][i]]))
+	for i in 4:
+		var carb := _part(str(slots[["carb", "carb_2", "carb_3", "carb_4"][i]]))
 		assert(carb.is_empty() == (i >= int(intake["carbs"])), label)
 		assert(carb.is_empty() or carb["barrels"] == intake["barrels"], label)
 	var dual := bool(_part(str(slots["exhaust"])).get("dual", false))

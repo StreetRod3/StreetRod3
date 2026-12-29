@@ -44,7 +44,9 @@
     "engines": [
       "ford-289",
       {"id": "ford-289", "parts": ["intake-windsor-aluminum"]},
-      {"id": "ford-289", "parts": ["intake-dualquad-ford-windsor"]}
+      {"id": "ford-289", "parts": ["intake-dualquad-ford-windsor"]},
+      "ford-427",
+      {"id": "ford-427", "parts": ["intake-fe-dualquad"]}
     ],
     "parts": {
       "differential": ["diff-308-ford", "diff-355-ford"],

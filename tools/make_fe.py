@@ -651,11 +651,18 @@ def heads(d):
         a, h = HEAD_BOLT_A[0], HEAD_BOLT_LEDGE
         for top, name, thick in ((h, "head_bolt_washers", 0.12), (h + 0.12, "head_bolts", 0.4)):
             sk, to2d = d.plane(p3(0.0, on_head(s, a, top)), (1, 0, 0), v3(u), f"{name} {s}")
-            for x in HEAD_BOLT_X:
+            for x in HEAD_BOLT_X[1:-1] if name == "head_bolts" else HEAD_BOLT_X:
                 at_ = to2d(p3(bank_x(s, x), on_head(s, a, top)))
                 d.hexagon(at_, 0.72) if name == "head_bolts" else d.circle(at_, 0.42)
             d.finish()
             d.extrude(sk, f"{name}_{s}", thick)
+        # The end two are bodies of their own: the hood screen turns them, and draws them itself.
+        top = h + 0.12
+        sk, to2d = d.plane(p3(0.0, on_head(s, a, top)), (1, 0, 0), v3(u), f"Head bolts turned {s}")
+        for x in (HEAD_BOLT_X[0], HEAD_BOLT_X[-1]):
+            d.hexagon(to2d(p3(bank_x(s, x), on_head(s, a, top))), 0.72)
+        d.finish()
+        d.extrude(sk, f"head_bolts_turned_{s}", 0.4)
 
         # The spark plugs up between the bosses.
         for k, (exit_, way) in enumerate(plug_exits(s)):
@@ -854,7 +861,9 @@ def intake_rails(d, name="intake_manifold"):
             sk, to2d = d.plane(top, (1, 0, 0), inn, f"Intake bolt {s} {k}")
             d.hexagon(to2d(top), 0.56)
             d.finish()
-            d.extrude(sk, f"intake_bolts_{s} ({10 + k})", 0.36)
+            # The right front one and the left rear one are what the hood screen turns.
+            turned = k == (0 if s > 0 else len(INTAKE_BOLTS[s]) - 1)
+            d.extrude(sk, f"intake_bolts_turned_{s}" if turned else f"intake_bolts_{s} ({10 + k})", 0.36)
             d.cylinder(f"intake_bolt_washers_{s} ({10 + k})", top - 0.01 * inn, inn, 0.76, 0.07)
 
 

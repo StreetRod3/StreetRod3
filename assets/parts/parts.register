@@ -20,6 +20,10 @@
       "name": "Ford small-block",
       "make": "Ford"
     },
+    "ford-fe": {
+      "name": "Ford FE big-block",
+      "make": "Ford"
+    },
     "chrysler-hemi": {
       "name": "Chrysler Hemi",
       "make": "Chrysler"
@@ -241,6 +245,50 @@
       "vmax": 258,
       "cid": 351,
       "model": "res://assets/parts/engine-sbf-351.glb"
+    },
+    {
+      "id": "ford-352",
+      "make": "Ford",
+      "family": "ford-fe",
+      "name": "352 FE big-block V8",
+      "price": 1900,
+      "hp": 300,
+      "vmax": 232,
+      "cid": 352,
+      "model": "res://assets/parts/engine-fe.glb"
+    },
+    {
+      "id": "ford-390",
+      "make": "Ford",
+      "family": "ford-fe",
+      "name": "390 FE big-block V8",
+      "price": 2600,
+      "hp": 335,
+      "vmax": 248,
+      "cid": 390,
+      "model": "res://assets/parts/engine-fe.glb"
+    },
+    {
+      "id": "ford-428",
+      "make": "Ford",
+      "family": "ford-fe",
+      "name": "428 FE big-block V8",
+      "price": 3600,
+      "hp": 400,
+      "vmax": 268,
+      "cid": 428,
+      "model": "res://assets/parts/engine-fe.glb"
+    },
+    {
+      "id": "ford-427",
+      "make": "Ford",
+      "family": "ford-fe",
+      "name": "427 FE big-block V8",
+      "price": 4400,
+      "hp": 425,
+      "vmax": 272,
+      "cid": 427,
+      "model": "res://assets/parts/engine-fe.glb"
     },
     {
       "id": "chrysler-383",
@@ -477,7 +525,7 @@
     {
       "id": "heads-iron",
       "slot": "heads",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "stock": true,
       "name": "Cast-iron heads",
       "price": 240,
@@ -487,7 +535,7 @@
     {
       "id": "heads-ported",
       "slot": "heads",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "name": "Ported cast-iron heads",
       "price": 280,
       "hp": 18,
@@ -496,7 +544,7 @@
     {
       "id": "heads-aluminum",
       "slot": "heads",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "finish": "aluminum",
       "name": "Aluminum heads",
       "price": 650,
@@ -875,6 +923,47 @@
       "vmax": 0
     },
     {
+      "id": "covers-fe-stock",
+      "slot": "covers",
+      "family": "ford-fe",
+      "name": "FE valve covers",
+      "price": 28,
+      "stock": true,
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-fe-chrome",
+      "slot": "covers",
+      "family": "ford-fe",
+      "name": "Chrome FE valve covers",
+      "price": 54,
+      "finish": "chrome",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-fe-finned",
+      "slot": "covers",
+      "family": "ford-fe",
+      "name": "Finned Cobra Jet valve covers",
+      "price": 76,
+      "style": "finned",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
+      "id": "covers-fe-power",
+      "slot": "covers",
+      "family": "ford-fe",
+      "name": "Chrome Power by Ford FE valve covers",
+      "price": 70,
+      "finish": "chrome",
+      "style": "power",
+      "hp": 0,
+      "vmax": 0
+    },
+    {
       "id": "covers-wedge-stock",
       "slot": "covers",
       "family": "chrysler-wedge",
@@ -1026,7 +1115,7 @@
     {
       "id": "intake-iron4",
       "slot": "intake",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "stock": true,
       "style": "iron4",
       "carbs": 1,
@@ -1262,9 +1351,60 @@
       "vmax": 4
     },
     {
+      "id": "intake-fe-single",
+      "slot": "intake",
+      "family": "ford-fe",
+      "style": "fe-single",
+      "carbs": 1,
+      "barrels": 4,
+      "name": "Aluminum Police Interceptor intake",
+      "price": 330,
+      "hp": 15,
+      "vmax": 2
+    },
+    {
+      "id": "intake-fe-tripower",
+      "slot": "intake",
+      "family": "ford-fe",
+      "style": "fe-tripower",
+      "carbs": 3,
+      "barrels": 2,
+      "name": "FE tri-power intake",
+      "price": 460,
+      "hp": 24,
+      "vmax": 3
+    },
+    {
+      "id": "intake-fe-dualquad",
+      "slot": "intake",
+      "family": "ford-fe",
+      "style": "fe-dualquad",
+      "carbs": 2,
+      "barrels": 4,
+      "name": "Low-riser dual-quad intake",
+      "price": 580,
+      "hp": 31,
+      "vmax": 4
+    },
+    {
+      "id": "intake-fe-weber",
+      "slot": "intake",
+      "family": "ford-fe",
+      "style": "fe-weber",
+      "carbs": 4,
+      "barrels": 2,
+      "pattern": "ida",
+      "cfm_used": 0.4,
+      "stacks": true,
+      "name": "FE intake for four Webers",
+      "price": 640,
+      "hp": 38,
+      "vmax": 5
+    },
+    {
       "id": "intake-blower",
       "slot": "intake",
-      "families": ["chevy-sbc", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "style": "blower",
       "carbs": 2,
       "barrels": 4,
@@ -1426,7 +1566,7 @@
     {
       "id": "dist-points",
       "slot": "distributor",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "stock": true,
       "cap": "black",
       "drift": 1.0,
@@ -1438,7 +1578,7 @@
     {
       "id": "dist-dualpoint",
       "slot": "distributor",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "cap": "red",
       "drift": 0.6,
       "name": "Dual-point distributor",
@@ -1449,7 +1589,7 @@
     {
       "id": "dist-transistor",
       "slot": "distributor",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "cap": "blue",
       "drift": 0.3,
       "name": "Transistor ignition",
@@ -1522,7 +1662,7 @@
     {
       "id": "cam-stock",
       "slot": "cam",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "stock": true,
       "style": "stock",
       "name": "Stock camshaft",
@@ -1533,7 +1673,7 @@
     {
       "id": "cam",
       "slot": "cam",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "style": "racing",
       "name": "Racing camshaft",
       "price": 520,
@@ -1645,7 +1785,7 @@
     {
       "id": "manifold-iron",
       "slot": "manifold",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "stock": true,
       "style": "log",
       "name": "Cast-iron manifolds",
@@ -1656,7 +1796,7 @@
     {
       "id": "exhaust",
       "slot": "manifold",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "style": "shorty",
       "name": "Tube headers",
       "price": 380,
@@ -1666,7 +1806,7 @@
     {
       "id": "headers-long",
       "slot": "manifold",
-      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "ford-yblock", "ford-windsor", "chrysler-hemi", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "style": "long-tube",
       "name": "Long-tube headers, ceramic coated",
       "price": 690,
@@ -2005,7 +2145,7 @@
   "mounts": [
     {
       "id": "mounts",
-      "families": ["chevy-sbc", "chevy-stovebolt", "ford-flathead", "ford-yblock", "ford-windsor", "chrysler-hemi", "chrysler-slant6", "chevy-bbc", "chrysler-wedge"],
+      "families": ["chevy-sbc", "chevy-stovebolt", "ford-flathead", "ford-yblock", "ford-windsor", "chrysler-hemi", "chrysler-slant6", "chevy-bbc", "chrysler-wedge", "ford-fe"],
       "name": "Engine mounts",
       "price": 150,
       "shop": "speed",

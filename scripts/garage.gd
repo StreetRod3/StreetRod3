@@ -311,6 +311,7 @@ const _SLOT_NAMES := {
 	"carb": "Carburetor",
 	"carb_2": "Second carburetor",
 	"carb_3": "Third carburetor",
+	"carb_4": "Fourth carburetor",
 	"distributor": "Distributor",
 	"air_cleaner": "Air cleaner",
 }

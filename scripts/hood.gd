@@ -84,7 +84,7 @@ const T_REVEAL := 3.0
 const LOOK_DISTANCE_MAX := 1.4
 
 ## Hood parts from the top down: the order they come off in.
-const TOP_DOWN: Array[String] = ["air_cleaner", "carb_3", "carb_2", "carb", "distributor", "intake", "covers", "heads", "barrels", "cam", "engine"]
+const TOP_DOWN: Array[String] = ["air_cleaner", "carb_4", "carb_3", "carb_2", "carb", "distributor", "intake", "covers", "heads", "barrels", "cam", "engine"]
 const PART_NAMES := {
 	"engine": "Engine",
 	"cam": "Camshaft",
@@ -95,6 +95,7 @@ const PART_NAMES := {
 	"carb": "Carburetor",
 	"carb_2": "Second carburetor",
 	"carb_3": "Third carburetor",
+	"carb_4": "Fourth carburetor",
 	"distributor": "Distributor",
 	"air_cleaner": "Air cleaner",
 	"wires": "Plug wires",
@@ -106,6 +107,7 @@ const BOLT_NAMES := {
 	"carb": ["Front carburetor nut", "Rear carburetor nut"],
 	"carb_2": ["Front carburetor nut", "Rear carburetor nut"],
 	"carb_3": ["Front carburetor nut", "Rear carburetor nut"],
+	"carb_4": ["Front carburetor nut", "Rear carburetor nut"],
 	"covers": ["Right valve cover, front bolt", "Right valve cover, rear bolt", "Left valve cover, front bolt", "Left valve cover, rear bolt"],
 	"distributor": ["Distributor hold-down bolt"],
 }

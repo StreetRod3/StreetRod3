@@ -119,3 +119,16 @@ The primaries are drawn as one skin each, from the port's shape at the flange to
 ## Triangle budgets
 
 The stock engine and every intake were thinned once they were all modeled: the engine from 178,148 triangles to 107,207, the blower from 36,492 to 16,650, the single four-barrel intake from 37,740 to 18,072, the dual-quad from 39,698 to 18,674, the tri-power from 40,168 to 19,144 and the Webers' manifold from 43,084 to 22,260. The intakes' castings get 12,000 triangles and the blower's 8,000; at 8,000 the smaller bosses of an ordinary intake start to melt into the casting. The upper pulley keeps its full budget because the highlight on its cone turns lumpy below that. Before and after, side by side: `renders/thinned-before-after.png`. The rocker gear went from 66,030 to 44,402, mostly from the head's top under it and the round pieces' sides (`renders/rocker-gear-thinned.png`); its springs keep 13 steps to a turn, since fewer show corners up close.
+
+## In the game
+
+Family `ford-fe` in `assets/parts/parts.register`, laid out by `_fe_layout()` in `scripts/engine_assembly.gd`. The four sizes share the one model.
+
+| Engine | Horsepower | Price |
+| --- | --- | --- |
+| 352 | 300 | $1,900 |
+| 390 | 335 | $2,600 |
+| 428 | 400 | $3,600 |
+| 427 | 425 | $4,400 |
+
+The hood screen draws the bolts it turns itself, so `head_bolts_turned_*` and `intake_bolts_turned_*` are nodes of their own in the models and are left out there.
