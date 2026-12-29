@@ -46,6 +46,22 @@ The block has no cross-bolts, which only the 427 has.
 
 The flanges, bolts and pushrod holes are the stock one's, from Ford's drawings; the runners, pads and bosses are by eye from the photos. The low-riser's right side is hidden in its photos, so its runners there follow the left side's. The cast lettering is left off.
 
+## The Webers
+
+`python3 tools/make_fe.py intake --intake weber` builds four Weber 48 IDAs on a manifold of their own, with the linkage and the fuel line. The carburetor itself is `tools/weber.py`, for any engine. `renders/webers-vs-photo.png` has them beside the photo.
+
+| Part | Where its numbers are from |
+| --- | --- |
+| Carburetor's flange and bores | Weber's: bores 120 mm apart, studs 45 by 64 mm (`reference/parts/vw-1600/notes.md`). The FE's ports are 4.63 in apart, so the bores stand within 0.05 in of them |
+| Carburetor's shape | [Weber's exploded view of the 48 IDA](https://appletreeauto.com/files/attachments/36888/48IDA.pdf) and `intakes/weber-on-fe.jpg` |
+| Carburetor's height, 5.4 in, and the stacks', 2.8 in | Measured off the photo by its bore spacing, so estimates. The GrabCAD model's carburetor comes to the same height at the same spacing |
+| Manifold's runners and pads | The photo hides them. Each runs straight out of its port and turns up to a two-stud pad, as on [Speedmaster's individual-runner manifolds](https://www.speedmaster79.com/Ford-FE-390-427-428-Downdraft-EFI-Stack-Intake-Manifold-System-Complete-Black) |
+| Manifold's flanges, bolts, pushrod holes, water crossover | The other FE intakes' |
+| Fins on the deck, screens, gauge, hoses, the rod across | The photo |
+| Fuel line down to the pump, the levers between the carburetors | Made up to fit this engine; the photo does not show them whole |
+
+The Beetle's Webers are an earlier model and shorter, 4.05 in to the stacks' seats.
+
 | Path | What it is |
 | --- | --- |
 | `valve-covers/power-by-ford-*.png` | Photos of Scott Drake's C6OZ-6A582-C chrome covers, stamped steel for the 390 and 428, from https://www.summitracing.com/part/scott-drake/c6oz-6a582-c/2215788: the pair, one from below, the letters close up, and one from the side |

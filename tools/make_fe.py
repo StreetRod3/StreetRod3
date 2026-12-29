@@ -2,7 +2,7 @@
 """Build a Ford FE big-block V8 (the 352, 390, 427 or 428) in SolidCraft and export it as a game GLB.
 
     python3 tools/make_fe.py                            # the engine
-    python3 tools/make_fe.py intake --intake single     # an aluminum intake for it: single, dualquad or tripower
+    python3 tools/make_fe.py intake --intake single     # an aluminum intake for it: single, dualquad, tripower or weber
 
 The FE's sizes share one deck, 10.17 in from the crank, and one bore spacing, 4.63 in: they differ
 in the bore and stroke, so one model stands for all of them. Its two banks are at 90 degrees with
@@ -40,7 +40,8 @@ The exhaust manifolds are traced from photos of a pair, set to scale by the head
 
 The aluminum intakes are the 428 Police Interceptor's for one four-barrel, the 427 low-riser's for
 two and the tri-power's for three two-barrels, after photos of each (reference/parts/ford-fe/
-intakes). They sit on the heads and the block as the stock one does, without carburetors.
+intakes). They sit on the heads and the block as the stock one does, without carburetors. The
+fourth has four Weber 48 IDAs on it (weber.py), with their linkage and fuel line.
 
 The intakes and the valley are blended solids (castings.py), put into the design as meshes, with
 their machined faces drawn on them. Every part is a body of its own, drawn from numbers in this
@@ -69,7 +70,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_flathead import (  # noqa: E402
-    BLACK, CAST_ALUMINUM, CAST_IRON, MACHINED, MM, PORCELAIN, RUBBER, S45, STEEL, ZINC,
+    BLACK, CAST_ALUMINUM, CAST_IRON, MACHINED, MM, PORCELAIN, RUBBER, S45, SATIN_ALUMINUM, STEEL, ZINC,
     crease_normals, hull_outline, inch, outline_commands, read_tris, skp)
 from make_sbc import BLENDER_REDUCE, CHROME, FILTER_CAN, SBC, ccw, hose_neck, p3, unit, v3  # noqa: E402
 from make_sbf import FORD_BLUE, grooves, shrunk  # noqa: E402
@@ -80,6 +81,8 @@ import make_wedge  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import castings as ca  # noqa: E402
 import engine_meshes as em  # noqa: E402
+import weber  # noqa: E402
+from make_vw import BRASS, POLISHED, mat  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -277,7 +280,26 @@ INTAKES = {
         "tops": ([(0.0, 11.95), (0.15, 12.15), (0.6, 12.45), (1.0, 12.5)],) * 2,
         "bosses": INTAKE_BOSSES[:3] + INTAKE_BOSSES[5:] + [((0.0, 3.6), 11.05, 0.36), ((0.2, -3.6), 11.05, 0.36)],
         "breather": (8.75, 0.0, 11.55), "breather_r": 1.35, "tube": True, "log": (1.3, 12.6)},
+    "weber": {"pads": [], "bores": [], "studs": [], "webers": True, "bosses": INTAKE_BOSSES[:2] + INTAKE_BOSSES[5:],
+              "breather": BREATHER, "breather_r": BREATHER_R},
 }
+# Four upright Webers (weber.py), a barrel to a cylinder: each runner turned up out of the head to
+# a pad of its own. The carburetors' middles from their bank's, their y, the pads' tops.
+WEBER_X = (-4.8, 4.8)
+WEBER_Y = 4.6
+WEBER_PAD = 13.5
+WEBER_BASE = WEBER_PAD + 0.06       # on their gaskets
+RISER_R = (0.86, 1.22)              # each runner's radius at the port and at the pad
+FINS = (-6.3, 6.1, 11.42)           # the deck's fins between the banks, from and to, their tops
+FIN_Y = [0.46 * k for k in range(-4, 5)]
+FIN_W = 0.3
+LINK_X = 0.0                        # the rod across from bank to bank
+LINK_ARM = 1.55
+# The line from the left front Weber: round behind the distributor and down between it and the
+# thermostat's housing, under the vacuum advance, behind the coil to the pump's fitting.
+FUEL_LINE = [(-6.4, -2.2, 18.2), (-7.2, -0.9, 17.2), (-7.6, 0.5, 15.2), (-8.6, 1.2, 13.6), (-9.9, 1.2, 13.15), (-11.35, 0.2, 12.75), (-12.0, -1.6, 11.6), (-11.75, -4.0, 10.9),
+             (-11.3, -5.3, 9.9), (-10.98, -5.74, 8.5), (-10.98, -5.76, 5.5), (-10.98, -5.8, 2.9), (-10.8, -6.3, 1.5), (-10.35, -7.5, 1.3), (-10.2, -8.35, 1.5),
+             (-10.55, -8.55, 1.6), (-10.95, -8.24, 1.6)]
 BREATHER_TUBE = [(0.0, 0.0), (0.0, 0.8), (0.35, 1.5), (0.85, 2.1), (1.05, 2.8), (1.05, 3.1)]     # back and up from its seat, to the cap's foot
 BREATHER_CAP = (1.3, 1.0)       # radius, tall
 THERMOSTAT = (1.95, 10.95)      # on the front face (y, z)
@@ -859,6 +881,40 @@ def pad_ring(style, k):
     return [(cx + x, y) for x, y in list(ring.exterior.coords)[:-1]]
 
 
+def weber_places():
+    """Each Weber's (middle, side): the left bank's are turned half round."""
+    return [(np.array([bank_x(s, x), s * WEBER_Y, WEBER_BASE]), s) for s in (1, -1) for x in WEBER_X]
+
+
+def weber_pads():
+    """Each barrel's pad, its outline from above."""
+    return [[(at[0] + s * e * (weber.BORE + a), at[1] + s * b) for a, b in weber.flange_ring()]
+            for at, s in weber_places() for e in (1, -1)]
+
+
+def riser_field(p):
+    """The Webers' eight runners, each out of the wall in line with its port and up to its pad."""
+    solid = np.full(len(p), 9.0)
+    rings = iter(weber_pads())
+    for at, s in weber_places():
+        y0, z0 = on_head(s, HEAD_W, INTAKE_PORT[3])
+        for e in (1, -1):
+            x1, ring = at[0] + s * e * weber.BORE, next(rings)
+            x0 = min((bank_x(s, x) for x in INTAKE_X), key=lambda x: abs(x - x1))
+            ends = [np.array(q) for q in ((x0, y0, z0), (x0, y0 - s * 1.5, z0 + 1.5), (x1, at[1], WEBER_PAD - 1.5), (x1, at[1], WEBER_PAD - 0.2))]
+            t = np.linspace(0, 1, 11)[:, None]
+            path = (1 - t) ** 3 * ends[0] + 3 * t * (1 - t) ** 2 * ends[1] + 3 * t * t * (1 - t) * ends[2] + t ** 3 * ends[3]
+            r = np.interp(t[:, 0], [0, 0.65, 1], [RISER_R[0], RISER_R[1], RISER_R[1]])
+            near = (np.abs(p[:, 0] - x1) < 2.6) & (p[:, 1] * s > 1.5)
+            q, one = p[near], np.maximum(np.abs(p[:, 0] - x1) - 1.7, 0.6)
+            pipe = np.min([ca.rod(q, *k) for k in zip(path, path[1:], r, r[1:])], axis=0)
+            pad = ca.outline(q[:, 0], q[:, 1], ring) - 0.02 * np.maximum(WEBER_PAD - q[:, 2], 0)
+            pad = ca.smax(pad + 0.04, np.maximum(q[:, 2] - WEBER_PAD + 0.1, WEBER_PAD - 0.5 - q[:, 2]), 0.04)
+            one[near] = ca.smax(ca.smin(pipe, pad, 0.3), q[:, 2] - WEBER_PAD + 0.1, 0.03)
+            solid = np.minimum(solid, one)
+    return solid
+
+
 def intake_field(p, style):
     """An intake's casting, less its machined faces."""
     x0, x1 = INTAKE_ENDS
@@ -876,7 +932,7 @@ def intake_field(p, style):
     solid = ca.smin(solid, ca.box(p, (bx - style["breather_r"] - 0.15, -2.6, 9.5), (x1 + 1, 2.5, bz - 0.25), 0.35), 0.5)
     solid = ca.smin(solid, ca.post(p, (bx, by, 9.5), (0, 0, 1), style["breather_r"], bz - 0.04 - 9.5), 0.3)
     solid = ca.smin(solid, ca.post(p, (*DIST, 9.5), (0, 0, 1), 1.4, DIST_SEAT - 0.04 - 9.5), 0.35)
-    under = PAD_TOP - style["thick"]
+    under = PAD_TOP - style.get("thick", 0.0)
     if len(style["pads"]) == 1:
         # The plenum, a post under each of the carburetor's studs.
         wx, wy = PLENUM
@@ -893,10 +949,12 @@ def intake_field(p, style):
             wide, top_ = style["log"]
             box = ca.smin(box, ca.box(p, (style["pads"][0][0], -wide, 9.5), (style["pads"][-1][0], wide, top_), 0.4), 0.4)
     runners = [np.full(len(p), 9.0)] * 2
-    for path, upper in style["runners"]:
+    for path, upper in style.get("runners", ()):
         one = ca.runner(p, [q for q, _ in smooth(path, 0.1)], style["tops"][upper], RUNNER_WIDTHS[upper], RUNNER_ROUND)
         runners[upper] = ca.smin(runners[upper], one, 0.3)
     top = ca.smin(ca.smin(runners[0], runners[1], 0.3), box, 0.4)
+    if "webers" in style:       # and the fins' base
+        top = np.minimum(riser_field(p), ca.box(p, (FINS[0] - 0.15, FIN_Y[0] - 0.3, 9.5), (FINS[1] + 0.15, FIN_Y[-1] + 0.3, FINS[2] - 0.3), 0.12))
     # No runner goes on past the wall.
     for s in (1, -1):
         a = (12.95 - s * y / S45 + z / S45 - 7.39) / 2
@@ -908,6 +966,8 @@ def intake_field(p, style):
         for along in INTAKE_BOLTS[s]:
             foot = p3(INTAKE_O + along, on_head(s, HEAD_W + 0.7, INTAKE_BOLT_H))
             solid = ca.smin(solid, ca.post(p, foot, inn, 0.46, BOLT_BOSS - 0.7, 0.05, 0.08), 0.3)
+            if "webers" in style:       # the runners are cut back round the bolts' heads
+                solid = ca.smax(solid, -ca.post(p, foot + (BOLT_BOSS - 0.7) * inn, inn, 0.46, 3.0, 0.05, 0.02), 0.08)
             if abs(along - 10.24) < 9:
                 top_ = foot + (BOLT_BOSS - 0.85) * inn - 0.3 * u
                 solid = ca.smin(solid, ca.rod(p, top_, (top_[0], s * 2.6, 10.8), 0.17), 0.25)
@@ -955,6 +1015,19 @@ def intake(d, kind="iron"):
         d.hexagon((x, y), 0.75)
         d.finish()
         d.extrude(sk, f"intake_plugs_{k}", 0.3)
+    if "webers" in style:
+        for k, ring in enumerate(weber_pads()):
+            sk = d.sketch("XY", f"Weber pad {k}", offset=WEBER_PAD - 0.12)
+            d.poly(ccw(ring))
+            d.finish()
+            d.extrude(sk, f"{nm}_pad ({10 + k})", 0.12)
+        x0, x1, top = FINS
+        for k, y in enumerate(FIN_Y):       # drawn a little into the base, round-topped
+            sk = d.sketch("YZ", f"Fin {k}", offset=x0)
+            w = FIN_W / 2
+            d.poly(ccw([(y - w, top - 0.4), (y + w, top - 0.4), (y + w, top - 0.07), (y + w - 0.07, top), (y - w + 0.07, top), (y - w, top - 0.07)]))
+            d.finish()
+            d.extrude(sk, f"{nm}_fins ({10 + k})", x1 - x0)
     (x, y), z, _ = INTAKE_BOSSES[0]
     d.cylinder("intake_plugs_sender", (x, y, z + 0.25), (0, 0, 1), 0.4, 0.5)
     for k, (cx, _, _) in enumerate(style["pads"]):
@@ -975,9 +1048,10 @@ def intake_meshes(kind):
     """{name: mesh} in inches: an intake's casting, the dark down its bores, the breather's tube."""
     style, (x0, x1) = INTAKES[kind], INTAKE_ENDS
     out = {"intake_manifold_casting": ca.skin(lambda p: intake_field(p, style), (x0 - 0.3, -9.0, 8.9), (x1 + 0.3, 9.0, 13.8), 0.1, INTAKE_TRIANGLES)}
-    out["intake_manifold_plenum_floor"] = em.merge([
-        em.disc((cx + x, y, BORE_FOOT + 0.03), (0, 0, 1), hx, 20) if hx == hy else em.rounded_rect((cx + x, y, BORE_FOOT + 0.03), (0, 0, 1), (1, 0, 0), hx, hy, hy - 0.005, 8)
-        for cx, _, _ in style["pads"] for x, y, hx, hy in style["bores"]])
+    if style["pads"]:
+        out["intake_manifold_plenum_floor"] = em.merge([
+            em.disc((cx + x, y, BORE_FOOT + 0.03), (0, 0, 1), hx, 20) if hx == hy else em.rounded_rect((cx + x, y, BORE_FOOT + 0.03), (0, 0, 1), (1, 0, 0), hx, hy, hy - 0.005, 8)
+            for cx, _, _ in style["pads"] for x, y, hx, hy in style["bores"]])
     out["intake_manifold_distributor_hole"] = em.disc((*DIST, DIST_SEAT + 0.004), (0, 0, 1), 0.98, 24)
     holes = []
     for s in (1, -1):
@@ -997,6 +1071,88 @@ def intake_meshes(kind):
             cap = ca.post(p, line[-1] - (0, 0, 0.1), (0, 0, 1), cap_r, tall, 0.45)
             return ca.smax(ca.smin(bent, cap, 0.12), bz + 0.1 - p[:, 2], 0.02)
         out["intake_breather_tube"] = ca.skin(tube, (bx - 0.8, by - 1.5, bz), (line[-1][0] + 1.5, by + 1.5, bz + 4.4), 0.07, 3600)
+    if "webers" in style:
+        out["intake_manifold_bores"] = em.merge([em.disc((at[0] + e * weber.BORE, at[1], WEBER_PAD + 0.004), (0, 0, 1), 0.95, 20)
+                                                 for at, _ in weber_places() for e in (1, -1)])
+        out.update(webers())
+    return out
+
+
+def webers():
+    """{name: mesh}: the four Webers, the linkage that works them and their fuel line."""
+    one, places = weber.carburetor(), weber_places()
+    out = {name: em.merge([weber.place(mesh, *at) for at in places]) for name, mesh in one.items()}
+    X, Y, Z = np.eye(3)
+    steel, brass, rod_ends = [], [], []
+    zs = WEBER_BASE + weber.SHAFT_Z
+    for s in (1, -1):
+        # The two shafts of a bank meet between its carburetors: a lever on each, a screw and its
+        # spring from one to the other to set them together, the arm up to the rod across.
+        front, back = sorted(at[0] for at, side in places if side == s)
+        a, b = front + weber.SHAFT_END, back - weber.SHAFT_END
+        c = np.array([0.0, s * WEBER_Y, zs])
+        for x, way in ((a, 1), (b, -1)):
+            brass.append(weber.plate([(0, 0, 0.36), (0.0, -s * 0.95, 0.2)], c + X * (x - 0.05), X, Y, 0.1, 0.01))
+            steel.append(weber.nut(c + X * (x + (0.05 if way > 0 else -0.05)), X * way, 0.5, 0.2, 0.08))
+        low = c - Z * 0.95
+        steel.append(weber.bar(low + X * (a - 0.2), X, 0.075, b - a + 0.4, 10))
+        brass.append(weber.spring(low + X * (a + 0.1), low + X * (b - 0.1), 0.14, 0.024, 6))
+        x = b if s > 0 else a
+        tip = c + X * x + Z * LINK_ARM
+        brass.append(weber.plate([(0, 0, 0.36), (LINK_ARM, 0, 0.2)], c + X * (x - 0.05), X, Z, 0.1, 0.01))
+        steel += [weber.bar(tip, X * np.sign(LINK_X - x), 0.09, abs(x - LINK_X) + 0.2, 10),
+                  weber.hexagon(tip, X * np.sign(x - LINK_X), 0.32, 0.18)]
+        end = np.array([LINK_X, tip[1], tip[2]])
+        steel += [weber.lathe(end - X * 0.13, X, [(0, 0), (0, 0.2), (0.05, 0.26), (0.21, 0.26), (0.26, 0.2), (0.26, 0)], 14),
+                  weber.bar(end - Y * s * 0.15, -Y * s, 0.11, 0.75, 10), weber.hexagon(end - Y * s * 0.62, -Y * s, 0.36, 0.14)]
+    half, zl = WEBER_Y - 0.76, zs + LINK_ARM
+    rod_ends.append(weber.hexagon((LINK_X, -half, zl), Y, 0.36, 2 * half))
+    out["linkage"] = em.merge(steel)
+    out["linkage_levers"] = em.merge(brass)
+    out["linkage_rod"] = em.merge(rod_ends)
+    # The fuel: a block on each carburetor's inlet held by its bolt, a braided hose from the front
+    # one to the back, round behind to the other bank; the gauge on the right front one.
+    blocks, bolts, blue, red, hoses = [], [], [], [], []
+    y1, zf = WEBER_Y + weber.INLET[0], WEBER_BASE + weber.INLET[1]
+    ym, half = y1 - 0.49, 0.55
+    at = {}
+    for (c, s) in places:
+        k = (s, 1 if c[0] > 0 else -1)
+        o = np.array([c[0], s * ym, zf])
+        bolts.append(weber.bar(o + Y * s * 0.29, Y * s, 0.33, 0.22, 16))      # the banjo's washers
+        blocks.append(weber.slab(weber.rect(-half, half, -0.33, 0.33, 0.05, 1), o, X, Z, -0.31, 0.31, 0.04, 0.04, 1))
+        bolts += [weber.lathe(o - Y * s * 0.31, -Y * s, [(0, 0.3), (0.05, 0.3), (0.05, 0)], 16), weber.hexagon(o - Y * s * 0.36, -Y * s, 0.52, 0.24)]
+        at[k] = o
+
+    def fitting(o, way):
+        """A hose's end on a block: the blue nut, the red socket; where the hose starts."""
+        blue.extend([weber.hexagon(o, way, 0.5, 0.2), weber.lathe(o + 0.2 * way, way, [(0, 0.2), (0.14, 0.2)], 12), weber.hexagon(o + 0.32 * way, way, 0.56, 0.34)])
+        red.extend([weber.lathe(o + 0.66 * way, way, [(0, 0.29), (0.1, 0.33)], 14), weber.hexagon(o + 0.76 * way, way, 0.62, 0.42),
+                    weber.lathe(o + 1.18 * way, way, [(0, 0.31), (0.12, 0.27), (0.12, 0.2)], 14)])
+        return o + 1.2 * way
+    for s in (1, -1):
+        a, b = fitting(at[s, -1] + X * half, X), fitting(at[s, 1] - X * half, -X)
+        hoses.append(weber.pipe([a, (a + b) / 2, b], 0.27, 14, False))
+    a, b = (fitting(at[s, 1] + X * half, X) for s in (1, -1))
+    far = max(a[0], b[0]) + 1.0
+    hoses.append(weber.pipe([a, *weber.fillet_path([a + X * 0.1, np.array([far + 1.2, a[1], zf]), np.array([far + 1.2, b[1], zf]), b + X * 0.1], 2.0, 9), b], 0.27, 14, False))
+    # The line up from the pump at the left front, round the distributor, to the left front one.
+    o = at[-1, -1] - X * half
+    blue.append(weber.hexagon(o, -X, 0.5, 0.45))
+    line = [q for q, _ in smooth([o - X * 0.4, *FUEL_LINE], 0.3)]
+    out["fuel_line"] = weber.pipe(line, 0.16, 10)
+    # The gauge, facing forward.
+    g = at[1, -1] - X * half - Y * 0.24        # to the block's inner edge, clear of the cover's screws
+    bolts.append(weber.hexagon(g, -X, 0.4, 0.25))
+    g = g - X * 0.25
+    out["fuel_gauge"] = weber.lathe(g, -X, [(0, 0), (0, 0.48), (0.08, 0.58), (0.62, 0.58), (0.62, 0.62), (0.72, 0.62), (0.74, 0.54), (0.68, 0.52)], 28)
+    out["fuel_gauge_face"] = em.disc(g - X * 0.68, -X, 0.53, 28)
+    marks = [em.rounded_rect(g - X * 0.686 + 0.41 * w, -X, w, 0.07, 0.014, 0.001, 1)
+             for w in (np.array([0.0, math.sin(t), math.cos(t)]) for t in np.linspace(-2.3, 2.3, 9))]
+    way = unit([0, 0.6, 0.55])
+    out["fuel_gauge_marks"] = em.merge([*marks, em.rounded_rect(g - X * 0.69 + 0.17 * way, -X, way, 0.24, 0.018, 0.001, 1), em.disc(g - X * 0.692, -X, 0.07, 10)])
+    out.update({"fuel_blocks": em.merge(blocks), "fuel_bolts": em.merge(bolts), "fuel_fittings_blue": em.merge(blue),
+                "fuel_fittings_red": em.merge(red), "fuel_hoses": em.merge(hoses)})
     return out
 
 
@@ -1544,10 +1700,24 @@ INTAKE_FINISHES = [("intake_manifold_rail", MACHINED), ("intake_manifold_pad", M
                    ("intake_breather_tube", CHROME), ("intake_breather_flange", CHROME), ("intake_breather", BLACK), ("intake_plugs", ZINC), ("intake", STEEL)]
 
 
+# With the Webers: the manifold polished, the carburetors in their own grey.
+WEBER_FINISHES = [("intake_manifold_bores", BLACK), ("intake_manifold_casting", POLISHED), ("intake_manifold_fins", POLISHED), ("intake_manifold_pad", POLISHED),
+                  ("carburetor_weber", mat("weber_grey", (0.40, 0.42, 0.44), 0.6, 0.45)), ("carburetor_brass", BRASS),
+                  ("carburetor_gaskets", mat("gasket", (0.30, 0.22, 0.12), 0.0, 0.8)), ("carburetor_slots", BLACK), ("carburetor_hardware", STEEL),
+                  ("velocity_stack_lip", RUBBER), ("velocity_stack_screen", CHROME), ("velocity_stack", SATIN_ALUMINUM),
+                  ("linkage_levers", BRASS), ("linkage_rod", SATIN_ALUMINUM), ("linkage", STEEL),
+                  ("fuel_blocks", SATIN_ALUMINUM), ("fuel_bolts", BRASS), ("fuel_line", mat("fuel_tube", (0.62, 0.62, 0.58), 0.4, 0.45)),
+                  ("fuel_fittings_blue", mat("anodized_blue", (0.02, 0.10, 0.42), 0.7, 0.3)),
+                  ("fuel_fittings_red", mat("anodized_red", (0.50, 0.02, 0.03), 0.7, 0.3)),
+                  ("fuel_hoses", mat("braided_steel", (0.50, 0.49, 0.47), 0.75, 0.5)),
+                  ("fuel_gauge_face", mat("gauge_white", (0.85, 0.85, 0.82), 0.0, 0.5)), ("fuel_gauge", BLACK)]
+
+
 def finish_for(name, what="engine"):
-    for prefix, mat in (INTAKE_FINISHES if what == "intake" else []) + FINISHES:
+    first = {"intake": INTAKE_FINISHES, "weber": WEBER_FINISHES + INTAKE_FINISHES}.get(what, [])
+    for prefix, finish in first + FINISHES:
         if name.startswith(prefix):
-            return mat
+            return finish
     return FORD_BLUE
 
 
@@ -1563,7 +1733,7 @@ def main():
     ap.add_argument("what", nargs="?", default="engine", choices=("engine", "intake"),
                     help="the whole engine (default); or an intake alone")
     ap.add_argument("--intake", default="single", choices=sorted(k for k in INTAKES if k != "iron"),
-                    help="which intake: one four-barrel's (default), two four-barrels' or three two-barrels'")
+                    help="which intake: one four-barrel's (default), two four-barrels', three two-barrels' or four Webers, with them on it")
     ap.add_argument("--steps", help="build only these of the engine's steps, comma-separated, to try them "
                                     f"({', '.join(ENGINE_STEPS)}); give --sc and --glb with it")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
@@ -1638,7 +1808,7 @@ def main():
     parts = []
     for name, (p, nr, i) in merged.items():
         p = p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36])
-        parts.append((name, p, nr, i, finish_for(name, args.what)))
+        parts.append((name, p, nr, i, finish_for(name, "weber" if args.what == "intake" and args.intake == "weber" else args.what)))
     write_glb(glb, parts)
     allp = np.concatenate([p for _, p, *_ in parts])
     print(f"{os.path.relpath(sc, ROOT)}\n{os.path.relpath(glb, ROOT)}: {len(parts)} bodies, "
