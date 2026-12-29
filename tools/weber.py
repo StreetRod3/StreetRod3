@@ -2,11 +2,9 @@
 """A Weber 48 IDA, the upright two-barrel with one barrel to a cylinder: a part of its own, for any
 engine's manifold.
 
-    python3 tools/weber.py                      # with straight stacks, screened
-    python3 tools/weber.py --stacks flared      # with flared ones, open
+    python3 tools/weber.py
 
-Writes resources/engines/carb-weber-48ida.sc and assets/parts/carb-weber-48ida.glb, or the same
-with -flared on the end. Its frame is its own: the origin under the middle of its base's gaskets, x
+Writes resources/engines/carb-weber-48ida.sc and assets/parts/carb-weber-48ida.glb. Its frame is its own: the origin under the middle of its base's gaskets, x
 along the engine with a barrel either way, +y the side its mixture screws and float bowl are on, z
 up. The design is in inches, the GLB in engine units of 0.22 m, so it stands on a manifold's pads by
 moving it there; on the bank where +y should face the other way, turn it half round. The scripts of
@@ -29,8 +27,7 @@ import numpy as np
 
 import castings as ca
 import engine_meshes as em
-from make_flathead import BLACK, RUBBER, SATIN_ALUMINUM, STEEL
-from make_sbc import CHROME
+from make_flathead import BLACK, STEEL
 from make_vw import BRASS, POLISHED, bar, fillet_path, hexagon, lathe, mat, nut, plate, rect, slab
 from make_wheels import SolidCraft, cmd, write_glb
 
@@ -43,9 +40,7 @@ SHAFT_END = 4.25            # and its ends, this far from the middle
 INLET = (-1.62, 4.45)       # the fuel's boss: its face's y, its z
 STACK = 2.26                # tall, over its seat
 STACK_R = 1.1
-BELL_R = 1.378              # the flared one's mouth, 70 mm across
-LIP_R = 1.43                # the rubber round the screened one's
-SCREEN_PITCH = 0.3
+BELL_R = 1.378              # its mouth, 70 mm across
 TRIANGLES = 4300
 
 X, Y, Z = np.eye(3)
@@ -110,33 +105,6 @@ def body_field(p):
     return ca.smax(ca.smin(solid, cover, 0.08), -z, 0.06)      # flat on its gaskets
 
 
-def screen(center, r, pitch=SCREEN_PITCH, web=0.075):
-    """A flat hexagonal screen across a stack's mouth, seen from above: a strip along each side the
-    holes share, a triangle where three meet."""
-    from shapely.geometry import Point, Polygon
-    round_ = Point(0, 0).buffer(r, 6)
-    small = (pitch - web) / math.sqrt(3)
-    corner = [small * np.array([math.cos(math.radians(60 * k + 30)), math.sin(math.radians(60 * k + 30))]) for k in range(6)]
-    a, b = pitch * np.array([1.0, 0.0]), pitch * np.array([0.5, math.sqrt(3) / 2])      # to the next holes
-    p, tris, n = [], [], int(r / pitch) + 2
-    for i in range(-2 * n, 2 * n + 1):
-        for j in range(-2 * n, 2 * n + 1):
-            c = i * a + j * b
-            if np.linalg.norm(c) > r + 2 * pitch:
-                continue
-            strips = [[c + corner[k], c + d + corner[(k + 4) % 6], c + d + corner[(k + 3) % 6], c + corner[(k + 1) % 6]] for k, d in ((5, a), (0, b), (1, b - a))]
-            joints = [[c + corner[0], c + a + corner[2], c + b + corner[4]], [c + corner[1], c + b + corner[3], c + b - a + corner[5]]]
-            for ring in strips + joints:
-                piece = Polygon(ring).intersection(round_)
-                if piece.area < 1e-4:
-                    continue
-                ring, m = list(piece.exterior.coords)[:-1], len(p)
-                p += ring
-                tris += [[m, m + k, m + k + 1] for k in range(1, len(ring) - 1)]
-    p = np.array([(x, y, 0.0) for x, y in p]) + center
-    return em.orient(p, np.tile(Z, (len(p), 1)), tris)
-
-
 def ring_slab(ring, z0, z1):
     """An outline (x, y) as a sheet, its edge only."""
     q = np.array(ring, float)
@@ -181,38 +149,21 @@ def spring(a, b, r, wire, turns):
     return pipe(path, wire, 3, False)
 
 
-def band():
-    """A stack's foot, where its two tabs hold it down: (height, radius)."""
-    return [(TOP - 0.02, STACK_R + 0.14), (TOP + 0.06, STACK_R + 0.14), (TOP + 0.08, STACK_R)]
-
-
-def straight_stack(c):
-    """A plain stack with a rubber lip and a screen: (metal, lip, screen)."""
-    metal = [lathe(c, Z, band() + [(TOP + STACK - 0.12, STACK_R)], 28),
-             lathe(c, Z, [(TOP + STACK - 0.1, STACK_R - 0.05), (TOP - 0.3, STACK_R - 0.1)], 24)]
-    mid, half = TOP + STACK - 0.13, 0.13
-    turn = [(mid + half * math.sin(t), LIP_R - 0.13 + 0.13 * math.cos(t)) for t in np.linspace(-math.pi / 2, math.pi / 2, 5)]
-    lip = lathe(c, Z, [(mid - half, STACK_R - 0.02)] + turn + [(mid + half - 0.04, STACK_R - 0.03), (mid, STACK_R - 0.07)], 28, True)
-    return metal, [lip], [screen(c + Z * (mid + 0.03), STACK_R - 0.05)]
-
-
-def flared_stack(c):
-    """An open stack, its mouth flared out to a rolled lip."""
+def stack(c):
+    """An open stack on the foot its two tabs hold down, its mouth flared out to a rolled lip."""
     foot, rise = TOP + STACK - 0.5, 0.45
     out = lambda t: (foot + rise * math.sin(t), STACK_R + (BELL_R - 0.05 - STACK_R) * (1 - math.cos(t)))    # noqa: E731
     flare = [out(t) for t in np.linspace(0, math.pi / 2, 6)]
     rim = [(foot + rise + 0.05 * math.sin(t), BELL_R - 0.05 + 0.05 * math.cos(t)) for t in np.linspace(-0.8, 2.2, 4)]
     inner = [(h + 0.03, r - 0.05) for h, r in (out(t) for t in np.linspace(1.25, 0, 4))]
-    return [lathe(c, Z, band() + [(foot, STACK_R)], 32), lathe(c, Z, flare + rim + inner + [(TOP - 0.3, STACK_R - 0.1)], 32, True)], [], []
+    band = [(TOP - 0.02, STACK_R + 0.14), (TOP + 0.06, STACK_R + 0.14), (TOP + 0.08, STACK_R)]
+    return [lathe(c, Z, band + [(foot, STACK_R)], 32), lathe(c, Z, flare + rim + inner + [(TOP - 0.3, STACK_R - 0.1)], 32, True)]
 
 
-STACKS = {"screened": straight_stack, "flared": flared_stack}
-
-
-def carburetor(style="screened"):
+def carburetor():
     """{name: mesh}: one carburetor with its stacks."""
     metal = ca.skin(body_field, (-4.4, -2.1, -0.15), (4.4, 2.2, TOP + 0.2), 0.055, TRIANGLES)
-    steel, brass, gaskets, dark, stacks, lips, screens, throats = [], [], [], [], [], [], [], []
+    steel, brass, gaskets, dark, stacks, throats = [], [], [], [], [], []
     gaskets.append(ring_slab(seam_ring(0.02), SEAM - 0.03, SEAM + 0.03))
     steel += [bar(-X * SHAFT_END + Z * SHAFT_Z, X, 0.155, 2 * SHAFT_END, 12)]
     for e in (1, -1):
@@ -238,8 +189,7 @@ def carburetor(style="screened"):
         a, way = np.array([e * (BORE - 0.45), 1.74, 1.08]), em.unit((0, 1, 0.15))
         brass += [spring(a, a + way * 0.42, 0.115, 0.026, 4), bar(a, way, 0.06, 0.44, 6), bar(a + way * 0.42, way, 0.15, 0.17, 10, 0.02)]
         # The stack, and down it the small venturi's top.
-        for own, new in zip((stacks, lips, screens), STACKS[style](c)):
-            own += new
+        stacks += stack(c)
         stacks.append(lathe(c, Z, [(TOP - 0.3, 0.42), (TOP + 1.3, 0.42), (TOP + 1.32, 0.35), (TOP + 0.6, 0.33)], 14))
         dark.append(em.disc(c + Z * (TOP + 0.62), Z, 0.34, 16))
         throats.append(em.disc(c + Z * (TOP - 0.28), Z, STACK_R - 0.09, 20))
@@ -248,7 +198,7 @@ def carburetor(style="screened"):
               slab(rect(-0.92, 0.92, -0.5, 0.56, 0.28, 3), (0, 0, 0), X, Y, TOP - 0.14, TOP + 0.1, 0, 0.1, 2, (False, True)),
               lathe((0, -1.12, TOP - 0.21), Z, [(0, 0.4), (0.07, 0.4), (0.07, 0)], 14), hexagon((0, -1.12, TOP - 0.14), Z, 0.66, 0.2)]
     out = {"carburetor": [metal], "carburetor_hardware": steel, "carburetor_brass": brass, "carburetor_gaskets": gaskets,
-           "carburetor_slots": dark, "carb_throat": throats, "velocity_stack": stacks, "velocity_stack_lip": lips, "velocity_stack_screen": screens}
+           "carburetor_slots": dark, "carb_throat": throats, "velocity_stack": stacks}
     return {name: em.merge(pieces) for name, pieces in out.items() if pieces}
 
 
@@ -265,32 +215,30 @@ def place(mesh, at, side=1):
 
 FINISHES = {"carburetor": mat("weber_grey", (0.40, 0.42, 0.44), 0.6, 0.45), "carburetor_hardware": STEEL, "carburetor_brass": BRASS,
             "carburetor_gaskets": mat("gasket", (0.30, 0.22, 0.12), 0.0, 0.8), "carburetor_slots": BLACK, "carb_throat": BLACK,
-            "velocity_stack": SATIN_ALUMINUM, "velocity_stack_lip": RUBBER, "velocity_stack_screen": CHROME}
+            "velocity_stack": POLISHED}
 
 
 def main():
     ap = argparse.ArgumentParser(description="Build a Weber 48 IDA in SolidCraft and export it as a game GLB.")
-    ap.add_argument("--stacks", default="screened", choices=sorted(STACKS), help="straight with screens (default), or flared and open")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--solidcraft", default="solidcraft-cli", help="solidcraft-cli, or the SolidCraft AppImage")
     args = ap.parse_args()
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    stem = "carb-weber-48ida" + ("" if args.stacks == "screened" else "-" + args.stacks)
+    stem = "carb-weber-48ida"
     sc = os.path.abspath(args.sc or os.path.join(root, "resources", "engines", stem + ".sc"))
     glb = os.path.abspath(args.glb or os.path.join(root, "assets", "parts", stem + ".glb"))
     tool = shutil.which(args.solidcraft) or args.solidcraft
     if not os.path.exists(tool):
         sys.exit(f"no SolidCraft command line at {args.solidcraft}")
-    meshes = carburetor(args.stacks)
+    meshes = carburetor()
     with tempfile.TemporaryDirectory() as tmp:
         script = os.path.join(tmp, "empty.json")
         with open(script, "w") as f:
             json.dump({"commands": [cmd("document.units", units="in")]}, f)
         SolidCraft(tool).run(script, "--save", sc)
         em.insert_meshes(SolidCraft(tool).run, sc, meshes, tmp)
-    metal = {**FINISHES, **({"velocity_stack": POLISHED} if args.stacks == "flared" else {})}
-    write_glb(glb, [(name, p * 0.0254 / 0.22, n, i, metal[name]) for name, (p, n, i) in meshes.items()])
+    write_glb(glb, [(name, p * 0.0254 / 0.22, n, i, FINISHES[name]) for name, (p, n, i) in meshes.items()])
     print(f"{os.path.relpath(sc, root)}\n{os.path.relpath(glb, root)}: {len(meshes)} bodies, {sum(len(i) for *_, i in meshes.values()) // 3} triangles")
 
 

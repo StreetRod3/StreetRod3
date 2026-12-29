@@ -286,5 +286,3 @@ assets/parts/fe-intake-weber.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/fe-intake-weber.sc filter=lfs diff=lfs merge=lfs -text
 assets/parts/carb-weber-48ida.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/carb-weber-48ida.sc filter=lfs diff=lfs merge=lfs -text
-assets/parts/carb-weber-48ida-flared.glb filter=lfs diff=lfs merge=lfs -text
-resources/engines/carb-weber-48ida-flared.sc filter=lfs diff=lfs merge=lfs -text

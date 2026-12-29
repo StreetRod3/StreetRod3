@@ -48,18 +48,18 @@ The flanges, bolts and pushrod holes are the stock one's, from Ford's drawings; 
 
 ## The Webers
 
-The carburetor is a part of its own, `carb-weber-48ida`, for any engine: `python3 tools/weber.py` builds it with straight screened stacks as in the photo, and `--stacks flared` with open flared ones. `python3 tools/make_fe.py intake --intake weber` builds the FE's bare manifold with the linkage and fuel line that go on once the carburetors are fitted; `weber_places()` in that script has where the four stand, the left bank's turned half round. `renders/webers-vs-photo.png` has them together beside the photo and `renders/weber-parts.png` has the parts apart.
+The carburetor is a part of its own, `carb-weber-48ida`, for any engine: `python3 tools/weber.py` builds it, with open flared stacks. The rubber rings and mesh screens on the photo's are left off. `python3 tools/make_fe.py intake --intake weber` builds the FE's bare manifold with the linkage and fuel line that go on once the carburetors are fitted; `weber_places()` in that script has where the four stand, the left bank's turned half round. `renders/webers-vs-photo.png` has them together beside the photo and `renders/weber-parts.png` has the parts apart.
 
 | Part | Where its numbers are from |
 | --- | --- |
 | Carburetor's flange and bores | Weber's: bores 120 mm apart, studs 45 by 64 mm (`reference/parts/vw-1600/notes.md`). The FE's ports are 4.63 in apart, so the bores stand within 0.05 in of them |
 | Carburetor's shape | [Weber's exploded view of the 48 IDA](https://appletreeauto.com/files/attachments/36888/48IDA.pdf) and `intakes/weber-on-fe.jpg` |
 | Carburetor's height, 4.9 in to the stacks' seats | Weber's drawing leaves it out. [An owner gives 5 in](https://www.speedsterowners.com/topic/fs-weber-48-ida-carbs?nc=1), and a camera fitted to the eight stacks in the photo gives 4.8 in, from 4.7 to 4.95. [Another owner has it about 7 in](https://pantera.infopop.cc/topic/weber-idf-s-and-panteras?page=2&nc=1) to the top of the stacks, against 7.16 in here |
-| Stacks, 2.26 in tall and 2¾ in across the bell | [Pegasus's listing](https://www.pegasusautoracing.com/productdetails.asp?RecID=31894), 57.5 by 70 mm. The photo gives the same height; the tube, 2.2 in across, and the rubber lip, 2.86 in, are measured off it |
+| Stacks, 2.26 in tall and 2¾ in across the bell | [Pegasus's listing](https://www.pegasusautoracing.com/productdetails.asp?RecID=31894), 57.5 by 70 mm. The photo gives the same height; the tube, 2.2 in across, is measured off it |
 | Throttle shaft, 8½ in end to end | The owner who gives the 5 in, taken as the shaft's ends |
 | Manifold's runners and pads | The photo hides them. Each runs straight out of its port and turns up to a two-stud pad, as on [Speedmaster's individual-runner manifolds](https://www.speedmaster79.com/Ford-FE-390-427-428-Downdraft-EFI-Stack-Intake-Manifold-System-Complete-Black) |
 | Manifold's flanges, bolts, pushrod holes, water crossover | The other FE intakes' |
-| Fins on the deck, screens, gauge, hoses, the rod across | The photo |
+| Fins on the deck, gauge, hoses, the rod across | The photo |
 | Fuel line down to the pump, the levers between the carburetors | Made up to fit this engine; the photo does not show them whole |
 
 The Beetle's Webers are an earlier model with the same height overall, but a shorter body, 4.25 in to the stacks' seats, and longer stacks, 2.9 in.
