@@ -1481,6 +1481,8 @@ class FlatTwin:
 	## The air horns' and the cleaners' tops.
 	var carb_top: float
 	var cleaner_top: float
+	## How far over its pad a carburetor with a model of its own stands, on its gaskets.
+	var seat: float
 	## The left one's hold-down nuts, rear one first; the right's are mirrored.
 	var nuts: Array[Vector3]
 	## The cleaner's nut stands off the middle of its lid.
@@ -1519,12 +1521,13 @@ static func _vw_layout() -> FlatLayout:
 	kadron.nuts = [Vector3(-28.0, -28.0, 35.0), Vector3(28.0, 28.0, 35.0)]
 	kadron.wing = Vector3(-27.0, 0.0, 0.0)
 	vw.twins["vw-kadron"] = kadron
-	# The Webers' outer nuts, one under each barrel.
+	# The Webers, from tools/weber.py: their outer screws, one under each barrel.
 	var weber := FlatTwin.new()
 	weber.pads = [Vector3(40.0, 364.0, 156.0), Vector3(3.0, -364.0, 156.0)]
-	weber.carb_top = 182.0
-	weber.cleaner_top = 182.0
-	weber.nuts = [Vector3(-82.5, 32.0, 10.4), Vector3(82.5, 32.0, 10.4)]
+	weber.seat = 1.5
+	weber.carb_top = 183.4
+	weber.cleaner_top = 183.4
+	weber.nuts = [Vector3(-82.5, 32.0, 12.2), Vector3(82.5, 32.0, 12.2)]
 	vw.twins["vw-ida"] = weber
 	vw.belt_x = -203.0
 	vw.pulley_front = -214.0
@@ -2880,16 +2883,25 @@ func _build_carb(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
 
 
 ## The flat-four's carburetor: the stock one from the engine's model, or the one of a pair
-## that stands on `pad`, from its own model or their intake's, with what joins the two once
-## both are on.
+## that stands on `pad`, from their intake's model, or from its own, turned half round on the
+## right so its outer side is out there too. What joins the two comes with the intake's model,
+## once both are on.
 func _build_flat_carb(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
 	var layout := _flat()
-	if _flat_twin() == null and not part.has("model"):
+	var twin := _flat_twin()
+	if twin == null and not part.has("model"):
 		_add_model_nodes(rig, layout.nodes_carb, true)
 		return
-	var path := _part_model(part if part.has("model") else _view_part(GameState.SLOT_INTAKE))
-	var bank := "_left" if pad.y > 0.0 else "_right"
-	_add_model_filtered(rig, path, func(n: String) -> bool: return _begins_any(n, layout.nodes_carb) and n.ends_with(bank))
+	var path := _part_model(_view_part(GameState.SLOT_INTAKE))
+	if part.has("model"):
+		# The hood screen turns the outer two of its base's screws, and draws those itself.
+		var own := _add_model_filtered(rig, _part_model(part), func(n: String) -> bool: return all_bolts or not n.begins_with("carburetor_screw"))
+		if own != null:
+			own.position = pad + Vector3(0.0, 0.0, (twin.seat if twin != null else 0.0) * FlatLayout.MM)
+			own.rotation.z = 0.0 if pad.y > 0.0 else PI
+	else:
+		var bank := "_left" if pad.y > 0.0 else "_right"
+		_add_model_filtered(rig, path, func(n: String) -> bool: return _begins_any(n, layout.nodes_carb) and n.ends_with(bank))
 	if pad.y < 0.0 and _view_fitted(GameState.SLOT_CARB):
 		_add_model_filtered(rig, path, func(n: String) -> bool: return _begins_any(n, layout.nodes_linkage))
 

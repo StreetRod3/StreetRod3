@@ -752,3 +752,5 @@ The transmission's two bolts go into a tray on a stand under the engine when the
 The downloadable and web builds no longer crash on going into the garage. The radio's button texture was read from its PNG file, which is there when the game runs from the project but not in an exported build, where the missing picture stopped the whole game. It now comes from the imported texture. Exported builds also show the wheels' pictures at Royal Rods again, which were left out because the check for the model looked for the original GLB file.
 
 The game is version 0.4.0.
+
+The Beetle's dual Webers are a new and more accurate model of the 48 IDA, with a taller body, shorter velocity stacks, the float bowl's brass lid and the mixture screws. The carburetor is a part on its own instead of being built into the Beetle's intake, so other engines can use it too.

@@ -1398,7 +1398,7 @@
       "cfm": 420,
       "name": "Weber 48 IDA carburetor",
       "price": 170,
-      "model": "res://assets/parts/vw-1600-intake-ida.glb",
+      "model": "res://assets/parts/carb-weber-48ida.glb",
       "hp": 14,
       "vmax": 5
     },

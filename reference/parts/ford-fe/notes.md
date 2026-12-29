@@ -62,7 +62,7 @@ The carburetor is a part of its own, `carb-weber-48ida`, for any engine: `python
 | Fins on the deck, gauge, hoses, the rod across | The photo |
 | Fuel line down to the pump, the levers between the carburetors | Made up to fit this engine; the photo does not show them whole |
 
-The Beetle's Webers are an earlier model with the same height overall, but a shorter body, 4.25 in to the stacks' seats, and longer stacks, 2.9 in.
+The Beetle's pair in the game is this same model.
 
 | Path | What it is |
 | --- | --- |

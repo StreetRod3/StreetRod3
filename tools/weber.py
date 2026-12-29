@@ -7,7 +7,9 @@ engine's manifold.
 Writes resources/engines/carb-weber-48ida.sc and assets/parts/carb-weber-48ida.glb. Its frame is its own: the origin under the middle of its base's gaskets, x
 along the engine with a barrel either way, +y the side its mixture screws and float bowl are on, z
 up. The design is in inches, the GLB in engine units of 0.22 m, so it stands on a manifold's pads by
-moving it there; on the bank where +y should face the other way, turn it half round. The scripts of
+moving it there; on the bank where +y should face the other way, turn it half round. The base's two
+screws on the +y side are bodies of their own, for the hood screen to leave out and draw its own.
+The scripts of
 the manifolds it goes on take the places of its shaft, its fuel inlet and its base from here.
 
 The bores are Weber's 120 mm apart and the base's studs 45 by 64 mm apart round each, from its
@@ -163,16 +165,16 @@ def stack(c):
 def carburetor():
     """{name: mesh}: one carburetor with its stacks."""
     metal = ca.skin(body_field, (-4.4, -2.1, -0.15), (4.4, 2.2, TOP + 0.2), 0.055, TRIANGLES)
-    steel, brass, gaskets, dark, stacks, throats = [], [], [], [], [], []
+    steel, brass, gaskets, dark, stacks, throats, turned, sockets = [], [], [], [], [], [], [], []
     gaskets.append(ring_slab(seam_ring(0.02), SEAM - 0.03, SEAM + 0.03))
     steel += [bar(-X * SHAFT_END + Z * SHAFT_Z, X, 0.155, 2 * SHAFT_END, 12)]
     for e in (1, -1):
         c = X * e * BORE
         gaskets.append(ring_slab([(e * (BORE + a), b) for a, b in flange_ring(0.02)], -0.06, 0.02))
         for a, b in (STUD, (-STUD[0], -STUD[1])):       # socket-head screws
-            at = c + np.array([e * a, b, 0.41])
-            steel += [lathe(at, Z, [(0, 0.34), (0.05, 0.34), (0.05, 0)], 12), bar(at + Z * 0.05, Z, 0.235, 0.32, 12, 0.03)]
-            dark.append(em.disc(at + Z * 0.374, Z, 0.12, 6))
+            at, own, slot = c + np.array([e * a, b, 0.41]), *((turned, sockets) if b > 0 else (steel, dark))
+            own += [lathe(at, Z, [(0, 0.34), (0.05, 0.34), (0.05, 0)], 12), bar(at + Z * 0.05, Z, 0.235, 0.32, 12, 0.03)]
+            slot.append(em.disc(at + Z * 0.374, Z, 0.12, 6))
         steel.append(hexagon(X * e * (BORE + 1.61) + Z * SHAFT_Z, X * e, 0.5, 0.09))
         for a, b in SCREWS:                             # slotted, cheese-headed
             at = np.array([e * a, b, SEAM + 0.41])
@@ -198,7 +200,8 @@ def carburetor():
               slab(rect(-0.92, 0.92, -0.5, 0.56, 0.28, 3), (0, 0, 0), X, Y, TOP - 0.14, TOP + 0.1, 0, 0.1, 2, (False, True)),
               lathe((0, -1.12, TOP - 0.21), Z, [(0, 0.4), (0.07, 0.4), (0.07, 0)], 14), hexagon((0, -1.12, TOP - 0.14), Z, 0.66, 0.2)]
     out = {"carburetor": [metal], "carburetor_hardware": steel, "carburetor_brass": brass, "carburetor_gaskets": gaskets,
-           "carburetor_slots": dark, "carb_throat": throats, "velocity_stack": stacks}
+           "carburetor_slots": dark, "carb_throat": throats, "velocity_stack": stacks,
+           "carburetor_screws": turned, "carburetor_screw_sockets": sockets}
     return {name: em.merge(pieces) for name, pieces in out.items() if pieces}
 
 
@@ -215,7 +218,8 @@ def place(mesh, at, side=1):
 
 FINISHES = {"carburetor": mat("weber_grey", (0.40, 0.42, 0.44), 0.6, 0.45), "carburetor_hardware": STEEL, "carburetor_brass": BRASS,
             "carburetor_gaskets": mat("gasket", (0.30, 0.22, 0.12), 0.0, 0.8), "carburetor_slots": BLACK, "carb_throat": BLACK,
-            "velocity_stack": POLISHED}
+            "velocity_stack": POLISHED,
+            "carburetor_screws": STEEL, "carburetor_screw_sockets": BLACK}
 
 
 def main():
