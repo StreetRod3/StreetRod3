@@ -49,7 +49,7 @@ filter low on the left, the starter on the right. It has:
   manifolds     cast iron shaped like headers, as the 1966 photo's: a flange on each port,
                 a thick runner out of each, down and back into a cast collector behind the
                 back port, the outlet down at the back
-  headers       (built alone) long tubes or shorties, as make_sbf.py's
+  headers       (built alone) long tubes or shorties, drawn by headers.py
   aluminum intake (built alone) the stock intake's floor, flanges and runners in natural
                 aluminum with one four-barrel pad in the plenum's middle
   cross-ram     (built alone) the race intake: a plenum along each side of the valley
@@ -102,6 +102,7 @@ from make_sbf import grooves, rise_path, shrunk  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 from make_vw import hexagon, lathe  # noqa: E402
 import engine_meshes as em  # noqa: E402
+import headers as hd  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STEM = "engine-hemi-426"
@@ -162,6 +163,7 @@ PORT_OPENING = (1.55, 1.25, 0.35)            # across, up, corner
 PORT_PAD = [(-1.5, 0.0, 0.42), (-0.75, -0.72, 0.25), (0.75, -0.72, 0.25), (1.5, 0.0, 0.42),
             (0.75, 0.68, 0.25), (-0.75, 0.68, 0.25)]
 PORT_PAD_T = 0.2
+PORT_FACE = 0.2                              # where the exhausts bolt on, out from the head's face
 PORT_BOLT_X = 1.5
 # The lower head bolts on bosses up the outer side, along the bank: a, and the bosses'
 # foot and top and the bolts' tops (h).
@@ -267,13 +269,20 @@ MANIFOLD_LEAN = (0.7, 0.58, 0.0, 0.0)   # the front two drop leaning back, so th
 MANIFOLD_COLLECTOR = ((9.3, 12.2, 2.6), (0.8, 0.0, -0.6))
 MANIFOLD_OUTLET_D = 2.2
 MANIFOLD_FLARE = (3.0, 1.15, 3.6)
-# Headers, as make_sbf.py's: the collectors' front ends (x along the bank, |y|, z) and axis.
-COLLECTOR = {"long": ((10.0, 12.8, -5.5), (0.75, 0.0, -0.66)),
-             "shorty": ((3.5, 13.4, -0.5), (0.8, 0.0, -0.6))}
-PRIMARY_D = 1.875
-PRIMARY_OUT = (1.0, 1.8)
-PRIMARY_MID_Z = 4.0
-PRIMARY_LEAN = (-0.3, 0.0, 0.0, 0.3)
+# Headers, as headers.py's are given: long tubes after Hooker's 5210 for the Challenger, shorties
+# after a tight-tucked set for the older Chrysler Hemis (reference/parts/426/headers). A bank's
+# ways are the collector's mouth and the tubes' corners as (x from the bank's middle,
+# out, up) from the ports' middles.
+HEADERS = {
+    "shorty": {"dia": 1.875, "radius": 1.5, "neck": 0.25, "merge": (2.6, 0.7, 1.5), "fluted": 0.6},
+    "long": {"dia": 2.0, "radius": 1.9, "neck": 0.25, "merge": (3.4, 2.4, 1.5), "fluted": 1.0}}
+LONG_WAYS = {"mouth": (12.01, 1.47, -14.19), "axis": (0.95, 0.0, -0.31), "mouths": [(1, -1), (-1, -1), (-1, 1), (1, 1)], "out": (2.48, 2.85, 2.61, 2.52), "run": (2.62, 7.05, 2.0, 1.13), "via": {0: [(-0.66, 2.71, -10.3)], 2: [(3.63, 2.71, -7.88)]}}
+SHORTY_WAYS = {"mouth": (0.91, 1.81, -7.78), "axis": (0.3, 0.0, -0.954), "mouths": [(1, -1), (-1, -1), (-1, 1), (1, 1)], "out": (2.65, 2.57, 2.59, 2.6), "run": (0.7, 1.89, 1.3, 0.71), "via": {}}
+HEADER_WAYS = {"long": {1: LONG_WAYS, -1: LONG_WAYS}, "shorty": {1: SHORTY_WAYS, -1: SHORTY_WAYS}}
+HEADER_BORE = (1.55, 1.25, 0.35)    # the ports in the flange: across, tall, corner
+# The flange, off the gaskets: one bar over the four ports, (x from the bank's middle, v up from the
+# ports' middles), its lower corners cut off.
+HEADER_BAR = [(-8.5, -0.9), (8.5, -0.9), (9.1, -0.35), (9.1, 0.9), (-9.1, 0.9), (-9.1, -0.35)]
 
 # Front: the timing cover's outline across (circles ((y, z), r) counterclockwise) out to the
 # seal's face, the pump housing's pad on it out to its face, the pump's body on that, high
@@ -1234,7 +1243,7 @@ def coil(d):
 
 # Exhaust manifolds and headers.
 
-def primaries(d, s, front, axis, name, dia, out, mid_z, spread, lean=PRIMARY_LEAN, direct=()):
+def primaries(d, s, front, axis, name, dia, out, mid_z, spread, lean, direct=()):
     """Four tubes from bank s's ports, each out of its port, bent down to mid_z and then
     one bend back into a mouth at front, the four mouths two by two, spread apart, round
     the collector's axis. Those in direct (counted front to back) bend once out of their
@@ -1320,25 +1329,49 @@ def iron_manifolds(d):
         d.cylinder(f"exhaust_manifold_bore_{s}", end - 0.6 * axis, axis, MANIFOLD_OUTLET_D - 0.45, 0.02)
 
 
-def headers(d, style):
-    """make_sbf.py's headers on these heads: a flange over the four ports, four primaries
-    out of them, each down and one bend back into a merge cone and collector."""
-    (cx, cy, cz), axis = COLLECTOR[style]
-    axis = unit(axis)
+def header_flange():
+    """The headers' flange, (x from the bank's middle, v up from the ports' middles), as a list of points."""
+    from shapely.geometry import Polygon
+    return list(Polygon(HEADER_BAR).buffer(-0.3).buffer(0.3, 8).simplify(0.012).exterior.coords)[:-1]
+
+
+def header_frame(s):
+    """The middle of bank s's ports on their pads' faces, the way up the face and out of it, in 3D."""
+    _, up, n = exhaust_face(s)
+    return p3(bank_x(s, 0.0), port_center(s) + PORT_FACE * n), v3(up), v3(n)
+
+
+def header_routes(style, s):
+    """Bank s's four primaries' ways and its collector's mouth and axis (headers.py), and the set."""
+    o, _, n = header_frame(s)
+    at = lambda x, out, up: o + np.array([x, s * out, up])
+    ways = HEADER_WAYS[style][s]
+    mouth = at(*ways["mouth"])
+    corners = {k: [(p[0] - mouth[0], abs(p[1]), p[2]) for p in (at(*q) for q in via)] for k, via in ways["via"].items()}
+    h = {**HEADERS[style], **ways, "via": corners}
+    routes, axis = hd.routes(h, s, mouth, [(at(x, 0.0, 0.0), n) for x in BORE_X])
+    return routes, mouth, axis, h
+
+
+def header_meshes(style):
+    """{name: mesh} in inches: the primaries."""
+    out = {}
     for s in (1, -1):
-        n = v3(exhaust_face(s)[2])
-        pc = port_center(s)
-        xs = port_xs(s)
-        sk, to2d = d.plane(p3(0.0, pc), (1, 0, 0), n, f"Header flange {s}")
-        a, b = to2d(p3(min(xs) - 1.9, pc)), to2d(p3(max(xs) + 1.9, pc))
-        d.rounded((min(a[0], b[0]), a[1] - 0.85), (max(a[0], b[0]), a[1] + 0.85), 0.3)
-        d.finish()
-        d.extrude(sk, f"exhaust_flange_{s}", 0.375)
-        front = np.array([bank_x(s, cx), s * cy, cz])
-        primaries(d, s, front, axis, "exhaust_runner", PRIMARY_D, PRIMARY_OUT, PRIMARY_MID_Z, 0.7)
-        d.cone(f"exhaust_collector_{s}", front - 0.4 * axis, axis, 2.3, 1.6, 3.6)
-        d.cylinder(f"exhaust_collector_pipe_{s}", front + 3.2 * axis, axis, 3.2, 3.0)
-        d.cylinder(f"exhaust_collector_flange_{s}", front + 6.2 * axis, axis, 4.8, 0.375)
+        routes, _, _, h = header_routes(style, s)
+        out.update({f"exhaust_runner_{s}_{k}": hd.primary(h, route, header_frame(s)[2], HEADER_BORE[:2]) for k, route in enumerate(routes)})
+    return out
+
+
+def headers(d, style):
+    """A set of headers alone: on each head one flange over the four ports with its bolts, the
+    collector and its flange. The primaries between them are header_meshes()."""
+    bolts = [(x + dx, 0.0) for x in BORE_X for dx in (-PORT_BOLT_X, PORT_BOLT_X)]
+    for s in (1, -1):
+        o, up, n = header_frame(s)
+        hd.flange(d, s, o, up, n, header_flange(), [(x, 0.0) for x in BORE_X], HEADER_BORE, bolts)
+        hd.bolts(d, s, o, up, n, bolts)
+        _, mouth, axis, h = header_routes(style, s)
+        hd.collector(d, s, h, mouth, axis)
 
 
 # The front of the engine.
@@ -1586,7 +1619,7 @@ REDUCE_FACTORS = [
     ("exhaust_manifold_runner", "r0.06"), ("exhaust_manifold_collector", "r0.12"),
     ("exhaust_manifold_outlet_flange", ROUND), ("exhaust_manifold_outlet", "r0.12"),
     ("exhaust_manifold_bore", ROUND), ("exhaust_manifold", "r0.2"),
-    ("exhaust_collector", ROUND), ("exhaust_runner", "r0.06"),
+    ("exhaust_flange", "n1200"), *hd.REDUCE,
     ("cylinder_head", 0), ("head_bolts", 0), ("exhaust_port_bolts", 0),
     ("valve_cover_breather", ROUND), ("valve_cover_filler", ROUND), ("oil_filler", ROUND),
     ("alternator_fan_vanes", 0), ("crank_pulley", ROUND), ("upper_pulley", ROUND), ("alternator", ROUND),
@@ -1605,7 +1638,8 @@ FINISHES = [
     ("freeze_plug", STEEL),
     ("intake_bolts", STEEL), ("intake_manifold_plenum_floor", BLACK),
     ("thermostat_neck_bore", BLACK), ("water_pump_inlet_bore", BLACK), ("water_pump_heater_bore", BLACK),
-    ("exhaust_manifold_bore", BLACK), ("exhaust_manifold", CAST_IRON), ("exhaust", HEADER),
+    ("exhaust_manifold_bore", BLACK), ("exhaust_manifold", CAST_IRON),
+    ("exhaust_bolts", STEEL), ("exhaust_bore", BLACK), ("exhaust", HEADER),
     ("ignition_coil_strap", STEEL), ("ignition_coil", BLACK),
     ("carb_throat", BLACK), ("carburetor", ZINC),
     ("air_cleaner_element", FILTER), ("air_cleaner_wingnut", CHROME), ("air_cleaner", BLACK),
@@ -1694,7 +1728,7 @@ def main():
     ap.add_argument("what", nargs="?", default="engine", choices=("engine", "headers", "intake"),
                     help="the whole engine with its cast-iron manifolds (default); or alone: a set of "
                          "headers, an intake")
-    ap.add_argument("--headers", default="long", choices=sorted(COLLECTOR),
+    ap.add_argument("--headers", default="long", choices=sorted(HEADERS),
                     help="which headers: long tubes (default) or shorties")
     ap.add_argument("--intake", default="aluminum", choices=("aluminum", "crossram"),
                     help="which intake: the aluminum single four-barrel (default) or the race cross-ram")
@@ -1737,7 +1771,7 @@ def main():
         front(d)
         bottom(d)
 
-    meshes = {**internals_meshes(), **valve_covers()} if args.what == "engine" else {}
+    meshes = {"engine": lambda: {**internals_meshes(), **valve_covers()}, "headers": lambda: header_meshes(args.headers), "intake": dict}[args.what]()
     with tempfile.TemporaryDirectory() as tmp:
         obj = os.path.join(tmp, "engine.obj")
         d.c.append(cmd("file.export_obj", path=obj))

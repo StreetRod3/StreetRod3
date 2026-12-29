@@ -413,8 +413,8 @@ const HEMI_EXHAUST_RUN := Vector3(9.0, 13.0, 7.0)
 ## The headers' collector ends (x along the bank, before its offset; |y|, z), where the
 ## head pipes bolt on.
 const HEMI_COLLECTOR_ENDS := {
-	"shorty": Vector3(8.62, 13.4, -4.34),
-	"long-tube": Vector3(14.8, 12.8, -9.73),
+	"shorty": Vector3(2.01, 15.11, -1.72),
+	"long-tube": Vector3(17.88, 14.77, -6.54),
 }
 ## The speed parts' own models, and the pads of the intakes that are not the stock one's.
 const HEMI_HEADERS := {
