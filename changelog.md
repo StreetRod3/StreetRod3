@@ -778,3 +778,5 @@ The flathead also has two sets of tube headers. The lakes headers ($420, 18 hors
 The slant six's headers are redone after photos of Clifford's set. They come in two halves, three tubes each into a merged collector, and the pipes under the car start where the collectors end.
 
 The Stovebolt's split cast-iron headers are redone after photos of Fenton's. Each half is one casting that drops from its end port under the intake, takes in the middle port's leg and turns down to a two-bolt flange, and the pipes under the car start at the new outlets.
+
+Exhaust manifolds are easier to find and click from under the car. The floor used to cover most of the engine, and the click areas were boxes that did not follow the part fitted, so the Stovebolt's manifold could not be seen or picked out at all. The floor is now open round the engine, a six-cylinder car is first seen from the side its exhaust is on, and a click on a manifold or a pipe goes by the part's own shape.

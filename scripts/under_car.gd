@@ -22,6 +22,12 @@ const AXLE_Y := 0.71
 const PIPE_Y := 0.85
 const FRAME_Y := 0.94
 const PAN_Y := 1.08
+## The engine bay seen from below, open up to just over the manifolds: its roof, and how far
+## it runs ahead of the front axle and back past the engine.
+const BAY_Y := 1.38
+const BAY_AHEAD := 0.02
+const BAY_BEHIND := 0.1
+const BAY_HALF := 0.54
 const WHEEL_R := 0.34
 const TRACK_HALF := 0.74
 const FRAME_HALF := 0.48
@@ -53,9 +59,14 @@ const TILT_MAX := 0.7
 const FOCUS_Y := 0.85
 ## Starting tilt across the car, so the parts show some depth.
 const TILT_SIDE := 0.3
+## A six starts further over, from its left, where its manifold hangs close beside the block.
+const TILT_SIDE_SIX := -0.5
 ## A part lowers this far off its mounts, then slides out from under the car.
 const LOWER := 0.17
 const SLIDE_OUT := 1.9
+## How far outside the manifolds and the pipes a click still picks them.
+const MANIFOLD_MARGIN := 0.04
+const PIPE_MARGIN := 0.008
 
 const T_UNBOLT := 0.35
 const T_LOWER := 0.5
@@ -157,6 +168,7 @@ var _busy: bool = false
 var _hover: String = ""
 ## Part rigs by slot. Built in world space under a node that only moves to animate.
 var _rigs := {}
+var _zones: Array[StaticBody3D] = []
 var _nav := _MenuNav.new()
 
 var _part_labels := {}
@@ -473,6 +485,7 @@ func _swap(slot: String, part_id: String) -> void:
 	if not is_instance_valid(self):
 		return
 	_busy = false
+	_build_zones()
 	_refresh_ui()
 
 
@@ -678,6 +691,8 @@ func _lay_out() -> void:
 		# Between the front of the frame's tube and the tailpipes.
 		_focus = Vector3(_rear_x + 0.08, FOCUS_Y, 0.0)
 		return
+	if _is_six():
+		_tilt_side = TILT_SIDE_SIX
 	# Halfway between the front of the manifolds and the back of the rear end cover.
 	_focus = Vector3((_engine_rear - 0.6 + _rear_x + 0.25) * 0.5 - 0.1, FOCUS_Y, 0.0)
 
@@ -699,7 +714,7 @@ func _build_world() -> void:
 		spots = [_front_x + 0.3, _rear_x - 0.35, _rear_x + 0.6]
 	for spot in spots:
 		var lamp := OmniLight3D.new()
-		lamp.position = Vector3(spot, 0.3, -0.45)
+		lamp.position = Vector3(spot, 0.3, 0.45 if _is_six() else -0.45)
 		lamp.light_color = Color(1.0, 0.86, 0.66)
 		lamp.light_energy = 0.9
 		lamp.omni_range = 1.7
@@ -737,7 +752,18 @@ func _build_chassis() -> void:
 	var back := _rear_x + 1.05
 	var length := back - front
 	var mid := (front + back) * 0.5
-	_box(self, Vector3(length, 0.03, BODY_HALF * 2.0), Vector3(mid, PAN_Y, 0.0), under)
+	var bay_front := _front_x - BAY_AHEAD
+	var bay_back := _engine_rear + BAY_BEHIND
+	var bay := bay_back - bay_front
+	var bay_mid := (bay_front + bay_back) * 0.5
+	_box(self, Vector3(bay_front - front, 0.03, BODY_HALF * 2.0), Vector3((front + bay_front) * 0.5, PAN_Y, 0.0), under)
+	_box(self, Vector3(back - bay_back, 0.03, BODY_HALF * 2.0), Vector3((bay_back + back) * 0.5, PAN_Y, 0.0), under)
+	_box(self, Vector3(bay, 0.03, BAY_HALF * 2.0), Vector3(bay_mid, BAY_Y, 0.0), under)
+	for end: float in [bay_front, bay_back]:
+		_box(self, Vector3(0.02, BAY_Y - PAN_Y, BAY_HALF * 2.0), Vector3(end, (BAY_Y + PAN_Y) * 0.5, 0.0), under)
+	for side: float in [-1.0, 1.0]:
+		_box(self, Vector3(bay, 0.03, BODY_HALF - BAY_HALF), Vector3(bay_mid, PAN_Y, (BODY_HALF + BAY_HALF) * 0.5 * side), under)
+		_box(self, Vector3(bay, BAY_Y - PAN_Y, 0.02), Vector3(bay_mid, (BAY_Y + PAN_Y) * 0.5, BAY_HALF * side), under)
 	# Transmission tunnel down the middle of the pan.
 	_box(self, Vector3(_rear_x - _engine_rear, 0.06, 0.3), Vector3((_engine_rear + _rear_x) * 0.5, PAN_Y - 0.04, 0.0), under)
 	for side: float in [-1.0, 1.0]:
@@ -913,6 +939,10 @@ func _build_engine() -> void:
 	var six := _six_layout()
 	if six != null:
 		off.append_array(six.nodes_covers)
+	# A six's intake hangs beside its exhaust, in sight: the car's own, if it is not the stock one.
+	var intake := str(GameState.slot_part(GameState.SLOT_INTAKE).get("model", "")) if six != null else ""
+	if not intake.is_empty():
+		off.append_array(["intake", "carb", "air_cleaner"])
 	for node in engine.find_children("*", "MeshInstance3D", true, false):
 		for prefix in off:
 			if str(node.name).begins_with(prefix):
@@ -921,6 +951,8 @@ func _build_engine() -> void:
 				break
 	add_child(engine)
 	engine.transform = _engine_xform()
+	if not intake.is_empty():
+		_flat_nodes(self, intake, ["intake"])
 	if sb != null and not sb.nodes_covers.is_empty() and not covers.is_empty():
 		var own := sb.cover_model(covers)
 		var model := _flat_nodes(self, path if own.is_empty() else own, sb.nodes_on_covers())
@@ -1293,36 +1325,21 @@ func _pipe_start(side: float) -> Vector3:
 
 ## Static hot spots for each slot, so an empty one can still be clicked.
 func _build_zones() -> void:
+	for zone in _zones:
+		zone.queue_free()
+	_zones.clear()
 	if _rear:
 		_build_rear_zones()
 		return
-	if _is_six():
-		var run := _six_layout().exhaust_run
-		var front := _six_point(Vector3(-run.x, run.y, run.z))
-		var back := _six_point(run)
-		_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x + 0.06, 0.24, 0.16), (front + back) * 0.5)
-	for side: float in [-1.0, 1.0]:
-		if _is_six():
-			break
-		if _is_flathead():
-			var run := _EngineAssembly.FH_EXHAUST_RUN
-			var front := _fh_point(Vector3(-run.x, run.y, run.z), side)
-			var back := _fh_point(run, side)
-			_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x + 0.06, 0.2, 0.14), (front + back) * 0.5 + Vector3(0.0, -0.03, 0.0))
-		elif _is_sbc():
-			# Along the exhaust face, down to the manifold's outlet.
-			var run := _small_block().exhaust_run
-			var front := _sb_point(Vector3(-run.x, run.y, run.z), side)
-			var back := _sb_point(run, side)
-			_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x, 0.24, 0.16), (front + back) * 0.5)
-		else:
-			_zone(GameState.SLOT_MANIFOLD, Vector3(0.82, 0.3, 0.16), Vector3(_engine_rear - 0.18, CRANK_Y - 0.05, 0.3 * side))
+	# The manifold and the pipes are picked by their own shapes, or where they go with none on.
+	var pipes_from := _pipe_start(RIGHT).x
+	if not _shape_zones(GameState.SLOT_MANIFOLD, false):
+		pipes_from = maxf(pipes_from, _build_bare_manifold_zones())
+	if not _shape_zones(GameState.SLOT_EXHAUST, true):
+		var pipes_to := _muffler_x - MUFFLER_LEN * 0.5 - 0.08
+		_zone(GameState.SLOT_EXHAUST, Vector3(pipes_to - pipes_from, 0.14, MUFFLER_Z * 2.0 + 0.12), Vector3((pipes_from + pipes_to) * 0.5, PIPE_Y, 0.0))
 	_zone(GameState.SLOT_MUFFLER, Vector3(MUFFLER_LEN + 0.16, 0.24, 0.32), Vector3(_muffler_x, PIPE_Y, MUFFLER_Z * RIGHT))
 	_zone(GameState.SLOT_MUFFLER_LEFT, Vector3(MUFFLER_LEN + 0.16, 0.24, 0.32), Vector3(_muffler_x, PIPE_Y, -MUFFLER_Z * RIGHT))
-	# The head pipes, between the manifold flanges and the mufflers.
-	var pipes_from := _pipe_start(RIGHT).x
-	var pipes_to := _muffler_x - MUFFLER_LEN * 0.5 - 0.08
-	_zone(GameState.SLOT_EXHAUST, Vector3(pipes_to - pipes_from, 0.14, MUFFLER_Z * 2.0 + 0.12), Vector3((pipes_from + pipes_to) * 0.5, PIPE_Y, 0.0))
 	_zone(GameState.SLOT_DIFFERENTIAL, Vector3(0.62, 0.34, 0.4), Vector3(_rear_x - 0.06, AXLE_Y, 0.0))
 	for side: float in [-1.0, 1.0]:
 		_zone(GameState.SLOT_SPRINGS, Vector3(0.24, 0.3, 0.2), Vector3(_front_x, (FRAME_Y + AXLE_Y) * 0.5 - 0.04, FRAME_HALF * 0.95 * side))
@@ -1354,15 +1371,94 @@ func _build_rear_zones() -> void:
 func _zone(slot: String, size: Vector3, pos: Vector3) -> void:
 	if slot == GameState.SLOT_MANIFOLD and not GameState.has_engine():
 		return
+	var box := BoxShape3D.new()
+	box.size = size
+	_zone_shape(slot, box, pos)
+
+
+func _zone_shape(slot: String, solid: Shape3D, pos: Vector3 = Vector3.ZERO) -> void:
 	var body := StaticBody3D.new()
 	body.set_meta(&"under_car_slot", slot)
 	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
+	shape.shape = solid
 	body.add_child(shape)
 	body.position = pos
 	add_child(body)
+	_zones.append(body)
+
+
+## Hot spots where the manifolds bolt on, on a car with none, and how far back they reach.
+func _build_bare_manifold_zones() -> float:
+	if not GameState.has_engine():
+		return -INF
+	if _is_six():
+		var run := _six_layout().exhaust_run
+		var front := _six_point(Vector3(-run.x, run.y, run.z))
+		var back := _six_point(run)
+		_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x + 0.06, 0.24, 0.16), (front + back) * 0.5)
+		return back.x
+	var reach := -INF
+	for side: float in [-1.0, 1.0]:
+		if _is_flathead() or _is_sbc():
+			# Along the exhaust face.
+			var run := _EngineAssembly.FH_EXHAUST_RUN if _is_flathead() else _small_block().exhaust_run
+			var front := _fh_point(Vector3(-run.x, run.y, run.z), side) if _is_flathead() else _sb_point(Vector3(-run.x, run.y, run.z), side)
+			var back := _fh_point(run, side) if _is_flathead() else _sb_point(run, side)
+			_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x + 0.06, 0.24, 0.16), (front + back) * 0.5)
+			reach = maxf(reach, back.x)
+		else:
+			_zone(GameState.SLOT_MANIFOLD, Vector3(0.82, 0.3, 0.16), Vector3(_engine_rear - 0.18, CRANK_Y - 0.05, 0.3 * side))
+			reach = _engine_rear + 0.23
+	return reach
+
+
+## Hot spots that fit the part drawn in `slot`: one round each of its pieces, or one round all
+## of it on each side of the car, the gaps between its tubes with it. False with nothing there.
+func _shape_zones(slot: String, each: bool) -> bool:
+	var rig: Node3D = _rigs.get(slot)
+	if rig == null:
+		return false
+	var found := false
+	var sides: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+	for node in rig.find_children("*", "MeshInstance3D", true, false):
+		var piece := node as MeshInstance3D
+		if piece.mesh == null:
+			continue
+		var points := (rig.global_transform.affine_inverse() * piece.global_transform) * piece.mesh.get_faces()
+		if each:
+			_zone_shape(slot, _hull(points, PIPE_MARGIN))
+			found = true
+			continue
+		for i in points.size():
+			sides[0 if points[i].z < 0.0 else 1].append(points[i])
+	for points in sides:
+		if points.size() > 3:
+			_zone_shape(slot, _hull(points, MANIFOLD_MARGIN))
+			found = true
+	return found
+
+
+## A plain solid round `points`, `margin` out from them.
+func _hull(points: PackedVector3Array, margin: float) -> ConvexPolygonShape3D:
+	const WAYS := 48
+	var stride := maxi(1, points.size() / 4000)
+	var corners := PackedVector3Array()
+	for w in WAYS:
+		# Ways spread evenly over a ball.
+		var up := 1.0 - (2.0 * w + 1.0) / WAYS
+		var turn := w * PI * (3.0 - sqrt(5.0))
+		var way := Vector3(cos(turn) * sqrt(1.0 - up * up), up, sin(turn) * sqrt(1.0 - up * up))
+		var best := points[0]
+		var reach := -INF
+		for i in range(0, points.size(), stride):
+			var along := points[i].dot(way)
+			if along > reach:
+				reach = along
+				best = points[i]
+		corners.append(best + way * margin)
+	var solid := ConvexPolygonShape3D.new()
+	solid.points = corners
+	return solid
 
 
 # --- Parts ---------------------------------------------------------------------
