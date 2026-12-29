@@ -754,3 +754,7 @@ The downloadable and web builds no longer crash on going into the garage. The ra
 The game is version 0.4.0.
 
 The Beetle's dual Webers are a new and more accurate model of the 48 IDA, with a taller body, shorter velocity stacks, the float bowl's brass lid and the mixture screws. The carburetor is a part on its own instead of being built into the Beetle's intake, so other engines can use it too.
+
+## 2026-12-29
+
+The small-block Chevy's headers are new models, after photos of real sets. The shorties and the long tubes both run their tubes straight from the ports to the collector in even bends, merge them into it so each tube can be seen going in, and bolt up with a flange shaped like the gasket, its six bolts showing. The collectors end in a three-bolt flange. Under the car, the long tubes' exhaust pipes start a little further out to meet them. The drawing is shared with the Ford FE's headers in `tools/headers.py`, so the other engines' can be redone the same way.

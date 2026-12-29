@@ -210,7 +210,7 @@ const HEMI_BLOWER_BOLTS: Array[Vector3] = [Vector3(-1.52, 4.85, 19.15), Vector3(
 const SB_OUTLETS := {
 	"log": Vector3(0.0, 10.55, 3.3),
 	"shorty": Vector3(6.6, 11.4, -6.43),
-	"long-tube": Vector3(13.6, 10.4, -11.21),
+	"long-tube": Vector3(13.6, 11.2, -11.21),
 }
 const SB_EXHAUST_RUN := Vector3(9.0, 10.5, 6.0)
 ## Each bank's head and what goes on with it, by name with the bank after it.

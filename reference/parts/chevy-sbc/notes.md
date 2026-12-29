@@ -8,8 +8,22 @@
 | `drawings/` | Dimension drawings of the small block, pasted 2026-11-09 while modeling the manifolds (`tools/make_sbc.py`); file names `137970-…` and `138039-…` are as downloaded ("sbc drawings cad files") |
 | `valve-covers/` | Dimension sheet for perimeter-mount valve covers, and GM Restoration Parts photos of the Chevrolet script covers |
 | `intake-dual-plane/` | Product photo of an aluminum dual-plane four-barrel intake with its gaskets |
+| `headers/` | Product photos of the two sets of headers the game's are modeled after, with their gaskets |
 
-No links were given for these.
+No links were given for these but the headers.
+
+## Headers
+
+`tools/make_sbc.py headers` draws them with `tools/headers.py`, which the Ford FE's use too.
+
+| Set | From | Source |
+| --- | --- | --- |
+| Shorty | `headers/shorty-d304.jpg`, Doug's Headers D304 | https://pertronixbrands.com/products/dougs-headers-d304-1-5-8-4-tube-shorty-header |
+| Long tube | `headers/long-tube-d308.jpg`, Doug's Headers D308 | https://pertronixbrands.com/products/dougs-headers-d308-1-5-8-4-tube-full-length-header-chevrolet-67-81-camaro-64-77-chevelle-malibu-64-77-el-camino-70-77-monte-carlo-65-89-passenger-car-wagon-265-400-chevrolet-engine-metallic-ceramic-coating |
+
+- Taken from the sets: 1 5/8 inch primaries, a 3 inch collector, a 3/8 inch flange, oval ports, and the gaskets' outline for the flange with its six bolts.
+- The tubes' routes are fitted to this engine, clear of the plugs, the starter and the oil filter, and are not the sets' own bends. The long tubes sweep back where the D308's run out and then turn down.
+- `review/headers-old-and-new.png` shows the photos, the first models and these.
 
 ## Valve gear and covers
 

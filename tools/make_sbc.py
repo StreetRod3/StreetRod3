@@ -92,6 +92,7 @@ from make_flathead import (  # noqa: E402
     Design, crease_normals, hull_outline, inch, outline_commands, pt3, read_tris, skp)
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
+import headers as hd  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STEM = "engine-sbc-350"
@@ -287,12 +288,18 @@ MANIFOLD_OUTLET_HOLES = [(0.0, 8.75), (1.64, 11.57), (-1.64, 11.57)]
 MANIFOLD_OUTLET_HOLE_R = 0.17
 MANIFOLD_OUTLET_T = 0.45
 
-COLLECTOR = {"long": ((9.0, 10.4, -6.8), (0.72, 0.0, -0.69)),
-             "shorty": ((1.5, 11.4, -2.6), (0.8, 0.0, -0.6))}
-PRIMARY_D = 1.625
-PRIMARY_OUT = (1.0, 1.8)    # each primary straight out of its port, then its bend's radius
-PRIMARY_MID_Z = 3.5         # down to here outside the plugs before bending back
-PRIMARY_LEAN = (-0.3, 0.0, 0.0, 0.3)  # front to back: the end tubes lean off their plugs
+# Headers, as headers.py's are given: long tubes after Doug's D308 and shorties after its D304
+# (reference/parts/chevy-sbc/headers). Their outlets are where the game's exhaust pipes start.
+HEADERS = {
+    "shorty": {"mouth": (2.94, 11.4, -3.68), "axis": (0.8, 0.0, -0.6), "dia": 1.625, "mouths": [(1, -1), (-1, -1), (-1, 1), (1, 1)], "out": (3.0, 2.6, 2.6, 3.1), "run": (2.4, 2.4, 1.6, 1.2), "radius": 1.5, "merge": (2.6, 1.6, 1.5), "fluted": 0.6},
+    "long": {"mouth": (7.56, 11.2, -5.42), "axis": (0.72, 0.0, -0.69), "dia": 1.625, "out": (3.0, 2.6, 2.6, 3.1), "run": (4.0, 5.5, 4.0, 1.2), "radius": 1.5, "merge": (3.4, 4.6, 1.5), "fluted": 1.0}}
+HEADER_BORE = (1.42, 1.5, 0.45)     # the ports in the flange: across, tall, corner
+HEADER_BOLT = 1.11          # each port's bolts, beside it: the outer ports' on both sides, the middle pair's outside them
+# The flange, off the sets' gaskets: a lobe round each end port and one round the middle pair, as
+# circles (x from the port's or pair's middle, v, r), and the bar between them, arched under.
+HEADER_LOBE = [(0.0, 0.0, 1.12), (1.2, -0.02, 0.4)]
+HEADER_MID_LOBE = [(-0.75, 0.32, 0.76), (0.75, 0.32, 0.76), (-0.75, -0.36, 0.76), (0.75, -0.36, 0.76), (-1.97, -0.02, 0.36), (1.97, -0.02, 0.36)]
+HEADER_BAR = (-0.22, 0.6)
 
 CHROME = {"name": "chrome", "pbrMetallicRoughness": {
     "baseColorFactor": [0.9, 0.9, 0.92, 1], "metallicFactor": 1.0, "roughnessFactor": 0.12}}
@@ -321,7 +328,7 @@ FINISHES = [
     ("carb_throat", BLACK), ("carburetor", ZINC),
     ("air_cleaner_element", FILTER), ("air_cleaner_wingnut", CHROME), ("air_cleaner", CHROME),
     ("distributor_cap", BLACK), ("distributor", STEEL),
-    ("exhaust", HEADER), ("timing_cover", PAINT),
+    ("exhaust_bolts", STEEL), ("exhaust", HEADER), ("timing_cover", PAINT),
     ("water_pump", PAINT), ("harmonic_balancer_ring", RUBBER), ("harmonic_balancer", STEEL),
     ("crank_pulley", STEEL), ("upper_pulley", STEEL), ("alternator_pulley", STEEL),
     ("fan_spacer", STEEL), ("fan", BLACK), ("belt", RUBBER),
@@ -1208,58 +1215,48 @@ def tube_path(p0, n, target, lead=1.0, radius=2.2):
     return n, e2, [(0.0, 0.0), (lead, 0.0), tuple(c), tuple(q), (tx, ty)]
 
 
-def headers(d, style):
-    (cx, cy, cz), axis = COLLECTOR[style]
-    axis = unit(axis)
-    for s in (1, -1):
-        n = v3(exhaust_face(s)[2])         # out of the exhaust face
-        port_yz = port_center(s)
-        # The flange over all four ports.
-        sk, to2d = d.plane(p3(0.0, port_yz), (1, 0, 0), n, f"Header flange {s}")
-        x0, x1 = bank_x(s, EXHAUST_PORT_X[0] - 1.05), bank_x(s, EXHAUST_PORT_X[-1] + 1.05)
-        a, b = to2d(p3(x0, port_yz)), to2d(p3(x1, port_yz))
-        d.rounded((a[0], a[1] - 0.82), (b[0], b[1] + 0.82), 0.3)
-        d.finish()
-        d.extrude(sk, f"exhaust_flange_{s}", 0.375)
+def header_flange():
+    """The headers' flange, (x from the bank's middle, v up its face from the ports' middles), as a list of points."""
+    from shapely.geometry import Point, box
+    from shapely.ops import unary_union
+    hull = lambda circles: unary_union([Point(x, v).buffer(r, 12) for x, v, r in circles]).convex_hull
+    x0, xm0, xm1, x1 = EXHAUST_PORT_X
+    mid = (xm0 + xm1) / 2
+    # Each end port's second circle is its outer bolt's; the bar has the inner one.
+    lobes = [hull([(at + side * x, v, r) for x, v, r in HEADER_LOBE]) for at, side in ((x0, -1), (x1, 1))]
+    lobes.append(hull([(mid + x, v, r) for x, v, r in HEADER_MID_LOBE]))
+    whole = unary_union([*lobes, box(x0, HEADER_BAR[0], x1, HEADER_BAR[1])])
+    whole = whole.union(unary_union([Point(at + side * HEADER_BOLT, 0.0).buffer(0.38, 12) for at, side in ((x0, 1), (x1, -1))]))
+    return list(whole.buffer(0.9, 10).buffer(-0.9, 10).simplify(0.012).exterior.coords)[:-1]
 
-        front = np.array([bank_x(s, cx), s * cy, cz])
-        # Two pairs side by side across the collector's mouth.
-        across = unit(np.cross(axis, [0, 0, 1])) if abs(axis[2]) < 0.99 else np.array([0, 1, 0])
-        up = np.cross(across, axis)
-        mouths = [front + 0.62 * (i * across + j * up) for i, j in ((-1, 1), (1, 1), (-1, -1), (1, -1))]
-        ports = [p3(bank_x(s, x), port_yz) + 0.375 * n for x in EXHAUST_PORT_X]
-        # The front ports to the mouths nearest them.
-        order = sorted(range(4), key=lambda k: ports[k][0])
-        mouth_order = sorted(range(4), key=lambda k: (mouths[k] @ np.array([1.0, 0, 0]),
-                                                      -s * mouths[k][1]))
-        for k_port, k_mouth in zip(order, mouth_order):
-            # Out of the port and down outside the plugs to below them, the end tubes
-            # leaning away from their plugs; then one bend back into the collector.
-            p0, target = ports[k_port] - 0.375 * n, mouths[k_mouth]
-            lean = PRIMARY_LEAN[order.index(k_port)]
-            drop = unit([lean, 0.0, -1.0])
-            corner = p0 + (PRIMARY_OUT[0] + PRIMARY_OUT[1]) * n
-            mid = corner + (corner[2] - PRIMARY_MID_Z) * drop / -drop[2]
-            name = f"exhaust_runner_{s}_{k_port}"
-            down = None
-            for part, (start, out_dir, end, lead, radius) in enumerate((
-                    (p0, n, mid, PRIMARY_OUT[0], PRIMARY_OUT[1]),
-                    (mid, None, target, 0.05, 3.0))):
-                if out_dir is None:
-                    out_dir = down
-                e1, e2, (a0, a1, c, q, t) = tube_path(start, out_dir, end, lead, radius)
-                down = unit(end - (start + q[0] * e1 + q[1] * e2))
-                sk, _ = d.plane(start, e1, np.cross(e1, e2), f"{name} path {part}")
-                d.c.append(cmd("sketch.line", infer=False, points=[skp(*a0), skp(*a1)]))
-                d.c.append(cmd("sketch.arc.center_point", center=skp(*c), start="l1.end", end=skp(*q)))
-                d.c.append(cmd("sketch.line", infer=False, points=["a1.end", skp(*t)]))
-                d.finish()
-                d.body(f"{name}_{part}", "solid.pipe", path_sketch=sk, path=["l1", "a1", "l2"],
-                       diameter=inch(PRIMARY_D))
-        # The merge cone over the tubes' ends, the collector, its flange.
-        d.cone(f"exhaust_collector_{s}", front - 0.4 * axis, axis, 2.05, 1.5, 3.4)
-        d.cylinder(f"exhaust_collector_pipe_{s}", front + 3.0 * axis, axis, 3.0, 3.0)
-        d.cylinder(f"exhaust_collector_flange_{s}", front + 6.0 * axis, axis, 4.6, 0.375)
+
+def header_routes(style, s):
+    """Bank s's four primaries' ways and its collector's mouth and axis (headers.py)."""
+    h = HEADERS[style]
+    x, y, z = h["mouth"]
+    mouth, n = np.array([bank_x(s, x), s * y, z]), v3(exhaust_face(s)[2])
+    routes, axis = hd.routes(h, s, mouth, [(p3(bank_x(s, x), port_center(s)), n) for x in EXHAUST_PORT_X])
+    return routes, mouth, axis
+
+
+def header_meshes(style):
+    """{name: mesh} in inches: the primaries."""
+    return {f"exhaust_runner_{s}_{k}": hd.primary(HEADERS[style], route, v3(exhaust_face(s)[2]), HEADER_BORE[:2], 3)
+            for s in (1, -1) for k, route in enumerate(header_routes(style, s)[0])}
+
+
+def headers(d, style):
+    """A set of headers alone: on each head one flange over the four ports with its bolts, the
+    collector and its flange. The primaries between them are header_meshes()."""
+    x0, xm0, xm1, x1 = EXHAUST_PORT_X
+    bolts = [(x, 0.0) for x in (x0 - HEADER_BOLT, x0 + HEADER_BOLT, xm0 - HEADER_BOLT, xm1 + HEADER_BOLT, x1 - HEADER_BOLT, x1 + HEADER_BOLT)]
+    for s in (1, -1):
+        _, up, n = exhaust_face(s)
+        origin = p3(bank_x(s, 0.0), port_center(s))
+        hd.flange(d, s, origin, v3(up), v3(n), header_flange(), [(x, 0.0) for x in EXHAUST_PORT_X], HEADER_BORE, bolts)
+        hd.bolts(d, s, origin, v3(up), v3(n), bolts)
+        _, mouth, axis = header_routes(style, s)
+        hd.collector(d, s, HEADERS[style], mouth, axis)
 
 
 def iron_manifolds(d):
@@ -1632,8 +1629,8 @@ REDUCE_FACTORS = [
     ("starter_nose_mount", 1), ("starter", ROUND), ("flywheel", ROUND), ("fan_spacer", ROUND),
     ("fan_hub", ROUND), ("water_pump_snout", ROUND), ("water_pump_hub", ROUND),
     ("water_pump_inlet", ROUND), ("water_pump_heater", ROUND), ("carburetor_ring", ROUND),
-    ("carb_throat", ROUND), ("carburetor_bowl_screw", ROUND), ("exhaust_collector", ROUND),
-    ("exhaust_runner", "r0.08"), ("intake_manifold_runner", "r0.12"),
+    ("carb_throat", ROUND), ("carburetor_bowl_screw", ROUND), *hd.REDUCE,
+    ("intake_manifold_runner", "r0.12"),
     ("intake_manifold_crossover", "r0.2"),
     ("intake_manifold_heat", "r0.2"), ("intake_manifold_bolt_bosses", ROUND),
     ("intake_manifold_pad_bosses", ROUND), ("intake_manifold_pad", 0), ("intake_manifold_choke", 0),
@@ -1661,7 +1658,7 @@ def main():
     ap.add_argument("what", nargs="?", default="engine", choices=("engine", "headers"),
                     help="the whole engine with its cast-iron manifolds (default), or only "
                          "a set of headers")
-    ap.add_argument("--headers", default="long", choices=sorted(COLLECTOR),
+    ap.add_argument("--headers", default="long", choices=sorted(HEADERS),
                     help="which headers: long tubes (default) or shorties")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
@@ -1697,7 +1694,7 @@ def main():
         front(d)
         bottom(d)
 
-    meshes = internals_meshes() if args.what == "engine" else {}
+    meshes = internals_meshes() if args.what == "engine" else header_meshes(args.headers)
     with tempfile.TemporaryDirectory() as tmp:
         obj = os.path.join(tmp, "engine.obj")
         d.c.append(cmd("file.export_obj", path=obj))

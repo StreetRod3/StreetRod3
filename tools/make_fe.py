@@ -87,6 +87,8 @@ import make_wedge  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import castings as ca  # noqa: E402
 import engine_meshes as em  # noqa: E402
+import headers as hd  # noqa: E402
+from headers import wrap, wrapped  # noqa: E402
 import weber  # noqa: E402
 from make_vw import BRASS, POLISHED, mat  # noqa: E402
 
@@ -409,16 +411,11 @@ HEADERS = {
     "long": {"mouth": (9.5, 12.5, -6.6), "axis": (0.9, 0.0, -0.42), "dia": 2.0, "out": (2.6, 2.0, 2.6, 2.0), "run": (14.0, 11.0, 7.0, 3.0), "radius": 2.0, "merge": (3.4, 5.6, 1.75), "fluted": 1.0}}
 HEADER_PORT_H = 2.175
 # Which of the collector's four mouths each primary goes to, front to back: out (1) or in, back (1) or front.
-HEADER_MOUTHS = [(1, -1), (-1, -1), (1, 1), (-1, 1)]
-HEADER_SPREAD = 1.02        # between the mouths, of the tubes' diameter
-HEADER_FLANGE_T = 0.375
-HEADER_NECK = 0.5           # out of the flange, from the port's shape to round
 # The flange: a plate at each port (x from its middle, h, corner), an ear up round one bolt and one
 # down round the other, joined by a bar along their feet (h from and to).
 HEADER_PLATE = [(-0.95, 2.85, 0.2), (0.95, 2.85, 0.2), (0.95, 1.5, 0.2), (-0.95, 1.5, 0.2), (0.0, 4.008, 0.42), (0.0, 0.448, 0.42)]
 HEADER_BAR = (0.2, 1.2)
 HEADER_BORE = (1.32, 1.65, 0.3)     # the port in it: across, tall, corner
-COLLECTOR_FLANGE = (0.375, 2.05, 0.42)  # the outlet's: thick; the three bolts, out from its bore's middle; round each
 HEAT_VALVE = 1.1        # the right one's outlet: the heat valve's body, this thick
 
 
@@ -446,30 +443,6 @@ def bank_x(s, x):
 def both(right):
     """The right half's outline points (y, z), low to high, and the left half's mirrored."""
     return ccw([tuple(map(float, p)) for p in right] + [(-float(y), float(z)) for y, z in reversed(right)])
-
-
-def wrap(circles):
-    """The circles [(center, r)] that lie on the outline round them all, in order round it,
-    counterclockwise, for hull_outline()."""
-    pts = [(c[0] + r * math.cos(t), c[1] + r * math.sin(t), k) for k, (c, r) in enumerate(circles)
-           for t in np.linspace(0, 2 * math.pi, 180, endpoint=False)]
-    pts.sort()
-    turn = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-    chains = []
-    for run in (pts, pts[::-1]):
-        chain = []
-        for q in run:
-            while len(chain) > 1 and turn(chain[-2], chain[-1], q) <= 1e-9:
-                chain.pop()
-            chain.append(q)
-        chains += chain[:-1]
-    order = [q[2] for q in chains]
-    return [circles[k] for i, k in enumerate(order) if k not in order[:i]]
-
-
-def wrapped(circles, first=1):
-    """Sketch commands for the outline round circles, whichever of them lie on it."""
-    return outline_commands(*hull_outline(wrap(circles)), first=first)
 
 
 # The block.
@@ -1394,39 +1367,13 @@ def iron_manifolds(d):
 # The headers.
 
 def header_routes(style, s):
-    """The way bank s's four primaries run, front to back: each one's corners in 3D, from the port's
-    middle on the head's face to inside the collector, and the collector's mouth and axis."""
+    """Bank s's four primaries' ways and its collector's mouth and axis (headers.py)."""
     h = HEADERS[style]
     o, up, n = face_frame(s)
     x, y, z = h["mouth"]
-    mouth, axis = np.array([bank_x(s, x), s * y, z]), unit(h["axis"])
-    across = np.array([0.0, s, 0.0])
-    over = unit(np.cross(axis, across)) * s
-    over = over if over[0] > 0 else -over       # the mouths' back pair
-    routes = []
-    for k, (i, j) in enumerate(HEADER_MOUTHS):
-        p0 = p3(bank_x(s, EXHAUST_X[k]), o) + HEADER_PORT_H * up
-        end = mouth + HEADER_SPREAD * h["dia"] / 2 * (i * across + j * over)
-        routes.append([p0, p0 + h["out"][k] * n, end - h["run"][k] * axis, end + 0.4 * axis])
+    mouth = np.array([bank_x(s, x), s * y, z])
+    routes, axis = hd.routes(h, s, mouth, [(p3(bank_x(s, x), o) + HEADER_PORT_H * up, n) for x in EXHAUST_X])
     return routes, mouth, axis
-
-
-def bent(points, radius):
-    """A tube's path through its corners, each turned at a radius: for each corner the piece from
-    halfway along the leg before it to halfway along the one after, as (start, bend's start, its
-    middle, its end, end), all in one plane. The first and last pieces run to the path's ends."""
-    pts = [np.asarray(p, float) for p in points]
-    out = []
-    for k in range(1, len(pts) - 1):
-        a, b, c = pts[k - 1:k + 2]
-        u, v = unit(b - a), unit(c - b)
-        t = radius * math.tan(math.acos(np.clip(u @ v, -1, 1)) / 2)
-        q0, q1 = b - t * u, b + t * v
-        out.append((a if k == 1 else (a + b) / 2, q0, q0 + radius * unit(v - (v @ u) * u), q1, c if k == len(pts) - 2 else (b + c) / 2))
-        for leg, room in ((q0, (out[-1][0] - b) @ -u), (q1, (out[-1][-1] - b) @ v)):
-            if t > room + 1e-6:
-                raise ValueError(f"no room for the bend at corner {k}: {t:.2f} in {room:.2f}")
-    return out
 
 
 def header_flange():
@@ -1438,109 +1385,21 @@ def header_flange():
     return whole.buffer(0.2, 6).buffer(-0.2, 6).simplify(0.004)      # the inside corners rounded
 
 
-def collector_section(a, r, t, fluted, n=48):
-    """The collector's outline a share t of the way down from the four primaries' mouths, as (across,
-    over): round tubes of radius a, two by two, in a skin that sinks between them as much as fluted
-    says, turning into a pipe of radius r."""
-    pts = []
-    for q in np.linspace(0, 2 * math.pi, n, endpoint=False):
-        p = abs((q % (math.pi / 2)) - math.pi / 4)          # from the nearest tube's middle
-        lobe = a * math.sqrt(2) * math.cos(p) + math.sqrt(max(a * a - 2 * a * a * math.sin(p) ** 2, 0.0))
-        side = math.pi / 4 - p                              # from the seam between two
-        flat = 2 * a / math.cos(side)
-        if side <= math.atan(0.5):
-            sunk = max(min(lobe, flat), 1.5 * a)
-            lobe = flat + (sunk - flat) * fluted * (1 - t) ** 0.5
-        k = t * t * (3 - 2 * t) if fluted else t * t     # without flutes, full width longer
-        out = lobe + 0.05 + (r - lobe - 0.05) * k
-        pts.append((out * math.cos(q), out * math.sin(q)))
-    return pts
-
-
-def header_meshes(style, sides=20):
-    """{name: mesh} in inches: the primaries, each one skin from its port's shape at the flange, round
-    before its first bend, to inside the collector."""
-    h, (bw, bh, _) = HEADERS[style], HEADER_BORE
-    ra, start = h["dia"] / 2, HEADER_FLANGE_T - 0.01
-    turn = np.linspace(0, 2 * math.pi, sides, endpoint=False)
-    port = (np.abs(np.cos(turn) / (bw / 2 + 0.08)) ** 6 + np.abs(np.sin(turn) / (bh / 2 + 0.08)) ** 6) ** (-1 / 6)
-    out = {}
-    for s in (1, -1):
-        _, up, n = face_frame(s)
-        for k, route in enumerate(header_routes(style, s)[0]):
-            # Down its middle: (point, way, how round it is), the neck first, then a ring each 14 degrees of a bend.
-            line = [(route[0] + (start + HEADER_NECK * t) * n, n, t * t * (3 - 2 * t)) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
-            for a, q0, c, q1, b in bent([line[-1][0], *route[1:]], h["radius"]):
-                v0, v1 = (q0 - c) / h["radius"], (q1 - c) / h["radius"]
-                w = math.acos(np.clip(v0 @ v1, -1, 1))
-                steps = max(2, math.ceil(math.degrees(w) / 14))
-                for t in np.linspace(0, 1, steps + 1):
-                    v = (math.sin((1 - t) * w) * v0 + math.sin(t * w) * v1) / math.sin(w)
-                    line.append((c + h["radius"] * v, unit(np.cross(np.cross(v0, v1), v)), 1.0))
-            line.append((route[-1], line[-1][1], 1.0))
-            e1, rings = np.array([1.0, 0.0, 0.0]), []
-            for p, way, t in line:
-                e1 = unit(e1 - (e1 @ way) * way)
-                e2 = np.cross(way, e1)
-                r = (port + (ra - port) * t)[:, None]
-                rings.append(p + r * (np.cos(turn)[:, None] * e1 + np.sin(turn)[:, None] * e2))
-            tris = []
-            for i in range(len(rings) - 1):
-                for j in range(sides):
-                    a, b = i * sides + j, i * sides + (j + 1) % sides
-                    tris += [[a, b, b + sides], [a, b + sides, a + sides]]
-            p, nr, i = crease_normals(np.vstack(rings), np.array(tris), 45.0)
-            out[f"exhaust_runner_{s}_{k}"] = (p, nr, np.asarray(i, dtype=np.uint32).ravel())
-    return out
+def header_meshes(style):
+    """{name: mesh} in inches: the primaries."""
+    return {f"exhaust_runner_{s}_{k}": hd.primary(HEADERS[style], route, face_frame(s)[2], HEADER_BORE[:2])
+            for s in (1, -1) for k, route in enumerate(header_routes(style, s)[0])}
 
 
 def headers(d, style):
     """A set of headers alone: on each head one flange over the four ports, the collector and its
     flange. The primaries between them are header_meshes()."""
-    h = HEADERS[style]
-    flange, (bw, bh, bc) = header_flange(), HEADER_BORE
+    outline = list(header_flange().exterior.coords)[:-1]
     for s in (1, -1):
         o, up, n = face_frame(s)
-        at = lambda x, v=0.0, out=0.0: p3(bank_x(s, x), o) + v * up + out * n
-        sk, to2d = d.plane(at(0.0), (1, 0, 0), n, f"Header flange {s}")
-        d.poly(ccw([to2d(at(x, v)) for x, v in list(flange.exterior.coords)[:-1]]))
-        for x, v in PORT_BOLTS_MID:
-            d.circle(to2d(at(x, v)), 0.2)
-        for x in EXHAUST_X:
-            d.rounded(to2d(at(x - bw / 2, HEADER_PORT_H - bh / 2)), to2d(at(x + bw / 2, HEADER_PORT_H + bh / 2)), bc)
-        d.finish()
-        d.extrude(sk, f"exhaust_flange_{s}", HEADER_FLANGE_T)
-        sk, to2d = d.plane(at(0.0, 0.0, HEADER_FLANGE_T - 0.03), (1, 0, 0), n, f"Header bores {s}")
-        for x in EXHAUST_X:
-            d.rounded(to2d(at(x - bw / 2, HEADER_PORT_H - bh / 2, 0.0)), to2d(at(x + bw / 2, HEADER_PORT_H + bh / 2, 0.0)), bc)
-        d.finish()
-        d.extrude(sk, f"exhaust_bore_{s}", 0.02)
-
+        hd.flange(d, s, p3(bank_x(s, 0.0), o), up, n, outline, [(x, HEADER_PORT_H) for x in EXHAUST_X], HEADER_BORE, PORT_BOLTS_MID)
         _, mouth, axis = header_routes(style, s)
-        ra = h["dia"] / 2
-        # The collector, over the primaries' ends, its pipe and the three-bolt flange.
-        length, pipe, r = h["merge"]
-        across = np.array([0.0, 1.0, 0.0])
-        sks = []
-        for j, t in enumerate(np.linspace(0, 1, 6)):
-            sk, _ = d.plane(mouth + length * t * axis, across, axis, f"Collector {s} {j}")
-            d.poly(collector_section(HEADER_SPREAD * ra, r, float(t), h["fluted"]))
-            d.finish()
-            sks.append(sk)
-        d.loft(f"exhaust_collector_{s}", sks)
-        end = mouth + (length + pipe) * axis
-        d.cylinder(f"exhaust_collector_{s} (10)", mouth + (length - 0.01) * axis, axis, 2 * r, pipe + 0.02)
-        thick, bolt, ear = COLLECTOR_FLANGE
-        out = bolt + r - 1.5
-        spots = [(out * math.cos(q), out * math.sin(q)) for q in (math.pi / 2 + 2 * math.pi * k / 3 for k in range(3))]
-        sk, _ = d.plane(end, across, axis, f"Collector flange {s}")
-        d.c += wrapped([((0.0, 0.0), r + 0.22), *[(q, ear) for q in spots]])
-        for q in spots:
-            d.circle(q, 0.2)
-        d.circle((0.0, 0.0), r - 0.07)
-        d.finish()
-        d.extrude(sk, f"exhaust_collector_flange_{s}", thick)
-        d.cylinder(f"exhaust_bore_{s} (10)", end + 0.01 * axis, axis, 2 * r - 0.16, 0.02)
+        hd.collector(d, s, HEADERS[style], mouth, axis)
 
 
 # The front of the engine.
@@ -1805,7 +1664,7 @@ REDUCE_FACTORS = [
     ("exhaust_manifold_nuts", 0), ("exhaust_manifold_studs", "n100"), ("exhaust_manifold_bore", "r0.2"),
     ("exhaust_manifold_outlet", "n700"), ("exhaust_manifold_body", "n4200"), ("exhaust_manifold_neck", "n640"),
     ("exhaust_manifold", "n280"),
-    ("exhaust_flange", "n700"), ("exhaust_collector_1 (", "n160"), ("exhaust_collector_-1 (", "n160"), ("exhaust_collector_flange", "n300"), ("exhaust_collector", "n700"), ("exhaust_bore", "n40"),
+    *hd.REDUCE,
     ("cylinder_head", 0), ("head_bolts", 0), ("alternator_fan_vanes", 0), ("alternator_nut", "n100"), ("alternator_pulley", "n480"),
     ("alternator_ear", "n260"), ("alternator", "r0.2"), ("crank_pulley", "n1600"), ("upper_pulley_bolts", 0), ("upper_pulley", "n2380"),
     ("harmonic_balancer_ring", "n300"), ("harmonic_balancer", "n800"), ("crank_bolt", "n100"),
