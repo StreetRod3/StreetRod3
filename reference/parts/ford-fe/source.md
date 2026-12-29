@@ -8,3 +8,5 @@ https://www.diyford.com/the-ultimate-ford-big-block-induction-guide/
 https://www.diyford.com/induction-system-interchange-big-block-fords-engines/
 https://mustangtek.com/exhaust/Exhaust.html
 https://www.speedmaster79.com/Ford-FE-390-428-6-71-8-71-Blower-Intake-Manifold-Satin
+https://www.stang-aholics.com/i-24187713-67-73-mustang-428-fe-cobra-jet-shorty-headers-pair.html
+https://pertronixbrands.com/products/dougs-headers-d627-2-4-tube-full-length-header-ford-mustang-fe-67-70-metallic-ceramic-coating

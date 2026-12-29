@@ -92,6 +92,18 @@ What the photos show:
 | Chrome Power by Ford | Photos here; waits for the engine |
 | Plain finned Cobra Jet, after https://www.ansenvalvecovers.com/products/ford-428-cobra-jet-valve-covers-polished | Waits for the engine |
 
+## The headers
+
+`python3 tools/make_fe.py headers --headers shorty` (or `long`) builds a set for both heads. `renders/headers-vs-photos.png` has them beside the photos.
+
+| Part | Where its numbers are from |
+| --- | --- |
+| Flange | `headers/shorty-14-bolt-pair.jpg`, set to scale by its port spacing, which is the FE's own; its bolts are the ones over and under each port on the head |
+| Shorty primaries and collector | The same photo: 1¾ in tubes, a 3 in outlet, how far down and back the collector sits. The real set follows the head's slant in under the engine; these drop straight down, because the starter here stands out further than there is room for |
+| Long-tube primaries and collector | 2 in tubes, a 3½ in collector and a 3/8 in flange, as the listing for `headers/long-tube-d627.jpg` gives. How they run is made up to clear this engine: the photo's set is for one car, and carries two of its tubes across under the engine |
+
+The primaries are drawn as one skin each, from the port's shape at the flange to round, and put into the design as meshes; the flanges and collectors are SolidCraft bodies.
+
 ## Triangle budgets
 
 The stock engine and every intake were thinned once they were all modeled: the engine from 178,148 triangles to 107,207, the blower from 36,492 to 16,650, the single four-barrel intake from 37,740 to 18,072, the dual-quad from 39,698 to 18,674, the tri-power from 40,168 to 19,144 and the Webers' manifold from 43,084 to 22,260. The intakes' castings get 12,000 triangles and the blower's 8,000; at 8,000 the smaller bosses of an ordinary intake start to melt into the casting. The upper pulley keeps its full budget because the highlight on its cone turns lumpy below that. Before and after, side by side: `renders/thinned-before-after.png`. The rocker gear went from 66,030 to 44,402, mostly from the head's top under it and the round pieces' sides (`renders/rocker-gear-thinned.png`); its springs keep 13 steps to a turn, since fewer show corners up close.
