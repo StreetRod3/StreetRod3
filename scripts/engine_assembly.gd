@@ -566,6 +566,15 @@ const WEDGE_WIRE_LEAVE := Vector3(-10.9, 7.6, 15.1)
 const WEDGE_WIRE_OVER := Vector2(9.4, 14.95)
 const WEDGE_WIRE_BEND := Vector2(16.3, 11.1)
 const WEDGE_WIRE_UNDER := Vector2(16.3, 7.3)
+## With headers on, how far back along the bank a plug's wire goes round a tube in front of its
+## boot, by the headers' style, the right bank's four and then the left's; and the way in there
+## between the tubes: past the tube, then behind it (|y|, z).
+const WEDGE_WIRE_AROUND := {
+	"shorty": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.0, 0.0],
+	"long-tube": [0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 3.0, 0.0],
+}
+const WEDGE_WIRE_PAST := Vector2(14.0, 5.95)
+const WEDGE_WIRE_BEHIND := Vector2(12.5, 5.9)
 const WEDGE_INTAKE_BOLT_X := 7.1
 const WEDGE_INTAKE_BOLT := Vector2(4.904, 12.244)
 const WEDGE_INTAKE_NORMAL := Vector2(-0.707, 0.707)
@@ -584,13 +593,13 @@ const WEDGE_PORT := Vector3(4.974, 12.173, 45.0)
 const WEDGE_FLOOR := Vector3(10.88, 11.08, 4.29)
 const WEDGE_THERMOSTAT := Vector2(-12.6, 0.0)
 ## The cast-iron manifolds' outlets, the right bank's between its back two ports and the
-## left's behind its last, and their run along the face; the headers' collector ends do not
-## move with the deck.
+## left's behind its last, and their run along the face; the headers' collector ends, the right
+## bank's and the left's, which move with the heads too.
 const WEDGE_LOG_OUTLETS: Array[Vector3] = [Vector3(4.79, 9.754, 3.125), Vector3(10.09, -11.493, 2.716)]
 const WEDGE_EXHAUST_RUN := Vector3(9.4, 12.9, 6.8)
 const WEDGE_COLLECTOR_ENDS := {
-	"shorty": Vector3(9.51, 12.6, -5.23),
-	"long-tube": Vector3(15.2, 11.9, -10.02),
+	"shorty": [Vector3(3.997, 13.48, -2.202), Vector3(10.547, -13.67, -2.149)],
+	"long-tube": [Vector3(16.76, 13.56, -8.095), Vector3(15.82, -13.56, -8.095)],
 }
 ## The speed parts' own models, by deck, and the pads of the intakes that are not the
 ## stock one's: the single-plane, two four-barrels in line, and the Six Pack's three
@@ -682,6 +691,10 @@ class SmallBlock:
 	## wires pass outside a manifold to come in under it; none when zero.
 	var wire_cross: Vector3 = Vector3.ZERO
 	var wire_under: Vector2 = Vector2.ZERO
+	## Wires that go round a header tube to their boots, as `WEDGE_WIRE_AROUND`; empty for none.
+	var wire_around: Dictionary = {}
+	var wire_past: Vector2 = Vector2.ZERO
+	var wire_behind: Vector2 = Vector2.ZERO
 	var intake_bolt_x: float
 	var intake_bolt: Vector2
 	var intake_normal: Vector2
@@ -1157,6 +1170,9 @@ static func _wedge_layout(deck: String) -> SmallBlock:
 	sb.wire_over = WEDGE_WIRE_OVER + out
 	sb.wire_bend = WEDGE_WIRE_BEND + out
 	sb.wire_under = WEDGE_WIRE_UNDER + out
+	sb.wire_around = WEDGE_WIRE_AROUND
+	sb.wire_past = WEDGE_WIRE_PAST + out
+	sb.wire_behind = WEDGE_WIRE_BEHIND + out
 	sb.wire_drop = 0.0
 	sb.points_cap_own = true
 	sb.intake_bolt_x = WEDGE_INTAKE_BOLT_X
@@ -1202,8 +1218,9 @@ static func _wedge_layout(deck: String) -> SmallBlock:
 		sb.blower_bolts.append(p + up)
 	sb.outlets["log"] = [WEDGE_LOG_OUTLETS[0] + slide, WEDGE_LOG_OUTLETS[1] + Vector3(0.0, -lift, lift)]
 	for style: String in WEDGE_COLLECTOR_ENDS:
-		var p: Vector3 = WEDGE_COLLECTOR_ENDS[style]
-		sb.outlets[style] = [Vector3(sb.bank_x(1.0, p.x), p.y, p.z), Vector3(sb.bank_x(-1.0, p.x), -p.y, p.z)]
+		var right: Vector3 = WEDGE_COLLECTOR_ENDS[style][0]
+		var left: Vector3 = WEDGE_COLLECTOR_ENDS[style][1]
+		sb.outlets[style] = [right + slide, left + Vector3(0.0, -lift, lift)]
 	sb.exhaust_run = WEDGE_EXHAUST_RUN + slide
 	sb.nodes_heads = _WEDGE_NODES_HEADS
 	sb.nodes_cover_right = _WEDGE_NODES_COVER_RIGHT
@@ -3333,14 +3350,26 @@ func _sb_wire_stops(tower: Vector3, plug: Transform3D, plugs: Array[Transform3D]
 		for t: float in [0.25, 0.5, 0.75, 1.0]:
 			stops.append(over.bezier_interpolate(pull, into, corners[2], t))
 		return stops
-	stops.append(fh(Vector3(bend_x, side * (sb.wire_bend.x + 0.15 * lane), sb.wire_bend.y)))
+	var around := _wire_around(plugs.find(plug))
+	stops.append(fh(Vector3(bend_x + 0.5 * around, side * (sb.wire_bend.x + 0.15 * lane), sb.wire_bend.y)))
 	if sb.wire_under != Vector2.ZERO:
-		stops.append(fh(Vector3(x + 0.1 * toward, side * sb.wire_under.x, sb.wire_under.y)))
+		stops.append(fh(Vector3(x + 0.1 * toward + around, side * sb.wire_under.x, sb.wire_under.y)))
+	if around != 0.0:
+		stops.append(fh(Vector3(x + around, side * sb.wire_past.x, sb.wire_past.y)))
+		stops.append(fh(Vector3(x + 0.55 * around, side * sb.wire_behind.x, sb.wire_behind.y)))
+		stops.append(out)
+		return stops
 	# Hanging straight down outside the exhaust, curving in to meet the boot a little above
 	# its line, so it never dips below the boot and hooks back up.
 	stops.append(out + plug.basis.z * 0.9 * FH_IN + Vector3(0.0, 0.0, sb.wire_drop * FH_IN))
 	stops.append(out)
 	return stops
+
+
+## How far back along its bank plug `k`'s wire goes round a header tube to reach its boot.
+func _wire_around(k: int) -> float:
+	var by_plug: Array = _sb().wire_around.get(str(_view_part(GameState.SLOT_MANIFOLD).get("style", "")), [])
+	return float(by_plug[k]) if k >= 0 and k < by_plug.size() else 0.0
 
 
 ## A smooth curve through `stops` (centripetal Catmull-Rom), `steps` points a span, so a
