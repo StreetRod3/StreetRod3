@@ -60,6 +60,40 @@ From the 1966 photo: Hemi Orange paint, crinkle-black valve covers bolted round 
 - The long tubes are 2 in where Hooker's are 2 1/8; Hedman's 75350 for the 426 is 2 in as well. The shorties are 1 7/8.
 - The flange is the gaskets' straight bar, its bolts where this head has its ears, one either side of each port, not in the gaskets' own pattern.
 
+## Street Hemi dual-quad intake
+
+`tools/make_hemi.py` draws the stock intake (casting 2780543) as part of the engine: a distance-field casting (`tools/castings.py`) with a machined plate and bolts drawn in SolidCraft.
+
+| Photo | From |
+| --- | --- |
+| `intake/street-hemi-top.jpg`, a real one from above | https://ultimatemusclecar.com, its 426 Hemi intake guide |
+| `intake/street-hemi-three-quarter.png`, `intake/street-hemi-underside.png`, a reproduction from the original tooling | https://www.manciniracing.com/newstheincas.html |
+| `intake/street-hemi-front.jpg`, `intake/street-hemi-rear.jpg`, a real one | https://www.forbbodiesonly.com, thread 150273 |
+
+The camera's place in the top and three-quarter photos was worked out from the bolts, which stand 4.80 in apart by the cylinder. Points seen in both give the heights.
+
+| Feature | Value |
+| --- | --- |
+| Levels | two: cylinders 1 and 7 (the left bank's ends) and 4 and 6 (the right bank's middle) come off the top one, level with the plate; 3, 5, 2 and 8 come out from under it |
+| Low runners | flat tops about 2 in below the plate, a little under the bolts' bosses |
+| Plate | about 2 in above the bolts' seats, 13.3 by 5.1 in, ears at the corners with the ends hollowed between |
+| Bolts | upright, in tall round bosses at the edge, 1.25 in to either side of each port |
+| Left bank | a square two-hole lug at the front, the middle and the rear |
+
+Where it differs from the real one:
+
+- The plate is longer and wider, since this engine's carburetors are bigger and stand 8.2 in apart, not 6.75.
+- The front right corner is cut away for the distributor, which stands closer in here.
+- The casting numbers and the star are left off.
+- The plate sits 3 in lower than the first version's pads did, and the carburetors and air cleaner with it. The aluminum, cross-ram and blower intakes keep their own heights.
+
+`--intake arched` builds an earlier design with tall arched runners. It is not a copy of any real intake and is not in the game; it is kept for later (`docs/todo.md`).
+
+| What | State |
+| --- | --- |
+| Stock dual-quad | In the game, `review/street-hemi-intake.png` |
+| Aluminum four-barrel, race cross-ram | Still the first, plainer versions; to be redone once photos are found |
+
 ## Valve gear and covers
 
 `tools/valve_gear.py hemi-426` draws the rocker gear the covers hide and the finned covers; `tools/make_hemi.py` cuts the pocket in the heads that the gear stands in and draws the stock covers. Everything is measured from the head's plan and section in `allpar-hemi-layout-1963.jpg`, scaled by the 4.80 in bore spacing (about 19 pixels to the inch), with the bolts, dents and plug seals checked against `allpar-street-hemi-1966.jpg`.

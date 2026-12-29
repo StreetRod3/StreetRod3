@@ -3,7 +3,8 @@
 
     python3 tools/make_hemi.py                             # the Street Hemi
     python3 tools/make_hemi.py headers --headers shorty    # a set of headers alone
-    python3 tools/make_hemi.py intake --intake crossram    # an intake alone: aluminum or crossram
+    python3 tools/make_hemi.py intake --intake crossram    # an intake alone: aluminum, crossram, or arched,
+                                                           # kept for later
 
 The 426 Hemi is an engine of its own, not one of the B or RB wedges: its block is its
 own casting, with cross-bolted mains and its own head bolts and engine mounts, but it is
@@ -101,6 +102,7 @@ from make_sbc import (  # noqa: E402
 from make_sbf import grooves, rise_path, shrunk  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 from make_vw import hexagon, lathe  # noqa: E402
+import castings as ca  # noqa: E402
 import engine_meshes as em  # noqa: E402
 import headers as hd  # noqa: E402
 
@@ -231,6 +233,78 @@ PAD_HOLES = [(-0.91, -0.95), (0.91, -0.95)]
 PAD_HOLE_R = 0.8
 PAD_SLOT = ((-0.99, 0.95), (0.99, 0.95), 0.82)
 PLENUM_FLOOR = 1.1
+# The Street Hemi's own intake, 2780543, drawn as a field (castings.py), and a machined plate on it
+# for both carburetors. It is on two levels: cylinders 1 and 7 on the left and 4 and 6 on the right
+# are fed off the top one, level with the plate; 3, 5, 2 and 8 come out from under it, 2 in lower. Its
+# sizes are off two photos (reference/parts/426/intake), the camera's place worked out from the
+# bolts, which stand 4.80 in apart by the cylinder as the ports do; fitted to this engine's heads.
+# Everything is from above, x from the front. The plate: its top, thick, half wide, its ends in the
+# hollow and its ears' radius; the bores under each carburetor (x, y, r) and the oval between.
+STREET_TOP, STREET_THICK, STREET_HALF = 18.0, 0.3, 3.0
+STREET_ENDS, STREET_EAR = (-6.95, 5.9), 0.44
+STREET_BORES = [(-0.87, 0.94, 0.73), (-0.87, -0.94, 0.73), (0.92, 0.94, 0.84), (0.92, -0.94, 0.84)]
+STREET_OVAL = (-0.5, 0.88, 1.85, 0.55, 1.35)      # x, half wide, half long, how deep on the right and the left
+STREET_FOOT = 16.3                                # the bores' dark
+# The roof's height by |y| on each level, and past where, front and back, the high one falls this
+# much an inch.
+STREET_HIGH = [(0.0, 17.68), (3.1, 17.64), (4.0, 17.35), (4.7, 16.92), (5.2, 16.5), (5.6, 16.05), (5.95, 15.6), (6.3, 15.2), (7.0, 14.6)]
+STREET_LOW = [(0.0, 16.12), (3.0, 16.1), (4.7, 16.04), (5.2, 15.88), (5.65, 15.52), (6.3, 15.1), (7.0, 14.6)]
+STREET_FALL = (7.9, 6.9, 0.3)
+# Each piece from above at its top edge: (its level, its outline). First the box under the plate.
+STREET_PIECES = [
+    ("high", [(-6.5, -2.95), (5.5, -2.95), (5.5, 2.98), (-6.5, 2.98)]),
+    # Cylinder 1's hood, round the front from the plate's right ear, and 7's round the back.
+    ("high", [(-4.6, 2.98), (-7.85, 2.98), (-7.8, 1.6), (-8.1, 0.3), (-9.1, -1.1), (-9.8, -2.4), (-9.8, -3.4), (-9.4, -4.5), (-8.8, -5.1), (-8.8, -6.8),
+              (-7.1, -6.8), (-7.05, -5.2), (-6.0, -4.4), (-6.2, -2.9), (-4.6, -2.9)]),
+    ("high", [(3.0, 2.98), (3.0, -2.9), (5.3, -2.9), (5.4, -4.4), (5.6, -5.1), (5.6, -6.8), (7.25, -6.8), (7.25, -5.1), (7.95, -3.7), (8.1, -2.2), (7.75, -0.4), (7.1, 1.2), (6.75, 2.98)]),
+    # 4 and 6.
+    ("high", [(-3.05, 6.8), (-3.05, 4.7), (-3.85, 2.6), (-1.25, 2.6), (-1.15, 4.6), (-1.4, 5.1), (-1.4, 6.8)]),
+    ("high", [(1.75, 6.8), (1.8, 2.6), (4.0, 2.6), (3.9, 4.6), (3.4, 5.1), (3.4, 6.8)]),
+    # 2 and 8.
+    ("low", [(-7.8, 6.8), (-7.8, 0.6), (-5.9, 0.6), (-5.95, 6.8)]),
+    ("low", [(6.4, 6.8), (6.25, 0.4), (8.0, 0.4), (8.35, 3.4), (8.2, 5.0), (8.2, 6.8)]),
+    # 3 and 5.
+    ("low", [(-4.05, -6.8), (-4.2, -2.4), (-1.55, -2.4), (-1.6, -4.5), (-2.2, -5.1), (-2.2, -6.8)]),
+    ("low", [(0.8, -6.8), (0.75, -2.4), (2.95, -2.4), (2.9, -4.5), (2.5, -5.1), (2.5, -6.8)])]
+STREET_SHELF = (6.4, 3.75, 15.1)                  # the lower level's floor along the box: half long, half wide, top
+# The rail each bank's bolts stand along: its top, how far it runs along the bank from its middle,
+# the bolts beside each port and out, their bosses' radius and top.
+STREET_RAIL, STREET_LONG = 15.55, 8.95
+STREET_BOLT = (1.25, 5.5)
+STREET_BOSS = (0.41, 16.32)
+STREET_TURNED = {1: 2, -1: 5}                      # the bolt on each bank that the hood screen turns (engine_assembly.gd's HEMI_STREET_BOLTS)
+STREET_LUGS = [(0, 1), (3, -1), (7, -1)]          # the left bank's bolts with a lug, and which way it goes
+STREET_HOSE = (7.85, 1.9, 16.35)                  # the boss for the brakes' hose (x, y, its top)
+STREET_RIB = (-10.55, -2.35, 0.42, 16.95)         # the rib down the front: its face, middle, half wide, top
+STREET_END_BOLTS = [(-10.85, -0.85), (-10.85, -4.3), (10.3, 3.9), (9.35, -3.9)]     # down into the block's end rails
+STREET_TRIANGLES = 14000
+# A dual-quad intake with arched runners, kept for later and not in the game: one casting, drawn as a
+# field (castings.py), with a machined plate on top for both carburetors. The plate: its ends
+# between the studs' ears, half wide, thick, its ears' radius; the bores in it under each
+# carburetor (x, y, r); the oval between the two (x, half wide, half long, how deep on the right
+# half and the left).
+ARCHED_PLATE = (-7.42, 6.38, 2.98, 0.45, 0.46)
+ARCHED_BORES = [(-0.95, 1.0, 0.76), (-0.95, -1.0, 0.76), (0.95, 1.0, 0.88), (0.95, -1.0, 0.88)]
+ARCHED_OVAL = (-0.55, 0.74, 1.95, 1.1, 2.2)
+ARCHED_BORE_FOOT = 19.1
+# Its runners from the flange in to under the plate: |y| at each end, how far each cylinder's leans
+# along the block on the way, tops and widths (along, value), shoulders. The front left and back
+# right ones are part of the hoods over the ends: outlines from above on the right bank (x, y),
+# turned half round for the left, and their tops.
+ARCHED_RUN = (6.3, 1.6)
+ARCHED_LEAN = (0.25, -0.45, 0.45, -0.25)
+ARCHED_TOPS = [(0.0, 15.9), (0.12, 16.3), (0.24, 17.0), (0.38, 18.05), (0.52, 18.85), (0.7, 19.45), (1.0, 19.75)]
+ARCHED_WIDE = [(0.0, 1.5), (0.2, 1.55), (0.45, 1.75), (0.7, 2.1), (1.0, 2.5)]
+ARCHED_ROUND = 0.7
+ARCHED_HOOD = [(5.6, -2.2), (7.0, -1.9), (8.3, -0.7), (9.0, 0.7), (9.2, 2.2), (8.95, 3.6), (8.5, 4.9), (6.7, 4.9), (5.6, 3.4)]
+ARCHED_HOOD_TOP = 20.0
+# Its bolts, beside each port (from its middle, up the face), their bosses' radius and height off
+# the face; the lugs on the left bank for brackets, along it from its middle (from, to).
+ARCHED_BOLT = (1.32, 4.55)
+ARCHED_BOSS = (0.44, 1.0)
+ARCHED_LUGS = [(-9.45, -8.1), (-1.75, -0.45), (8.1, 9.45)]
+ARCHED_HOSE = (9.35, 1.1, 17.2)     # the boss for the brakes' hose at the back (x, y, its top)
+ARCHED_TRIANGLES = 13000
 # The aluminum single four-barrel intake's pad, in the plenum's middle.
 PAD_SINGLE_X = -0.5
 # The race cross-ram: a plenum along each side of the valley high over it (from x, to x,
@@ -953,7 +1027,7 @@ def plenum_outline():
     return ccw([tuple(map(float, q)) for q in list(shape.exterior.coords)[:-1]])
 
 
-def intake(d, style="stock"):
+def intake(d, style):
     """The Street Hemi's dual-quad intake (stock), the aluminum single four-barrel
     (aluminum) or the race cross-ram (crossram): the same floor, flanges and bolts on the
     heads, and each style's runners, plenum and pads."""
@@ -999,9 +1073,305 @@ def intake(d, style="stock"):
     d.poly(plenum_outline())
     d.finish()
     d.extrude(sk, f"{nm}_plenum", PLENUM_TOP - z1 + 0.1)
-    pads = [(x, 0.0) for x in PADS_X] if style == "stock" else [(PAD_SINGLE_X, 0.0)]
+    pads = [(PAD_SINGLE_X, 0.0)]
     for j, (cx, cy) in enumerate(pads):
         carb_pad(d, j, cx, cy, PLENUM_TOP, pad_z)
+
+
+def street_studs():
+    return [(cx + x, sy * y) for cx in PADS_X for x, y in PAD_BOSSES for sy in (1, -1)]
+
+
+def street_plate():
+    """The plate's outline from above: straight sides, ears at the corners, its ends hollowed between."""
+    from shapely.geometry import Point, Polygon
+    from shapely.ops import unary_union
+    (x0, x1), half, r = STREET_ENDS, STREET_HALF, STREET_EAR
+    studs = street_studs()
+    e0, e1 = min(q[0] for q in studs), max(q[0] for q in studs)
+    y = studs[0][1]
+    body = Polygon([(e0, half), (e0 - 0.3, y - 0.3), (x0, y - 1.15), (x0, 1.15 - y), (e0 - 0.3, 0.3 - y), (e0, -half),
+                    (e1, -half), (e1 + 0.3, 0.3 - y), (x1, 1.15 - y), (x1, y - 1.15), (e1 + 0.3, y - 0.3), (e1, half)])
+    ring = unary_union([body, *(Point(q).buffer(r, 24) for q in studs if q[0] in (e0, e1))])
+    ring = ring.buffer(0.3, 24).buffer(-0.6, 24).buffer(0.3, 24).simplify(0.004)
+    return ccw([tuple(map(float, q)) for q in list(ring.exterior.coords)[:-1]])
+
+
+def street_bolts(s):
+    """The bolts of bank s from above, front to back."""
+    return [(bank_x(s, x + dx), s * STREET_BOLT[1]) for x in BORE_X for dx in (-STREET_BOLT[0], STREET_BOLT[0])]
+
+
+def street_lugs():
+    """The left bank's lugs: (x from, to, the tapped hole's x)."""
+    out = []
+    for k, way in STREET_LUGS:
+        x = street_bolts(-1)[k][0]
+        out.append((*sorted((x - way * 0.42, x + way * 1.12)), x + way * 0.72))
+    return out
+
+
+def street_field(p):
+    """The Street Hemi intake's casting, less its machined plate."""
+    z0, z1, _, _ = intake_levels()
+    x, y, z = p.T
+    out = np.abs(y)
+    # Its pieces, each drafted walls up to a rounded edge at its own level's roof.
+    a, b, slope = STREET_FALL
+    roofs = {"high": np.interp(out, *zip(*eased(STREET_HIGH, 80))) - slope * (np.maximum(-a - x, 0) + np.maximum(x - b, 0)),
+             "low": np.interp(out, *zip(*eased(STREET_LOW, 80)))}
+    solid = None
+    for level, ring in STREET_PIECES:
+        roof = roofs[level]
+        walls = ca.outline(x, y, rounded(ring, 0.2)) - 0.06 * np.maximum(roof - z, 0)
+        piece = ca.smax(walls, (z - roof) * 0.86, 0.45 if level == "high" else 0.28)
+        solid = piece if solid is None else ca.smin(solid, piece, 0.22)
+    long, wide, high = STREET_SHELF
+    solid = ca.smin(solid, ca.box(p, (-long, -wide, z0), (long, wide, high), 0.15), 0.2)
+    # The boss for the brakes' hose, the block over the heat tubes, the rib down the front.
+    solid = ca.smin(solid, ca.post(p, (*STREET_HOSE[:2], z0), (0, 0, 1), 0.4, STREET_HOSE[2] - z0, 0.05, 0.03), 0.3)
+    heat = ca.smin(ca.box(p, (7.5, 0.1, z0), (9.65, 2.6, 15.35), 0.15), ca.box(p, (7.5, -2.6, z0), (9.3, 0.4, 15.0), 0.15), 0.12)
+    solid = ca.smin(solid, heat, 0.3)
+    face, mid, half, high = STREET_RIB
+    rib = ca.smax(ca.box(p, (face, mid - half, z0), (-8.3, mid + half, high), 0.1), (z - high + 0.5 * np.maximum(-10.0 - x, 0)) * 0.9, 0.12)
+    for h in (14.95, 16.0):
+        rib = ca.smax(rib, -ca.post(p, (face + 0.35, mid, h), (-1, 0, 0), 0.13, 1.0, 0.01), 0.02)
+    solid = ca.smin(solid, rib, 0.12)
+    # The floor over the valley.
+    solid = ca.smin(solid, ca.smax(ca.outline(x, y, floor_outline()), np.maximum(z0 - z, z - z1), 0.1), 0.3)
+    for q in STREET_END_BOLTS:
+        solid = ca.smin(solid, ca.post(p, (*q, z0), (0, 0, 1), 0.36, z1 + 0.06 - z0, 0.03, 0.03), 0.1)
+    for s in (1, -1):
+        # The rail on the head, its bolts' bosses, the lugs.
+        rail = [(3.9, z1), (4.3, z0 - 0.2), (6.6, z0 + 1.0), (6.6, STREET_RAIL), (5.1, STREET_RAIL), (4.7, z1 + 0.25)]
+        mid = bank_x(s, 0.0)
+        bar = ca.smax(ca.outline(s * y, z, rail), np.abs(x - mid) - STREET_LONG, 0.12)
+        solid = ca.smin(solid, bar, 0.25)
+        r, high = STREET_BOSS
+        for q in street_bolts(s):
+            solid = ca.smin(solid, ca.post(p, (*q, 14.4), (0, 0, 1), r, high - 14.4, 0.04, 0.03), 0.16)
+        if s < 0:
+            for xa, xb, hole in street_lugs():
+                lug = ca.box(p, (xa, -STREET_BOLT[1] - 0.42, 14.4), (xb, -STREET_BOLT[1] + 0.42, high), 0.08)
+                solid = ca.smax(solid, -ca.box(p, (xa, -STREET_BOLT[1] - 0.9, high), (xb, -STREET_BOLT[1] + 0.42, high + 3), 0.03), 0.06)
+                lug = ca.smax(lug, -ca.post(p, (hole, -STREET_BOLT[1], high - 0.3), (0, 0, 1), 0.13, 1.0, 0.01), 0.03)
+                solid = ca.smin(solid, lug, 0.05)
+        # Room for each bolt's head and a socket, and nothing into the head.
+        for q in street_bolts(s):
+            solid = ca.smax(solid, -ca.post(p, (*q, high), (0, 0, 1), 0.43, 3.0, 0.03), 0.04)
+        solid = ca.smax(solid, s * y - STREET_BOLT[1] - 0.46, 0.08)
+        solid = np.maximum(solid, 0.012 - on_face(p, s)[:, 2])
+    # Room for the distributor, then the bores and the oval.
+    solid = ca.smax(solid, -ca.post(p, (*DIST, 12.0), (0, 0, 1), 2.16, 12.0), 0.05)
+    for k, cx in enumerate(PADS_X):
+        for bx, by, r in STREET_BORES:
+            solid = ca.smax(solid, -ca.post(p, (cx + bx, by, STREET_FOOT - 0.05), (0, 0, 1), r + 0.06, 4.0, 0.02), 0.03)
+        if k:       # the back one's front pair open into one another
+            bx, by, r = STREET_BORES[0]
+            slot = np.hypot(x - cx - bx, np.maximum(np.abs(y) - by, 0)) - r - 0.07
+            solid = ca.smax(solid, -np.maximum(slot, 17.15 - z), 0.03)
+            solid = ca.smax(solid, -np.maximum(np.maximum(slot, STREET_FOOT - z), 0.1 - y), 0.03)
+    ox, ow, ol, right, left = STREET_OVAL
+    oval = np.hypot(x - ox, np.maximum(out - (ol - ow), 0)) - ow - 0.02
+    for deep, half in ((min(right, left), -9.0), (max(right, left), y if left > right else -y)):
+        solid = ca.smax(solid, -ca.smax(ca.smax(oval, STREET_TOP - deep - z, 0.15), half, 0.1), 0.04)
+    for q in street_studs():
+        solid = ca.smax(solid, -ca.post(p, (*q, 17.0), (0, 0, 1), 0.18, 3.0, 0.02), 0.02)
+    return np.maximum(ca.smax(solid, z - (STREET_TOP - STREET_THICK + 0.02), 0.03), z0 - z)
+
+
+def street_intake(d):
+    """What is machined on the Street Hemi's intake and screwed into it: the plate both carburetors
+    stand on, the bolts, the brakes' hose fitting. The casting is street_meshes()."""
+    nm = "intake_manifold"
+    sk = d.sketch("XY", "Carb plate", offset=STREET_TOP - STREET_THICK)
+    d.poly(street_plate())
+    for k, cx in enumerate(PADS_X):
+        for x, y, r in STREET_BORES[2 * k:]:
+            d.circle((cx + x, y), r)
+        if k:
+            x, y, r = STREET_BORES[0]
+            d.rounded((cx + x - r - 0.07, -y - r - 0.07), (cx + x + r + 0.07, y + r + 0.07), r + 0.065)
+    for q in street_studs():
+        d.circle(q, 0.16)
+    ox, ow, ol, _, _ = STREET_OVAL
+    d.rounded((ox - ow, -ol), (ox + ow, ol), ow - 0.005)
+    d.finish()
+    d.extrude(sk, f"{nm}_pad", STREET_THICK)
+    for s in (1, -1):
+        sk = d.sketch("XY", f"Intake bolts {s}", offset=STREET_BOSS[1])
+        for k, q in enumerate(street_bolts(s)):
+            if k != STREET_TURNED[s]:
+                d.hexagon(q, 0.5)
+        d.finish()
+        d.extrude(sk, f"intake_bolts_{s}", 0.28)
+        # The one the hood screen turns, and draws itself.
+        sk = d.sketch("XY", f"Intake bolt turned {s}", offset=STREET_BOSS[1])
+        d.hexagon(street_bolts(s)[STREET_TURNED[s]], 0.5)
+        d.finish()
+        d.extrude(sk, f"intake_bolts_turned_{s}", 0.28)
+    sk = d.sketch("XY", "Intake end bolts", offset=intake_levels()[1] + 0.06)
+    for q in STREET_END_BOLTS:
+        d.hexagon(q, 0.5)
+    d.finish()
+    d.extrude(sk, "intake_bolts_end", 0.26)
+    x, y, z = STREET_HOSE
+    sk = d.sketch("XY", "Intake hose fitting", offset=z)
+    d.hexagon((x, y), 0.55)
+    d.finish()
+    d.extrude(sk, "intake_bolts_fitting", 0.25)
+    d.cylinder("intake_bolts_fitting (10)", (x, y, z + 0.2), (0, 0, 1), 0.34, 0.5)
+
+
+def street_meshes():
+    """{name: mesh} in inches: the Street Hemi intake's casting and the dark down its bores."""
+    z0, under = intake_levels()[0], STREET_TOP - STREET_THICK
+    return {"intake_manifold_casting": ca.skin(street_field, (-11.4, -6.9, z0 - 0.15), (10.8, 6.9, STREET_TOP + 0.1), 0.09, STREET_TRIANGLES),
+            "intake_manifold_plenum_floor": em.merge([em.disc((cx + x, y, STREET_FOOT + 0.03), (0, 0, 1), r + 0.03, 24) for cx in PADS_X for x, y, r in STREET_BORES] +
+                                                     [em.tube_wall((cx + x, y, STREET_FOOT + 0.03), (0, 0, 1), r + 0.02, (17.12 if k and i < 2 else under) - STREET_FOOT - 0.03, 24, True)
+                                                      for k, cx in enumerate(PADS_X) for i, (x, y, r) in enumerate(STREET_BORES) if not (k and i == 0)])}
+
+
+def arched_studs():
+    return [(cx + x, sy * y) for cx in PADS_X for x, y in PAD_BOSSES for sy in (1, -1)]
+
+
+def arched_plate():
+    """The plate's outline from above: straight sides, an ear at each corner stud, hollow between."""
+    from shapely.geometry import Point, box
+    from shapely.ops import unary_union
+    x0, x1, hy, _, r = ARCHED_PLATE
+    ends = [q for q in arched_studs() if not x0 + 0.5 < q[0] < x1 - 0.5]
+    ears = [unary_union([Point(q).buffer(r), Point(q[0] * 0.8, q[1] * 0.75).buffer(0.8)]).convex_hull for q in ends]
+    ring = unary_union([box(x0, -hy, x1, hy).buffer(-0.3).buffer(0.3), *ears]).buffer(0.4).buffer(-0.4).simplify(0.01)
+    return ccw([tuple(map(float, q)) for q in list(ring.exterior.coords)[:-1]])
+
+
+def rounded(ring, r):
+    """An outline with its corners rounded to r."""
+    from shapely.geometry import Polygon
+    return list(Polygon(ring).buffer(-r, 24).buffer(r, 48).simplify(0.0004).exterior.coords)[:-1]
+
+
+def eased(pairs, n=40):
+    """(along, value) pairs with a smooth curve drawn through them."""
+    from scipy.interpolate import PchipInterpolator
+    t = np.linspace(pairs[0][0], pairs[-1][0], n)
+    return list(zip(t, PchipInterpolator(*zip(*pairs))(t)))
+
+
+def on_face(p, s):
+    """Points as (x, up bank s's intake face, off it toward the valley)."""
+    f0, up, n = intake_face(s)
+    q = p[:, 1:] - f0
+    return np.stack([p[:, 0], q @ up, q @ n], axis=1)
+
+
+def arched_bolts(s):
+    """The bolts of bank s, x along it."""
+    return [bank_x(s, x + dx) for x in BORE_X for dx in (-ARCHED_BOLT[0], ARCHED_BOLT[0])]
+
+
+def arched_field(p):
+    """The arched intake's casting, less its machined plate."""
+    z0, z1, _, _ = intake_levels()
+    x, y, z = p.T
+    px0, px1, hy, thick, _ = ARCHED_PLATE
+    top = PAD_Z + PAD[2] - thick
+    # The floor over the valley, the plenum down the middle, a post up to each ear.
+    solid = ca.smax(ca.outline(x, y, floor_outline()), np.maximum(z0 - z, z - z1), 0.1)
+    q = np.stack([np.maximum(px0 + 0.35 - x, x - px1 + 0.35), np.abs(y) - hy + 0.3], axis=1) - 0.06 * np.maximum(top - z, 0)[:, None] + 0.4
+    body = np.hypot(*np.maximum(q, 0).T) + np.minimum(q.max(axis=1), 0) - 0.4
+    for ex, ey in arched_studs():
+        if not px0 + 0.5 < ex < px1 - 0.5:
+            body = ca.smin(body, ca.post(p, (ex, ey, 17.0), (0, 0, 1), 0.36, 4.0, 0.03, 0.12), 0.45)
+    # The hoods over the ends, the front one over to the left and the back one to the right.
+    hood = rounded(ARCHED_HOOD, 1.3)
+    for s in (1, -1):
+        ring = [(s * u + (0.0 if s > 0 else -0.6), s * v) for u, v in hood]
+        side = ca.outline(x, y, ring) - 0.05 * np.maximum(ARCHED_HOOD_TOP - z, 0)
+        # Its top falls away outward to the flange.
+        fall = ARCHED_HOOD_TOP - 0.16 * np.maximum(s * y - 1.6, 0) ** 2 - 0.1 * np.maximum(np.abs(x) - 7.2, 0) ** 2
+        body = ca.smin(body, ca.smax(side, (z - fall) * 0.85, 1.5), 0.5)
+    ya, yb = ARCHED_RUN
+    tops, wide = eased(ARCHED_TOPS), eased(ARCHED_WIDE)
+    for s in (1, -1):
+        for at, lean in zip(BORE_X, ARCHED_LEAN):
+            at = bank_x(s, at)
+            path = [(at, s * ya), (at, s * (ya - 1.3)), (at + 0.45 * lean, s * (ya - 2.3)), (at + lean, s * yb)]
+            body = ca.smin(body, ca.runner(p, path, tops, wide, ARCHED_ROUND, 0.09), 0.5)
+    # The block over the heat tubes at the back, the boss for the brakes' hose, the rib down the front.
+    heat = ca.smin(ca.box(p, (8.0, -2.0, z0), (10.0, 2.3, 15.9), 0.2), ca.box(p, (9.4, -1.5, z0), (10.35, 1.8, 15.5), 0.12), 0.15)
+    solid = ca.smin(solid, heat, 0.4)
+    solid = ca.smin(solid, ca.post(p, (*ARCHED_HOSE[:2], z0), (0, 0, 1), 0.52, ARCHED_HOSE[2] - z0, 0.06, 0.06), 0.4)
+    solid = ca.smin(solid, ca.smin(ca.box(p, (-10.4, -2.35, z0), (-8.0, -1.45, 17.9), 0.15), ca.post(p, (-10.2, -1.9, 16.9), (-1, 0, 0), 0.27, 0.6, 0.06), 0.1), 0.3)
+    flat = ca.smax(body, z - top - 0.02, 0.03)
+    solid = ca.smin(solid, flat, 0.6)
+    # The flange on each head, its bolts' bosses and the lugs.
+    t0, t1, wide = INTAKE_FLANGE
+    for s in (1, -1):
+        f = on_face(p, s)
+        xa, xb = bank_x(s, -HEAD_HALF) + 0.1, bank_x(s, HEAD_HALF) - 0.1
+        solid = ca.smin(solid, ca.box(f, (xa, t0, -0.3), (xb, t1, wide), 0.14), 0.45)
+        r, high = ARCHED_BOSS
+        for bx in arched_bolts(s):
+            solid = ca.smin(solid, ca.post(f, (bx, ARCHED_BOLT[1], 0.2), (0, 0, 1), r, high - 0.2, 0.05, 0.1), 0.22)
+        if s < 0:
+            for a, b in ARCHED_LUGS:
+                solid = ca.smin(solid, ca.box(f, (bank_x(s, a), ARCHED_BOLT[1] - 0.46, 0.2), (bank_x(s, b), ARCHED_BOLT[1] + 0.46, high), 0.1), 0.18)
+        solid = np.maximum(solid, np.maximum(0.012 - f[:, 2], f[:, 1] - t1 - 0.06))
+        # A spanner's room over each bolt's head.
+        for bx in arched_bolts(s):
+            solid = ca.smax(solid, -ca.post(f, (bx, ARCHED_BOLT[1], high), (0, 0, 1), 0.35, 0.45, 0.04), 0.12)
+    # Room for the distributor, then the bores and the oval.
+    solid = ca.smax(solid, -ca.post(p, (*DIST, 12.0), (0, 0, 1), 2.3, 12.0), 0.15)
+    for cx in PADS_X:
+        for bx, by, r in ARCHED_BORES:
+            solid = ca.smax(solid, -ca.post(p, (cx + bx, by, ARCHED_BORE_FOOT), (0, 0, 1), r + 0.02, 4.0, 0.02), 0.03)
+    ox, ow, ol, right, left = ARCHED_OVAL
+    oval = np.hypot(x - ox, np.maximum(np.abs(y) - (ol - ow), 0)) - ow - 0.02
+    foot = np.where(y > 0, PAD_Z - right, PAD_Z - left)
+    return np.maximum(ca.smax(solid, -ca.smax(oval, foot - z, 0.15), 0.04), z0 - z)
+
+
+def arched_intake(d):
+    """What is machined on the arched intake and screwed into it: the plate both carburetors
+    stand on, the bolts, the brakes' hose fitting. The casting is arched_meshes()."""
+    nm = "intake_manifold"
+    *_, thick, _ = ARCHED_PLATE
+    sk = d.sketch("XY", "Carb plate", offset=PAD_Z + PAD[2] - thick)
+    d.poly(arched_plate())
+    for cx in PADS_X:
+        for x, y, r in ARCHED_BORES:
+            d.circle((cx + x, y), r)
+    for q in arched_studs():
+        d.circle(q, 0.17)
+    ox, ow, ol, _, _ = ARCHED_OVAL
+    d.rounded((ox - ow, -ol), (ox + ow, ol), ow - 0.005)
+    d.finish()
+    d.extrude(sk, f"{nm}_pad", thick)
+    for s in (1, -1):
+        f0, up, n = intake_face(s)
+        at = f0 + ARCHED_BOLT[1] * up + ARCHED_BOSS[1] * n
+        sk, to2d = d.plane(p3(0.0, at), (1, 0, 0), v3(n), f"Intake bolts {s}")
+        for bx in arched_bolts(s):
+            d.hexagon(to2d(p3(bx, at)), 0.5)
+        d.finish()
+        d.extrude(sk, f"intake_bolts_{s}", 0.28)
+    x, y, z = ARCHED_HOSE
+    sk = d.sketch("XY", "Intake hose fitting", offset=z)
+    d.hexagon((x, y), 0.7)
+    d.finish()
+    d.extrude(sk, "intake_bolts_fitting", 0.3)
+    d.cylinder("intake_bolts_fitting (10)", (x, y, z + 0.25), (0, 0, 1), 0.42, 0.55)
+
+
+def arched_meshes():
+    """{name: mesh} in inches: the arched intake's casting and the dark down its bores."""
+    z0 = intake_levels()[0]
+    return {"intake_manifold_casting": ca.skin(arched_field, (-11.4, -6.9, z0 - 0.15), (10.8, 6.9, 20.9), 0.1, ARCHED_TRIANGLES),
+            "intake_manifold_plenum_floor": em.merge([em.disc((cx + x, y, ARCHED_BORE_FOOT + 0.03), (0, 0, 1), r, 20)
+                                                      for cx in PADS_X for x, y, r in ARCHED_BORES])}
 
 
 def carb_pad(d, j, cx, cy, under, pad_z):
@@ -1087,7 +1457,7 @@ def cross_ram(d):
 
 def carburetor(d, x, j):
     """make_sbc.py's square-flange four-barrel on pad j at x; returns its top."""
-    z = PAD_Z + PAD[2]
+    z = STREET_TOP
     sfx = f" ({100 + 10 * j})"
     d.box("carburetor_base" + sfx, (x - 2.8, -2.65, z), (x + 2.8, 2.65, z + 0.75))
     z += 0.75
@@ -1715,6 +2085,8 @@ def reduce_obj(src, dst, blender):
 
 
 def finish_for(name, what="engine"):
+    if what == "engine" and name.startswith("intake_manifold_pad"):
+        return SATIN_ALUMINUM
     if what == "intake" and name.startswith("intake_manifold") and not name.startswith("intake_manifold_plenum_floor"):
         return SATIN_ALUMINUM
     for prefix, mat in FINISHES:
@@ -1730,8 +2102,9 @@ def main():
                          "headers, an intake")
     ap.add_argument("--headers", default="long", choices=sorted(HEADERS),
                     help="which headers: long tubes (default) or shorties")
-    ap.add_argument("--intake", default="aluminum", choices=("aluminum", "crossram"),
-                    help="which intake: the aluminum single four-barrel (default) or the race cross-ram")
+    ap.add_argument("--intake", default="aluminum", choices=("aluminum", "crossram", "arched"),
+                    help="which intake: the aluminum single four-barrel (default), the race cross-ram, or the "
+                         "dual-quad with arched runners kept for later")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--obj", help="also keep SolidCraft's unthinned OBJ here (for comparing to the reference)")
@@ -1756,13 +2129,13 @@ def main():
     if args.what == "headers":
         headers(d, args.headers)
     elif args.what == "intake":
-        intake(d, args.intake)
+        arched_intake(d) if args.intake == "arched" else intake(d, args.intake)
     else:
         block(d)
         deck(d)
         heads(d)
         rocker_pockets(d)
-        intake(d)
+        street_intake(d)
         # One carburetor, on the front pad: the game sets it on each pad of the intake.
         air_cleaner(d, carburetor(d, PADS_X[0], 0))
         distributor(d)
@@ -1771,7 +2144,8 @@ def main():
         front(d)
         bottom(d)
 
-    meshes = {"engine": lambda: {**internals_meshes(), **valve_covers()}, "headers": lambda: header_meshes(args.headers), "intake": dict}[args.what]()
+    meshes = {"engine": lambda: {**internals_meshes(), **valve_covers(), **street_meshes()}, "headers": lambda: header_meshes(args.headers),
+              "intake": arched_meshes if args.intake == "arched" else dict}[args.what]()
     with tempfile.TemporaryDirectory() as tmp:
         obj = os.path.join(tmp, "engine.obj")
         d.c.append(cmd("file.export_obj", path=obj))
@@ -1807,11 +2181,16 @@ def main():
             merged[base] = (np.vstack([mp, p]), np.vstack([mn, nr]), np.concatenate([mi, i + len(mp)]))
         else:
             merged[base] = (p, nr, i)
-    merged.update(em.to_mm(meshes))
+    # A drawn body may share its name with a mesh, as the heads' ports out and in do: keep both.
+    for name, (p, nr, i) in em.to_mm(meshes).items():
+        if name in merged:
+            mp, mn, mi = merged[name]
+            p, nr, i = np.vstack([mp, p]), np.vstack([mn, nr]), np.concatenate([mi, i + len(mp)])
+        merged[name] = (p, nr, i)
     parts = []
     for name, (p, nr, i) in merged.items():
         p = p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36])
-        parts.append((name, p, nr, i, finish_for(name, args.what)))
+        parts.append((name, p, nr, i, finish_for(name, "engine" if args.intake == "arched" else args.what)))
     write_glb(glb, parts)
     allp = np.concatenate([p for _, p, *_ in parts])
     print(f"{os.path.relpath(sc, ROOT)}\n{os.path.relpath(glb, ROOT)}: {len(parts)} bodies, "

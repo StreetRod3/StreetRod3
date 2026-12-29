@@ -369,9 +369,11 @@ const HEMI_BANK_SHIFT := 0.47
 const HEMI_BORES_X: Array[float] = [-7.2, -2.4, 2.4, 7.2]
 const HEMI_BLOCK_BACK := 11.35
 ## The stock intake's two pads (their tops), front and back.
-const HEMI_PADS: Array[Vector3] = [Vector3(-4.6, 0.0, 21.0), Vector3(3.6, 0.0, 21.0)]
-const HEMI_CARB_TOP := 24.15
-const HEMI_WINGNUT_TOP := 27.92
+const HEMI_PADS: Array[Vector3] = [Vector3(-4.6, 0.0, 18.0), Vector3(3.6, 0.0, 18.0)]
+const HEMI_CARB_TOP := 21.15
+const HEMI_WINGNUT_TOP := 24.92
+## The stock intake's bolts stand straight up on their bosses: the two that are turned.
+const HEMI_STREET_BOLTS: Array[Vector3] = [Vector3(-3.48, 5.5, 16.32), Vector3(2.88, -5.5, 16.32)]
 ## The badge on the oval cleaner's lid, from the front pad: on the flat top ahead of the
 ## front wing nut, clear of the lid's sloping edge.
 const HEMI_BADGE := Vector3(-3.0, 0.0, 3.32)
@@ -777,6 +779,8 @@ class SmallBlock:
 	## air cleaner covers, and where the engine's badge lies on it from the first pad.
 	var stock_intake: String = "iron4"
 	var style_pads: Dictionary = {}
+	## The two turned bolts of intakes held down by upright ones, by style, in inches.
+	var style_bolts: Dictionary = {}
 	var cleaner_carbs: int = 1
 	var badge: Vector3 = Vector3(-3.6, 0.0, 3.74)
 	## How far over the boot's end a wire comes in: above it on the small-blocks, whose
@@ -1065,6 +1069,7 @@ static func _hemi_layout() -> SmallBlock:
 	sb.dist_boss_top = HEMI_DIST.z
 	sb.stock_intake = "hemi-dualquad"
 	sb.style_pads = {"hemi-dualquad": HEMI_PADS, "hemi-aluminum": HEMI_ALUMINUM_PADS, "hemi-crossram": HEMI_CROSSRAM_PADS, BLOWER: HEMI_BLOWER_PADS}
+	sb.style_bolts = {"hemi-dualquad": HEMI_STREET_BOLTS}
 	sb.headers = HEMI_HEADERS
 	sb.intakes = HEMI_INTAKES
 	sb.blower_bolts = HEMI_BLOWER_BOLTS
@@ -2058,6 +2063,11 @@ func _sb_bolt_spots(key: String) -> Array[Transform3D]:
 				for p in sb.blower_bolts:
 					out.append(Transform3D(Basis.IDENTITY, fh(p)))
 				return out
+			var style := str(_view_part(key).get("style", sb.stock_intake))
+			if sb.style_bolts.has(style):
+				for p: Vector3 in sb.style_bolts[style]:
+					out.append(Transform3D(Basis.IDENTITY, fh(p)))
+				return out
 			for side: float in [1.0, -1.0]:
 				var normal := Vector3(0.0, sb.intake_normal.x * side, sb.intake_normal.y)
 				var at := Vector3(sb.bank_x(side, -sb.intake_bolt_x * side), sb.intake_bolt.x * side, sb.intake_bolt.y)
@@ -2826,7 +2836,8 @@ func _build_intake(rig: Node3D, part: Dictionary) -> void:
 			_add_model_filtered(rig, cast, func(_n: String) -> bool: return true)
 			return
 		if style == sb.stock_intake:
-			_add_model_nodes(rig, sb.nodes_intake, true)
+			# The hood screen draws the bolts it turns itself.
+			_add_model_filtered(rig, _model_path(), func(n: String) -> bool: return _begins_any(n, sb.nodes_intake) and (all_bolts or not n.begins_with("intake_bolts_turned")))
 		elif not cast.is_empty() and ResourceLoader.exists(cast):
 			# An intake of its own cast to the stock one's pattern, under the engine's own
 			# thermostat housing where the stock intake carries it (the Hemi's is on its
