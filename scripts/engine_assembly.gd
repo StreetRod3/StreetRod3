@@ -114,6 +114,8 @@ const FH_INTAKE_BOLTS: Array[Vector3] = [Vector3(-8.5, 2.92, 12.0), Vector3(8.5,
 const FH_OUTLETS := {
 	"log": [Vector3(-10.0, 9.04, 0.45), Vector3(-9.0, -9.04, 0.45)],
 	"cast": [Vector3(8.55, 11.88, -0.28), Vector3(6.5, -9.4, -2.9)],
+	"lakes": [Vector3(11.1, 14.93, -5.1), Vector3(12.1, -14.93, -5.1)],
+	"center-dump": [Vector3(-0.1, 10.6, -1.9), Vector3(0.9, -10.6, -1.9)],
 }
 const FH_EXHAUST_RUN := Vector3(9.6, 9.04, 3.95)
 ## Plug wires run along the heads' inner edges, this far in from the outer edge and up.
@@ -1478,7 +1480,7 @@ static func _slant_layout() -> SixLayout:
 	# side of the middle, out of the bank's lower side.
 	six.outlets = {
 		"log": [Vector3(0.0, -7.65, 6.3)],
-		"split": [Vector3(-2.4, -5.15, 3.69), Vector3(3.0, -5.15, 3.69)],
+		"split": [Vector3(-1.4, -7.1, 2.0), Vector3(2.8, -7.9, 1.4)],
 	}
 	six.exhaust_run = Vector3(11.0, -2.4, 9.7)
 	six.nodes_heads = ["cylinder_head", "spark_plug", "water_outlet", "head_bolts"]

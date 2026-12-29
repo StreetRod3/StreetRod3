@@ -1696,6 +1696,28 @@
       "vmax": 2
     },
     {
+      "id": "headers-flathead-dump",
+      "slot": "manifold",
+      "family": "ford-flathead",
+      "name": "Flathead center-dump headers",
+      "price": 380,
+      "style": "center-dump",
+      "model": "res://assets/parts/flathead-headers-center-dump.glb",
+      "hp": 16,
+      "vmax": 3
+    },
+    {
+      "id": "headers-flathead-lakes",
+      "slot": "manifold",
+      "family": "ford-flathead",
+      "name": "Flathead lakes headers",
+      "price": 420,
+      "style": "lakes",
+      "model": "res://assets/parts/flathead-headers-lakes.glb",
+      "hp": 18,
+      "vmax": 3
+    },
+    {
       "id": "manifold-stovebolt-iron",
       "slot": "manifold",
       "family": "chevy-stovebolt",

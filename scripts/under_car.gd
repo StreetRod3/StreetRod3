@@ -1204,8 +1204,8 @@ func _build_exhaust(rig: Node3D, dual: bool) -> void:
 	if dual:
 		return
 	if flathead and _pipe_start(-RIGHT).x < _fh_point(Vector3.ZERO, RIGHT).x:
-		# Out of the stock manifolds' front ends. The left pipe drops and crosses under the front of the pan, ahead of the sump,
-		# into the right one.
+		# Out of the stock manifolds' front ends. The left pipe drops and crosses under the
+		# front of the pan, ahead of the sump, into the right one.
 		var from := _pipe_start(-RIGHT)
 		var into := _pipe_start(RIGHT)
 		var low := PIPE_Y - 0.035
@@ -1217,6 +1217,10 @@ func _build_exhaust(rig: Node3D, dual: bool) -> void:
 	var span := end_x - _pipe_start(RIGHT).x
 	var join := Vector3(end_x - span * 0.15, PIPE_Y, MUFFLER_Z * RIGHT)
 	var cross: Array[Vector3] = [left, Vector3(left.x + span * 0.12, PIPE_Y, left.z), join]
+	if flathead:
+		# Beside the bell housing cast on the block until it is past it.
+		var past := _fh_point(Vector3(_FH_BELL_BACK + 1.5, 0.0, 0.0), RIGHT).x
+		cross = [left, Vector3(left.x + 0.05, PIPE_Y, left.z), Vector3(past, PIPE_Y, left.z), join]
 	_pipe(rig, cross, 0.026, pipe)
 
 

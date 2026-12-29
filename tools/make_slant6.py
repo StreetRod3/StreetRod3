@@ -104,6 +104,7 @@ from make_sbc import BLENDER_REDUCE, CHROME, HEADER, SBC, ccw  # noqa: E402
 from make_235 import fillet_path, tube3  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
+import headers as hd  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STEMS = {"engine": "engine-slant6", "headers": "slant6-headers",
@@ -247,11 +248,23 @@ PAN_BACK = 11.8
 PAN_FLOOR = -9.0
 PAN_SECTION = [(-4.75, -6.8), (-4.2, PAN_FLOOR), (0.6, PAN_FLOOR), (3.6, -4.4)]  # from the left rail round
 
-# Headers: the front three ports and the back three, down the block's left into collectors.
-HEADER_D = 1.5
-HEADER_OUT = 4.6        # the tubes' run down the bank, this far left of the bores (a)
-# The collectors between the generator (ahead) and the starter (behind), straight down the bank.
-HEADER_COLLECTORS = {"front": (-2.4, -6.3, 4.8), "back": (3.0, -6.3, 4.8)}     # x, a, h of the mouth
+# The headers, drawn by headers.py after Clifford's set for the 225 (reference/parts/slant-6/headers):
+# the front three ports and the back three, each three into one. The flanges are combs, a bar along
+# under the intake's with a tab down over each port and a bolt low in it. (x from the port, h up from
+# the ports' middles.)
+HEADER_BAR = (0.34, 0.74)               # the bar's bottom and top
+HEADER_TAB = (-0.86, 1.12, -1.02, 0.3)  # a tab from, to, its foot, its corners cut
+HEADER_BOLT = (0.8, -0.72)
+HEADER_BORE = (1.24, 1.24, 0.6)
+# Both halves end between the generator (ahead) and the starter (behind), leaning back. In the car:
+# each half's collector mouth and axis; how far each tube runs straight out of its port and into the
+# collector, with only a bend at each end; its place in the collector (out to the left, back), in its radii.
+HEADERS = {"dia": 1.5, "radius": 0.9, "tubes": 3, "merge": (2.6, 1.1, 1.2), "fluted": 0.85, "neck": 0.4}
+HEADER_WAYS = {
+    "front": {"ports": (0, 1, 2), "mouth": (-2.95, -7.1, 5.75), "axis": (0.38, 0.0, -0.925), "out": (1.95, 1.97, 1.95), "run": (0.7, 2.15, 0.9),
+              "mouths": [(-0.577, -1.0), (1.155, 0.0), (-0.577, 1.0)]},
+    "back": {"ports": (3, 4, 5), "mouth": (2.0, -7.9, 5.4), "axis": (0.2, 0.0, -0.98), "out": (1.87, 1.89, 1.86), "run": (1.25, 2.25, 0.75),
+             "mouths": [(-0.577, -1.0), (1.155, 0.0), (-0.577, 1.0)]}}
 
 # The long-ram intake, after the Hyper-Pak: six cast runners out level from the ports, fanning in
 # to a short plenum on the left so their lengths come out near even, the four-barrel on it.
@@ -292,9 +305,9 @@ FINISHES = [
     ("piston", CAST_ALUMINUM), ("cylinder_head_ports", BLACK), ("engine_block_distributor_hole", BLACK),
     ("head_bolt", STEEL), ("valve_bolt", STEEL), ("valve_cover_filler_neck", PAINT), ("valve_cover_filler", BLACK), ("valve_cover_breather_neck", PAINT), ("valve_cover_breather", BLACK),
     ("intake_manifold_carb_bore", BLACK), ("intake_manifold_bores", BLACK), ("carb_throat", BLACK), ("water_outlet_bore", BLACK),
-    ("exhaust_manifold_bore", BLACK), ("exhaust_header_bore", BLACK), ("exhaust_manifold_heat_valve", STEEL),
+    ("exhaust_manifold_bore", BLACK), ("exhaust_bore", BLACK), ("exhaust_bolts", STEEL), ("exhaust_manifold_heat_valve", STEEL),
     ("exhaust_manifold", CAST_IRON),
-    ("exhaust_header", HEADER), ("carburetor", ZINC), ("air_cleaner_element", ELEMENT), ("air_cleaner", CHROME),
+    ("exhaust_flange", HEADER), ("exhaust_runner", HEADER), ("exhaust_collector", HEADER), ("carburetor", ZINC), ("air_cleaner_element", ELEMENT), ("air_cleaner", CHROME),
     ("plug_wire", WIRE), ("distributor_cap", BLACK), ("distributor", STEEL), ("vacuum_advance", STEEL),
     ("coil", BLACK), ("fuel_pump", STEEL), ("oil_filter", BLACK), ("dipstick", STEEL),
     ("spark_plug_base", STEEL), ("spark_plug_tip", STEEL), ("spark_plug", PORCELAIN),
@@ -969,36 +982,55 @@ def stock_exhaust_meshes():
     return {"exhaust_manifold": body, "exhaust_manifold_heat_valve": valve, "exhaust_manifold_bore": bore}
 
 
-# The headers (car frame, their flanges on the head in the bank frame).
+# The headers.
+
+def header_frame():
+    """The middle of the exhaust ports on the manifold face, the way up the face and out of it, in 3D."""
+    return W3(0.0, -HEAD_L, EXHAUST_PORT_H), Wdir(0.0, 1.0), MANIFOLD_N
+
+
+def header_routes(half):
+    """One half's three primaries' ways and its collector's mouth and axis (headers.py), and the set."""
+    o, _, n = header_frame()
+    h = {**HEADERS, **HEADER_WAYS[half]}
+    mouth = np.array(h["mouth"])
+    routes, axis = hd.routes(h, -1, mouth, [(o + np.array([EXHAUST_X[i], 0.0, 0.0]), n) for i in h["ports"]])
+    return routes, mouth, axis, h
+
+
+def header_flange(ports):
+    """A half's flange, (x, up from the ports' middles), as a list of points."""
+    lo, hi = HEADER_BAR
+    x0, x1, foot, cut = HEADER_TAB
+    xs = [EXHAUST_X[i] for i in ports]
+    pts = [(xs[0] + x0, hi - cut), (xs[0] + x0 + cut, hi), (xs[-1] + x1 - cut, hi), (xs[-1] + x1, hi - cut)]
+    for x in xs[::-1]:
+        pts += [(x + x1, lo)] if x != xs[-1] else []
+        pts += [(x + x1, foot + cut), (x + x1 - cut, foot), (x + x0 + cut, foot), (x + x0, foot + cut)]
+        pts += [(x + x0, lo)] if x != xs[0] else []
+    return pts
+
 
 def headers(d):
-    sk = d.sketch("XZ", "Header flanges", offset=-HEAD_L)
-    for x0, x1 in ((EXHAUST_X[0] - 1.2, EXHAUST_X[2] + 1.2), (EXHAUST_X[3] - 1.2, EXHAUST_X[5] + 1.2)):
-        d.rounded((x0, -(EXHAUST_PORT_H + 0.8)), (x1, -(EXHAUST_PORT_H - 0.8)), 0.4)
-    d.finish()
-    d.extrude(sk, "exhaust_header_flanges", 0.375, "negative")
+    """The headers alone: each half's flange over its three ports with its bolts, the collector and
+    its flange. The primaries between them are header_meshes()."""
+    o, up, n = header_frame()
+    for half, ways in HEADER_WAYS.items():
+        xs = [EXHAUST_X[i] for i in ways["ports"]]
+        spots = [(x + HEADER_BOLT[0], HEADER_BOLT[1]) for x in xs]
+        hd.flange(d, half, o, up, n, header_flange(ways["ports"]), [(x, 0.0) for x in xs], HEADER_BORE, spots)
+        hd.bolts(d, half, o, up, n, spots)
+        _, mouth, axis, h = header_routes(half)
+        hd.collector(d, half, h, mouth, axis)
 
 
 def header_meshes():
-    tubes, bores = [], []
-    axis = unit(Wdir(0.0, -1.0))
-    for half, (cx, ca, ch) in HEADER_COLLECTORS.items():
-        mouth = W3(cx, ca, ch)
-        ids = range(3) if half == "front" else range(3, 6)
-        across = unit(np.cross(axis, (1.0, 0.0, 0.0)))
-        for k, i in enumerate(ids):
-            # Out of the port, down the bank outside the block, then round into the mouth.
-            p0 = exhaust_port(i) + MANIFOLD_N * 0.3
-            p1 = W3(EXHAUST_X[i], -HEAD_L - 1.1, EXHAUST_PORT_H - 0.3)
-            p2 = W3(EXHAUST_X[i] + 0.25 * (cx - EXHAUST_X[i]), -HEADER_OUT, EXHAUST_PORT_H - 1.6)
-            end = mouth + (k - 1) * 0.85 * np.array([1.0, 0.0, 0.0]) + (0.25 if k == 1 else -0.2) * across
-            p3 = end - axis * 2.2
-            tubes.append(tube3(fillet_path([p0, p1, p2, p3, end + axis * 0.5], 1.6), HEADER_D / 2, 14))
-        tubes.append(em.merge([tube3([mouth - axis * 0.6, mouth + axis * 1.6], 1.55, 20)]))
-        tubes.append(em.cylinder(mouth + axis * 1.4, axis, 1.15, 2.4, 20))
-        tubes.append(em.cylinder(mouth + axis * 3.8, axis, 1.85, 0.375, 20))
-        bores.append(em.disc(mouth + axis * 4.18, axis, 0.95, 16))
-    return {"exhaust_header": em.merge(tubes), "exhaust_header_bore": em.merge(bores)}
+    """{name: mesh} in inches: the primaries."""
+    out = {}
+    for half in HEADER_WAYS:
+        routes, _, _, h = header_routes(half)
+        out.update({f"exhaust_runner_{half}_{k}": hd.primary(h, r, MANIFOLD_N, HEADER_BORE[:2], square=2) for k, r in enumerate(routes)})
+    return out
 
 
 # The long-ram intake (car frame).
@@ -1381,6 +1413,7 @@ REDUCE_FACTORS = [
     ("carburetor_base", 0), ("carburetor_air_horn", 0), ("carburetor_lever", 0), ("carburetor_bowl", ROUND),
     ("carburetor_horn", ROUND),
     ("belt", "r0.3"), ("fan_blades", 0), ("air_cleaner", ROUND), ("coil_bracket", 0), ("generator_bracket", 0),
+    ("exhaust_flange", "n900"), *hd.REDUCE,
 ]
 
 
@@ -1407,8 +1440,7 @@ def build(what):
     d = Slant()
     meshes, leaned_meshes = {}, {}
     if what == "headers":
-        with d.bank():
-            headers(d)
+        headers(d)
         meshes.update(header_meshes())
     elif what in ("intake", "offy-2x1", "offy-4bbl"):
         with d.bank():

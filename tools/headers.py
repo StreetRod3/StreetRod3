@@ -1,12 +1,13 @@
-"""Exhaust headers, drawn alike for every engine: a flange over a head's ports, four primaries and
-the collector they end in.
+"""Exhaust headers, drawn alike for every engine: a flange over a head's ports, its primaries (four
+on a V8's bank, three on half a six) and the collector they end in.
 
 An engine's script says where its ports are and gives a set's sizes as a dict: "mouth" and "axis",
 where the collector starts and which way it runs; "dia", the primaries'; "out" and "run", how far
 each goes straight out of its port and straight into the collector; "radius", its bends'; "neck", how
 soon each is round, where the bends start close in; "merge",
 how long the collector is to its pipe, the pipe's length and radius; "fluted", how deep the skin
-sinks between the tubes. Everything is in inches in the engine scripts' design frame.
+sinks between the tubes. "mouths" are where in the collector each primary ends, in tubes' radii (across,
+over); "tubes" how many there are, if not four. Everything is in inches in the engine scripts' design frame.
 
 The primaries are a mesh skin each, from the port's shape at the flange to round, and go into the
 design as meshes; the flange and collector are SolidCraft bodies.
@@ -60,7 +61,7 @@ def level(s, axis):
 
 
 def routes(h, s, mouth, ports):
-    """The way bank s's four primaries run, front to back: each one's corners in 3D, from its port's
+    """The way bank s's primaries run, front to back: each one's corners in 3D, from its port's
     middle on the head's face to inside the collector, and the collector's axis. ports are (middle,
     way out) each. A set's "via" has corners between, by the primary's number."""
     axis = unit(h["axis"])
@@ -126,18 +127,22 @@ def primary(h, route, n, bore, square=6, sides=20):
     return p, nr, np.asarray(i, dtype=np.uint32).ravel()
 
 
-def section(a, r, t, fluted, n=48):
-    """The collector's outline a share t of the way down from the four primaries' mouths, as (across,
-    over): round tubes of radius a, two by two, in a skin that sinks between them as much as fluted
-    says, turning into a pipe of radius r."""
+def section(a, r, t, fluted, n=48, tubes=4):
+    """The collector's outline a share t of the way down from the primaries' mouths, as (across,
+    over): round tubes of radius a, two by two (or three round the middle, one of them straight
+    across), in a skin that sinks between them as much as fluted says, turning into a pipe of
+    radius r."""
+    half, first = math.pi / tubes, math.pi / 4 if tubes == 4 else 0.0
+    far = a / math.sin(half)                                # the tubes' middles from the collector's
+    skin = far * math.cos(half) + a                         # and the flat across two of them
     pts = []
     for q in np.linspace(0, 2 * math.pi, n, endpoint=False):
-        p = abs((q % (math.pi / 2)) - math.pi / 4)          # from the nearest tube's middle
-        lobe = a * math.sqrt(2) * math.cos(p) + math.sqrt(max(a * a - 2 * a * a * math.sin(p) ** 2, 0.0))
-        side = math.pi / 4 - p                              # from the seam between two
-        flat = 2 * a / math.cos(side)
-        if side <= math.atan(0.5):
-            sunk = max(min(lobe, flat), 1.5 * a)
+        p = abs((q - first + half) % (2 * half) - half)     # from the nearest tube's middle
+        lobe = far * math.cos(p) + math.sqrt(max(a * a - (far * math.sin(p)) ** 2, 0.0))
+        side = half - p                                     # from the seam between two
+        flat = skin / math.cos(side)
+        if side <= math.atan(a / skin):
+            sunk = max(min(lobe, flat), 0.75 * skin)
             lobe = flat + (sunk - flat) * fluted * (1 - t) ** 0.5
         k = t * t * (3 - 2 * t) if fluted else t * t     # without flutes, full width longer
         out = lobe + 0.05 + (r - lobe - 0.05) * k
@@ -192,7 +197,7 @@ def collector(d, s, h, mouth, axis):
     sks = []
     for j, t in enumerate(np.linspace(0, 1, 6)):
         sk, _ = d.plane(mouth + length * t * axis, across, axis, f"Collector {s} {j}")
-        d.poly(section(SPREAD * ra, r, float(t), h["fluted"]))
+        d.poly(section(SPREAD * ra, r, float(t), h["fluted"], tubes=h.get("tubes", 4)))
         d.finish()
         sks.append(sk)
     d.loft(f"exhaust_collector_{s}", sks)
