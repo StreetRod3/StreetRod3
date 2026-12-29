@@ -566,15 +566,42 @@ const WEDGE_WIRE_LEAVE := Vector3(-10.9, 7.6, 15.1)
 const WEDGE_WIRE_OVER := Vector2(9.4, 14.95)
 const WEDGE_WIRE_BEND := Vector2(16.3, 11.1)
 const WEDGE_WIRE_UNDER := Vector2(16.3, 7.3)
-## With headers on, how far back along the bank a plug's wire goes round a tube in front of its
-## boot, by the headers' style, the right bank's four and then the left's; and the way in there
-## between the tubes: past the tube, then behind it (|y|, z).
-const WEDGE_WIRE_AROUND := {
-	"shorty": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.0, 0.0],
-	"long-tube": [0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 3.0, 0.0],
+## Each plug's wire's way down from the cover past the exhaust, by its style, the right bank's four
+## and then the left's, as short as clears the exhaust and every cover: past the cover's edge and
+## by the plug (|y|, z, |y|, z), how far out it runs straight into the boot, and how far back along
+## the bank it goes to pass a tube or a manifold's outlet.
+const WEDGE_WIRE_DROPS := {
+	"log": [
+		[15.43, 11.25, 15.25, 7.12, 0.35, 0.0],
+		[16.59, 9.34, 14.98, 6.82, 0.84, -0.11],
+		[13.88, 11.37, 14.18, 6.57, 1.16, 2.56],
+		[14.79, 10.58, 14.89, 6.76, 1.8, -0.22],
+		[14.79, 10.35, 15.0, 7.0, 0.39, -0.03],
+		[16.29, 9.19, 15.48, 7.25, 0.37, -0.07],
+		[16.37, 9.13, 14.74, 6.48, 0.81, 0.02],
+		[14.6, 11.92, 15.54, 7.64, 0.4, 0.01],
+	],
+	"shorty": [
+		[13.37, 12.51, 12.06, 6.06, 0.35, 0.22],
+		[13.49, 11.73, 12.21, 6.07, 0.35, 0.0],
+		[13.5, 11.71, 12.06, 6.05, 0.35, 0.2],
+		[13.96, 11.19, 12.56, 6.34, 0.35, -0.03],
+		[13.76, 11.35, 13.42, 5.8, 0.86, -0.63],
+		[14.29, 10.89, 14.45, 6.89, 0.36, -0.11],
+		[13.5, 11.74, 12.26, 6.58, 0.38, 1.0],
+		[13.19, 12.93, 12.28, 6.28, 0.36, 0.0],
+	],
+	"long-tube": [
+		[13.04, 12.84, 13.71, 6.13, 0.97, -0.83],
+		[14.79, 10.35, 14.86, 7.16, 0.36, 0.0],
+		[13.73, 11.33, 12.18, 6.13, 0.35, 0.24],
+		[13.83, 11.25, 12.13, 6.06, 0.35, 0.02],
+		[13.78, 11.35, 13.82, 5.88, 1.02, -0.02],
+		[14.49, 10.77, 14.91, 7.25, 0.36, -0.03],
+		[13.39, 11.8, 11.94, 5.89, 0.36, 0.22],
+		[13.18, 12.94, 12.28, 6.28, 0.36, 0.01],
+	],
 }
-const WEDGE_WIRE_PAST := Vector2(14.0, 5.95)
-const WEDGE_WIRE_BEHIND := Vector2(12.5, 5.9)
 const WEDGE_INTAKE_BOLT_X := 7.1
 const WEDGE_INTAKE_BOLT := Vector2(4.904, 12.244)
 const WEDGE_INTAKE_NORMAL := Vector2(-0.707, 0.707)
@@ -691,10 +718,10 @@ class SmallBlock:
 	## wires pass outside a manifold to come in under it; none when zero.
 	var wire_cross: Vector3 = Vector3.ZERO
 	var wire_under: Vector2 = Vector2.ZERO
-	## Wires that go round a header tube to their boots, as `WEDGE_WIRE_AROUND`; empty for none.
-	var wire_around: Dictionary = {}
-	var wire_past: Vector2 = Vector2.ZERO
-	var wire_behind: Vector2 = Vector2.ZERO
+	## Each plug's own way for its wire past the exhaust, as `WEDGE_WIRE_DROPS`, and how far that
+	## moves with the deck; empty for the one way `wire_bend` and `wire_under` give them all.
+	var wire_drops: Dictionary = {}
+	var wire_drops_out: Vector2 = Vector2.ZERO
 	var intake_bolt_x: float
 	var intake_bolt: Vector2
 	var intake_normal: Vector2
@@ -1170,9 +1197,8 @@ static func _wedge_layout(deck: String) -> SmallBlock:
 	sb.wire_over = WEDGE_WIRE_OVER + out
 	sb.wire_bend = WEDGE_WIRE_BEND + out
 	sb.wire_under = WEDGE_WIRE_UNDER + out
-	sb.wire_around = WEDGE_WIRE_AROUND
-	sb.wire_past = WEDGE_WIRE_PAST + out
-	sb.wire_behind = WEDGE_WIRE_BEHIND + out
+	sb.wire_drops = WEDGE_WIRE_DROPS
+	sb.wire_drops_out = out
 	sb.wire_drop = 0.0
 	sb.points_cap_own = true
 	sb.intake_bolt_x = WEDGE_INTAKE_BOLT_X
@@ -3350,26 +3376,25 @@ func _sb_wire_stops(tower: Vector3, plug: Transform3D, plugs: Array[Transform3D]
 		for t: float in [0.25, 0.5, 0.75, 1.0]:
 			stops.append(over.bezier_interpolate(pull, into, corners[2], t))
 		return stops
-	var around := _wire_around(plugs.find(plug))
-	stops.append(fh(Vector3(bend_x + 0.5 * around, side * (sb.wire_bend.x + 0.15 * lane), sb.wire_bend.y)))
-	if sb.wire_under != Vector2.ZERO:
-		stops.append(fh(Vector3(x + 0.1 * toward + around, side * sb.wire_under.x, sb.wire_under.y)))
-	if around != 0.0:
-		stops.append(fh(Vector3(x + around, side * sb.wire_past.x, sb.wire_past.y)))
-		stops.append(fh(Vector3(x + 0.55 * around, side * sb.wire_behind.x, sb.wire_behind.y)))
+	var drops: Array = sb.wire_drops.get(str(_view_part(GameState.SLOT_MANIFOLD).get("style", "")), [])
+	if not drops.is_empty():
+		var drop: Array = drops[plugs.find(plug)]
+		var past := Vector2(float(drop[0]), float(drop[1])) + sb.wire_drops_out
+		var under := Vector2(float(drop[2]), float(drop[3])) + sb.wire_drops_out
+		var back := float(drop[5])
+		stops.append(fh(Vector3(bend_x + 0.5 * back, side * past.x, past.y)))
+		stops.append(fh(Vector3(x + 0.1 * toward + back, side * under.x, under.y)))
+		stops.append(out + plug.basis.z * float(drop[4]) * FH_IN + Vector3(0.3 * back * FH_IN, 0.0, 0.0))
 		stops.append(out)
 		return stops
+	stops.append(fh(Vector3(bend_x, side * (sb.wire_bend.x + 0.15 * lane), sb.wire_bend.y)))
+	if sb.wire_under != Vector2.ZERO:
+		stops.append(fh(Vector3(x + 0.1 * toward, side * sb.wire_under.x, sb.wire_under.y)))
 	# Hanging straight down outside the exhaust, curving in to meet the boot a little above
 	# its line, so it never dips below the boot and hooks back up.
 	stops.append(out + plug.basis.z * 0.9 * FH_IN + Vector3(0.0, 0.0, sb.wire_drop * FH_IN))
 	stops.append(out)
 	return stops
-
-
-## How far back along its bank plug `k`'s wire goes round a header tube to reach its boot.
-func _wire_around(k: int) -> float:
-	var by_plug: Array = _sb().wire_around.get(str(_view_part(GameState.SLOT_MANIFOLD).get("style", "")), [])
-	return float(by_plug[k]) if k >= 0 and k < by_plug.size() else 0.0
 
 
 ## A smooth curve through `stops` (centripetal Catmull-Rom), `steps` points a span, so a

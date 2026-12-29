@@ -78,7 +78,7 @@ The photos are of the 440's intake. The 383's is the same casting drawn on the l
 - The routes are fitted to this engine and are not the sets' own bends. They clear every valve cover, and leave room for the plugs' boots, which come out under the ports between the tubes.
 - The long tubes are 1 3/4 inch where Doug's D452 are 2: there is only room for that over the head bolts under the ports.
 - The flange has the gaskets' outline but is no taller than fits between those bolts and the head's lip.
-- The third plug on a bank has a tube in front of it with both long tubes and the left shorty, so its wire goes round behind the tube (`WEDGE_WIRE_AROUND` in `scripts/engine_assembly.gd`).
+- Each plug's wire has its own way past the tubes, as short as clears them and every cover (`WEDGE_WIRE_DROPS` in `scripts/engine_assembly.gd`).
 
 ## Valve gear and covers
 
