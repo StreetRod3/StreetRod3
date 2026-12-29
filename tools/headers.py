@@ -3,7 +3,8 @@ the collector they end in.
 
 An engine's script says where its ports are and gives a set's sizes as a dict: "mouth" and "axis",
 where the collector starts and which way it runs; "dia", the primaries'; "out" and "run", how far
-each goes straight out of its port and straight into the collector; "radius", its bends'; "merge",
+each goes straight out of its port and straight into the collector; "radius", its bends'; "neck", how
+soon each is round, where the bends start close in; "merge",
 how long the collector is to its pipe, the pipe's length and radius; "fluted", how deep the skin
 sinks between the tubes. Everything is in inches in the engine scripts' design frame.
 
@@ -52,12 +53,18 @@ def wrapped(circles, first=1):
     return outline_commands(*hull_outline(wrap(circles)), first=first)
 
 
+def level(s, axis):
+    """The way across a collector, out from bank s, square to its axis."""
+    y = np.array([0.0, s, 0.0])
+    return unit(y - (y @ axis) * axis)
+
+
 def routes(h, s, mouth, ports):
     """The way bank s's four primaries run, front to back: each one's corners in 3D, from its port's
     middle on the head's face to inside the collector, and the collector's axis. ports are (middle,
     way out) each. A set's "via" has corners between, by the primary's number."""
     axis = unit(h["axis"])
-    across = np.array([0.0, s, 0.0])
+    across = level(s, axis)
     over = unit(np.cross(axis, across)) * s
     over = over if over[0] > 0 else -over       # the mouths' back pair
     out = []
@@ -91,11 +98,11 @@ def primary(h, route, n, bore, square=6, sides=20):
     """A primary's mesh: one skin from its port's shape at the flange, bore across and tall with
     corners as square as a power of that says, round before its first bend, to inside the collector."""
     bw, bh = bore
-    ra, start = h["dia"] / 2, FLANGE_T - 0.01
+    ra, start, neck = h["dia"] / 2, FLANGE_T - 0.01, h.get("neck", NECK)
     turn = np.linspace(0, 2 * math.pi, sides, endpoint=False)
     port = (np.abs(np.cos(turn) / (bw / 2 + 0.08)) ** square + np.abs(np.sin(turn) / (bh / 2 + 0.08)) ** square) ** (-1 / square)
     # Down its middle: (point, way, how round it is), the neck first, then a ring each 14 degrees of a bend.
-    line = [(route[0] + (start + NECK * t) * n, n, t * t * (3 - 2 * t)) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
+    line = [(route[0] + (start + neck * t) * n, n, t * t * (3 - 2 * t)) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
     for a, q0, c, q1, b in bent([line[-1][0], *route[1:]], h["radius"]):
         v0, v1 = (q0 - c) / h["radius"], (q1 - c) / h["radius"]
         w = math.acos(np.clip(v0 @ v1, -1, 1))
@@ -181,7 +188,7 @@ def collector(d, s, h, mouth, axis):
     """Bank s's collector over its primaries' ends, its pipe and the three-bolt flange."""
     ra = h["dia"] / 2
     length, pipe, r = h["merge"]
-    across = np.array([0.0, 1.0, 0.0])
+    across = level(1, axis)
     sks = []
     for j, t in enumerate(np.linspace(0, 1, 6)):
         sk, _ = d.plane(mouth + length * t * axis, across, axis, f"Collector {s} {j}")

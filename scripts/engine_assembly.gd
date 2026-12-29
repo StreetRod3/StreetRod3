@@ -297,6 +297,11 @@ const SBF_WIRE_OVER := Vector2(7.0, 15.4)
 const SBF_WIRE_BEND := Vector2(13.0, 12.2)
 ## Inside the finned covers' breather and oil filler, as `BBC_WIRE_INSIDE`.
 const SBF_WIRE_INSIDE := 5.2
+## Its right-angle boots with headers on, as `SB_BOOT_LEANS`, the right bank's and then the
+## left's (its ports are behind the plugs on the right and ahead on the left), and how far
+## out to their corners: close in, past the shorties' tubes.
+const SBF_BOOT_LEANS: Array[float] = [-40.0, -25.0, -25.0, -25.0, 25.0, 25.0, 25.0, 35.0]
+const SBF_BOOT_CORNER := 0.55
 const SBF_INTAKE_BOLT_X := 9.445
 const SBF_INTAKE_BOLT := Vector2(3.823, 11.247)
 const SBF_INTAKE_NORMAL := Vector2(-0.707, 0.707)
@@ -317,14 +322,14 @@ const SBF_FLOOR := Vector3(9.07, 9.62, 2.232)
 const SBF_THERMOSTAT := Vector2(-9.8, 2.4)
 const SBF_DIST_BOSS_TOP := 9.92
 ## Under the car: each bank's cast-iron manifold's outlet flange (at the back on the right,
-## the front on the left), its run along the face, and the header collectors' ends on the
-## right bank (x before the bank's offset), which do not move with the deck.
+## the front on the left), its run along the face, and the header collectors' ends, the
+## right bank's and the left's. All of them move with the heads.
 const SBF_LOG_OUTLET := Vector3(7.645, 9.119, 2.385)
 const SBF_LOG_OUTLET_LEFT_X := -8.837
 const SBF_EXHAUST_RUN := Vector3(8.5, 9.12, 5.8)
 const SBF_COLLECTOR_ENDS := {
-	"shorty": Vector3(6.6, 11.2, -6.425),
-	"long-tube": Vector3(13.6, 10.6, -11.211),
+	"shorty": [Vector3(13.445, 11.085, -0.278), Vector3(15.583, -9.754, 0.448)],
+	"long-tube": [Vector3(14.356, 11.6, -7.904), Vector3(15.194, -11.6, -7.904)],
 }
 const _SBF_NODES_HEADS: Array[String] = ["cylinder_head", "spark_plug", "head_bolts", "spark_plug_base", "spark_plug_tip"]
 ## Its valve covers and what is under them, as the small-block Chevy's `SB_VALVE_GEAR` and
@@ -740,9 +745,10 @@ class SmallBlock:
 	## How far off the cover, along its bolts' way up, the wires are lifted when the covers are
 	## not the stamped ones.
 	var wire_finned: float = 0.0
-	## Right-angle boots for the headers, as `SB_BOOT_LEANS`; empty where the boots are
-	## straight whatever the exhaust.
+	## Right-angle boots for the headers, as `SB_BOOT_LEANS` (one bank's for both, or the
+	## right's and then the left's); empty where the boots are straight whatever the exhaust.
 	var boot_leans: Array[float] = []
+	var boot_corner: float = BOOT_CORNER
 	var nodes_cover_right: Array[String] = []
 	var nodes_cover_left: Array[String] = []
 	var nodes_intake: Array[String]
@@ -916,6 +922,9 @@ static func _windsor_layout(deck: String) -> SmallBlock:
 	sb.wire_over = SBF_WIRE_OVER + on_head
 	sb.wire_bend = SBF_WIRE_BEND + on_head
 	sb.wire_inside = SBF_WIRE_INSIDE
+	sb.wire_finned = SB_WIRE_FINNED
+	sb.boot_leans = SBF_BOOT_LEANS
+	sb.boot_corner = SBF_BOOT_CORNER
 	sb.intake_bolt_x = SBF_INTAKE_BOLT_X
 	sb.intake_bolt = SBF_INTAKE_BOLT + on_head
 	sb.intake_normal = SBF_INTAKE_NORMAL
@@ -959,8 +968,9 @@ static func _windsor_layout(deck: String) -> SmallBlock:
 	var outlet := SBF_LOG_OUTLET + Vector3(0.0, lift, lift)
 	sb.outlets["log"] = [outlet, Vector3(SBF_LOG_OUTLET_LEFT_X, -outlet.y, outlet.z)]
 	for style: String in SBF_COLLECTOR_ENDS:
-		var p: Vector3 = SBF_COLLECTOR_ENDS[style]
-		sb.outlets[style] = [Vector3(sb.bank_x(1.0, p.x), p.y, p.z), Vector3(sb.bank_x(-1.0, p.x), -p.y, p.z)]
+		var right: Vector3 = SBF_COLLECTOR_ENDS[style][0]
+		var left: Vector3 = SBF_COLLECTOR_ENDS[style][1]
+		sb.outlets[style] = [right + Vector3(0.0, lift, lift), left + Vector3(0.0, -lift, lift)]
 	sb.exhaust_run = SBF_EXHAUST_RUN + Vector3(0.0, lift, lift)
 	sb.nodes_heads = _SBF_NODES_HEADS
 	sb.nodes_cover_right = _SBF_NODES_COVER_RIGHT
@@ -3245,7 +3255,7 @@ func _boots_turned() -> bool:
 func _boot_corners(plug: Transform3D, plugs: Array[Transform3D]) -> PackedVector3Array:
 	var leans := _sb().boot_leans
 	var lean := deg_to_rad(leans[plugs.find(plug) % leans.size()])
-	var corner := plug.origin + plug.basis.z * BOOT_CORNER * FH_IN
+	var corner := plug.origin + plug.basis.z * _sb().boot_corner * FH_IN
 	var up := Vector3(sin(lean), 0.05 * signf(plug.origin.y), cos(lean)).normalized()
 	return PackedVector3Array([plug.origin, corner, corner + up * BOOT_LEG * FH_IN])
 
