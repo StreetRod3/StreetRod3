@@ -784,3 +784,7 @@ Exhaust manifolds are easier to find and click from under the car. The floor use
 The Ford FE big-block is in the game: the 352, 390, 427 and 428, sold in the newspaper, with the 427 as an option on the Cobra and the 390 on the 1970 F-100, whose hot rods can also have the 428. All four are one model, drawn after a late-1960s 390 GT and 428 Cobra Jet. It has its own aluminum four-barrel, tri-power and dual-quad intakes, a 6-71 blower, shorty and long-tube headers, and chrome, finned and Power by Ford valve covers. As on the real engine the covers sit half on the intake, so they come off before it does.
 
 The FE can also run four Weber carburetors, one barrel for each cylinder, as the GT40 did. They are the same Webers the Beetle uses, bought one at a time, and engines can now have up to four carburetors.
+
+## 2026-12-30
+
+The three-bolt flanges at the ends of the tube headers are the right shape. The metal between two of the bolts was cut off straight, right up to the pipe's opening, on every set for the small-block and big-block Chevys, the small-block Ford, the Ford FE, the 383 and 440, the Hemi and the slant six; it now goes round the pipe.
