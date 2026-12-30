@@ -1,0 +1,67 @@
+# 1960 FSO Syrena Sport
+
+## Source
+
+`Syrena_Sport.gltf` and `Syrena_Sport.bin` are a Sketchfab download of an unfinished model by Krzysztof Gorecki, of the Street Rod 3 team, who started it but didn't get to finish it. Its own annotation says "Work in progress". `background.jpeg` is only Sketchfab's viewer backdrop. The download has no license file, author name or page link.
+
+Still to record: the Sketchfab link.
+
+## State as received (2026-12-30)
+
+| | |
+| --- | --- |
+| What is there | The outer body as one piece: 42,264 triangles, one flat orange material, no UVs or textures. Door, trunk and trim lines are modeled in; the hood has its scoop but no outline |
+| What is missing | Roof, windshield and glass, door insides, floor, wheel tubs, engine bay, interior, dash, steering wheel, grille, lamps, bumpers, trim, badge, hubcaps |
+| Symmetry | The two sides agree to 1.8 mm (median), 4 mm for 95% of points; the worst is 29 mm, along the doors |
+
+`review/shell-as-received.png` shows it from seven sides.
+
+## Dimensions
+
+Real figures are from the Polish Wikipedia article, which marks all but the wheelbase as approximate.
+
+| | Real | Model, scaled to the real length |
+| --- | --- | --- |
+| Length | 3,800 mm | 3,800 mm |
+| Width | 1,450 mm | 1,488 mm |
+| Height | 1,300 mm | no roof in the shell; 1,228 mm with the drawing's roof |
+| Wheelbase | 2,300 mm | 2,279 mm between wheel arch centers |
+| Weight | 710 kg | |
+
+The car is built to the drawing's scale, set by the 2,300 mm wheelbase, which makes it 3,894 mm long with the bumper and 1,518 mm wide.
+
+## The 1961 drawing
+
+Zdzislaw Grochowski, a model maker at FSO, drew the car on two sheets in August 1961: sheet 1 has the four views, two sections and the exterior colors, sheet 2 the interior, dash, seats, steering wheel and body sections. The shell follows its lines closely in all four views (checked by laying one over the other), so everything the shell lacks is taken from it. The scans and the archive photos beside them (the dash, the engine, the back, the car with its hood open) have no license, so they are linked below and not kept here.
+
+Exterior colors on the drawing: coral body, black roof, polished chrome, clear headlights, orange over cherry red tail lamps, black rubber seals. Interior: dark brown carpet, black and light grey artificial suede, black plastic, ivory headliner, aluminum sill strips.
+
+## Building it
+
+`tools/syrena_to_glb.py` reads the shell and adds the rest. Exterior so far, waiting for review (`review/exterior.png`): roof with headliner, all glass with seals and bright trim, windshield wipers, grille, headlights, parking lamps, tail lamps, rear bumper (its own `bumper_rear` node), side trim, sills, door handles, hood and trunk badges, scoop lip, trunk hinges, filler cap. The crease that ran down across the sill in the shell is flattened there; the photos show it stopping at the sill's top.
+
+- There is no front bumper: the real car had none.
+- The parked wipers are placed from photos; the rest is from the drawing.
+
+Still to come: floor, wheel tubs, engine bay, hood opening, interior, dash and gauges, steering wheel, plates, hubcaps, textures.
+
+## The real car
+
+- One was built, at FSO in Warsaw, and shown on 1 May 1960. It was destroyed in the 1970s.
+- Red with a gloss black roof. It was designed as a convertible, but the roof was fixed on because the floor was not stiff enough.
+- S-16 engine: air-cooled four-stroke flat twin, 698 cc, about 35 hp, ahead of the front axle, with Junak motorcycle cylinders and heads and Panhard Dyna Z carburetor and ignition.
+- Front-wheel drive, four-speed with a floor shift, 2+2 seats, about 110 km/h.
+
+## Decisions (2026-12-30)
+
+- It gets the real car's fixed roof, in gloss black. An open version could come later.
+- It runs a stand-in engine with rear-wheel drive at first. The flat twin and front-wheel drive are jobs of their own.
+
+## Links
+
+- https://en.wikipedia.org/wiki/FSO_Syrena_Sport
+- https://pl.wikipedia.org/wiki/Syrena_Sport
+- https://commons.wikimedia.org/wiki/Category:FSO_Syrena_Sport (see `photos/photos.md`)
+- https://www.youtube.com/watch?v=lb_vicrMYI8 (TVP film of the original car)
+- https://web.archive.org/web/20130920085835/http://www.syrenasport.eu/gallery_1.html (the 1961 drawing, dash, engine and rear photos; `gallery_2.html` has more photos, 3 to 5 have renders of a rebuilt model)
+- http://www.powrotlegendy.pl/sladami-syreny-sport/sensacyjne-odkrycie-ujawniamy-zaginione-fotografie-syreny-sport,27/ (gone, 404)
