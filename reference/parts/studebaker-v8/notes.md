@@ -28,7 +28,7 @@ Cylinders 1, 3, 5 and 7 are on the left bank and 2, 4, 6 and 8 on the right, fro
 - **Color.** The 1964 Avanti article gives the R3 and R4 a red block, heads and pan and a chrome valve lifter cover. The engine roster says R4s changed to blue at a date not known, and `engines/r4-blue-r3-red.jpg` shows a blue one. The model is red.
 - **Air cleaner.** One round polished cleaner over both carburetors (`r4-intake/with-air-cleaner.jpg`, `engines/r3-r4-crated.jpg`). The two chrome ones in `Studebaker-1964-R4engines008m.jpg` are not the original.
 - **Intake.** Aluminum, part number 1555811 as far as the casting can be read, the firing order cast on it. Each side has three flanges: a pair of ports at each end and the heat crossover in the middle.
-- **Exhaust.** Cast manifolds with three flanges, the middle two cylinders sharing one, into a two-bolt outlet straight down (`801092.jpg`, `manifolds/r3-pair-and-pipes.jpg`).
+- **Exhaust.** Cast manifolds with three flanges, the middle two cylinders sharing one, into a two-bolt outlet straight down (`801092.jpg`, `manifolds/r3-pair-and-pipes.jpg`). The middle port has its own square duct down the outside to the outlet, and on the head's side the two arms meet in a V under it. The silver in the photos is a restorer's Cerakote; the model is bare cast iron.
 
 ## The model
 
@@ -40,9 +40,10 @@ Cylinders 1, 3, 5 and 7 are on the left bank and 2, 4, 6 and 8 on the right, fro
 | Heads | The same gasket, `heads/r3-chambers.jpg` and `heads/r3-pair-end.jpg`. The cover's rail is 3.5625 in off the deck and the bolts' bosses 2.875 in, from a search excerpt of a Studebaker Drivers Club thread that could not be opened to check |
 | Intake's ports, flanges and bolts | `heads/r3-intake-gasket.jpg` |
 | Intake's runners, pads and bosses | By eye from the photos in `r4-intake/`. The lettering is left off, and the primaries' and secondaries' bores are the same size |
-| Exhaust manifolds | By eye from `801092.jpg`, scaled by the ports. How far they stand out from the head is an estimate |
+| Exhaust manifolds | Scaled from the three `rare-studebaker-avanti-...-glacier-silver` photos, the outlet's flange from `801092.jpg`; compared in `renders/manifolds-vs-photos.png`. Both castings in `801092.jpg` have their outlet lugs the same way around, so the model uses one casting on both sides. How far they stand out from the head is an estimate, and the flanges' bolt holes are left out |
 | Water manifold, gear cover, pulleys, fan, fuel pump, oil filter and filler tube | By eye from `engines/` and the two photos of cars |
 | Which bank is ahead | The left, by the numbering; how far, 0.98 in, is an estimate from the width of two rods |
+| Fuel pump's boss on the gear cover | A guess: no photo shows how the pump is mounted |
 | Pan, starter, bellhousing flange, valve covers' section, alternator's place | By eye. The covers' two bolts and two caps are placed from photos taken at an angle |
 
 There is no ignition coil: none of the photos shows where the R4's was. The rocker gear under the covers is still to be made, as `tools/valve_gear.py` does for the other engines.

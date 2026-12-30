@@ -112,10 +112,10 @@ PLUG_WAY = (-0.62, 0.785)
 # wide its flange and opening are; h of their middle.
 EX_FACE = -0.75
 EX_H = 1.72
-EX_PORTS = [(-7.85, 1.3, 1.3), (0.0, 2.2, 2.3), (7.85, 1.3, 1.3)]     # (x, the flange's half width, the opening)
-EX_HIGH = 1.45          # the openings' height
-EX_BOLT = (1.02, 0.86)  # an end flange's two bolts, off its middle: across, up; the middle one's are level
-EX_MID_BOLT = 1.8
+EX_PORTS = [(-7.85, 1.3, 1.2), (0.0, 1.72, 1.6), (7.85, 1.3, 1.2)]     # (x, the flange's half width, the opening)
+EX_HIGH = 1.25          # the openings' height
+EX_BOLT = (1.0, 0.56)  # an end flange's two bolts, off its middle: the outer one down, the inner one up; the middle one's are level
+EX_MID_BOLT = 1.27
 
 # The intake's face on the head leans out toward its foot. w is down it from the ports' middle.
 IN_TOP, IN_FOOT = (7.0, 3.2), (7.72, 0.5)     # (a, h)
@@ -162,9 +162,18 @@ BORE_FOOT = 12.4
 DIST = (9.0, 0.0)
 DIST_SEAT = 8.95
 CLEANER_R = 8.45
-# The exhaust manifold in (x, out from the ports' face, h): an end's arm, the middle's neck.
-ARM = [(7.85, 0.3, 1.72), (7.3, 1.3, 1.7), (5.8, 1.85, 1.66), (4.1, 1.95, 1.5), (2.75, 2.05, 0.95), (1.75, 2.3, 0.0), (1.15, 2.85, -1.2), (0.7, 3.5, -2.0)]
-NECK = [(0.0, 0.3, 1.72), (0.0, 1.4, 1.5), (0.0, 2.3, 0.5), (0.0, 3.25, -1.0), (0.0, 4.2, -2.1), (0.0, 5.15, -3.05)]
+# The exhaust manifold, scaled off a photo taken square to its ports, 25.2 pixels to the inch: x, v up
+# the ports' face from their middle, out from it. Half the outline of the two arms and the trunk they
+# run into, from an arm's end down to the outlet and back up to the crotch between them.
+EX_OUTLINE = [(8.45, 0.75), (8.62, -1.0), (8.1, -1.72), (6.6, -1.82), (4.6, -1.84), (3.55, -2.05), (2.75, -2.65), (2.08, -3.75), (1.6, -5.2), (1.33, -6.6),
+              (1.27, -9.3), (0.0, -9.3), (0.0, -3.5), (0.5, -2.2), (1.2, -0.95), (1.95, -0.32), (3.0, -0.06), (5.0, 0.0), (6.9, 0.1)]
+EX_MID = 1.38           # the arms' middle, out from the face, half as thick as EX_THICK; the trunk leans out below EX_LEAN
+EX_THICK = 0.92
+EX_LEAN = (-2.5, 0.0276)
+EX_FOOT = -8.3
+# The middle port's own duct down the outside of them, square, standing proud: (out, v), half wide, half deep.
+EX_DUCT = [(0.1, 0.0), (1.15, -0.02), (1.72, -0.4), (1.95, -1.2), (1.98, -3.2), (2.15, -5.2), (2.48, -7.2), (2.75, -8.4)]
+EX_DUCT_SIZE = (1.04, 0.82)
 
 # The front.
 PUMP = (0.0, 7.7)
@@ -179,7 +188,7 @@ FAN_X = -18.9
 FAN_R = 8.6
 ALTERNATOR = (9.3, 6.6)
 ALT_PULLEY_R = 1.4
-FUEL_PUMP = (-11.6, -7.0, 2.2)
+FUEL_PUMP = (-11.45, -7.0, 2.2)
 
 # The bottom.
 FLYWHEEL = (11.4, 0.9, 6.6)
@@ -667,53 +676,85 @@ def distributor(d):
 # The exhaust manifolds.
 
 def ex_flange(px, half):
-    """A flange's outline (x, h): square to its port with its bolts at two opposite corners."""
+    """A flange's outline (x, h): round its port and out to its two bolts."""
     from shapely.geometry import Point, box
     from shapely.ops import unary_union
-    bolts, wide = ex_bolts(px, half), min(half, 1.55) - 0.12
-    core = box(px - wide, EX_H - 1.0, px + wide, EX_H + 1.0).buffer(-0.2).buffer(0.2)
-    return list(unary_union([core, *[Point(b).buffer(0.42) for b in bolts]]).convex_hull.simplify(0.006).exterior.coords)[:-1]
+    wide = 0.86 if px else 1.08
+    core = box(px - wide, EX_H - 0.93, px + wide, EX_H + 0.93).buffer(-0.2).buffer(0.2)
+    return list(unary_union([core, *[Point(b).buffer(0.46 if px else 0.4) for b in ex_bolts(px, half)]]).convex_hull.simplify(0.006).exterior.coords)[:-1]
 
 
 def ex_bolts(px, half):
     if px == 0:
         return [(-EX_MID_BOLT, EX_H), (EX_MID_BOLT, EX_H)]
-    turn, (dx, dh) = -1 if px > 0 else 1, EX_BOLT
-    return [(px - turn * dx, EX_H + dh), (px + turn * dx, EX_H - dh)]
+    side, (dx, dh) = math.copysign(1, px), EX_BOLT
+    return [(px + side * dx, EX_H - dh), (px - side * dx, EX_H + dh)]
+
+
+def ex_middle(v):
+    """How far out from the ports' face the middle of the arms and the trunk is."""
+    return EX_MID + EX_LEAN[1] * np.maximum(EX_LEAN[0] - v, 0) ** 2
+
+
+def slab(across, deep, r):
+    """A solid from how far a point is outside it across and through, its edges rounded to r."""
+    q0, q1 = across + r, deep + r
+    return np.hypot(np.maximum(q0, 0), np.maximum(q1, 0)) + np.minimum(np.maximum(q0, q1), 0) - r
+
+
+def ex_outline():
+    from shapely.geometry import Polygon
+    foot = EX_OUTLINE.index((0.0, -9.3))
+    low, high = EX_OUTLINE[:foot], EX_OUTLINE[foot + 1:]
+    flip = lambda half: [(-x, v) for x, v in half[::-1]]
+    ring = Polygon(low + flip(low) + flip(high[1:]) + high)
+    pts = np.array(ring.exterior.coords)[:-1]
+    for _ in range(3):      # its corners cut off, again and again, into curves
+        after = np.roll(pts, -1, axis=0)
+        pts = np.stack([pts * 0.75 + after * 0.25, pts * 0.25 + after * 0.75], axis=1).reshape(-1, 2)
+    return list(Polygon(pts).simplify(0.004).exterior.coords)[:-1]
 
 
 def manifold_field(q):
     """One exhaust manifold in the head's frame (x, a, h)."""
     x, a, h = q.T
-    out = EX_FACE - a
-    m = np.stack([x, out, h], axis=1)
-    solid = np.full(len(q), 9.0)
+    out, v = EX_FACE - a, h - EX_H
+    m = np.stack([x, out, v], axis=1)
+    # The two arms, square with rounded edges, run together into the trunk; the crotch between them open.
+    solid = slab(ca.outline(x, v, ex_outline()), np.abs(out - ex_middle(v)) - EX_THICK, 0.62)
+    # Between them on the head's side the middle port widens down into the trunk.
+    funnel = slab(ca.outline(x, v, [(-1.0, 0.0), (1.0, 0.0), (1.08, -1.25), (0.7, -2.1), (0.0, -3.7), (-0.7, -2.1), (-1.08, -1.25)]), np.abs(out - 1.4) - 0.58, 0.06)
+    solid = ca.smin(solid, funnel, 0.08)
+    # A web carries each arm's top edge on in to the middle flange, a small window left under it.
     for side in (1, -1):
-        solid = np.minimum(solid, ca.tube(m, [(side * px, o, v) for px, o, v in ARM], [0.84, 0.86, 0.88, 0.9, 0.95, 1.0, 0.95, 0.8]))
-    # A thin web from each arm's top in to the middle flange, a window left under it.
-    for side in (1, -1):
-        solid = ca.smin(solid, ca.rod(m, (side * 4.4, 1.5, 2.12), (side * 1.5, 0.5, 2.25), 0.24, 0.2), 0.25)
-    # The neck is wide and flat-sided at the top, round at its foot.
-    neck = np.full(len(q), 9.0)
-    for off in (-0.55, 0.55):
-        path = [(px + off * k, o, v) for (px, o, v), k in zip(NECK, (1.3, 1.1, 1.0, 1.0, 0.8, 0.45))]
-        neck = ca.smin(neck, ca.tube(m, path, [0.72, 0.8, 0.86, 0.92, 0.98, 1.02]), 0.5)
-    solid = ca.smin(solid, neck, 0.55)
+        solid = ca.smin(solid, ca.rod(m, (side * 3.3, 1.0, -0.26), (side * 1.3, 0.42, -0.14), 0.27, 0.2), 0.15)
+    # The middle port's duct over the outside.
+    far, t = ca.along(np.stack([out, v], axis=1), [p for p, _ in make_fe.smooth([(*p, 0.0) for p in EX_DUCT], 0.15)])
+    solid = ca.smin(solid, slab(np.abs(x) - (EX_DUCT_SIZE[0] - 0.06 * t), far - EX_DUCT_SIZE[1], 0.36), 0.2)
     for px, half, wide in EX_PORTS:
-        stub = ca.box(m, (px - wide / 2 - 0.2, 0.0, EX_H - EX_HIGH / 2 - 0.15), (px + wide / 2 + 0.2, 0.9, EX_H + EX_HIGH / 2 + 0.15), 0.3)
-        solid = ca.smin(solid, stub, 0.4)
-        plate = ca.outline(x, h, ex_flange(px, half))
-        solid = ca.smin(solid, ca.smax(plate, np.maximum(out - 0.45, 0.02 - out), 0.05), 0.18)
-        for bx, bh in ex_bolts(px, half):
-            solid = ca.smax(solid, -ca.post(m, (bx, 0.45, bh), (0, 1, 0), 0.4, 3.0, 0.05), 0.08)
+        # An end's elbow is as wide as its arm, right down to the flange.
+        stub = ca.box(m, (px - 0.92, 0.0, -0.98), (px + 0.88, 1.6, 0.74), 0.32) if px < 0 else ca.box(m, (px - 0.88, 0.0, -0.98), (px + 0.92, 1.6, 0.74), 0.32)
+        if px == 0:
+            stub = ca.box(m, (-wide / 2 - 0.2, 0.0, -EX_HIGH / 2 - 0.2), (wide / 2 + 0.2, 0.95, EX_HIGH / 2 + 0.2), 0.3)
+        solid = ca.smin(solid, stub, 0.35 if px else 0.25)
+        solid = ca.smin(solid, slab(ca.outline(x, h, ex_flange(px, half)), np.abs(out - 0.235) - 0.215, 0.05), 0.12)
+        for bx, bh in ex_bolts(px, half):       # room for the bolts' heads
+            solid = ca.smax(solid, -ca.post(m, (bx, 0.45, bh - EX_H), (0, 1, 0), 0.36, 3.0, 0.05), 0.08)
+        # Open where it meets the head.
+        port = ca.box(m, (px - wide / 2, -1.0, -EX_HIGH / 2), (px + wide / 2, 1.3 if px == 0 else 0.36, EX_HIGH / 2), 0.15)
+        if px:      # narrower behind the flange, clear of the bolts' heads
+            port = np.minimum(port, ca.box(m, (px - 0.36, -1.0, -EX_HIGH / 2), (px + 0.36, 1.5, EX_HIGH / 2), 0.15))
+        solid = ca.smax(solid, -port, 0.03)
     end, way = neck_end()
-    solid = ca.smax(solid, (m - end) @ way, 0.02)
+    solid = ca.smax(solid, (np.stack([x, out, h], axis=1) - end) @ way, 0.02)
     return ca.smax(solid, 0.02 - out, 0.02)
 
 
 def neck_end():
-    """The neck's end and the way out of it, straight down in the car, in (x, out, h)."""
-    return np.array(NECK[-1]) - 0.15 * np.array([0, S45, -S45]), np.array([0.0, S45, -S45])
+    """The middle of the trunk's end and the way out of it, in (x, out, h)."""
+    slope = -2 * EX_LEAN[1] * (EX_LEAN[0] - EX_FOOT)
+    way = unit([0.0, -slope, -1.0])
+    return np.array([0.0, float(ex_middle(EX_FOOT)) + 0.1, EX_H + EX_FOOT + 0.3]), way
 
 
 def manifolds(d):
@@ -727,17 +768,21 @@ def manifolds(d):
                 d.hexagon(to2d(o), 0.56)
                 d.finish()
                 d.extrude(sk, f"{nm}_nuts_{s} ({20 + 2 * k + j})", 0.34)
-        (x, out, h), _ = neck_end()
-        end = at_head(s, x, EX_FACE - out, h)
-        sk, to2d = d.plane(end, (1, 0, 0), (0, 0, -1), f"Manifold outlet {s}")
+        (x, out, h), (_, wo, wh) = neck_end()
+        end, way = at_head(s, x, EX_FACE - out, h), head_way(s, -wo, wh)
+        side = np.cross(way, [1.0, 0, 0])       # out from the engine across the outlet
+        side = side if side[1] * s > 0 else -side
+        # One casting does for both sides, so its two lugs are not mirrored.
+        ears = [end + e * (np.array([-1.42 * s, 0, 0]) + 0.78 * side) for e in (1, -1)]
+        sk, to2d = d.plane(end, (1, 0, 0), way, f"Manifold outlet {s}")
         c = to2d(end)
-        d.c += wrapped([(c, 1.42), ((c[0] + 1.72, c[1] + 0.35), 0.42), ((c[0] - 1.72, c[1] - 0.35), 0.42)])
+        d.c += wrapped([(c, 1.36), (to2d(ears[0]), 0.5), (to2d(ears[1]), 0.5)])
         d.circle(c, 0.95)
         d.finish()
-        d.extrude(sk, f"{nm}_outlet_{s}", 0.5)
-        d.cylinder(f"{nm}_bore_{s}", end + [0, 0, -0.1], (0, 0, -1), 1.88, 0.02)
-        for k, side in enumerate((1, -1)):
-            d.cylinder(f"{nm}_studs_{s} ({10 + k})", end + [side * 1.72, -side * 0.35, 0.12], (0, 0, -1), 0.4, 1.4)
+        d.extrude(sk, f"{nm}_outlet_{s}", 0.65)
+        d.cylinder(f"{nm}_bore_{s}", end + 0.02 * way, way, 1.88, 0.02)
+        for k, ear in enumerate(ears):
+            d.cylinder(f"{nm}_studs_{s} ({10 + k})", ear - 0.12 * way, way, 0.4, 1.4)
 
 
 # The front.
@@ -782,6 +827,10 @@ def front(d):
     d.c += wrapped([((0.0, CAM_Z - 0.4), 1.9), ((0.0, 0.2), 1.9)])
     d.finish()
     d.extrude(sk, "timing_cover (20)", 0.35, "negative")
+    # The boss the fuel pump bolts to, out from the box to the pump's mount.
+    way = unit([0.0, -3.3, 0.35])       # the mount's own way out, in make_fe.py's fuel_pump()
+    foot = np.array([FUEL_PUMP[0], -3.7, FUEL_PUMP[2] + 1.1])
+    d.cylinder("timing_cover (30)", foot - 1.9 * way, way, 2.1, 2.12)
     sk = d.sketch("YZ", "timing_cover_bolts", offset=BLOCK_FRONT - 0.35)
     for k in range(10):
         t = math.radians(-35 + 250 * k / 9)
@@ -943,7 +992,7 @@ def meshes():
     zh = on_head(1, *HEAD_WATER)[1]
     jobs = {
         "head": lambda: ca.skin(head_field, (-HEAD_HALF - 0.3, EX_FACE - 0.3, -0.25), (HEAD_HALF + 0.3, 8.2, RAIL_H + 0.3), STEP, 10000),
-        "exhaust": lambda: ca.skin(manifold_field, (-9.6, EX_FACE - 6.8, -4.6), (9.6, EX_FACE + 0.2, 3.3), STEP, 5000),
+        "exhaust": lambda: ca.skin(manifold_field, (-9.6, EX_FACE - 4.6, EX_H + EX_FOOT - 0.4), (9.6, EX_FACE + 0.2, 3.3), STEP, 6500),
         "intake": lambda: ca.skin(intake_field, (-8.0, -7.4, UNDER - 0.9), (8.0, 7.4, PAD_TOP + 0.3), STEP, 13000),
         "water": lambda: ca.skin(water_field, (-14.0, -8.8, 4.3), (-9.0, 8.8, zh + 2.0), STEP, 6500),
     }
@@ -981,7 +1030,7 @@ def meshes():
 # make_fe.py's budgets, after this engine's own.
 REDUCE = [
     *((f"cylinder_head_{s}_exhaust_faces", "n160") for s in (1, -1)), ("engine_block_ribs", "n72"),
-    ("timing_cover_bolts", 0), ("timing_cover", "n500"), ("engine_block_water_port", "n100"), ("engine_block_distributor_boss", "n80"),
+    ("timing_cover_bolts", 0), ("timing_cover", "n640"), ("engine_block_water_port", "n100"), ("engine_block_distributor_boss", "n80"),
     ("valley_cover_bolts", 0), ("valley_cover", "n300"), ("valve_cover_bolt_seats", "n96"), ("oil_filler_cap", "n260"), ("oil_filler_top", "n260"), ("oil_filler_tube_cap", "n240"),
     ("cylinder_head_1_end_bolts", "n60"), ("cylinder_head_-1_end_bolts", "n60"), ("cylinder_head_1_end_plates", "n120"), ("cylinder_head_-1_end_plates", "n120"),
     ("intake_manifold_boss_seats", "n60"), ("intake_manifold_pad", "n700"), ("intake_clamps", "n120"), ("air_cleaner_lid_dimples", "n160"), ("air_cleaner_lid", "n2600"), ("air_cleaner_base", "n900"), ("air_cleaner_element", "n256"), ("air_cleaner_wingnut", 0),
