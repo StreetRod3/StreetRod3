@@ -261,6 +261,10 @@ var _here_bubble: Control
 var _gone_bubble: Control
 ## Shown when the vodka bottle on the desk is clicked.
 var _vodka_bubble: Control
+## St. Louis only. The takeaway list opened from the plate on the desk.
+var _food_board: Control
+var _food_list: VBoxContainer
+var _food_close: Button
 var _tooltip: Label
 
 const _TOOLTIPS := {
@@ -281,6 +285,7 @@ const _TOOLTIPS := {
 	&"transmission": "Transmission (A)",
 	&"creeper": "Under the car (U)",
 	&"vodka": "Wanna drink?",
+	&"meal": "Food to eat",
 	&"bumper_front": "Front bumper",
 	&"bumper_rear": "Rear bumper",
 	&"roof": "Roof",
@@ -337,6 +342,7 @@ const _MAP_POI_COLOR := {
 	"drive-in": Color(0.9, 0.1, 0.16),
 	"gas-station": Color(0.12, 0.38, 0.78),
 	"royal-rods": Color(0.82, 0.58, 0.1),
+	"house-of-pleasure": Color(0.72, 0.22, 0.28),
 }
 ## The city's landmarks on the sheet, by kind. Water, parks and lots lie under the rest.
 const _MAP_LANDMARK_COLOR := {
@@ -357,6 +363,7 @@ const _MAP_LABEL_NUDGE := {
 	"drive-in": Vector2(-0.05, 0.042),
 	"gas-station": Vector2(0.0, 0.04),
 	"royal-rods": Vector2(0.07, -0.028),
+	"house-of-pleasure": Vector2(0.0, 0.04),
 }
 const _WHEEL_NODES: Array[String] = [
 	"WheelFrontLeft", "WheelFrontRight", "WheelBackLeft", "WheelBackRight",
@@ -433,6 +440,10 @@ func _ready() -> void:
 	$InteractSprayPistol.set_meta(&"garage_interact", &"spray")
 	$InteractFuelCan.set_meta(&"garage_interact", &"fuel")
 	_vodka.set_meta(&"garage_interact", &"vodka")
+	var meal := get_node_or_null("InteractDesk/InteractMeal") as StaticBody3D
+	if meal != null:
+		meal.set_meta(&"garage_interact", &"meal")
+		_build_food_board()
 	_build_engine_sound()
 	_build_hood_target()
 	_build_under_car_target()
@@ -617,6 +628,103 @@ func _dismiss_gone_bubble() -> void:
 		_loss_bubble.visible = true
 
 
+func _build_food_board() -> void:
+	_food_board = Control.new()
+	_food_board.name = "FoodBoard"
+	_food_board.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_food_board.visible = false
+	_food_board.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0.05, 0.05, 0.06, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_food_board.add_child(dim)
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.custom_minimum_size = Vector2(460, 360)
+	panel.offset_left = -230
+	panel.offset_top = -180
+	panel.offset_right = 230
+	panel.offset_bottom = 180
+	_food_board.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override(&"margin_left", 16)
+	margin.add_theme_constant_override(&"margin_right", 16)
+	margin.add_theme_constant_override(&"margin_top", 12)
+	margin.add_theme_constant_override(&"margin_bottom", 12)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 8)
+	margin.add_child(box)
+	var title := Label.new()
+	title.text = "Food to eat"
+	box.add_child(title)
+	_food_list = VBoxContainer.new()
+	_food_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_food_list.add_theme_constant_override(&"separation", 8)
+	box.add_child(_food_list)
+	_food_close = Button.new()
+	_food_close.text = "Close"
+	_food_close.pressed.connect(_hide_food_board)
+	box.add_child(_food_close)
+	$GarageUI.add_child(_food_board)
+
+
+func _show_food_board() -> void:
+	if _food_board == null:
+		return
+	_clock_menu.visible = false
+	_spray_menu.visible = false
+	_stats_panel.visible = false
+	if _parts_board != null:
+		_parts_board.visible = false
+	if _books_board != null:
+		_books_board.visible = false
+	if _car_list != null:
+		_car_list.visible = false
+	_rebuild_food_board()
+	_food_board.visible = true
+	_sync_menu_nav()
+
+
+func _hide_food_board() -> void:
+	if _food_board == null:
+		return
+	_food_board.visible = false
+	_sync_menu_nav()
+
+
+func _rebuild_food_board() -> void:
+	if _food_list == null:
+		return
+	for child: Node in _food_list.get_children():
+		_food_list.remove_child(child)
+		child.free()
+	if GameState.equipment.is_empty():
+		var empty := Label.new()
+		empty.text = "Nothing to eat."
+		_food_list.add_child(empty)
+		return
+	for i: int in GameState.equipment.size():
+		var item := GameState.house_menu_item(GameState.equipment[i])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 8)
+		_food_list.add_child(row)
+		var name_label := Label.new()
+		name_label.text = str(item.get("name", GameState.equipment[i]))
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
+		var eat := Button.new()
+		eat.text = "Eat now"
+		eat.pressed.connect(_eat_food.bind(i))
+		row.add_child(eat)
+
+
+func _eat_food(index: int) -> void:
+	GameState.eat_house_food(index)
+	_rebuild_food_board()
+	_sync_menu_nav()
+
+
 func _build_vodka_bubble() -> void:
 	var bubble := _SpeechBubble.instantiate()
 	bubble.visible = false
@@ -661,6 +769,8 @@ func _process(_delta: float) -> void:
 	_update_map_transform()
 	_update_radio_transform()
 	_update_tooltip()
+	if _stats_panel.visible:
+		_fill_stats()
 
 
 func _build_tooltip() -> void:
@@ -842,6 +952,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _parts_board != null and _parts_board.visible and event.is_action_pressed(&"ui_cancel"):
 		_hide_parts_board()
+		get_viewport().set_input_as_handled()
+		return
+	if _food_board != null and _food_board.visible and event.is_action_pressed(&"ui_cancel"):
+		_hide_food_board()
 		get_viewport().set_input_as_handled()
 		return
 	if _books_board != null and _books_board.visible and event.is_action_pressed(&"ui_cancel"):
@@ -1272,6 +1386,8 @@ func _sync_menu_nav() -> void:
 		_nav.setup(_nav.collect_buttons(_sale_panel))
 	elif _parts_board != null and _parts_board.visible:
 		_nav.setup(_nav.collect_buttons(_parts_board))
+	elif _food_board != null and _food_board.visible:
+		_nav.setup(_nav.collect_buttons(_food_board))
 	elif _books_board != null and _books_board.visible:
 		_nav.setup(_nav.collect_buttons(_books_board))
 	elif _car_list != null and _car_list.visible:
@@ -1438,6 +1554,8 @@ func _handle_interact(kind: Variant) -> void:
 			_open_under_car()
 		&"vodka":
 			_show_vodka_bubble()
+		&"meal":
+			_show_food_board()
 		&"bumper_front":
 			_offer_bumper_job("front")
 		&"bumper_rear":
@@ -1541,6 +1659,8 @@ func _poi_for_scene(destination: String) -> String:
 		return GameState.POI_GAS_STATION
 	if destination == GameState.scene_royal_rods():
 		return GameState.POI_ROYAL_RODS
+	if destination == GameState.scene_house_of_pleasure():
+		return GameState.POI_HOUSE_OF_PLEASURE
 	return ""
 
 
@@ -1551,6 +1671,8 @@ func _scene_for_poi(poi: String) -> String:
 		return GameState.scene_gas_station()
 	if poi == GameState.POI_ROYAL_RODS:
 		return GameState.scene_royal_rods()
+	if poi == GameState.POI_HOUSE_OF_PLEASURE:
+		return GameState.scene_house_of_pleasure()
 	return ""
 
 
@@ -3908,6 +4030,14 @@ func _show_stats() -> void:
 	if not GameState.has_active_car():
 		return
 	_hide_garage_overlays()
+	_fill_stats()
+	_stats_panel.visible = true
+	_sync_menu_nav()
+
+
+func _fill_stats() -> void:
+	if not GameState.has_active_car():
+		return
 	var box: Dictionary = GameState.get_equipped_gearbox()
 	var gears: Variant = box.get("ratios", [])
 	var gear_count := 0
@@ -3918,11 +4048,12 @@ func _show_stats() -> void:
 		kind = "not fitted"
 	var rear_end := GameState.slot_part(GameState.SLOT_DIFFERENTIAL)
 	var grip_text := "%.0f" % GameState.tire_grip() if GameState.has_tires() else "—"
-	var t := "Car: %s\n\nTop speed: %s\nEngine power: %.0f hp\nTire grip: %s\nGearbox: %s\n%s, %d gears\nRear end: %s\nFuel: %s" % [
+	var t := "Car: %s\n\nTop speed: %s\nEngine power: %.0f hp\nTire grip: %s\nConcentration: %.1f\nGearbox: %s\n%s, %d gears\nRear end: %s\nFuel: %s" % [
 		GameState.car_name,
 		GameState.speed_text(GameState.get_effective_vmax_kmh()),
 		GameState.engine_power_hp,
 		grip_text,
+		GameState.concentration,
 		str(box.get("name", "—")),
 		kind,
 		gear_count,
@@ -3930,8 +4061,6 @@ func _show_stats() -> void:
 		GameState.fuel_text(GameState.fuel),
 	]
 	_stats_label.text = t
-	_stats_panel.visible = true
-	_sync_menu_nav()
 
 
 ## Clockwise on the dial is negative rotation about the face's Z axis.

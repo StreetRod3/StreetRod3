@@ -639,6 +639,34 @@ Street Rod 1's songs are being arranged for a band, as the start of SR3's own mu
 
 All five SR1 songs are arranged now, as starting points to work on in a DAW. Each song's sixteenth is a whole or fractional number of the game's timer interrupts, and the game rounds every note to whole interrupts (song 1's 5 1/3 plays as 5, 11 and 16), so the arranger now rounds each gap to sixteenths and writes the notes on a clean grid at 96 PPQN with the song's own tempo (205, 182, 182, 218 and 234 BPM), with a marker at each section. It finds a chord a bar by trying the bar's bass notes as roots with the qualities the song allows (songs 1 and 3 put passing notes on the downbeat, so their roots can be any bass note in the bar); moves the bass down an octave where the speaker had it high; plays song 5's sixteenth-note octave trill as eighths; and keeps song 5's bass on the riff under the melody. Every song has its own form of sections and instruments, with an organ pass, a second lead taking or doubling the melody, ride on the last pass, and a band stop at the end.
 
+## 2026-12-30
+
+House of Pleasure's `.glb` models are stored in Git LFS, like the other location models. Its `.png` files already were, under the repo's rule for every PNG.
+
+House of Pleasure's counter, counter corner, and right-hand booths keep their textures inside the `.glb` files. Godot had been extracting those images to loose PNGs beside the models.
+
+Meals from House of Pleasure now change the driver's concentration. Each plate raises it a little, more for a dearer plate. Eat too much and concentration drops hard below zero. Concentration and a full stomach walk back to zero over play time. Zero is the default. The car stats (I in the garage) show the value. It stays when you drive to the other town, and the save keeps it. On the road, concentration works like extra tire grip, from three points of grip lost to three gained.
+
+House of Pleasure plates can be eaten here or taken away. The wall menu and the server's list each have Eat here and Takeaway on every plate. Eat here is the old order: the price comes off the bankroll and the plate is eaten. Takeaway takes the price, the server says "Here's your" and the plate and the name signed on the driving license, and the plate is kept in equipment. The plates stay in the save.
+
+The St. Louis garage desk has a plate with a meal, next to the papers and the bottle. The plate is part of the garage scene, the same way the bottle is, so it shows in the editor. Clicking it lists the takeaway food, and each entry has an Eat now button that eats that plate.
+
+## 2026-12-29
+
+The server at House of Pleasure is the drive-in waitress, the MakeHuman figure from the order window, standing behind the counter. She is drawn a little larger than life so she reads from across the room. The walls are 3 m high and keep the same height in the view as the old 5.2 m walls. The counter, booths, server, signs and the rest of the room are scaled to match. The counter, the booths and the server are half again as large. The carpet is a little larger and sits a little closer to the camera. Click the menu on the back wall and it comes forward to be read, the same way the garage map does. Click a plate on it to order: the price comes off the bankroll, and a speech bubble about a quarter of the way across and halfway down the screen says the plate was delicious. Esc, or a click off the plates, puts the menu back.
+
+## 2026-12-24
+
+The House of Pleasure carpet is back in the center of the room.
+
+## 2026-12-23
+
+House of Pleasure's booths are the diner booth model `assets/locations/st-louis/house-of-pleasure/table.glb`, two red benches and a table with mustard, ketchup and salt. Four stand along the left wall and four along the right. The credit is in CREDITS.md. The four booths on the right are `table2.glb`, taken from https://sketchfab.com/3d-models/2k-textured-diner-booth-w-table-59ee2b398dbd49a98b2a136e730a4182#download, and that credit is in CREDITS.md too. The order counter is a modular bar: three `counter.glb` pieces and a `counter-corner.glb` at each end, from https://sketchfab.com/3d-models/bar-counter-american-diner-v1-185672d87f2f4da7813181ebf74f3ea9 and https://sketchfab.com/3d-models/bar-counter-modular-corner-c14fd9656e28452ca2f2cdf8262fff2e. Both credits are in CREDITS.md. The front of the counter is two even `counter.glb` modules, a side module runs back on each side, and the corners sit against the back wall. The counter is one row now: a corner, two straight modules, and a corner. The row is pushed back until both corners touch the back wall. The bar name and the menu each have a frame in the counter's black, red and gray.
+
+## 2026-12-20
+
+St. Louis has House of Pleasure, a restaurant on the north edge of town. Click the server to order from five plates, lightest first: coffee, a slice of pie, a chili dog, a cheeseburger, and a fried chicken dinner. Tick Takeaway to pack the order to go. Paying takes the cash at once and the plate is eaten or taken with a short line of flavor; nothing is kept for later. The left and right walls inside wear the House of Pleasure wallpaper from `assets/locations/st-louis/house-of-pleasure/wallpaper.png`. The logo `hop-logo.png` lies once as a carpet in the center of the room, and the rest of the floor is the same cream as the logo's background. The red sign on the back wall is tall enough for "RESTAURANT • TAKEAWAY" under the name.
+
 ## 2026-12-19
 
 The 1950 Chevy Styleline has a new body: the original Street Rod 3 team's low-poly model, in place of the voxel one, at 40,000 triangles where the voxel model had 387,000. `tools/styleline_to_glb.py` converts it. The paint is two-tone as the factory did it: the body below the belt line is the body color, and the roof and the windshield pillars down to the belt molding are the accent, the car file's second paint (forest green until it is painted). The cowl and the fender tops in front of the windshield stay the body color. The rear windows are clear glass, a light grey headliner covers the roof and the rear pillars inside, and the cabin takes the colors of a restored car's photos: grey-blue cloth, dark grey carpet over the transmission hump, and dark grey kick panels. Slits in the model that showed the cabin through the body, at the windshield pillars' tops and along the rear fenders from the door back, are closed, and the cabin's side panels are held inside the body's skin.

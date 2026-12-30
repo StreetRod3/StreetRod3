@@ -8,6 +8,7 @@ const _INK := Color(0.08, 0.06, 0.05)
 const _PAPER := Color(0.98, 0.97, 0.93)
 const _CENTERED := 0
 const _FOLLOW := 1
+const _SCREEN := 2
 
 var _panel: PanelContainer
 var _label: Label
@@ -16,6 +17,7 @@ var _camera: Camera3D
 var _anchor_node: Node3D
 var _anchor_offset := Vector3.ZERO
 var _mode := _CENTERED
+var _screen_fraction := 0.5
 var _hold_when_behind := false
 var _grabbing := false
 
@@ -70,6 +72,13 @@ func show_centered() -> void:
 	place()
 
 
+## Bubble sits at a fraction of the screen width, tail under its own middle.
+func show_at_width(fraction: float) -> void:
+	_mode = _SCREEN
+	_screen_fraction = fraction
+	place()
+
+
 func place() -> void:
 	if not is_inside_tree() or _panel == null:
 		return
@@ -79,6 +88,13 @@ func place() -> void:
 		var x := (vp.x - bubble_size.x) * 0.5
 		var y := clampf(vp.y * 0.42 - bubble_size.y, 16.0, maxf(16.0, vp.y - bubble_size.y - 42.0))
 		_panel.position = Vector2(x, y)
+		_panel.size = bubble_size
+		_tail.position = Vector2(bubble_size.x * 0.5, bubble_size.y - 4.0)
+		return
+	if _mode == _SCREEN:
+		var screen_x := clampf(vp.x * _screen_fraction - bubble_size.x * 0.5, 16.0, maxf(16.0, vp.x - bubble_size.x - 16.0))
+		var screen_y := clampf(vp.y * 0.5 - bubble_size.y * 0.5, 16.0, maxf(16.0, vp.y - bubble_size.y - 42.0))
+		_panel.position = Vector2(screen_x, screen_y)
 		_panel.size = bubble_size
 		_tail.position = Vector2(bubble_size.x * 0.5, bubble_size.y - 4.0)
 		return

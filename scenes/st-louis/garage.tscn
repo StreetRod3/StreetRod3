@@ -268,6 +268,65 @@ radial_segments = 20
 height = 0.44
 radius = 0.09
 
+[sub_resource type="StandardMaterial3D" id="MealPlateMat"]
+albedo_color = Color(0.93, 0.91, 0.86, 1)
+roughness = 0.7
+
+[sub_resource type="CylinderMesh" id="MealPlateMesh"]
+material = SubResource("MealPlateMat")
+top_radius = 0.15
+bottom_radius = 0.15
+height = 0.016
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="MealWellMat"]
+albedo_color = Color(0.78, 0.74, 0.66, 1)
+roughness = 0.7
+
+[sub_resource type="CylinderMesh" id="MealWellMesh"]
+material = SubResource("MealWellMat")
+top_radius = 0.11
+bottom_radius = 0.11
+height = 0.012
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="MealBunMat"]
+albedo_color = Color(0.72, 0.48, 0.22, 1)
+roughness = 0.7
+
+[sub_resource type="CylinderMesh" id="MealBunMesh"]
+material = SubResource("MealBunMat")
+top_radius = 0.07
+bottom_radius = 0.075
+height = 0.028
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="MealPattyMat"]
+albedo_color = Color(0.32, 0.16, 0.1, 1)
+roughness = 0.7
+
+[sub_resource type="CylinderMesh" id="MealPattyMesh"]
+material = SubResource("MealPattyMat")
+top_radius = 0.062
+bottom_radius = 0.062
+height = 0.016
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="MealTopMat"]
+albedo_color = Color(0.78, 0.52, 0.24, 1)
+roughness = 0.7
+
+[sub_resource type="CylinderMesh" id="MealTopMesh"]
+material = SubResource("MealTopMat")
+top_radius = 0.02
+bottom_radius = 0.068
+height = 0.03
+radial_segments = 20
+
+[sub_resource type="CylinderShape3D" id="MealShape"]
+height = 0.12
+radius = 0.16
+
 [sub_resource type="StandardMaterial3D" id="BookshelfBackMat"]
 albedo_color = Color(0.24, 0.14, 0.08, 1)
 roughness = 0.86
@@ -742,6 +801,33 @@ outline_size = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
 shape = SubResource("VodkaShape")
 
+[node name="InteractMeal" type="StaticBody3D" parent="InteractDesk" unique_id=210091001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 0.458, -0.22)
+
+[node name="Plate" type="MeshInstance3D" parent="InteractDesk/InteractMeal" unique_id=210091002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54175425, 0.008000016, 0)
+mesh = SubResource("MealPlateMesh")
+
+[node name="Well" type="MeshInstance3D" parent="InteractDesk/InteractMeal" unique_id=210091003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54175425, 0.018000007, 0)
+mesh = SubResource("MealWellMesh")
+
+[node name="Bun" type="MeshInstance3D" parent="InteractDesk/InteractMeal" unique_id=210091004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54175425, 0.037999988, 0)
+mesh = SubResource("MealBunMesh")
+
+[node name="Patty" type="MeshInstance3D" parent="InteractDesk/InteractMeal" unique_id=210091005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54175425, 0.05799997, 0)
+mesh = SubResource("MealPattyMesh")
+
+[node name="Top" type="MeshInstance3D" parent="InteractDesk/InteractMeal" unique_id=210091006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54175425, 0.07999998, 0)
+mesh = SubResource("MealTopMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractDesk/InteractMeal" unique_id=210091007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54175425, 0.050000012, 0)
+shape = SubResource("MealShape")
+
 [node name="InteractBookshelf" type="StaticBody3D" parent="." unique_id=210095001]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.8463156, 1.93, 4.4371653)
 
@@ -1189,15 +1275,15 @@ text = "Imperial units (mph, gallons, pounds)"
 layout_mode = 2
 text = "Skip the drive between places"
 
-[node name="NavDrawRouteCheck" type="CheckBox" parent="GarageUI/ClockMenu/SettingsPanel/Margin/VBox"]
+[node name="NavDrawRouteCheck" type="CheckBox" parent="GarageUI/ClockMenu/SettingsPanel/Margin/VBox" unique_id=1621838374]
 layout_mode = 2
 text = "Draw route on minimap"
 
-[node name="NavAutoIndicatorsCheck" type="CheckBox" parent="GarageUI/ClockMenu/SettingsPanel/Margin/VBox"]
+[node name="NavAutoIndicatorsCheck" type="CheckBox" parent="GarageUI/ClockMenu/SettingsPanel/Margin/VBox" unique_id=335283245]
 layout_mode = 2
 text = "Automatic turn indicators"
 
-[node name="NavDestinationArrowCheck" type="CheckBox" parent="GarageUI/ClockMenu/SettingsPanel/Margin/VBox"]
+[node name="NavDestinationArrowCheck" type="CheckBox" parent="GarageUI/ClockMenu/SettingsPanel/Margin/VBox" unique_id=275857093]
 layout_mode = 2
 text = "Arrow pointing to destination"
 

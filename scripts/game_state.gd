@@ -22,10 +22,65 @@ const POI_GARAGE := "garage"
 const POI_DRIVE_IN := "drive-in"
 const POI_GAS_STATION := "gas-station"
 const POI_ROYAL_RODS := "royal-rods"
+const POI_HOUSE_OF_PLEASURE := "house-of-pleasure"
 const POI_HIGHWAY := "highway"
+
+## St. Louis restaurant menu, lightest plate first. Prices are whole dollars.
+const HOUSE_MENU: Array[Dictionary] = [
+	{
+		"id": "coffee",
+		"name": "Coffee",
+		"price": 1,
+		"here": "You drink the coffee at the counter. It is hot and a little bitter.",
+		"go": "Takeaway: the coffee goes in a paper cup with a lid.",
+	},
+	{
+		"id": "pie",
+		"name": "Slice of pie",
+		"price": 2,
+		"here": "You eat a slice of pie in a booth. The crust flakes on the plate.",
+		"go": "Takeaway: the pie goes in a paper bag, still warm.",
+	},
+	{
+		"id": "chili-dog",
+		"name": "Chili dog",
+		"price": 3,
+		"here": "You eat a chili dog at the counter. Chili drips onto the paper.",
+		"go": "Takeaway: the chili dog is wrapped in foil to go.",
+	},
+	{
+		"id": "burger",
+		"name": "Cheeseburger",
+		"price": 4,
+		"here": "You eat a cheeseburger here. It is heavy and salty, just right.",
+		"go": "Takeaway: the cheeseburger is boxed to go.",
+	},
+	{
+		"id": "chicken",
+		"name": "Fried chicken dinner",
+		"price": 6,
+		"here": "You finish the fried chicken dinner. It sits heavy, the biggest plate on the menu.",
+		"go": "Takeaway: the fried chicken dinner goes in a bag to go.",
+	},
+]
+
+## Concentration from a House of Pleasure plate, per dollar of its price.
+const CONCENTRATION_PER_DOLLAR := 0.5
+## Handling uses concentration as extra tire grip, in this range.
+const CONCENTRATION_GRIP_MIN := -3.0
+const CONCENTRATION_GRIP_MAX := 3.0
+## Meal prices still sitting in the stomach. Past this, the next plate is too much.
+const OVEREAT_FULLNESS := 8.0
+## How far overeating knocks concentration down.
+const OVEREAT_DROP := 6.0
+## Play-time decay toward zero, per second.
+const CONCENTRATION_DECAY_PER_S := 0.02
+const FULLNESS_DECAY_PER_S := 0.04
+const HOUSE_OVEREAT_LINE := "You ate too much. Your head swims."
 
 
 ## The place scenes follow `location`. Royal Rods is only in California.
+## House of Pleasure is only in St. Louis.
 func scene_garage() -> String:
 	return Locations.scene(location, "garage")
 
@@ -44,6 +99,92 @@ func scene_cruise() -> String:
 
 func scene_royal_rods() -> String:
 	return Locations.scene(Locations.CALIFORNIA, "royal_rods")
+
+
+func scene_house_of_pleasure() -> String:
+	return Locations.scene(Locations.ST_LOUIS, "house_of_pleasure")
+
+
+func house_menu_item(item_id: String) -> Dictionary:
+	for item: Dictionary in HOUSE_MENU:
+		if str(item["id"]) == item_id:
+			return item
+	return {}
+
+
+## Pays for a plate and returns the flavor line, or a short error.
+func buy_house_food(item_id: String, takeaway: bool) -> String:
+	var item := house_menu_item(item_id)
+	if item.is_empty():
+		return "That is not on the menu."
+	var price := int(item.get("price", 0))
+	if price < 0:
+		return "That plate has an invalid price."
+	if money < price:
+		return "Not enough cash."
+	money -= price
+	if takeaway:
+		equipment.append(item_id)
+		return str(item.get("go", "Takeaway."))
+	digest_house_food(item_id)
+	if house_meal_overate:
+		return HOUSE_OVEREAT_LINE
+	return str(item.get("here", "You eat."))
+
+
+## Eats one takeaway plate from equipment. Returns its id, or empty if that entry is gone.
+func eat_house_food(index: int) -> String:
+	if index < 0 or index >= equipment.size():
+		return ""
+	var item_id := equipment[index]
+	equipment.remove_at(index)
+	digest_house_food(item_id)
+	return item_id
+
+
+## A meal raises concentration in proportion to its price. Eating past a full
+## stomach drops concentration hard into the negative. Fullness and concentration
+## both walk back to zero while the game is running.
+func digest_house_food(item_id: String) -> void:
+	house_meal_overate = false
+	var item := house_menu_item(item_id)
+	if item.is_empty():
+		return
+	var price := maxf(float(item.get("price", 0)), 0.0)
+	meal_fullness += price
+	if meal_fullness > OVEREAT_FULLNESS:
+		house_meal_overate = true
+		concentration = minf(concentration - OVEREAT_DROP, -CONCENTRATION_GRIP_MAX)
+		return
+	concentration += price * CONCENTRATION_PER_DOLLAR
+
+
+## Walks concentration and fullness toward zero. `delta` is play time in seconds.
+func decay_meals(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	concentration = move_toward(concentration, 0.0, CONCENTRATION_DECAY_PER_S * delta)
+	meal_fullness = move_toward(meal_fullness, 0.0, FULLNESS_DECAY_PER_S * delta)
+
+
+## Concentration as a grip rating, clamped to the same span as three steps of tire grip.
+func concentration_grip() -> float:
+	return clampf(concentration, CONCENTRATION_GRIP_MIN, CONCENTRATION_GRIP_MAX)
+
+
+## Tire grip plus the driver's concentration, for the player's car on the road.
+func drive_grip() -> float:
+	return tire_grip() + concentration_grip()
+
+
+## What the server says when she hands a takeaway plate over.
+func house_takeaway_line(item_id: String) -> String:
+	var item := house_menu_item(item_id)
+	var plate := str(item.get("name", "order"))
+	var who := driver_name.strip_edges()
+	if who.is_empty():
+		return "Here's your %s" % plate
+	return "Here's your %s %s" % [plate, who]
 
 
 const MUSIC_GARAGE := "res://assets/music/garage.mp3"
@@ -434,6 +575,16 @@ const DRIVER_TRAITS_DEFAULT := {"sex": "M", "hair": "BRN", "eyes": "BRN", "heigh
 var driver_traits: Dictionary = DRIVER_TRAITS_DEFAULT.duplicate()
 ## Cash on hand for classifieds (parts and used cars).
 var money: int = 2500
+## Plates taken away from House of Pleasure. The St. Louis garage desk lists them.
+var equipment: Array[String] = []
+## Driver concentration. Zero is the default. Meals raise it; overeating drops it
+## below zero. Saved, and kept when the player changes town.
+var concentration: float = 0.0
+## How much of recent meals is still sitting. Saved with concentration so a reload
+## cannot eat past a full stomach for free.
+var meal_fullness: float = 0.0
+## True when the last plate eaten was too much.
+var house_meal_overate: bool = false
 ## How many uncles have died and left their money to the player, through the garage
 ## console's `inherit`. Kept in the save.
 var uncles_dead: int = 0
@@ -1330,6 +1481,10 @@ func new_game() -> void:
 	minimap_scale_step = 0
 	driver_name = ""
 	driver_traits = DRIVER_TRAITS_DEFAULT.duplicate()
+	equipment.clear()
+	concentration = 0.0
+	meal_fullness = 0.0
+	house_meal_overate = false
 	car_name = "Corvette 1956"
 	car_color = Color(0.78, 0.14, 0.14, 1.0)
 	car_cove_color = NO_COVE_PAINT
@@ -1475,6 +1630,9 @@ func save_game(slot: int) -> bool:
 		"driver_name": driver_name,
 		"driver_traits": driver_traits,
 		"money": money,
+		"equipment": equipment,
+		"concentration": concentration,
+		"meal_fullness": meal_fullness,
 		"uncles_dead": uncles_dead,
 		"current_car_id": current_car_id,
 		"owned_car_ids": owned_car_ids,
@@ -1562,6 +1720,10 @@ func load_game(slot: int) -> bool:
 	driver_name = str(d.get("driver_name", ""))
 	driver_traits = DRIVER_TRAITS_DEFAULT.merged(d.get("driver_traits", {}), true)
 	money = int(d.get("money", money))
+	equipment = _house_equipment(d.get("equipment", []))
+	concentration = float(d.get("concentration", 0.0))
+	meal_fullness = maxf(float(d.get("meal_fullness", 0.0)), 0.0)
+	house_meal_overate = false
 	uncles_dead = maxi(int(d.get("uncles_dead", 0)), 0)
 	_next_car_serial = maxi(int(d.get("next_car_serial", 1)), 1)
 	current_car_id = _migrate_car_id(str(d.get("current_car_id", current_car_id)))
@@ -2172,6 +2334,14 @@ func book_count(book_id: String) -> int:
 
 func book_by_id(book_id: String) -> Dictionary:
 	return listing_by_id(BOOKS, book_id)
+
+
+func _house_equipment(value: Variant) -> Array[String]:
+	var out: Array[String] = []
+	for item_id: String in _string_array(value):
+		if not house_menu_item(item_id).is_empty():
+			out.append(item_id)
+	return out
 
 
 func _valid_book_ids(ids: Array[String]) -> Array[String]:
@@ -4985,6 +5155,8 @@ func _migrate_scene_path(path: String) -> String:
 			return Locations.scene(location, scene_name)
 		"royal_rods":
 			return Locations.scene(Locations.CALIFORNIA, "royal_rods")
+		"house_of_pleasure":
+			return Locations.scene(Locations.ST_LOUIS, "house_of_pleasure")
 		_:
 			return path
 
@@ -5332,6 +5504,7 @@ func _apply_music_volume() -> void:
 ## This node pauses with the game, so the broadcasts pause with it too.
 func _process(delta: float) -> void:
 	_radio_time += delta
+	decay_meals(delta)
 	if _music_track != RADIO_STATIC:
 		return
 	_fill_static()
