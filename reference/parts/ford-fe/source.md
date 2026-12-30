@@ -1,0 +1,12 @@
+https://www.fordfe.com/fe-head-cad-or-drawings-t165099.html
+https://www.gessford.com/portfolio-view/ford-427-parts-pics/
+https://www.fordfe.com/fe-427-drawings-blueprints-and-info-t168763.html
+https://www.gt40s.com/threads/drawing-or-cad-file-ford-engine-block-m-6010-bs351bb.55412/
+https://www.dropbox.com/scl/fo/6k90xr1evv2tn0qfhlsek/AK487Su1Jx4dTFs-MdSbWRw?rlkey=rfn2iywm11yuficyaipxp63fx&e=1&dl=0
+https://grabcad.com/library/engine-ford-427
+https://www.diyford.com/the-ultimate-ford-big-block-induction-guide/
+https://www.diyford.com/induction-system-interchange-big-block-fords-engines/
+https://mustangtek.com/exhaust/Exhaust.html
+https://www.speedmaster79.com/Ford-FE-390-428-6-71-8-71-Blower-Intake-Manifold-Satin
+https://www.stang-aholics.com/i-24187713-67-73-mustang-428-fe-cobra-jet-shorty-headers-pair.html
+https://pertronixbrands.com/products/dougs-headers-d627-2-4-tube-full-length-header-ford-mustang-fe-67-70-metallic-ceramic-coating

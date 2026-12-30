@@ -267,11 +267,11 @@ func _run() -> void:
 	var register: Variant = JSON.parse_string(register_file.get_as_text())
 	assert(register is Dictionary)
 	var group_filters := {
-		"heads": ["heads"], "intake": ["intake"], "fuel": ["carb", "air_cleaner"],
+		"cylinders": ["barrels"], "heads": ["heads", "covers"], "intake": ["intake"], "fuel": ["carb", "air_cleaner"],
 		"ignition": ["distributor"], "cam": ["cam"], "tires": ["tires"],
 		"headers": ["manifold"], "exhaust": ["exhaust", "muffler"],
 		"differential": ["differential"], "suspension": ["springs", "shocks"],
-		"mounts": [],
+		"mounts": ["mounts"],
 	}
 	var expected_parts: Dictionary = {}
 	for group: String in PartsRegister.PART_GROUPS:
@@ -289,8 +289,6 @@ func _run() -> void:
 			elif filters.size() > 1:
 				filter = str(source.get("slot", ""))
 				assert(filters.has(filter))
-			else:
-				assert(group == "mounts" and source.get("mounts", false))
 			var variants: Array = source.get("families", source.get("makes", []))
 			var variant_count := maxi(variants.size(), 1)
 			for i in variant_count:
@@ -304,13 +302,13 @@ func _run() -> void:
 		var expected: Dictionary = expected_parts[id]
 		assert(str(part.get("base", "")) == expected["base"])
 		var filter := str(expected["filter"])
-		assert(str(part.get("slot", "")) == filter)
-		if not filter.is_empty():
-			displayed[filter].append(part)
+		assert(str(part.get("slot", "")) == ("" if filter == "mounts" else filter))
+		assert(bool(part.get("mounts", false)) == (filter == "mounts"))
+		displayed[filter].append(part)
 		expected_parts.erase(id)
 	assert(expected_parts.is_empty())
 	for kind: String in displayed:
-		if kind == "wheels" or kind == "tires":
+		if kind in ["wheels", "tires", "mounts"]:
 			continue
 		var first_child := store.get_child_count()
 		store.call("_shelf_stock", 100.0, 100.0, kind)
@@ -341,7 +339,7 @@ func _run() -> void:
 				bottom = minf(bottom, bounds.position.y)
 		assert(absf(bottom) < 0.001)
 	for kind: String in displayed:
-		var path := "Stand_%s/Shelf_%s" % [kind, kind] if kind in ["wheels", "tires"] else "Shelf_" + kind
+		var path := "Stand_%s/Shelf_%s" % [kind, kind] if kind in ["wheels", "tires", "mounts"] else "Shelf_" + kind
 		var shelf := store.get_node(path) as Area3D
 		click.position = camera.unproject_position(shelf.global_position)
 		assert(store.call("_display_at", click.position) == shelf)
@@ -410,7 +408,6 @@ func _run() -> void:
 			if full_catalog_ids[id] == 0:
 				full_catalog_ids.erase(id)
 	assert(full_catalog_ids.is_empty())
-	assert(not store.has_node("Shelf_mounts"))
 	var marked := false
 	for row: Node in store.get("_catalog_list").get_children():
 		if not row is PanelContainer:

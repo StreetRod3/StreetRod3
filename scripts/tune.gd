@@ -21,6 +21,14 @@ const WANDER_PER_STEP := 0.9
 ## The mark glows this long after each flash, in seconds, as it hangs in your eye.
 const AFTERGLOW := 0.12
 
+## The camera's distance from the marks, in meters, and how far round to the tab's side it
+## leans, in radians. The mark is not always right under the camera, so the lean is a
+## little more than the pulley's edge alone asks for.
+const CAMERA_BACK := 0.32
+const LEAN_MIN := 0.29
+const LEAN_MAX := 0.85
+const LEAN_MORE := 1.15
+
 const _CREAM := Color(0.95, 0.9, 0.78, 1)
 
 @onready var _camera: Camera3D = $Camera3D
@@ -86,7 +94,7 @@ func _process(delta: float) -> void:
 		_flashing = true
 		var off := float(absi(GameState.engine_tune - GameState.engine_sweet_tune()))
 		var wander := _rng.randf_range(-1.0, 1.0) * off * WANDER_PER_STEP
-		_engine.balancer.rotation.x = _EngineAssembly.mark_angle(float(GameState.timing_degrees()) + wander)
+		_engine.balancer.rotation.x = _engine.mark_turn(float(GameState.timing_degrees()) + wander)
 	elif _flashing and _since_flash > FLASH_TIME:
 		_flashing = false
 	_strobe.light_energy = 5.0 if _flashing else 0.0
@@ -201,20 +209,23 @@ func _box(size: Vector3, pos: Vector3, mat: Material) -> void:
 
 ## The point on the timing tab where the marks are, in meters.
 func _tab_point() -> Vector3:
-	var a := _EngineAssembly.mark_angle(10.0)
+	var a: float = _engine.mark_turn(10.0)
 	var r := _EngineAssembly.BALANCER_R
 	var local := Vector3(_engine.balancer_x() - 0.2, -r * sin(a), _EngineAssembly.CRANK_Z + r * cos(a))
 	return _engine.frame.global_transform * local
 
 
-## Close in on the balancer from the front, a little to the side of the tab, the way
-## you would crouch at the grille with the light.
+## Close in on the balancer from the front, the way you would crouch at the grille with
+## the light, and out to the tab's side as far as it takes to see the mark past the crank
+## pulley, which stands ahead of the balancer and is as big round on most engines.
 func _place_camera() -> void:
 	var tab := _tab_point()
 	var crank: Vector3 = _engine.frame.global_transform * Vector3(_engine.balancer_x() - 0.2, 0.0, _EngineAssembly.CRANK_Z)
 	var look := crank.lerp(tab, 0.85)
 	_camera.fov = 40.0
-	_camera.global_position = look + Vector3(-0.3, 0.02, 0.09)
+	var lean := clampf(atan(_engine.mark_sight_slope() * LEAN_MORE), LEAN_MIN, LEAN_MAX)
+	var out := (tab - crank).normalized()
+	_camera.global_position = look + (Vector3.LEFT * cos(lean) + out * sin(lean)) * CAMERA_BACK
 	_camera.look_at(look, Vector3.UP)
 
 
@@ -226,7 +237,7 @@ func _build_pointer() -> void:
 	red.emission_enabled = true
 	red.emission = Color(1.0, 0.12, 0.06)
 	red.emission_energy_multiplier = 1.6
-	var a := _EngineAssembly.mark_angle(float(GameState.timing_degrees(GameState.engine_sweet_tune())))
+	var a: float = _engine.mark_turn(float(GameState.timing_degrees(GameState.engine_sweet_tune())))
 	var x: float = _engine.balancer_x() - 0.215
 	var pointer := Node3D.new()
 	pointer.name = "Pointer"
@@ -386,7 +397,7 @@ func _build_ui() -> void:
 	_ui.add_child(sticker)
 	var lines := VBoxContainer.new()
 	sticker.add_child(lines)
-	for text: String in ["ENGINE TUNE-UP", "%d CU. IN. %s" % [GameState.engine_cid(), "SIX" if GameState.engine_head_count() == 1 else "V8"], "Timing  %d° BTDC" % GameState.timing_degrees(GameState.engine_sweet_tune()), "at idle"]:
+	for text: String in ["ENGINE TUNE-UP", "%d CU. IN. %s" % [GameState.engine_cid(), GameState.engine_layout(GameState.get_equipped_engine())], "Timing  %d° BTDC" % GameState.timing_degrees(GameState.engine_sweet_tune()), "at idle"]:
 		var label := Label.new()
 		label.text = text
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE

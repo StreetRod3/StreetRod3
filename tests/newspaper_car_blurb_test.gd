@@ -13,7 +13,7 @@ func _run() -> void:
 	assert(not cars.is_empty())
 	for car: Dictionary in cars:
 		var car_id := str(car.get("id", ""))
-		var names: Array = state.call("stock_part_names", car_id)
+		var names: Array = state.call("newspaper_car_part_names", car_id)
 		print("%s: %s" % [car_id, ", ".join(names)])
 		assert(names.size() > 3)
 		assert(not str(names[0]).contains("hp"))

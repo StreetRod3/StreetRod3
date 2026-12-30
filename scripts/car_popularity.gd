@@ -16,6 +16,7 @@ const WEIGHTS := {
 		"chevy-nomad-1956": 8,
 		"sr1-corvette-1956": 8,
 		"corvette-1960": 7,
+		"vw-beetle-1967": 6,
 		"fairlane-1957": 5,
 		"ford-custom-1950": 5,
 		"cadillac-series-62-1949": 4,
@@ -36,6 +37,7 @@ const WEIGHTS := {
 		"fairlane-1957": 5,
 		"chevy-bel-air-1954": 4,
 		"jeep-dispatcher-1965": 4,
+		"vw-beetle-1967": 4,
 		"corvette-1960": 4,
 		"ford-coupe-1932": 2,
 		"sr1-corvette-1956": 2,
@@ -67,6 +69,7 @@ const WEIGHTS := {
 		"shelby-cobra-1965": 3,
 		"chevy-nomad-1956": 3,
 		"chevy-styleline-1950": 3,
+		"vw-beetle-1967": 2,
 	},
 }
 

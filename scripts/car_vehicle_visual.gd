@@ -209,6 +209,27 @@ func apply_bumpers() -> void:
 			node.visible = not off.has(end)
 
 
+## Opens the lid over a rear engine (car file `engine_lid`) and clears the model out of the
+## engine's place, for the hood screen. False when the car has no such lid or its model is
+## not loaded yet.
+func open_engine_lid() -> bool:
+	var body := get_node_or_null("CarBody")
+	var lid: Dictionary = _active_spec().get("engine_lid", {})
+	if body == null or lid.is_empty():
+		return false
+	var node := body.find_child(str(lid["node"]), true, false) as Node3D
+	if node == null:
+		return false
+	var hinge: Vector3 = lid["hinge"]
+	var turn := Basis(Vector3.RIGHT, deg_to_rad(float(lid["open"])))
+	node.transform = Transform3D(turn, hinge - turn * hinge)
+	for name: String in lid["hide"]:
+		var filler := body.find_child(name, true, false) as Node3D
+		if filler != null:
+			filler.visible = false
+	return true
+
+
 func _enter_tree() -> void:
 	_apply_car_file()
 

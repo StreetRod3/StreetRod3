@@ -309,11 +309,14 @@ const _SLOT_NAMES := {
 	"shocks": "Shocks",
 	"tires": "Tires",
 	"cam": "Camshaft",
+	"barrels": "Cylinders",
 	"heads": "Cylinder heads",
+	"covers": "Valve covers",
 	"intake": "Intake manifold",
 	"carb": "Carburetor",
 	"carb_2": "Second carburetor",
 	"carb_3": "Third carburetor",
+	"carb_4": "Fourth carburetor",
 	"distributor": "Distributor",
 	"air_cleaner": "Air cleaner",
 }
@@ -2931,13 +2934,13 @@ func _on_fit_part(kind: String, part_id: String) -> void:
 				# Tires go on wheels at the machine, not on the car.
 				_show_tire_board()
 				return
-			elif GameState.is_hood_kind(GameState.part_slot(part_id)):
+			elif GameState.is_hood_kind(GameState.part_slot(part_id)) and not GameState.slot_from_below(GameState.part_slot(part_id), GameState.engine_family(GameState.listing_by_id(GameState.PARTS, part_id))):
 				# Intakes, carburetors, distributors, and air cleaners go on under the hood.
 				_hide_parts_board()
 				_open_hood()
 				return
 			elif not GameState.part_slot(part_id).is_empty():
-				# Manifolds, mufflers, and rear ends go on from the creeper.
+				# Manifolds, mufflers, rear ends, and a VW's valve covers go on from the creeper.
 				_hide_parts_board()
 				_open_under_car()
 				return
@@ -3628,7 +3631,7 @@ func _place_bay_targets() -> void:
 		return
 	var origin := box.position
 	var size := box.size
-	var hood := GameState.hood_click_box(box)
+	var hood := GameState.hood_click_box(box, GameState.car_rear_engine(GameState.current_car_id))
 	_hood.global_position = hood.get_center()
 	_hood_shape.size = hood.size
 	_place_bumper_targets(body)

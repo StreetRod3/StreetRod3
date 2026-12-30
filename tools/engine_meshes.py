@@ -4,9 +4,12 @@ need to stay round: bores, pistons, valves, lifters, holes' dark floors, ports.
 Everything is in inches in the engine scripts' design frame (+X back, +Y right, +Z up);
 each function returns (positions, normals, indices) with faces turned to their normals.
 merge() puts several into one mesh, and to_mm() hands a {name: mesh} over to the scripts'
-millimeter bodies.
+millimeter bodies. insert_meshes() puts them into the saved SolidCraft design too, so the
+design holds everything the GLB does.
 """
+import json
 import math
+import os
 
 import numpy as np
 
@@ -135,3 +138,33 @@ def bore_and_piston(center, axis, bore, depth, cut, n=36):
 def to_mm(meshes):
     """{name: mesh in inches} as {name: mesh in millimeters}."""
     return {name: (p * 25.4, nrm, i) for name, (p, nrm, i) in meshes.items()}
+
+
+def write_obj(path, meshes):
+    """{name: mesh in inches} as an OBJ in millimeters, an object each, with its normals."""
+    with open(path, "w") as f:
+        base = 1
+        for name, (p, nrm, idx) in meshes.items():
+            f.write(f"o {name}\n")
+            f.writelines(f"v {x * 25.4:.4f} {y * 25.4:.4f} {z * 25.4:.4f}\n" for x, y, z in p)
+            f.writelines(f"vn {x:.5f} {y:.5f} {z:.5f}\n" for x, y, z in nrm)
+            for t in np.asarray(idx).reshape(-1, 3) + base:
+                f.write(f"f {t[0]}//{t[0]} {t[1]}//{t[1]} {t[2]}//{t[2]}\n")
+            base += len(p)
+
+
+def insert_meshes(run, sc, meshes, tmp, before=()):
+    """Bring meshes ({name: mesh in inches}, in the design's frame) into the saved design sc
+    as mesh bodies, in a component named "exact meshes", after any commands in before.
+    run is a SolidCraft runner's run(script, *args)."""
+    commands = list(before)
+    if meshes:
+        path = os.path.join(tmp, "exact meshes.obj")
+        write_obj(path, meshes)
+        commands.append({"command": "file.insert_mesh", "params": {"path": path, "units": "mm"}})
+    if not commands:
+        return
+    script = os.path.join(tmp, "finish.json")
+    with open(script, "w") as f:
+        json.dump({"commands": commands}, f)
+    run(script, "--in", sc, "--save", sc)

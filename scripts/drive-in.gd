@@ -1851,6 +1851,10 @@ func _open_hood_peek() -> void:
 		"parts": GameState.opponent_hood_parts(opp),
 		"car_name": str(opp.get("car_name", "Car")),
 		"color": _opponent_color(opp),
+		"rear_engine": _rival_rear_engine(),
+		"car_file": str(opp.get("car_file", "")),
+		"bumpers_off": GameState.bumper_ends(opp.get("bumpers_off", [])),
+		"plate": GameState.opponent_plate(opp),
 	}
 	GameState.current_scene_path = GameState.SCENE_HOOD
 	# This click is still on the rival car. Changing scenes now frees that car
@@ -1892,6 +1896,14 @@ func _on_rival_body_loaded(_loaded: Variant, car: Node3D) -> void:
 	_apply_hood_box(car)
 
 
+## Whether the rival on the lot has their engine in the back of the car.
+func _rival_rear_engine() -> bool:
+	if _chosen_index < 0 or _chosen_index >= GameState.opponents.size():
+		return false
+	var spec := CarFile.load_path(str((GameState.opponents[_chosen_index] as Dictionary).get("car_file", "")))
+	return bool(spec.get("rear_engine", false))
+
+
 func _apply_hood_box(car: Node3D) -> bool:
 	var body := car.get_node_or_null("CarBody") as Node3D
 	if body == null:
@@ -1899,7 +1911,7 @@ func _apply_hood_box(car: Node3D) -> bool:
 	var box := _aabb_in(body, car)
 	if box.size.y < 0.2 or box.size.z < 0.4:
 		return false
-	_hood_box = GameState.hood_click_box(box)
+	_hood_box = GameState.hood_click_box(box, _rival_rear_engine())
 	_hood_ready = true
 	return true
 

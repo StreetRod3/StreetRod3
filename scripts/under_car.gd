@@ -9,6 +9,7 @@ extends Node3D
 
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
+const _Transaxle := preload("res://scripts/transaxle.gd")
 
 ## Engine models are built about four and a half times real size.
 const ENGINE_SCALE := 0.22
@@ -21,28 +22,19 @@ const AXLE_Y := 0.71
 const PIPE_Y := 0.85
 const FRAME_Y := 0.94
 const PAN_Y := 1.08
+## The engine bay seen from below, open up to just over the manifolds: its roof, and how far
+## it runs ahead of the front axle and back past the engine.
+const BAY_Y := 1.38
+const BAY_AHEAD := 0.02
+const BAY_BEHIND := 0.1
+const BAY_HALF := 0.54
 const WHEEL_R := 0.34
 const TRACK_HALF := 0.74
 const FRAME_HALF := 0.48
 const BODY_HALF := 0.86
-## The Ford flathead's exhaust, from tools/make_flathead.py in inches on the right bank:
-## where each cast log's outlet flange takes the head pipe, below its front end, the
-## log's ends and height, and the back of the bell housing cast on the block, which is
-## where the transmission starts. Its logs are its model's own `exhaust_*` nodes.
-const _FH_OUTLET := Vector3(-8.375, 9.042, 0.45)
-const _FH_LOG_X := Vector2(-9.375, 9.8)
-const _FH_LOG_Z := 3.951
+## The back of the bell housing cast on the Ford flathead's block (tools/make_flathead.py,
+## inches), which is where the transmission starts.
 const _FH_BELL_BACK := 15.3
-## The Stovebolt, from tools/make_235.py in inches from its block's middle: where each
-## exhaust outlet's flange takes a head pipe (the stock manifold's one under the
-## carburetor, the split headers' two), the manifold's run along the head for its hot
-## spot, and the back of the flywheel housing. Its exhaust is all on its left.
-const _SIX_OUTLETS := {
-	"log": [Vector3(-1.0, -5.85, 6.6)],
-	"split": [Vector3(-1.75, -4.55, 7.2), Vector3(1.75, -4.55, 7.2)],
-}
-const _SIX_RUN := Vector3(10.5, -4.6, 9.4)
-const _SIX_BACK := 13.6
 ## Engine model nodes that come off with the belt (`GameState.front_drive`): the
 ## flathead's belt, generator, fan and pulleys, and the small-block's pulleys and bracket.
 const _FRONT_NODES: Array[String] = ["belt", "generator", "pulley_generator", "pulley_pump", "fan_", "upper_pulley", "alternator", "accessory_bracket"]
@@ -67,15 +59,22 @@ const TILT_MAX := 0.7
 const FOCUS_Y := 0.85
 ## Starting tilt across the car, so the parts show some depth.
 const TILT_SIDE := 0.3
+## A six starts further over, from its left, where its manifold hangs close beside the block.
+const TILT_SIDE_SIX := -0.5
 ## A part lowers this far off its mounts, then slides out from under the car.
 const LOWER := 0.17
 const SLIDE_OUT := 1.9
+## How far outside the manifolds and the pipes a click still picks them.
+const MANIFOLD_MARGIN := 0.04
+const PIPE_MARGIN := 0.008
 
 const T_UNBOLT := 0.35
 const T_LOWER := 0.5
 const T_SLIDE := 0.7
 const T_PAUSE := 0.15
 
+## What is changed here: the parts under the car, and the engine's that are reached from it.
+const SLOTS: Array[String] = GameState.UNDER_CAR_SLOTS + GameState.HOOD_SLOTS_FROM_BELOW
 const SLOT_NAMES := {
 	"manifold": "Exhaust manifolds",
 	"exhaust": "Exhaust",
@@ -84,6 +83,7 @@ const SLOT_NAMES := {
 	"differential": "Rear end",
 	"springs": "Springs",
 	"shocks": "Shocks",
+	"covers": "Valve covers",
 }
 const SLOT_PLURALS := {
 	"manifold": "exhaust manifolds",
@@ -93,6 +93,7 @@ const SLOT_PLURALS := {
 	"differential": "rear ends",
 	"springs": "springs",
 	"shocks": "shocks",
+	"covers": "valve covers",
 }
 const SLOT_KEYS := {
 	"manifold": "1",
@@ -102,6 +103,7 @@ const SLOT_KEYS := {
 	"differential": "5",
 	"springs": "6",
 	"shocks": "7",
+	"covers": "8",
 }
 const _SLOT_KEYCODES := {
 	KEY_1: "manifold",
@@ -111,6 +113,7 @@ const _SLOT_KEYCODES := {
 	KEY_5: "differential",
 	KEY_6: "springs",
 	KEY_7: "shocks",
+	KEY_8: "covers",
 }
 
 const _IRON := Color(0.22, 0.2, 0.19)
@@ -152,6 +155,9 @@ var _rear_x := 1.3
 ## Rear face of the engine block, where the bellhousing starts.
 var _engine_rear := -0.35
 var _muffler_x := 0.5
+## A car with its engine in the back, on a transaxle: `_engine_rear` is where they meet, the
+## engine behind it.
+var _rear: bool = false
 var _focus := Vector3.ZERO
 var _distance := CAM_DISTANCE
 ## Tilt across the car and along it, in radians off straight up.
@@ -162,6 +168,7 @@ var _busy: bool = false
 var _hover: String = ""
 ## Part rigs by slot. Built in world space under a node that only moves to animate.
 var _rigs := {}
+var _zones: Array[StaticBody3D] = []
 var _nav := _MenuNav.new()
 
 var _part_labels := {}
@@ -192,7 +199,7 @@ func _ready() -> void:
 	_build_chassis()
 	_build_engine()
 	_build_driveline()
-	for slot in GameState.UNDER_CAR_SLOTS:
+	for slot in SLOTS:
 		_rebuild_rig(slot)
 	_build_zones()
 	_build_sounds()
@@ -306,7 +313,7 @@ func _slot_at(screen_pos: Vector2) -> String:
 			slot = GameState.SLOT_MUFFLER
 		elif slot == GameState.SLOT_MUFFLER:
 			return ""
-	return slot if GameState.active_slots().has(slot) else ""
+	return slot if _slots_here().has(slot) else ""
 
 
 func _update_hover() -> void:
@@ -356,13 +363,15 @@ func _muffler_side(slot: String) -> float:
 
 ## The muffler of a dual exhaust is the right-hand one.
 func _slot_name(slot: String) -> String:
+	if slot == GameState.SLOT_MANIFOLD and GameState.exhaust_in_one():
+		return "Exhaust"
 	if slot == GameState.SLOT_MUFFLER and GameState.has_dual_exhaust():
 		return "Right muffler"
 	return str(SLOT_NAMES[slot])
 
 
 func _open_picker(slot: String) -> void:
-	if _busy or slot.is_empty() or not GameState.active_slots().has(slot):
+	if _busy or slot.is_empty() or not _slots_here().has(slot):
 		return
 	_picker_slot = slot
 	_picker_title.text = "Spare %s" % SLOT_PLURALS[slot]
@@ -373,7 +382,7 @@ func _open_picker(slot: String) -> void:
 	var spares := GameState.spare_slot_parts(slot)
 	for part in spares:
 		_picker_rows.add_child(_picker_row(str(part.get("name", "Part")), GameState.part_detail(part), "Fit", str(part.get("id", ""))))
-	if GameState.REMOVABLE_SLOTS.has(slot) and not fitted.is_empty():
+	if GameState.REMOVABLE_SLOTS.has(slot) and not GameState.HOOD_SLOTS.has(slot) and not fitted.is_empty():
 		if slot == GameState.SLOT_EXHAUST:
 			_picker_rows.add_child(_picker_row("Take the exhaust off", "Open headers: loud, and the mufflers come off too", "Remove", ""))
 		else:
@@ -476,6 +485,7 @@ func _swap(slot: String, part_id: String) -> void:
 	if not is_instance_valid(self):
 		return
 	_busy = false
+	_build_zones()
 	_refresh_ui()
 
 
@@ -509,8 +519,8 @@ func _on_done_pressed() -> void:
 
 
 func _refresh_ui() -> void:
-	var active := GameState.active_slots()
-	for slot in GameState.UNDER_CAR_SLOTS:
+	var active := _slots_here()
+	for slot in SLOTS:
 		var part := GameState.slot_part(slot)
 		var label: Label = _part_labels[slot]
 		label.visible = active.has(slot)
@@ -525,7 +535,10 @@ func _refresh_ui() -> void:
 		return
 	var tip := "Click a part to change it. The wheel zooms; right-drag tilts the view."
 	if GameState.has_engine() and GameState.slot_part(GameState.SLOT_MANIFOLD).is_empty():
-		_hint.text = "The engine has no exhaust manifolds and won't run without them. " + tip
+		_hint.text = ("The engine has no exhaust and won't run without it. " if GameState.exhaust_in_one() else "The engine has no exhaust manifolds and won't run without them. ") + tip
+		return
+	if GameState.exhaust_in_one():
+		_hint.text = tip
 		return
 	if GameState.slot_part(GameState.SLOT_EXHAUST).is_empty():
 		_hint.text = "The headers are open with no exhaust on. " + tip
@@ -547,7 +560,7 @@ func _build_ui() -> void:
 	info.add_theme_constant_override(&"separation", 4)
 	header.add_child(info)
 	info.add_child(_ui_label("Under the car — %s" % GameState.car_name, 22))
-	for slot in GameState.UNDER_CAR_SLOTS:
+	for slot in SLOTS:
 		var line := _ui_label("", 16)
 		_part_labels[slot] = line
 		info.add_child(line)
@@ -571,7 +584,7 @@ func _build_ui() -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override(&"separation", 12)
 	rows.add_child(bar)
-	for slot in GameState.UNDER_CAR_SLOTS:
+	for slot in SLOTS:
 		var btn := Button.new()
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(_open_picker.bind(slot))
@@ -672,6 +685,14 @@ func _lay_out() -> void:
 	_rear_x = _wheelbase * 0.5
 	_engine_rear = _front_x + 0.95
 	_muffler_x = _rear_x - 0.35 - MUFFLER_LEN * 0.5
+	_rear = _Transaxle.in_car()
+	if _rear:
+		_engine_rear = _rear_x + _Transaxle.AXLE.x
+		# Between the front of the frame's tube and the tailpipes.
+		_focus = Vector3(_rear_x + 0.08, FOCUS_Y, 0.0)
+		return
+	if _is_six():
+		_tilt_side = TILT_SIDE_SIX
 	# Halfway between the front of the manifolds and the back of the rear end cover.
 	_focus = Vector3((_engine_rear - 0.6 + _rear_x + 0.25) * 0.5 - 0.1, FOCUS_Y, 0.0)
 
@@ -688,9 +709,12 @@ func _build_world() -> void:
 	world_env.environment = env
 	add_child(world_env)
 	# Trouble lights down on the floor under each part, and the shop lights beyond.
-	for spot: float in [_engine_rear - 0.3, _muffler_x, _rear_x]:
+	var spots: Array[float] = [_engine_rear - 0.3, _muffler_x, _rear_x]
+	if _rear:
+		spots = [_front_x + 0.3, _rear_x - 0.35, _rear_x + 0.6]
+	for spot in spots:
 		var lamp := OmniLight3D.new()
-		lamp.position = Vector3(spot, 0.3, -0.45)
+		lamp.position = Vector3(spot, 0.3, 0.45 if _is_six() else -0.45)
 		lamp.light_color = Color(1.0, 0.86, 0.66)
 		lamp.light_energy = 0.9
 		lamp.omni_range = 1.7
@@ -721,11 +745,25 @@ func _build_chassis() -> void:
 	floor.mesh = plane
 	floor.material_override = concrete
 	add_child(floor)
+	if _rear:
+		_build_rear_chassis(under, frame, paint, chrome, rubber, rim, stand)
+		return
 	var front := _front_x - 0.85
 	var back := _rear_x + 1.05
 	var length := back - front
 	var mid := (front + back) * 0.5
-	_box(self, Vector3(length, 0.03, BODY_HALF * 2.0), Vector3(mid, PAN_Y, 0.0), under)
+	var bay_front := _front_x - BAY_AHEAD
+	var bay_back := _engine_rear + BAY_BEHIND
+	var bay := bay_back - bay_front
+	var bay_mid := (bay_front + bay_back) * 0.5
+	_box(self, Vector3(bay_front - front, 0.03, BODY_HALF * 2.0), Vector3((front + bay_front) * 0.5, PAN_Y, 0.0), under)
+	_box(self, Vector3(back - bay_back, 0.03, BODY_HALF * 2.0), Vector3((bay_back + back) * 0.5, PAN_Y, 0.0), under)
+	_box(self, Vector3(bay, 0.03, BAY_HALF * 2.0), Vector3(bay_mid, BAY_Y, 0.0), under)
+	for end: float in [bay_front, bay_back]:
+		_box(self, Vector3(0.02, BAY_Y - PAN_Y, BAY_HALF * 2.0), Vector3(end, (BAY_Y + PAN_Y) * 0.5, 0.0), under)
+	for side: float in [-1.0, 1.0]:
+		_box(self, Vector3(bay, 0.03, BODY_HALF - BAY_HALF), Vector3(bay_mid, PAN_Y, (BODY_HALF + BAY_HALF) * 0.5 * side), under)
+		_box(self, Vector3(bay, BAY_Y - PAN_Y, 0.02), Vector3(bay_mid, (BAY_Y + PAN_Y) * 0.5, BAY_HALF * side), under)
 	# Transmission tunnel down the middle of the pan.
 	_box(self, Vector3(_rear_x - _engine_rear, 0.06, 0.3), Vector3((_engine_rear + _rear_x) * 0.5, PAN_Y - 0.04, 0.0), under)
 	for side: float in [-1.0, 1.0]:
@@ -738,16 +776,7 @@ func _build_chassis() -> void:
 			_cylinder_z(self, WHEEL_R * 0.62, 0.205, Vector3(axle_x, AXLE_Y, TRACK_HALF * side), rim)
 		# Jack stands under the frame, behind each axle.
 		for stand_x: float in [_front_x + 0.35, _rear_x + 0.5]:
-			var post := MeshInstance3D.new()
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.025
-			cone.bottom_radius = 0.09
-			cone.height = FRAME_Y - 0.05
-			cone.radial_segments = 4
-			post.mesh = cone
-			post.material_override = stand
-			post.position = Vector3(stand_x, (FRAME_Y - 0.05) * 0.5, FRAME_HALF * side)
-			add_child(post)
+			_jack_stand(Vector3(stand_x, FRAME_Y - 0.05, FRAME_HALF * side), stand)
 	# Bumpers at both ends, unless one is stripped.
 	if not GameState.bumper_stripped("front"):
 		_box(self, Vector3(0.1, 0.1, BODY_HALF * 2.0), Vector3(front, PAN_Y - 0.08, 0.0), chrome)
@@ -762,6 +791,118 @@ func _build_chassis() -> void:
 	for side: float in [-1.0, 1.0]:
 		_tube(self, Vector3(_front_x + 0.15, FRAME_Y - 0.06, FRAME_HALF * 0.7 * side), Vector3(_front_x, AXLE_Y - 0.08, (TRACK_HALF - 0.12) * side), 0.025, frame)
 		_tube(self, Vector3(_front_x - 0.15, FRAME_Y - 0.06, FRAME_HALF * 0.7 * side), Vector3(_front_x, AXLE_Y - 0.08, (TRACK_HALF - 0.12) * side), 0.025, frame)
+
+
+## A jack stand with its top at `top`.
+func _jack_stand(top: Vector3, mat: Material) -> void:
+	var post := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.025
+	cone.bottom_radius = 0.09
+	cone.height = top.y
+	cone.radial_segments = 4
+	post.mesh = cone
+	post.material_override = mat
+	post.position = Vector3(top.x, top.y * 0.5, top.z)
+	add_child(post)
+
+
+## A Beetle from below: the floor pan with its tunnel between the front axle's two tubes and
+## the back torsion bars' tube, the frame's horns round the transaxle, the engine's bay open
+## to the lid, and a fender over each wheel.
+func _build_rear_chassis(under: Material, frame: Material, paint: Material, chrome: Material, rubber: Material, rim: Material, stand: Material) -> void:
+	var tube := _on_transaxle(_Transaxle.TUBE)
+	var beam_x := _front_x - 0.13
+	var pan_y := AXLE_Y - 0.055
+	var pan_from := _front_x + 0.32
+	var pan_to := tube.x - 0.02
+	var mid := (pan_from + pan_to) * 0.5
+	var length := pan_to - pan_from
+	_box(self, Vector3(length, 0.02, 1.16), Vector3(mid, pan_y, 0.0), under)
+	# The tunnel's cover plate, and the ribs pressed in the pan.
+	_box(self, Vector3(length + 0.1, 0.03, 0.17), Vector3(mid, pan_y - 0.008, 0.0), frame)
+	_box(self, Vector3(length + 0.1, 0.18, 0.15), Vector3(mid, pan_y + 0.1, 0.0), under)
+	for side: float in [-1.0, 1.0]:
+		for at: float in [0.22, 0.34, 0.46]:
+			_box(self, Vector3(length * 0.36, 0.012, 0.035), Vector3(mid - length * 0.24, pan_y - 0.012, at * side), under)
+			_box(self, Vector3(length * 0.36, 0.012, 0.035), Vector3(mid + length * 0.24, pan_y - 0.012, at * side), under)
+		# Running board, and the sill over it.
+		_box(self, Vector3(length - 0.1, 0.025, 0.2), Vector3(mid, pan_y + 0.04, 0.69 * side), rubber)
+		_box(self, Vector3(length + 0.2, 0.14, 0.02), Vector3(mid, pan_y + 0.12, 0.6 * side), paint)
+		for axle_x: float in [_front_x, _rear_x]:
+			_cylinder_z(self, WHEEL_R, 0.15, Vector3(axle_x, AXLE_Y, TRACK_HALF * side), rubber)
+			_cylinder_z(self, WHEEL_R * 0.66, 0.155, Vector3(axle_x, AXLE_Y, TRACK_HALF * side), rim)
+			_cylinder_z(self, 0.13, 0.05, Vector3(axle_x, AXLE_Y, 0.625 * side), frame)
+			_build_fender(axle_x, side, paint)
+		_jack_stand(Vector3(tube.x, tube.y - 0.036, 0.43 * side), stand)
+		_jack_stand(Vector3(beam_x, AXLE_Y - 0.11, 0.3 * side), stand)
+		# The horns, arching over the axle to the ends of the strap under the housing.
+		var horn: Array[Vector3] = [
+			_on_transaxle(Vector3(_Transaxle.TUBE.x, -0.05, 0.13 * side)), _on_transaxle(Vector3(0.42, 0.03, 0.2 * side)),
+			_on_transaxle(Vector3(0.24, 0.06, 0.225 * side)), _on_transaxle(Vector3(0.12, 0.045, 0.225 * side)), _on_transaxle(Vector3(0.02, -0.005, 0.223 * side))]
+		_pipe(self, horn, 0.02, frame)
+		_tube(self, _on_transaxle(Vector3(0.52, -0.074, 0.15 * side)), _on_transaxle(Vector3(0.545, -0.074, 0.15 * side)), 0.018, frame)
+		# The bay's side, and the front trunk's.
+		_box(self, Vector3(1.25, 0.5, 0.02), Vector3(_rear_x + 0.2, AXLE_Y + 0.43, 0.56 * side), under)
+		_box(self, Vector3(0.95, 0.3, 0.02), Vector3(_front_x - 0.12, AXLE_Y + 0.33, 0.5 * side), under)
+		# Steering: a tie rod out to each front wheel.
+		_tube(self, Vector3(beam_x + 0.17, AXLE_Y + 0.02, 0.06 * side), Vector3(_front_x + 0.1, AXLE_Y - 0.03, 0.57 * side), 0.011, frame)
+	_cylinder_z(self, 0.036, 1.06, tube, frame)
+	_box(self, Vector3(0.012, 0.1, 0.36), _on_transaxle(Vector3(0.52, -0.074, 0.0)), frame)
+	# The front axle: two tubes held together, and the frame's head out to them.
+	for y: float in [-0.075, 0.075]:
+		_cylinder_z(self, 0.032, 0.92, Vector3(beam_x, AXLE_Y + y, 0.0), frame)
+	for z: float in [-0.44, -0.2, 0.2, 0.44]:
+		_box(self, Vector3(0.05, 0.24, 0.02), Vector3(beam_x, AXLE_Y, z), frame)
+	_box(self, Vector3(pan_from - beam_x + 0.04, 0.12, 0.26), Vector3((beam_x + pan_from) * 0.5, AXLE_Y + 0.01, 0.0), frame)
+	# The front trunk's floor with the spare's well, and the nose.
+	_box(self, Vector3(1.05, 0.02, 1.0), Vector3(_front_x - 0.1, AXLE_Y + 0.2, 0.0), under)
+	_box(self, Vector3(0.36, 0.2, 0.62), Vector3(_front_x - 0.42, AXLE_Y + 0.12, 0.0), under)
+	_box(self, Vector3(0.02, 0.3, 1.06), Vector3(_front_x - 0.63, AXLE_Y + 0.16, 0.0), paint)
+	# Over the transaxle the shelf behind the back seat, then the bay up to the lid.
+	_box(self, Vector3(0.62, 0.02, 1.12), Vector3(_rear_x - 0.1, AXLE_Y + 0.42, 0.0), under)
+	_box(self, Vector3(0.7, 0.02, 1.12), Vector3(_rear_x + 0.55, AXLE_Y + 0.69, 0.0), under)
+	_box(self, Vector3(0.02, 0.3, 1.12), Vector3(_rear_x + 0.21, AXLE_Y + 0.56, 0.0), under)
+	# The apron under the lid; the tailpipes come out below it.
+	_box(self, Vector3(0.02, 0.18, 1.2), Vector3(_engine_rear + 0.66, AXLE_Y + 0.02, 0.0), paint)
+	if not GameState.bumper_stripped("front"):
+		_box(self, Vector3(0.06, 0.09, 1.4), Vector3(_front_x - 0.82, AXLE_Y + 0.02, 0.0), chrome)
+	if not GameState.bumper_stripped("rear"):
+		_box(self, Vector3(0.06, 0.09, 1.4), Vector3(_engine_rear + 0.82, AXLE_Y + 0.02, 0.0), chrome)
+
+
+## Half a ball drawn out over a wheel, in the car's paint.
+func _build_fender(axle_x: float, side: float, paint: Material) -> void:
+	var fender := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = 1.0
+	dome.height = 1.0
+	dome.is_hemisphere = true
+	dome.radial_segments = 40
+	dome.rings = 12
+	fender.mesh = dome
+	var skin := paint.duplicate() as StandardMaterial3D
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	fender.material_override = skin
+	fender.transform = Transform3D(Basis(Vector3(0.48, 0.0, 0.0), Vector3(0.0, 0.42, 0.0), Vector3(0.0, 0.0, 0.27)), Vector3(axle_x, AXLE_Y + 0.02, 0.61 * side))
+	add_child(fender)
+
+
+## The transaxle's place in the car: turned end for end, its nose to the front.
+func _transaxle_xform() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, PI), Vector3(_engine_rear, AXLE_Y - _Transaxle.AXLE.y, 0.0))
+
+
+## A point of the transaxle (transaxle.gd), placed.
+func _on_transaxle(p: Vector3) -> Vector3:
+	return _transaxle_xform() * p
+
+
+## The slots with something to change on this screen: a front engine's valve covers are the
+## hood screen's.
+func _slots_here() -> Array[String]:
+	var family := GameState.engine_family(GameState.get_equipped_engine())
+	return GameState.active_slots().filter(func(slot: String) -> bool: return slot != GameState.SLOT_COVERS or GameState.slot_from_below(slot, family))
 
 
 func _build_engine() -> void:
@@ -780,10 +921,28 @@ func _build_engine() -> void:
 	# A flathead's and a small-block's exhaust is the manifold slot's, drawn with it; and
 	# with the belt off, what it drives is off too.
 	var off: Array[String] = []
-	if _is_flathead() or _is_sbc() or _is_six():
+	if _is_flathead() or _is_sbc() or _is_six() or _is_flat():
 		off.append("exhaust")
+	var flat := _EngineAssembly.flat_of(GameState.get_equipped_engine())
+	if flat != null:
+		# The heater hoses go with the exhaust, the covers are a slot here, and the
+		# cylinders are a part.
+		for nodes: Array[String] in [flat.nodes_heater, flat.nodes_covers, flat.nodes_barrels, flat.nodes_pistons]:
+			off.append_array(nodes)
 	if not GameState.front_drive:
 		off.append_array(_FRONT_NODES)
+	# Covers changed under the hood are drawn as the car has them, on the engine.
+	var sb := _small_block()
+	var covers := GameState.slot_part(GameState.SLOT_COVERS)
+	if sb != null:
+		off.append_array(sb.nodes_on_covers())
+	var six := _six_layout()
+	if six != null:
+		off.append_array(six.nodes_covers)
+	# A six's intake hangs beside its exhaust, in sight: the car's own, if it is not the stock one.
+	var intake := str(GameState.slot_part(GameState.SLOT_INTAKE).get("model", "")) if six != null else ""
+	if not intake.is_empty():
+		off.append_array(["intake", "carb", "air_cleaner"])
 	for node in engine.find_children("*", "MeshInstance3D", true, false):
 		for prefix in off:
 			if str(node.name).begins_with(prefix):
@@ -792,6 +951,21 @@ func _build_engine() -> void:
 				break
 	add_child(engine)
 	engine.transform = _engine_xform()
+	if not intake.is_empty():
+		_flat_nodes(self, intake, ["intake"])
+	if sb != null and not sb.nodes_covers.is_empty() and not covers.is_empty():
+		var own := sb.cover_model(covers)
+		var model := _flat_nodes(self, path if own.is_empty() else own, sb.nodes_on_covers())
+		if model != null:
+			_EngineAssembly.finish_covers(model, covers)
+	if six != null and not six.nodes_covers.is_empty() and not covers.is_empty():
+		var own := six.cover_model(covers)
+		var model := _flat_nodes(self, path if own.is_empty() else own, six.nodes_covers)
+		if model != null:
+			_EngineAssembly.finish_covers(model, covers)
+	var barrels := GameState.slot_part(GameState.SLOT_BARRELS)
+	if flat != null and not barrels.is_empty():
+		_flat_nodes(self, str(barrels.get("model", _EngineAssembly.VW_MODEL)), flat.nodes_barrels + flat.nodes_pistons)
 
 
 ## Whether `engine` (the fitted one when empty) is a Ford flathead.
@@ -803,13 +977,37 @@ func _is_flathead(engine: Dictionary = {}) -> bool:
 	return GameState.engine_family(engine) == _EngineAssembly.FH_FAMILY
 
 
-## Whether `engine` (the fitted one when empty) is the Stovebolt.
+## Whether `engine` (the fitted one when empty) is an inline six drawn from its own model
+## (the Stovebolt or the slant six). Its exhaust is all on its left.
 func _is_six(engine: Dictionary = {}) -> bool:
+	return _six_layout(engine) != null
+
+
+## The six layout of `engine` (the fitted one when empty), or null.
+func _six_layout(engine: Dictionary = {}) -> _EngineAssembly.SixLayout:
 	if engine.is_empty():
 		if not GameState.has_engine():
-			return false
+			return null
 		engine = GameState.get_equipped_engine()
-	return GameState.engine_family(engine) == _EngineAssembly.STOVEBOLT_FAMILY
+	return _EngineAssembly.six_of(engine)
+
+
+## Whether the fitted engine is a flat-four (the VW).
+func _is_flat() -> bool:
+	return GameState.has_engine() and _EngineAssembly.flat_of(GameState.get_equipped_engine()) != null
+
+
+## The six a manifold part is drawn on: the fitted engine when it is of the part's family,
+## else the first engine listed of it; null for the others'.
+func _part_six(part: Dictionary) -> _EngineAssembly.SixLayout:
+	var family := GameState.engine_family(part)
+	var fitted := _six_layout()
+	if fitted != null and fitted.family == family:
+		return fitted
+	for engine: Dictionary in GameState.ENGINES:
+		if GameState.engine_family(engine) == family:
+			return _EngineAssembly.six_of(engine)
+	return null
 
 
 ## Whether `engine` (the fitted one when empty) is a small-block drawn from its own model
@@ -843,16 +1041,28 @@ func _part_layout(part: Dictionary) -> _EngineAssembly.SmallBlock:
 
 ## Engine model units to this scene, as the engine is placed: stood up, its block's back
 ## face (a flathead's bell housing) at `_engine_rear`.
-func _engine_xform(flathead: bool = _is_flathead(), sb: _EngineAssembly.SmallBlock = _small_block(), six: bool = _is_six()) -> Transform3D:
+func _engine_xform(flathead: bool = _is_flathead(), sb: _EngineAssembly.SmallBlock = _small_block(), six: _EngineAssembly.SixLayout = _six_layout()) -> Transform3D:
 	var rear_x := ENGINE_REAR_X
-	if flathead:
+	var flat := _EngineAssembly.flat_of(GameState.get_equipped_engine()) if _is_flat() else null
+	if flat != null:
+		rear_x = flat.point(Vector3(flat.block_back, 0.0, 0.0)).x
+	elif flathead:
 		rear_x = _EngineAssembly.fh(Vector3(_FH_BELL_BACK, 0.0, 0.0)).x
 	elif sb != null:
 		rear_x = _EngineAssembly.fh(Vector3(sb.block_back, 0.0, 0.0)).x
-	elif six:
-		rear_x = _EngineAssembly.fh(Vector3(_SIX_BACK, 0.0, 0.0)).x
+	elif six != null:
+		rear_x = _EngineAssembly.fh(Vector3(six.block_back, 0.0, 0.0)).x
 	var basis := Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * ENGINE_SCALE)
+	if _rear:
+		return _transaxle_xform() * Transform3D(basis, Vector3(-rear_x * ENGINE_SCALE, -ENGINE_CRANK_Y * ENGINE_SCALE, 0.0))
 	return Transform3D(basis, Vector3(_engine_rear - rear_x * ENGINE_SCALE, CRANK_Y - ENGINE_CRANK_Y * ENGINE_SCALE, 0.0))
+
+
+## Where the flathead's exhaust outlet of manifold style `style` is on the scene's `side`, placed.
+func _fh_outlet(style: String, side: float) -> Vector3:
+	var both: Array = _EngineAssembly.FH_OUTLETS.get(style, _EngineAssembly.FH_OUTLETS["log"])
+	var p: Vector3 = both[0] if side == RIGHT else both[1]
+	return _engine_xform(true) * _EngineAssembly.fh(p)
 
 
 ## A point of the flathead in inches on the scene's `side` (its right is -Z), placed.
@@ -860,16 +1070,18 @@ func _fh_point(p: Vector3, side: float) -> Vector3:
 	return _engine_xform(true) * _EngineAssembly.fh(Vector3(p.x, -side * p.y, p.z))
 
 
-## A point of the six in inches from its block's middle, placed.
+## A point of the fitted six in inches from its block's middle, placed.
 func _six_point(p: Vector3) -> Vector3:
-	return _engine_xform(false, null, true) * _EngineAssembly.six(p)
+	var six := _six_layout()
+	return _engine_xform(false, null, six) * six.point(p)
 
 
 ## The six's exhaust outlets for its manifold part's style, front to back, placed.
 func _six_outlets() -> Array[Vector3]:
 	var style := str(GameState.slot_part(GameState.SLOT_MANIFOLD).get("style", "log"))
+	var outlets := _six_layout().outlets
 	var out: Array[Vector3] = []
-	for p: Vector3 in _SIX_OUTLETS.get(style, _SIX_OUTLETS["log"]):
+	for p: Vector3 in outlets.get(style, outlets["log"]):
 		out.append(_six_point(p))
 	return out
 
@@ -891,7 +1103,14 @@ func _sb_outlet(style: String, side: float) -> Vector3:
 
 
 ## Gearbox (seen from below, it is changed on the lift), driveshaft, and axle housing.
+## With a transaxle, the gearbox and the strap it hangs in; the axles are the final drive's.
 func _build_driveline() -> void:
+	if _rear:
+		var keep: Array[String] = ["transaxle_"]
+		var box := _Transaxle.build(keep if GameState.has_gearbox() else _Transaxle.STRAP, _Transaxle.COVERS)
+		add_child(box)
+		box.transform = _transaxle_xform()
+		return
 	var steel := _mat(_STEEL, 0.7, 0.35)
 	var iron := _mat(_IRON, 0.5, 0.6)
 	var tail := _engine_rear + 0.2
@@ -914,6 +1133,9 @@ func _build_driveline() -> void:
 ## Coil springs from the frame down to the front control arms, and a leaf spring under the
 ## axle at the back. Stiffer springs have a color of their own and more leaves.
 func _build_springs(rig: Node3D, style: String) -> void:
+	if _rear:
+		_build_torsion(rig, style)
+		return
 	var mat := _mat(_SPRING_COLORS.get(style, _SPRING_COLORS["stock"]), 0.5, 0.45)
 	var leaves := int(_SPRING_LEAVES.get(style, 2))
 	for side: float in [-1.0, 1.0]:
@@ -935,6 +1157,9 @@ func _build_coil(rig: Node3D, center: Vector3, bottom_y: float, mat: Material) -
 
 ## A shock at each corner: its body, the chrome rod, and on racing shocks a reservoir.
 func _build_shocks(rig: Node3D, style: String) -> void:
+	if _rear:
+		_build_rear_engine_shocks(rig, style)
+		return
 	var body := _mat(_SHOCK_COLORS.get(style, _SHOCK_COLORS["stock"]), 0.4, 0.45)
 	var rod := _mat(_CHROME, 0.9, 0.2)
 	for side: float in [-1.0, 1.0]:
@@ -946,6 +1171,43 @@ func _build_shocks(rig: Node3D, style: String) -> void:
 			_tube(rig, middle, bottom, 0.03, body)
 			if style == "racing":
 				_cylinder_x(rig, 0.024, 0.024, 0.1, middle.x + 0.03, body, middle.y, middle.z + 0.05 * side, 14)
+
+
+## A Beetle rides on torsion bars: what shows is the plate from the back tube out to each
+## axle, a second one on a stiffer set, and the two arms from the front tubes to each wheel.
+func _build_torsion(rig: Node3D, style: String) -> void:
+	var mat := _mat(_SPRING_COLORS.get(style, _SPRING_COLORS["stock"]), 0.5, 0.45)
+	var tube := _on_transaxle(_Transaxle.TUBE)
+	var axle := _on_transaxle(_Transaxle.AXLE)
+	var plates := 1 if int(_SPRING_LEAVES.get(style, 2)) < 3 else 2
+	for side: float in [-1.0, 1.0]:
+		for i in plates:
+			var z := (_Transaxle.PLATE_Z - 0.011 * float(i)) * side
+			_box(rig, Vector3(axle.x - tube.x + 0.03, 0.062 - 0.012 * float(i), 0.008), Vector3((axle.x + tube.x) * 0.5 + 0.015, (axle.y + tube.y) * 0.5, z), mat)
+		_cylinder_z(rig, 0.056, 0.03, Vector3(tube.x, tube.y, 0.52 * side), mat)
+		for y: float in [-0.075, 0.075]:
+			var from := Vector3(_front_x - 0.13, AXLE_Y + y, 0.49 * side)
+			_cylinder_z(rig, 0.036, 0.04, from, mat)
+			_tube(rig, from, Vector3(_front_x, AXLE_Y + y * 0.86, 0.53 * side), 0.018, mat)
+
+
+## A Beetle's shock absorbers: up from the lugs under the back axle's bearing housings, and
+## in front from the lower arms.
+func _build_rear_engine_shocks(rig: Node3D, style: String) -> void:
+	var body := _mat(_SHOCK_COLORS.get(style, _SHOCK_COLORS["stock"]), 0.4, 0.45)
+	var rod := _mat(_CHROME, 0.9, 0.2)
+	for side: float in [-1.0, 1.0]:
+		var lug := _on_transaxle(Vector3(_Transaxle.SHOCK_LUG.x, _Transaxle.SHOCK_LUG.y, _Transaxle.SHOCK_LUG.z * side))
+		for ends: Array in [
+				[lug, lug + Vector3(0.05, 0.36, -0.03 * signf(lug.z))],
+				[Vector3(_front_x - 0.03, AXLE_Y - 0.06, 0.56 * side), Vector3(_front_x - 0.07, AXLE_Y + 0.28, 0.53 * side)]]:
+			var bottom: Vector3 = ends[0]
+			var top: Vector3 = ends[1]
+			var middle := top.lerp(bottom, 0.45)
+			_tube(rig, top, middle, 0.012, rod)
+			_tube(rig, middle, bottom, 0.027, body)
+			if style == "racing":
+				_cylinder_x(rig, 0.022, 0.022, 0.1, middle.x + 0.03, body, middle.y, middle.z - 0.045 * side, 14)
 
 
 ## Head pipes from the manifold flanges back to where the muffler bolts on. A single
@@ -973,9 +1235,9 @@ func _build_exhaust(rig: Node3D, dual: bool) -> void:
 		_cylinder_x(rig, 0.024, 0.024, 0.002, end_x, soot, PIPE_Y, MUFFLER_Z * side, 16)
 	if dual:
 		return
-	if flathead:
-		# The left pipe drops and crosses under the front of the pan, ahead of the sump,
-		# into the right one.
+	if flathead and _pipe_start(-RIGHT).x < _fh_point(Vector3.ZERO, RIGHT).x:
+		# Out of the stock manifolds' front ends. The left pipe drops and crosses under the
+		# front of the pan, ahead of the sump, into the right one.
 		var from := _pipe_start(-RIGHT)
 		var into := _pipe_start(RIGHT)
 		var low := PIPE_Y - 0.035
@@ -987,6 +1249,10 @@ func _build_exhaust(rig: Node3D, dual: bool) -> void:
 	var span := end_x - _pipe_start(RIGHT).x
 	var join := Vector3(end_x - span * 0.15, PIPE_Y, MUFFLER_Z * RIGHT)
 	var cross: Array[Vector3] = [left, Vector3(left.x + span * 0.12, PIPE_Y, left.z), join]
+	if flathead:
+		# Beside the bell housing cast on the block until it is past it.
+		var past := _fh_point(Vector3(_FH_BELL_BACK + 1.5, 0.0, 0.0), RIGHT).x
+		cross = [left, Vector3(left.x + 0.05, PIPE_Y, left.z), Vector3(past, PIPE_Y, left.z), join]
 	_pipe(rig, cross, 0.026, pipe)
 
 
@@ -1042,15 +1308,15 @@ func _build_tailpipe(rig: Node3D, side: float) -> void:
 	_pipe(rig, tail, 0.027, _exhaust_pipe_mat())
 
 
-## Where a head pipe leaves the manifold on `side`: behind the bellhousing, or on a
-## flathead under the front of its log.
+## Where a head pipe leaves the manifold on `side`: behind the bellhousing, or wherever the
+## model of the engine's own manifold or headers ends.
 func _pipe_start(side: float) -> Vector3:
 	if _is_six():
 		# Both pipes start on the six's left: the front outlet feeds the right-hand run.
 		var outlets := _six_outlets()
 		return outlets[0] if side == RIGHT else outlets[outlets.size() - 1]
 	if _is_flathead():
-		return _fh_point(_FH_OUTLET, side)
+		return _fh_outlet(str(GameState.slot_part(GameState.SLOT_MANIFOLD).get("style", "log")), side)
 	if _is_sbc():
 		var style := str(GameState.slot_part(GameState.SLOT_MANIFOLD).get("style", "log"))
 		return _sb_outlet(style, side)
@@ -1059,31 +1325,21 @@ func _pipe_start(side: float) -> Vector3:
 
 ## Static hot spots for each slot, so an empty one can still be clicked.
 func _build_zones() -> void:
-	if _is_six():
-		var front := _six_point(Vector3(-_SIX_RUN.x, _SIX_RUN.y, _SIX_RUN.z))
-		var back := _six_point(_SIX_RUN)
-		_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x + 0.06, 0.24, 0.16), (front + back) * 0.5)
-	for side: float in [-1.0, 1.0]:
-		if _is_six():
-			break
-		if _is_flathead():
-			var front := _fh_point(Vector3(_FH_LOG_X.x, _FH_OUTLET.y, _FH_LOG_Z), side)
-			var back := _fh_point(Vector3(_FH_LOG_X.y, _FH_OUTLET.y, _FH_LOG_Z), side)
-			_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x + 0.06, 0.2, 0.14), (front + back) * 0.5 + Vector3(0.0, -0.03, 0.0))
-		elif _is_sbc():
-			# Along the exhaust face, down to the manifold's outlet.
-			var run := _small_block().exhaust_run
-			var front := _sb_point(Vector3(-run.x, run.y, run.z), side)
-			var back := _sb_point(run, side)
-			_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x, 0.24, 0.16), (front + back) * 0.5)
-		else:
-			_zone(GameState.SLOT_MANIFOLD, Vector3(0.82, 0.3, 0.16), Vector3(_engine_rear - 0.18, CRANK_Y - 0.05, 0.3 * side))
+	for zone in _zones:
+		zone.queue_free()
+	_zones.clear()
+	if _rear:
+		_build_rear_zones()
+		return
+	# The manifold and the pipes are picked by their own shapes, or where they go with none on.
+	var pipes_from := _pipe_start(RIGHT).x
+	if not _shape_zones(GameState.SLOT_MANIFOLD, false):
+		pipes_from = maxf(pipes_from, _build_bare_manifold_zones())
+	if not _shape_zones(GameState.SLOT_EXHAUST, true):
+		var pipes_to := _muffler_x - MUFFLER_LEN * 0.5 - 0.08
+		_zone(GameState.SLOT_EXHAUST, Vector3(pipes_to - pipes_from, 0.14, MUFFLER_Z * 2.0 + 0.12), Vector3((pipes_from + pipes_to) * 0.5, PIPE_Y, 0.0))
 	_zone(GameState.SLOT_MUFFLER, Vector3(MUFFLER_LEN + 0.16, 0.24, 0.32), Vector3(_muffler_x, PIPE_Y, MUFFLER_Z * RIGHT))
 	_zone(GameState.SLOT_MUFFLER_LEFT, Vector3(MUFFLER_LEN + 0.16, 0.24, 0.32), Vector3(_muffler_x, PIPE_Y, -MUFFLER_Z * RIGHT))
-	# The head pipes, between the manifold flanges and the mufflers.
-	var pipes_from := _pipe_start(RIGHT).x
-	var pipes_to := _muffler_x - MUFFLER_LEN * 0.5 - 0.08
-	_zone(GameState.SLOT_EXHAUST, Vector3(pipes_to - pipes_from, 0.14, MUFFLER_Z * 2.0 + 0.12), Vector3((pipes_from + pipes_to) * 0.5, PIPE_Y, 0.0))
 	_zone(GameState.SLOT_DIFFERENTIAL, Vector3(0.62, 0.34, 0.4), Vector3(_rear_x - 0.06, AXLE_Y, 0.0))
 	for side: float in [-1.0, 1.0]:
 		_zone(GameState.SLOT_SPRINGS, Vector3(0.24, 0.3, 0.2), Vector3(_front_x, (FRAME_Y + AXLE_Y) * 0.5 - 0.04, FRAME_HALF * 0.95 * side))
@@ -1092,18 +1348,117 @@ func _build_zones() -> void:
 			_zone(GameState.SLOT_SHOCKS, Vector3(0.26, 0.4, 0.12), Vector3(axle_x + 0.1, (FRAME_Y + AXLE_Y) * 0.5, _SHOCK_Z * 0.95 * side))
 
 
+## The hot spots of a car with its engine in the back: the muffler across the back, the
+## heater boxes either side of the engine and the valve covers outside them, the final
+## drive with its axles, and the springs and
+## shock absorbers at each wheel.
+func _build_rear_zones() -> void:
+	_zone(GameState.SLOT_MANIFOLD, Vector3(0.24, 0.18, 0.72), _on_transaxle(Vector3(-0.41, -0.152, 0.0)))
+	var axle := _on_transaxle(_Transaxle.AXLE)
+	var tube := _on_transaxle(_Transaxle.TUBE)
+	_zone(GameState.SLOT_DIFFERENTIAL, Vector3(0.24, 0.24, 0.5), axle)
+	for side: float in [-1.0, 1.0]:
+		_zone(GameState.SLOT_MANIFOLD, Vector3(0.36, 0.18, 0.1), _on_transaxle(Vector3(-0.17, -0.16, 0.245 * side)))
+		if _slots_here().has(GameState.SLOT_COVERS):
+			_zone(GameState.SLOT_COVERS, Vector3(0.2, 0.14, 0.09), _engine_xform() * _EngineAssembly.flat_of(GameState.get_equipped_engine()).point(Vector3(21.0 - 19.0 * side, -340.0 * side, -44.0)))
+		_zone(GameState.SLOT_DIFFERENTIAL, Vector3(0.1, 0.1, 0.22), Vector3(axle.x, axle.y, 0.36 * side))
+		_zone(GameState.SLOT_SPRINGS, Vector3(axle.x - tube.x, 0.11, 0.07), Vector3((axle.x + tube.x) * 0.5 - 0.04, axle.y, 0.5 * side))
+		_zone(GameState.SLOT_SPRINGS, Vector3(0.24, 0.26, 0.11), Vector3(_front_x - 0.1, AXLE_Y, 0.48 * side))
+		_zone(GameState.SLOT_SHOCKS, Vector3(0.12, 0.36, 0.1), Vector3(axle.x + 0.07, axle.y + 0.06, 0.53 * side))
+		_zone(GameState.SLOT_SHOCKS, Vector3(0.12, 0.36, 0.09), Vector3(_front_x - 0.03, AXLE_Y + 0.1, 0.57 * side))
+
+
 func _zone(slot: String, size: Vector3, pos: Vector3) -> void:
 	if slot == GameState.SLOT_MANIFOLD and not GameState.has_engine():
 		return
+	var box := BoxShape3D.new()
+	box.size = size
+	_zone_shape(slot, box, pos)
+
+
+func _zone_shape(slot: String, solid: Shape3D, pos: Vector3 = Vector3.ZERO) -> void:
 	var body := StaticBody3D.new()
 	body.set_meta(&"under_car_slot", slot)
 	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
+	shape.shape = solid
 	body.add_child(shape)
 	body.position = pos
 	add_child(body)
+	_zones.append(body)
+
+
+## Hot spots where the manifolds bolt on, on a car with none, and how far back they reach.
+func _build_bare_manifold_zones() -> float:
+	if not GameState.has_engine():
+		return -INF
+	if _is_six():
+		var run := _six_layout().exhaust_run
+		var front := _six_point(Vector3(-run.x, run.y, run.z))
+		var back := _six_point(run)
+		_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x + 0.06, 0.24, 0.16), (front + back) * 0.5)
+		return back.x
+	var reach := -INF
+	for side: float in [-1.0, 1.0]:
+		if _is_flathead() or _is_sbc():
+			# Along the exhaust face.
+			var run := _EngineAssembly.FH_EXHAUST_RUN if _is_flathead() else _small_block().exhaust_run
+			var front := _fh_point(Vector3(-run.x, run.y, run.z), side) if _is_flathead() else _sb_point(Vector3(-run.x, run.y, run.z), side)
+			var back := _fh_point(run, side) if _is_flathead() else _sb_point(run, side)
+			_zone(GameState.SLOT_MANIFOLD, Vector3(back.x - front.x + 0.06, 0.24, 0.16), (front + back) * 0.5)
+			reach = maxf(reach, back.x)
+		else:
+			_zone(GameState.SLOT_MANIFOLD, Vector3(0.82, 0.3, 0.16), Vector3(_engine_rear - 0.18, CRANK_Y - 0.05, 0.3 * side))
+			reach = _engine_rear + 0.23
+	return reach
+
+
+## Hot spots that fit the part drawn in `slot`: one round each of its pieces, or one round all
+## of it on each side of the car, the gaps between its tubes with it. False with nothing there.
+func _shape_zones(slot: String, each: bool) -> bool:
+	var rig: Node3D = _rigs.get(slot)
+	if rig == null:
+		return false
+	var found := false
+	var sides: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+	for node in rig.find_children("*", "MeshInstance3D", true, false):
+		var piece := node as MeshInstance3D
+		if piece.mesh == null:
+			continue
+		var points := (rig.global_transform.affine_inverse() * piece.global_transform) * piece.mesh.get_faces()
+		if each:
+			_zone_shape(slot, _hull(points, PIPE_MARGIN))
+			found = true
+			continue
+		for i in points.size():
+			sides[0 if points[i].z < 0.0 else 1].append(points[i])
+	for points in sides:
+		if points.size() > 3:
+			_zone_shape(slot, _hull(points, MANIFOLD_MARGIN))
+			found = true
+	return found
+
+
+## A plain solid round `points`, `margin` out from them.
+func _hull(points: PackedVector3Array, margin: float) -> ConvexPolygonShape3D:
+	const WAYS := 48
+	var stride := maxi(1, points.size() / 4000)
+	var corners := PackedVector3Array()
+	for w in WAYS:
+		# Ways spread evenly over a ball.
+		var up := 1.0 - (2.0 * w + 1.0) / WAYS
+		var turn := w * PI * (3.0 - sqrt(5.0))
+		var way := Vector3(cos(turn) * sqrt(1.0 - up * up), up, sin(turn) * sqrt(1.0 - up * up))
+		var best := points[0]
+		var reach := -INF
+		for i in range(0, points.size(), stride):
+			var along := points[i].dot(way)
+			if along > reach:
+				reach = along
+				best = points[i]
+		corners.append(best + way * margin)
+	var solid := ConvexPolygonShape3D.new()
+	solid.points = corners
+	return solid
 
 
 # --- Parts ---------------------------------------------------------------------
@@ -1116,7 +1471,10 @@ func build_preview(part: Dictionary) -> Node3D:
 	var slot := str(part.get("slot", ""))
 	match slot:
 		GameState.SLOT_MANIFOLD:
-			if GameState.engine_family(part) == _EngineAssembly.STOVEBOLT_FAMILY:
+			if GameState.engine_family(part) == _EngineAssembly.VW_FAMILY:
+				_build_flat_exhaust(rig, part, false)
+				return rig
+			if _part_six(part) != null:
 				_build_six_manifold(rig, part)
 				return rig
 			var model := _family_model(part)
@@ -1128,6 +1486,10 @@ func build_preview(part: Dictionary) -> Node3D:
 			_build_muffler(rig, style, MUFFLER_Z * RIGHT)
 			_build_tailpipe(rig, RIGHT)
 		GameState.SLOT_DIFFERENTIAL:
+			if _Transaxle.is_transaxle(part):
+				# One side of it: the cover and its axle.
+				rig.add_child(_Transaxle.build(["axle_", "transaxle_cover"], _right_side_nodes()))
+				return rig
 			_build_rear_end(rig, style, float(part.get("ratio", 3.08)))
 		GameState.SLOT_SPRINGS:
 			_preview_springs(rig, style)
@@ -1162,15 +1524,19 @@ func _preview_shock(rig: Node3D, style: String) -> void:
 ## Builds the rig for what is in `slot` now, or nothing for an empty slot.
 func _rebuild_rig(slot: String) -> Node3D:
 	var part := GameState.slot_part(slot)
-	if part.is_empty():
+	if part.is_empty() or (slot == GameState.SLOT_COVERS and not _slots_here().has(slot)):
 		return null
 	var rig := Node3D.new()
 	rig.name = "Rig_%s" % slot
 	add_child(rig)
+	_rigs[slot] = rig
 	var style := str(part.get("style", ""))
 	match slot:
 		GameState.SLOT_MANIFOLD:
-			if GameState.engine_family(part) == _EngineAssembly.STOVEBOLT_FAMILY:
+			if GameState.engine_family(part) == _EngineAssembly.VW_FAMILY:
+				_build_flat_exhaust(rig, part, GameState.front_drive)
+				return rig
+			if _part_six(part) != null:
 				_build_six_manifold(rig, part)
 				return rig
 			var model := _family_model(part)
@@ -1183,12 +1549,18 @@ func _rebuild_rig(slot: String) -> Node3D:
 			_build_muffler(rig, style, MUFFLER_Z * side)
 			_build_tailpipe(rig, side)
 		GameState.SLOT_DIFFERENTIAL:
-			_build_rear_end(rig, style, float(part.get("ratio", 3.08)))
+			if _rear:
+				_build_swing_axles(rig, float(part.get("ratio", 3.08)))
+			else:
+				_build_rear_end(rig, style, float(part.get("ratio", 3.08)))
 		GameState.SLOT_SPRINGS:
 			_build_springs(rig, style)
 		GameState.SLOT_SHOCKS:
 			_build_shocks(rig, style)
-	_rigs[slot] = rig
+		GameState.SLOT_COVERS:
+			var covers := _flat_nodes(rig, str(part.get("model", _EngineAssembly.VW_MODEL)), ["valve_cover"])
+			if covers != null:
+				_EngineAssembly.finish_covers(covers, part)
 	return rig
 
 
@@ -1196,10 +1568,13 @@ func _port(i: int, side: float) -> Vector3:
 	return Vector3(_engine_rear - 0.12 - PORT_STEP * float(i), CRANK_Y + 0.08, HEAD_Z * side)
 
 
-## The model a manifold part is drawn from: the model of a flathead for a flathead's; on
+## The model a manifold part is drawn from: its own; or the model of a flathead for a flathead's; on
 ## the small-block, its cast-iron manifolds' (its own model) or the headers'; or "" for
 ## the others', which are drawn here.
 func _family_model(part: Dictionary) -> String:
+	var own := str(part.get("model", ""))
+	if not own.is_empty():
+		return own
 	if GameState.engine_family(part) != _EngineAssembly.FH_FAMILY:
 		var sb := _part_layout(part)
 		if sb == null:
@@ -1267,15 +1642,10 @@ func _build_manifold(rig: Node3D, style: String, side: float, model: String = ""
 ## The six's manifold or headers from their model (the stock manifold is the engine's),
 ## all of it on the engine's left.
 func _build_six_manifold(rig: Node3D, part: Dictionary) -> void:
+	var six := _part_six(part)
 	var path := str(part.get("model", ""))
 	if path.is_empty():
-		if _is_six():
-			path = str(GameState.get_equipped_engine().get("model", ""))
-		else:
-			for engine: Dictionary in GameState.ENGINES:
-				if _is_six(engine):
-					path = str(engine.get("model", ""))
-					break
+		path = six.model
 	var packed: PackedScene = null
 	if not path.is_empty():
 		packed = load(path) as PackedScene
@@ -1287,8 +1657,40 @@ func _build_six_manifold(rig: Node3D, part: Dictionary) -> void:
 		if not str(node.name).begins_with("exhaust"):
 			node.get_parent().remove_child(node)
 			node.free()
-	model.transform = _engine_xform(false, null, true)
+	model.transform = _engine_xform(false, null, six)
 	rig.add_child(model)
+
+
+## The flat-four's exhaust: the stock one out of its engine's model, with the hoses from its
+## heater boxes up to the shroud, or a header and what ends it, from the part's own model,
+## with the caps on the shroud's necks. Hoses and caps are there only with the shroud on.
+func _build_flat_exhaust(rig: Node3D, part: Dictionary, shroud: bool) -> void:
+	var nodes: Array[String] = ["exhaust"]
+	if shroud:
+		nodes.append("heater_hoses")
+	var model := _flat_nodes(rig, str(part.get("model", _EngineAssembly.VW_MODEL)), nodes)
+	if model == null or shroud:
+		return
+	for node in model.find_children("exhaust_caps*", "MeshInstance3D", true, false):
+		node.get_parent().remove_child(node)
+		node.free()
+
+
+## The nodes of the flat-four's model at `path` whose names begin with any of `prefixes`,
+## placed as the engine is.
+func _flat_nodes(rig: Node3D, path: String, prefixes: Array[String]) -> Node3D:
+	var packed := load(path) as PackedScene
+	if packed == null:
+		push_warning("Engine model missing: %s" % path)
+		return null
+	var model := packed.instantiate() as Node3D
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		if not prefixes.any(func(prefix: String) -> bool: return str(node.name).begins_with(prefix)):
+			node.get_parent().remove_child(node)
+			node.free()
+	model.transform = _engine_xform()
+	rig.add_child(model)
+	return model
 
 
 func _build_model_manifold(rig: Node3D, side: float, path: String, sb: _EngineAssembly.SmallBlock) -> void:
@@ -1300,7 +1702,9 @@ func _build_model_manifold(rig: Node3D, side: float, path: String, sb: _EngineAs
 	var bank := "%d" % int(-side)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var node_name := str(node.name)
-		if not node_name.begins_with("exhaust") or _EngineAssembly.first_number(node_name) != bank:
+		var off := not node_name.begins_with("exhaust") or _EngineAssembly.first_number(node_name) != bank
+		# The wedge's heat valve hangs on a shaft that is up behind the floor pan here.
+		if off or node_name.begins_with("exhaust_manifold_valve"):
 			node.get_parent().remove_child(node)
 			node.free()
 	var flathead := path.get_file().contains("flathead")
@@ -1334,6 +1738,28 @@ func _build_muffler(rig: Node3D, style: String, z: float) -> void:
 			can.scale = Vector3(0.75, 1.0, 1.15)
 			_cylinder_x(rig, 0.03, 0.03, 0.12, inlet - 0.08, nipple, PIPE_Y, z, 16)
 			_cylinder_x(rig, 0.03, 0.03, 0.12, outlet - 0.04, nipple, PIPE_Y, z, 16)
+
+
+## The transaxle's final drive: its covers and the swing axles. The covers are on the gear
+## case, so with the gearbox out only the axles are there, hung on the spring plates.
+func _build_swing_axles(rig: Node3D, ratio: float) -> void:
+	var off: Array[String] = []
+	if not GameState.has_gearbox():
+		off = _Transaxle.COVERS
+	var axles := _Transaxle.build(["axle_", "transaxle_cover"], off)
+	rig.add_child(axles)
+	axles.transform = _transaxle_xform()
+	if GameState.has_gearbox():
+		_ratio_tag(rig, ratio, _on_transaxle(Vector3(_Transaxle.AXLE.x + 0.13, -0.19, 0.0)))
+
+
+static func _right_side_nodes() -> Array[String]:
+	var out: Array[String] = []
+	for body: String in ["retainer", "retainer_nuts", "nuts", "boot", "clamps", "tube", "housing", "bearing_cap", "shaft"]:
+		out.append("axle_%s_right" % body)
+	for body: String in ["", "nuts_", "hole_"]:
+		out.append("transaxle_cover_%sright" % body)
+	return out
 
 
 ## The center section: pinion snout, carrier, and cover, with the ratio on a tag.
@@ -1381,6 +1807,10 @@ func _build_rear_end(rig: Node3D, style: String, ratio: float) -> void:
 		for i in 10:
 			var a := TAU * float(i) / 10.0
 			_cylinder_x(rig, 0.01, 0.01, 0.02, _rear_x + 0.12, bolt, AXLE_Y + 0.13 * sin(a), 0.13 * cos(a), 6)
+	_ratio_tag(rig, ratio, Vector3(_rear_x + 0.19, AXLE_Y - 0.12, 0.09))
+
+
+func _ratio_tag(rig: Node3D, ratio: float, at: Vector3) -> void:
 	var tag := Label3D.new()
 	tag.text = "%.2f" % ratio
 	tag.font_size = 48
@@ -1388,7 +1818,7 @@ func _build_rear_end(rig: Node3D, style: String, ratio: float) -> void:
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.modulate = Color(0.95, 0.85, 0.5)
 	tag.outline_size = 8
-	tag.position = Vector3(_rear_x + 0.19, AXLE_Y - 0.12, 0.09)
+	tag.position = at
 	rig.add_child(tag)
 
 

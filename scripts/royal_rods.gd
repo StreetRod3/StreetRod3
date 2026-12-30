@@ -28,7 +28,7 @@ const _STOCK_BOTTOM := {
 	"engine": 0.095, "transmission": 0.09, "carb": 0.13, "heads": 0.12,
 	"intake": 0.145, "manifold": 0.145, "distributor": 0.13, "air_cleaner": 0.23,
 	"cam": 0.205, "exhaust": 0.205, "muffler": 0.15, "shocks": 0.205,
-	"differential": 0.12, "springs": 0.1175,
+	"differential": 0.12, "springs": 0.1175, "covers": 0.12, "barrels": 0.12,
 }
 
 @onready var _camera: Camera3D = $Camera3D
@@ -197,10 +197,11 @@ func _build_store() -> void:
 	]
 	for i in _WALL_POSTERS.size():
 		_build_poster("WallPoster%d" % (i + 1), _WALL_POSTERS[i], poster_positions[i], 1.15, -PI / 2.0)
-	_build_shelf(-4.55, ["engine", "transmission", "carb", "heads", "intake", "distributor", "air_cleaner"])
-	_build_shelf(4.55, ["cam", "manifold", "exhaust", "muffler", "differential", "springs", "shocks"])
+	_build_shelf(-4.55, ["engine", "transmission", "carb", "heads", "intake", "distributor", "air_cleaner", "covers"])
+	_build_shelf(4.55, ["cam", "manifold", "exhaust", "muffler", "differential", "springs", "shocks", "barrels"])
 	_build_wheel_stand(-5.65, -1.0, "wheels")
 	_build_wheel_stand(-5.65, 1.4, "tires")
+	_build_mounts_stand(5.6, 0.9)
 	_build_clerk()
 	_box(Vector3(5.5, 1.2, 1.1), Vector3(0, 0.6, -0.8), _WOOD)
 	_box(Vector3(5.7, 0.13, 1.3), Vector3(0, 1.27, -0.8), Color(0.68, 0.61, 0.48))
@@ -328,6 +329,32 @@ func _build_wheel_stand(x: float, z: float, kind: String) -> void:
 	stand.position.y = -0.65
 
 
+## Engine mounts on a low bench along the right wall, under the posters: they fit no slot of
+## their own, so they have no place on the shelves behind the counter.
+func _build_mounts_stand(x: float, z: float) -> void:
+	var stand := Node3D.new()
+	stand.name = "Stand_mounts"
+	stand.position = Vector3(x, 0.0, z)
+	stand.rotation.y = -PI / 2.0
+	add_child(stand)
+	var first := get_child_count()
+	for y: float in [0.3, 0.85]:
+		_box(Vector3(1.9, 0.07, 0.7), Vector3(0.0, y, 0.0), _WOOD.lightened(0.1))
+	for dx: float in [-0.9, 0.9]:
+		for dz: float in [-0.3, 0.3]:
+			_box(Vector3(0.08, 0.85, 0.08), Vector3(dx, 0.425, dz), _METAL)
+	_label_3d(_filter_name("mounts").to_upper(), Vector3(0.0, 0.62, 0.37), 34, 0.006, _CREAM)
+	_add_display("mounts", Vector3(0.0, 0.7, 0.0), Vector3(1.95, 1.4, 0.8))
+	while get_child_count() > first:
+		get_child(first).reparent(stand, false)
+	for shelf: Array in [[0.885, [-0.48, 0.48]], [0.335, [-0.48, 0.48]]]:
+		for dx: float in shelf[1]:
+			var pair := _PartPreview.mounts()
+			pair.scale = Vector3.ONE * 2.2
+			pair.position = Vector3(dx, float(shelf[0]), 0.0)
+			stand.add_child(pair)
+
+
 func _shelf_stock(x: float, y: float, kind: String) -> void:
 	if not _STOCK_BOTTOM.has(kind):
 		push_error("No shelf stock model for '%s'." % kind)
@@ -349,6 +376,16 @@ func _shelf_stock(x: float, y: float, kind: String) -> void:
 			"heads":
 				_box(Vector3(0.42, 0.18, 0.24), at + Vector3(0, 0.21, 0), _METAL)
 				_box(Vector3(0.36, 0.07, 0.25), at + Vector3(0, 0.34, 0), Color(0.35, 0.35, 0.33))
+			"covers":
+				for i in 2:
+					_box(Vector3(0.42, 0.08, 0.13), at + Vector3(0, 0.16, -0.08 + 0.16 * float(i)), _METAL)
+					for fin: float in [-0.04, 0.0, 0.04]:
+						_box(Vector3(0.38, 0.03, 0.015), at + Vector3(0, 0.215, -0.08 + 0.16 * float(i) + fin), _METAL.lightened(0.3))
+			"barrels":
+				for offset: float in [-0.11, 0.11]:
+					_cylinder(0.075, 0.26, at + Vector3(offset, 0.25, 0), _METAL)
+					for fin in 5:
+						_cylinder(0.1, 0.02, at + Vector3(offset, 0.16 + 0.045 * float(fin), 0), _METAL.darkened(0.25))
 			"intake", "manifold":
 				_box(Vector3(0.4, 0.15, 0.26), at + Vector3(0, 0.22, 0), _METAL)
 				for offset: float in [-0.13, 0.0, 0.13]:
@@ -377,6 +414,10 @@ func _filter_name(kind: String) -> String:
 			return "Carburetors"
 		"heads":
 			return "Cylinder heads"
+		"covers":
+			return "Valve covers"
+		"barrels":
+			return "Cylinders"
 		"tires":
 			return "Tires"
 		"intake":
@@ -399,6 +440,8 @@ func _filter_name(kind: String) -> String:
 			return "Springs"
 		"shocks":
 			return "Shocks"
+		"mounts":
+			return "Engine mounts"
 	return "New parts"
 
 
@@ -547,9 +590,10 @@ func _build_ui() -> void:
 	split.add_theme_constant_override(&"separation", 14)
 	margin.add_child(split)
 	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_FILL
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.custom_minimum_size = Vector2(1040, 0)
+	# Three fifths for the list, the rest for the picture beside it.
+	column.size_flags_stretch_ratio = 1.5
 	split.add_child(column)
 	_catalog_title = Label.new()
 	_catalog_title.add_theme_font_size_override(&"font_size", 22)
@@ -573,6 +617,7 @@ func _build_ui() -> void:
 	_catalog_scroll = ScrollContainer.new()
 	_catalog_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_catalog_scroll.follow_focus = true
+	_catalog_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_catalog_scroll)
 	_catalog_list = VBoxContainer.new()
 	_catalog_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -599,7 +644,9 @@ func _build_ui() -> void:
 		_catalog_list.add_child(heading)
 		for part: Dictionary in group[2]:
 			var kind := str(group[1])
-			var filter := str(part.get("slot", "")) if kind == "part" else kind
+			var filter := kind
+			if kind == "part":
+				filter = "mounts" if bool(part.get("mounts", false)) else str(part.get("slot", ""))
 			var row := PanelContainer.new()
 			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -618,6 +665,7 @@ func _build_ui() -> void:
 			var button := Button.new()
 			button.text = "%s  —  $%d" % [_item_label(part), int(part.get("price", 0))]
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.set_meta(&"catalog_filter", filter)
 			button.set_meta(&"part_id", str(part["id"]))
@@ -672,6 +720,7 @@ func _build_part_preview() -> Control:
 	_preview_frame = SubViewportContainer.new()
 	_preview_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_preview_frame.stretch = true
+	_preview_frame.resized.connect(_frame_part_camera)
 	preview_column.add_child(_preview_frame)
 	var viewport := SubViewport.new()
 	viewport.own_world_3d = true
@@ -687,6 +736,7 @@ func _build_part_preview() -> Control:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.9, 0.86, 0.78)
 	environment.ambient_light_energy = 0.65
+	_PartPreview.light_chrome(environment)
 	var env := WorldEnvironment.new()
 	env.environment = environment
 	world.add_child(env)
@@ -786,8 +836,10 @@ func _frame_part_camera() -> void:
 	var height := bounds.size.y * absf(scale.y)
 	var focus := Vector3(0.0, height * 0.5, 0.0)
 	var extent := maxf(bounds.size.x * absf(scale.x), maxf(height, bounds.size.z * absf(scale.z)))
-	var dist := extent * 0.72 / tan(deg_to_rad(_preview_camera.fov * 0.5))
-	var eye := focus + Vector3(0.85, 0.62, 0.9).normalized() * dist
+	# Farther off in a picture taller than it is wide, so the ends still fit.
+	var tall := maxf(1.0, _preview_frame.size.y / maxf(_preview_frame.size.x, 1.0))
+	var dist := extent * 0.72 * tall / tan(deg_to_rad(_preview_camera.fov * 0.5))
+	var eye := focus + _PartPreview.LOOK_FROM.normalized() * dist
 	_preview_camera.look_at_from_position(eye, focus)
 
 

@@ -41,6 +41,23 @@
     "transmission": "gb_man3",
     "wheels": "wheel-std"
   },
+  "options": {
+    "engines": [
+      "chevy-235",
+      "v8-265",
+      {"id": "v8-265", "parts": ["exhaust-dual"]},
+      {"id": "v8-265", "parts": ["intake-dualquad", "exhaust-dual"]}
+    ],
+    "transmissions": ["gb_man3", "gb_auto3"],
+    "parts": {
+      "differential": ["diff-308", "diff-355"]
+    },
+    "hot_rod": {
+      "chance": 0.2,
+      "engines": ["v8-265", "v8-283", "v8-327"],
+      "transmissions": ["gb_man3", "gb_man4"]
+    }
+  },
   "driver": {
     "position": [0.458, 1.27, -0.02]
   },
