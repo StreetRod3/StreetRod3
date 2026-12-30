@@ -29,3 +29,20 @@ Cylinders 1, 3, 5 and 7 are on the left bank and 2, 4, 6 and 8 on the right, fro
 - **Air cleaner.** One round polished cleaner over both carburetors (`r4-intake/with-air-cleaner.jpg`, `engines/r3-r4-crated.jpg`). The two chrome ones in `Studebaker-1964-R4engines008m.jpg` are not the original.
 - **Intake.** Aluminum, part number 1555811 as far as the casting can be read, the firing order cast on it. Each side has three flanges: a pair of ports at each end and the heat crossover in the middle.
 - **Exhaust.** Cast manifolds with three flanges, the middle two cylinders sharing one, into a two-bolt outlet straight down (`801092.jpg`, `manifolds/r3-pair-and-pipes.jpg`).
+
+## The model
+
+`python3 tools/make_stude.py` builds the R4, one block and pair of heads that also suit the 232, 259 and 289. The two carburetors are a part of their own, `carb-afb` (`python3 tools/afb.py`), the four-barrel the 383 and 440 wedges and the Ford FE already have, so any intake with a pad for it can take one; `carb_places()` in `make_stude.py` has where the two stand. The renders beside the photos are in `renders/`.
+
+| Part | Where its numbers are from |
+| --- | --- |
+| Deck, head bolts, pushrod holes | `heads/r3-head-gasket.jpg`, scaled by the bore spacing. The 18 bolts are six round each bore, and the pushrods' holes fall on a 45 degree line from the camshaft, as the blueprint sheet's camshaft height says they should |
+| Heads | The same gasket, `heads/r3-chambers.jpg` and `heads/r3-pair-end.jpg`. The cover's rail is 3.5625 in off the deck and the bolts' bosses 2.875 in, from a search excerpt of a Studebaker Drivers Club thread that could not be opened to check |
+| Intake's ports, flanges and bolts | `heads/r3-intake-gasket.jpg` |
+| Intake's runners, pads and bosses | By eye from the photos in `r4-intake/`. The lettering is left off, and the primaries' and secondaries' bores are the same size |
+| Exhaust manifolds | By eye from `801092.jpg`, scaled by the ports. How far they stand out from the head is an estimate |
+| Water manifold, gear cover, pulleys, fan, fuel pump, oil filter and filler tube | By eye from `engines/` and the two photos of cars |
+| Which bank is ahead | The left, by the numbering; how far, 0.98 in, is an estimate from the width of two rods |
+| Pan, starter, bellhousing flange, valve covers' section, alternator's place | By eye. The covers' two bolts and two caps are placed from photos taken at an angle |
+
+There is no ignition coil: none of the photos shows where the R4's was. The rocker gear under the covers is still to be made, as `tools/valve_gear.py` does for the other engines.
