@@ -26,6 +26,8 @@ Real figures are from the Polish Wikipedia article, which marks all but the whee
 | Width | 1,450 mm | 1,488 mm |
 | Height | 1,300 mm | no roof in the shell; 1,228 mm with the drawing's roof |
 | Wheelbase | 2,300 mm | 2,279 mm between wheel arch centers |
+| Track | about 1,210 mm, off the drawing | 1,200 mm, on the short axles |
+| Tires | about 670 x 135 mm, off the drawing | 651 mm tall (the game's tire), 145 mm wide |
 | Weight | 710 kg | |
 
 The car is built to the drawing's scale, set by the 2,300 mm wheelbase, which makes it 3,894 mm long with the bumper and 1,518 mm wide.
@@ -57,25 +59,34 @@ Engine bay (`tools/syrena_bay.py`, `review/engine-bay.png`): the drawing has non
 | Part | |
 | --- | --- |
 | `engine_lid` node | The lid with a turned edge, an inner sheet, two stiffening channels, its hinges and the badge. It turns about its front edge, at y 0.795, z -1.198 |
-| Firewall | Body color with a dark insulation board, arched over the transaxle, 112 mm behind the back axle |
+| Firewall | Body color with a dark insulation board, arched over the transaxle's bell and its starter, 112 mm behind the back axle |
 | Inner fenders | Body color, 485 mm either side of the middle |
-| Wheel tubs | Undercoated, with an opening for the axle and a notch for the corner of the shelf behind the seats |
+| Wheel tubs | Undercoated, with an opening for the axle. The shelf behind the seats, its back panel and the side trim are cut away for them, all behind the drawing's own wheel housings |
 | `bay_tin` node | The black tin between the engine's own tin and the body, with a rubber seal. It is separate so it can leave with the engine |
 
-Measured with the VW 1600, its flat cooling and dual Kadrons in place:
+The back axle is at the drawing's wheel centers, z -1.049 (px 774) and the front one at z 1.254 (px 247); the car's origin is not the middle of its wheelbase. The axles are 325.5 mm up, the radius of the game's tire; the drawing has about 335.
+
+The transaxle is the Beetle's with its axles 50 mm shorter a side (`tools/make_vw.py transaxle-short`), which puts the wheels 600 mm from the middle, 5 mm in from the drawing's. On the Beetle's own axles the tires would cut 4 cm into the fender lips. The top of its case needs a low hump in the shelf behind the seats, 33 mm high and carpeted like the rest.
+
+Measured with the VW 1600, its flat cooling, dual Kadrons and the short-axle transaxle in place:
 
 | Clearance | |
 | --- | --- |
-| Closed lid to the right air cleaner's wing nut | 9 mm |
+| Closed lid to the right air cleaner's wing nut | 11 mm |
 | Firewall to the engine | 16 mm |
-| Inner fenders to the heater hoses | 45 mm |
-| Wheel tubs to the engine | 77 mm |
-| Lid to the body and rear window, opened 30 to 70 degrees | 24 mm or more away from the hinges |
-| A 145 mm wide, 600 mm tall rear tire to the tub, at the shelf's corner | 4 to 7 mm; its outer face can't sit further out than 680 mm from the middle |
+| Inner fenders to the heater hoses | 43 mm |
+| Wheel tubs to the engine | 79 mm |
+| Firewall to the clutch lever and the starter | 12 and 14 mm |
+| Shelf to the transaxle | 20 mm |
+| Wheel tubs to the axle's bearing housings, at rest and with the wheels 5 cm up | 25 and 14 mm |
+| Lid to the body, opened 62 degrees | 10 mm away from the hinges; its sheet metal touches nothing from 2 to 70 degrees |
+| A 145 mm wide rear tire to the tub, behind the fender lip | 9 mm |
+| Lowest part, the exhaust, to the ground | 170 mm |
+| Tailpipe's end to the back of the bumper | 81 mm ahead of it |
 
-The rear tire's clearance is tight, and has to be settled with the axles and wheels.
+The game's own tire is 225 mm wide and there are only about 196 mm between the tub and the fender lip, so the car needs a narrower wheel and tire of its own. The front wheels need the same 600 mm, and their room to steer is not checked yet.
 
-Still to come: rear axles about 5 cm shorter a side than the Beetle's, underbody, plates, hubcaps, textures.
+Still to come: the front axle and wheel wells, underbody with the shock absorbers' mounts, plates, hubcaps, textures.
 
 ## The real car
 

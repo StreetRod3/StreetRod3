@@ -6,6 +6,7 @@
     python3 tools/make_vw.py pancake    # with the Type 3's flat cooling (vw_pancake.py)
     python3 tools/make_vw.py kadrons    # the dual carburetors alone
     python3 tools/make_vw.py transaxle  # the gearbox and the swing axles alone
+    python3 tools/make_vw.py transaxle-short  # the same with the axles 50 mm shorter a side
     python3 tools/make_vw.py PART       # a speed part alone: idas, covers, stinger, muffler,
                                         # distributor, bigbore88 or bigbore94
 
@@ -78,7 +79,7 @@ from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STEMS = {"engine": "engine-vw-1600", "pancake": "engine-vw-1600-pancake", "kadrons": "vw-1600-intake-kadron", "transaxle": "vw-transaxle",
+STEMS = {"engine": "engine-vw-1600", "pancake": "engine-vw-1600-pancake", "kadrons": "vw-1600-intake-kadron", "transaxle": "vw-transaxle", "transaxle-short": "vw-transaxle-short",
          "idas": "vw-1600-intake-ida", "covers": "vw-1600-valve-covers-finned", "stinger": "vw-1600-header-stinger",
          "muffler": "vw-1600-header-muffler", "distributor": "vw-1600-distributor-009",
          "bigbore88": "vw-1600-big-bore-88", "bigbore94": "vw-1600-big-bore-94"}
@@ -1775,6 +1776,7 @@ def dress():
 
 # The transaxle: the four-speed swing-axle gearbox with the clutch's housing in one with it.
 
+SHORT = 50.0                    # what a narrow car's axles lose, each side
 AXLE = (318.0, -55.0)           # x, z of the wheels' axis; the crank is above it and behind it
 BELL_X = (168.0, 181.0)         # the housing's rim, against the engine's flange
 CARRIER_X = 563.0               # the case's front end, where the gear carrier is bolted on
@@ -2034,11 +2036,13 @@ def final_drive_cover(s):
     return body, nuts
 
 
-def axle_tube(s):
-    """A swinging axle tube: its retainer on the cover, the boot, the tube, the wheel bearing's housing."""
+def axle_tube(s, short=0.0):
+    """A swinging axle tube: its retainer on the cover, the boot, the tube, the wheel bearing's
+    housing. `short` comes out of the tube and the shaft past the boot."""
     ax, az = AXLE
     c = np.array([ax, 0.0, az])
     a = s * Y
+    e = c - a * short           # what the outer end is measured from
     out = {}
     six = [(56 * math.cos(math.radians(60 * k + 30)), 56 * math.sin(math.radians(60 * k + 30)), 10) for k in range(6)]
     out["retainer"] = [plate(six, c + a * 111.8, a, X, 6, 1),
@@ -2057,25 +2061,25 @@ def axle_tube(s):
     for h, r in ((145.5, 48), (260, 31.5)):
         out["clamps"] += [bar(c + a * h + Z * (r + 3.5) - X * 9, X, 3.2, 18, 10), hexagon(c + a * h + Z * (r + 3.5) - X * 9, -X, 7, 4)]
     # The tube's inner end is a bell mouth that swings on the cover, the axle's flat end in it.
-    out["tube"] = [lathe(c, a, [(121, 35), (124, 36), (128, 33), (136, 28.5), (146, 27), (505, 27)], 32),
-                   lathe(c, -a, [(-400, 24), (-146, 24), (-136, 25.5), (-128, 30), (-121, 35)], 32), lathe(c, a, [(498, 27.5), (498, 33), (512, 35)], 32)]
+    out["tube"] = [lathe(c, a, [(121, 35), (124, 36), (128, 33), (136, 28.5), (146, 27), (505 - short, 27)], 32),
+                   lathe(c, -a, [(-400 + short, 24), (-146, 24), (-136, 25.5), (-128, 30), (-121, 35)], 32), lathe(e, a, [(498, 27.5), (498, 33), (512, 35)], 32)]
     # The bearing's housing: square in front of the wheel, a flange for the spring plate, the shock absorber's lug.
-    h = [lathe(c, a, [(500, 35), (524, 37), (536, 46), (572, 46)], 40),
-         plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], c + a * 560, a, X, 14, 1.5),
-         plate([(34, 38, 14), (34, -38, 14), (62, 34, 12), (62, -34, 12), (0, 40, 8), (0, -40, 8)], c + a * 518, a, X, 11, 1.5)]
+    h = [lathe(e, a, [(500, 35), (524, 37), (536, 46), (572, 46)], 40),
+         plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], e + a * 560, a, X, 14, 1.5),
+         plate([(34, 38, 14), (34, -38, 14), (62, 34, 12), (62, -34, 12), (0, 40, 8), (0, -40, 8)], e + a * 518, a, X, 11, 1.5)]
     for dy in (522.0, 552.0):
-        h.append(plate([(-20, 30 * s, 14), (-34, 92 * s, 13)], c + a * dy, a, X, 9, 1.5))
+        h.append(plate([(-20, 30 * s, 14), (-34, 92 * s, 13)], e + a * dy, a, X, 9, 1.5))
     out["housing"] = h
-    out["bearing_cap"] = [plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], c + a * 574.8, a, X, 6, 1),
-                          lathe(c, a, [(580, 46), (590, 45), (592, 43), (592, 27), (584, 26)], 40)]
-    out["nuts"] = [hexagon(c + a * 580.8 + np.array([p * 42, 0, q * 42]), a, 14, 6) for p in (1, -1) for q in (1, -1)]
+    out["bearing_cap"] = [plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], e + a * 574.8, a, X, 6, 1),
+                          lathe(e, a, [(580, 46), (590, 45), (592, 43), (592, 27), (584, 26)], 40)]
+    out["nuts"] = [hexagon(e + a * 580.8 + np.array([p * 42, 0, q * 42]), a, 14, 6) for p in (1, -1) for q in (1, -1)]
     out["shaft"] = [lathe(c, a, [(128, 0), (128, 14), (300, 14)], 24),
                     slab(rounded([(118.6, -17, 3), (118.6, 17, 3), (124, 17, 4), (134, 12, 4), (134, -12, 4), (124, -17, 4)], 3), c, a, X, -5, 5, 1, 1, 2),
-                    lathe(c, a, [(560, 24), (598, 24), (600, 22), (600, 17), (640, 17), (640, 12), (662, 12), (664, 10.5), (664, 0)], 32)]
+                    lathe(e, a, [(560, 24), (598, 24), (600, 22), (600, 17), (640, 17), (640, 12), (662, 12), (664, 10.5), (664, 0)], 32)]
     for k in range(24):
         t = 2 * math.pi * k / 24
         d = np.array([math.cos(t), 0, math.sin(t)])
-        out["shaft"].append(gusset([(601, 15, 0), (601, 18.6, 0.5), (639, 18.6, 0.5), (639, 15, 0)], a, d, c, 2.2))
+        out["shaft"].append(gusset([(601, 15, 0), (601, 18.6, 0.5), (639, 18.6, 0.5), (639, 15, 0)], a, d, e, 2.2))
     return out
 
 
@@ -2165,7 +2169,7 @@ def cradle():
     return strap, rubber, bolts, ears
 
 
-def transaxle():
+def transaxle(short=0.0):
     """{name: mesh} in millimeters: the gearbox alone, in the engine's frame, bolted to its flange."""
     bosses, bell_nuts = bell_bolts()
     gears, shift, nuts = carrier()
@@ -2196,7 +2200,7 @@ def transaxle():
         out[f"transaxle_cover_{side}"] = em.merge(body)
         out[f"transaxle_cover_nuts_{side}"] = em.merge(cover_nuts)
         out[f"transaxle_cover_hole_{side}"] = em.disc((ax, s * 110.0, az), s * Y, 30.5, 32)
-        for name, parts in axle_tube(s).items():
+        for name, parts in axle_tube(s, short).items():
             out[f"axle_{name}_{side}"] = em.merge(parts)
     return out
 
@@ -2256,7 +2260,7 @@ def main():
     args = ap.parse_args()
     stem = STEMS[args.what]
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
-    alone = {"pancake": pancake, "kadrons": kadrons, "transaxle": transaxle, "idas": idas, "covers": covers, "stinger": stinger, "muffler": muffler,
+    alone = {"pancake": pancake, "kadrons": kadrons, "transaxle": transaxle, "transaxle-short": lambda: transaxle(SHORT), "idas": idas, "covers": covers, "stinger": stinger, "muffler": muffler,
              "distributor": distributor_009, "bigbore88": lambda: big_bore(88.0), "bigbore94": lambda: big_bore(94.0)}
     meshes = alone.get(args.what, lambda: build(args.bare))()
     parts = [(name, p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36]), n, i, finish_for(name))

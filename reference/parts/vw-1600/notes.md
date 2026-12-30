@@ -57,7 +57,7 @@ The parts book gives no sizes but the generator strap's, 90 or 105 mm. The arms 
 - Left off: the intake housing over the pulley and its bellows, which a Type 3 needs. Without them the pulley and its timing mark can be seen. The studs they bolt to are there.
 - It has no intake of its own; the Kadrons fit it.
 
-In the Syrena, with its crank 355 mm up and the back axle's place from the transaxle: the Kadrons' cleaners clear the lid by 19 mm, the crank pulley is 85 mm inside the tail panel, the muffler passes 19 mm under the panel's edge, the lowest part is 144 mm off the ground, and the tailpipe ends about 3 cm behind the bumper.
+In the Syrena the crank is 380.5 mm up, over the drawing's back axle. The Kadrons' wing nuts clear the lid by 11 mm and the rest is in that car's notes (`reference/cars/syrena/notes.md`).
 
 ## Upgrade
 
@@ -82,7 +82,7 @@ In the Syrena, with its crank 355 mm up and the back axle's place from the trans
 | Bare engine: case, cylinders, pistons, heads, rocker gear, covers, pushrod tubes, flywheel | Done, `review/bare-engine.png` |
 | Stock dress: tin, shroud, fan, oil cooler, generator, belt, distributor, coil, wires, fuel pump, intake, Solex, air cleaner, muffler, heat exchangers, hoses | Done, `review/stock-engine.png` |
 | Dual Kadrons with manifolds, linkage, fuel hoses and air cleaners (`make_vw.py kadrons`) | Done, `review/kadrons.png` |
-| Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`) | Done, `review/transaxle.png` |
+| Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`; `transaxle-short` has the axles 50 mm shorter a side, for the Syrena Sport, and isn't in the game yet) | Done, `review/transaxle.png` |
 | Speed parts: dual Webers, finned covers, header with a stinger or a muffler, 009 distributor, 88 and 94 mm barrels (`make_vw.py idas`, `covers`, `stinger`, `muffler`, `distributor`, `bigbore88`, `bigbore94`) | Done, `review/speed-parts.png`; in the game |
 | In the game: the parts, the hood and timing screens | Done, `review/hood-screen.png` |
 | In the game: the under-car and transmission screens | Done, `review/under-car.png`, `review/transmission-screen.png` |

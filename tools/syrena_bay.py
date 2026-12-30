@@ -12,18 +12,20 @@ import math
 import numpy as np
 from challenger_interior import grid_tris
 
-AXLE_PX = 797.0                 # the back axle in the drawing's side view
-WHEEL_Y = 0.30                  # and how high it is
+AXLE_PX = 774.0                 # the back axle in the drawing's side view
+WHEEL_Y = 0.3255                # and how high it is, on the game's tire; the drawing has 0.335
 CRANK_Y = WHEEL_Y + 0.055       # the crank over it, as on the transaxle
 SIDE = 0.485                    # the inner fenders, either side of the middle
 WALL_BACK = 0.112               # the firewall, this far behind the axle; the engine's flange is at 0.150
 TIN_Y = CRANK_Y + 0.0315        # level with the engine's own tin
 ENGINE_TIN = 0.336              # out to here
 TIN_BACK = 0.480                # its rear end, ahead of the heater's hoses
-BELL_R = 0.182                  # the arch over the transaxle's bell
+BELL_R = 0.190                  # the arch over the transaxle's bell
+STARTER, STARTER_R = (-0.137, CRANK_Y + 0.098), 0.082     # and round the starter, which sits high on the right
 SHOULDER_Y = 0.66               # above this the firewall leans forward to the lid's edge
 TUB_R = 0.375
-CABIN_PX, CABIN_Y, CABIN_HALF = 736.5, 0.447, 0.592     # the corner of the shelf behind the seats
+CABIN_HALF = 0.592              # the cabin's wall ends here; in from it the tub is round
+AXLE_HOLE = 0.105               # room for the wheel bearing's housing to swing 5 cm up
 LID_THICK = 0.010               # thin: the air cleaners are close under it
 GAP = 0.004
 
@@ -114,29 +116,32 @@ def pressing(u, v, lo, hi, r=0.03, soft=0.012):
 
 def firewall(shell, parts, axle, front):
     z = axle - WALL_BACK
-    xs = np.unique(np.concatenate([np.linspace(-SIDE, SIDE, 79), BELL_R * np.sin(np.linspace(-1.45, 1.45, 41))]))
+    xs = np.unique(np.concatenate([np.linspace(-SIDE, SIDE, 79), BELL_R * np.sin(np.linspace(-1.45, 1.45, 41)),
+                                   STARTER[0] + STARTER_R * np.sin(np.linspace(-1.55, 1.55, 31))]))
     low = np.full(len(xs), TIN_Y)
     over = np.abs(xs) < BELL_R
     low[over] = np.maximum(TIN_Y, CRANK_Y + np.sqrt(BELL_R ** 2 - xs[over] ** 2))
+    over = np.abs(xs - STARTER[0]) < STARTER_R
+    low[over] = np.maximum(low[over], STARTER[1] + np.sqrt(STARTER_R ** 2 - (xs[over] - STARTER[0]) ** 2))
     top = np.array([skin_y(shell, x, front + 0.012) for x in xs])
     rows = []
     for t in np.r_[np.linspace(0, 1, 27), np.linspace(1.06, 2, 13)]:
         y = low + np.minimum(t, 1) * (SHOULDER_Y - low) + np.maximum(t - 1, 0) * (top - SHOULDER_Y)
         lean = np.maximum(t - 1, 0)
         press = sum(pressing(xs, y, (c - 0.055, 0.565), (c + 0.055, 0.645), 0.022) for c in (-0.41, 0.41))
-        press = press + sum(pressing(xs, y, (min(a, b), 0.415), (max(a, b), 0.535), 0.03) for a, b in ((0.225, 0.455), (-0.225, -0.455)))
+        press = press + sum(pressing(xs, y, (min(a, b), CRANK_Y + 0.060), (max(a, b), 0.548), 0.03) for a, b in ((0.225, 0.455), (-0.225, -0.455)))
         rows.append(np.stack([xs, y, np.full(len(xs), z) + lean * (front + 0.012 - z) + 0.007 * press], -1))
     parts['paint'].append(grid_tris(np.array(rows)))
     # A flange turned forward along the bottom and over the bell, which the seals sit on.
     parts['paint'].append(grid_tris(np.array([rows[0], rows[0] + [0, 0, 0.014]])))
     # The insulation: a board over the middle, held by round clips.
-    bx = np.linspace(-0.335, 0.335, 41)
+    bx = np.unique(np.r_[np.linspace(-0.335, 0.335, 41), xs[np.abs(xs) < 0.33]])
     foot = np.interp(bx, xs, low) + 0.018
-    foot = np.maximum(foot, 0.425)
+    foot = np.maximum(foot, CRANK_Y + 0.070)
     face = [np.stack([bx, foot + t * (SHOULDER_Y - 0.012 - foot), np.full(len(bx), z - 0.009)], -1) for t in np.linspace(0, 1, 5)]
     ring = np.concatenate([face[0], [r[-1] for r in face[1:]], face[-1][-2::-1], [r[0] for r in face[-2:0:-1]]])
     parts['board'] += [grid_tris(np.array(face)), grid_tris(np.array([ring, ring + [0, 0, 0.009]]), closed_u=True)]
-    for x, y in ((-0.29, 0.46), (0.29, 0.46), (-0.29, 0.625), (0.29, 0.625), (-0.1, 0.625), (0.1, 0.625), (-0.2, 0.545), (0.2, 0.545)):
+    for x, y in ((-0.29, 0.485), (0.29, 0.485), (-0.29, 0.625), (0.29, 0.625), (-0.1, 0.625), (0.1, 0.625), (-0.25, 0.560), (0.25, 0.560)):
         t = np.linspace(0, 2 * math.pi, 14, endpoint=False)
         parts['dark'].append(grid_tris(np.array([np.stack([x + r * np.cos(t), y + r * np.sin(t), np.full(14, z - 0.009 - h)], -1)
                                                  for r, h in ((0.013, 0.0), (0.012, 0.003), (0.001, 0.004))]), closed_u=True))
@@ -145,7 +150,7 @@ def firewall(shell, parts, axle, front):
 def inner_fenders(shell, parts, axle, front):
     """A panel down each side of the bay, from under the body's skin to the tin, and on down to
     the tail panel's edge behind it. Pressed fields stiffen it, proud on the bay's side."""
-    z0 = front + 0.012
+    z0 = max(front + 0.012, axle - WALL_BACK + 0.001)
     back = shell.hit(2, -1, np.array([SIDE, 0.45, 0]))[0][2] + 0.004
     zs = np.linspace(z0, back, 58)
     wall = axle - WALL_BACK
@@ -160,7 +165,7 @@ def inner_fenders(shell, parts, axle, front):
     for t in np.linspace(0, 1, 34):
         y = low + t * (tops - low)
         u = axle - zs
-        press = pressing(u, y, (0.150, 0.425), (0.300, 0.655)) + pressing(u, y, (0.325, 0.425), (0.460, 0.620)) + pressing(u, y, (0.505, 0.345), (0.640, 0.555))
+        press = pressing(u, y, (0.150, 0.450), (0.300, 0.655)) + pressing(u, y, (0.325, 0.450), (0.460, 0.620)) + pressing(u, y, (0.505, 0.345), (0.640, 0.555))
         tail = np.interp(y, tail_y, tail_z)
         rows.append(np.stack([np.full(len(zs), SIDE) - 0.007 * press, y, np.maximum(zs, tail)], -1))
     m = grid_tris(np.array(rows))
@@ -187,24 +192,15 @@ def arch_line(shell, axle):
 
 def tubs(shell, parts, axle):
     """Round each back wheel: from the arch's edge in to the inner fender's line, closed there
-    but for a hole the axle swings in."""
+    but for a hole the axle swings in. The cabin's shelf is cut away for it (TUB_AT in
+    tools/syrena_interior.py), behind the trim of the wheel housings."""
     a, r, half = arch_line(shell, axle)
     t = np.linspace(a[0], a[-1], 61)
     edge, edge_x = np.interp(t, a, r), np.interp(t, a, half)
     c, s = np.cos(t), np.sin(t)
 
     def row(x, rad):
-        z, y = axle - rad * c, WHEEL_Y + rad * s
-        # Kept out of the cabin's back corner.
-        limit = axle + (AXLE_PX - CABIN_PX) * shell.scale
-        within = (x < CABIN_HALF) & (y > CABIN_Y) & (z > limit)
-        down = within & (y - CABIN_Y < z - limit)
-        y, z = np.where(down, CABIN_Y, y), np.where(within & ~down, limit, z)
-        if down.any():      # one point right in the corner, so nothing is drawn across it
-            k = np.nonzero(down)[0]
-            k = k[np.argmin(np.abs(z[k] - limit))]
-            z[k] = limit
-        return np.stack([x, y, z], -1)
+        return np.stack(np.broadcast_arrays(x, WHEEL_Y + rad * s, axle - rad * c), -1).copy()
 
     # It opens out from the arch to clear the tire, then runs straight in.
     big = np.maximum(edge + 0.012, TUB_R)
@@ -218,13 +214,11 @@ def tubs(shell, parts, axle):
                 p[1] = min(p[1], y - 0.004)
     deep = rows[-1][:, 0]
     for k in np.linspace(0, 1, 4)[1:]:
-        rows.append(row(deep + k * (CABIN_HALF + 0.001 - deep), big))
-    for x in np.linspace(CABIN_HALF - 0.001, inside + 0.022, 5):
-        rows.append(row(np.full(len(t), x), big))
-    rows.append(row(np.full(len(t), inside + 0.007), big - 0.007))
-    rows.append(row(np.full(len(t), inside), big - 0.024))
+        rows.append(row(deep + k * (CABIN_HALF - deep), big + k * (TUB_R - big)))
+    for x, rad in ((0.55, TUB_R), (inside + 0.024, TUB_R), (inside + 0.012, TUB_R - 0.003), (inside + 0.004, TUB_R - 0.013), (inside, TUB_R - 0.035)):
+        rows.append(row(np.full(len(t), x), np.full(len(t), rad)))
     for k in np.linspace(0, 1, 7)[1:]:
-        rows.append(row(np.full(len(t), inside), (big - 0.024) * (1 - k) + 0.085 * k))
+        rows.append(row(np.full(len(t), inside), np.full(len(t), (TUB_R - 0.035) * (1 - k) + AXLE_HOLE * k)))
     m = grid_tris(np.array(rows))
     parts['undercoat'] += [m, (m * [-1, 1, 1])[:, ::-1]]
 

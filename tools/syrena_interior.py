@@ -49,11 +49,28 @@ TACH = (240, 7000)      # sweep in degrees, top rpm
 ## shares of the face's radius.
 FUEL_DROP, FUEL_WIDE, FUEL_TALL, FUEL_TRAVEL = 0.38, 0.33, 0.095, 0.28
 SEAT_HALF, SEAT_WIDE = 75.0, 52.0
+## The back wheel tubs (tools/syrena_bay.py): the wheel's center (px, y) and the tub's radius with
+## a little air. The shelf, the panel behind it and the quarters stop short of them, behind the
+## wheel housings' trim.
+TUB_AT, TUB_REACH = (774.0, 425.1), 87.1
+SHELF_Y, BACK_PX = 396.0, 733.0
 
 
 def wall(y):
     """The cabin wall's half width at a height: the doors lean out toward the floor."""
     return WALL + np.maximum(0, np.asarray(y, float) - 319.0) * 0.10
+
+
+def housing(half):
+    """How far the wheel housing's trim bulges at a half width: 1 at the wall, 0 at its flat side."""
+    s = np.clip((134.0 - np.abs(np.asarray(half, float))) / 24.0, 0, 1) ** 1.25
+    return np.sqrt(np.maximum(0, 1 - s ** 2)) ** 0.45
+
+
+def hump(half):
+    """The low hump in the shelf over the transaxle: 1 over its middle, 0 beside it."""
+    t = np.clip((41.0 - np.abs(np.asarray(half, float))) / 12.0, 0, 1)
+    return 7.5 * t * t * (3 - 2 * t)
 
 
 def ends(xs, ys, at):
@@ -89,7 +106,13 @@ class Cabin:
 
 def floor(c):
     """Carpet: floor, toe board, tunnel, sills, the step up behind the seats and the shelf."""
-    c.across('carpet', [(319, 383), (352, FLOOR_Y), (653, FLOOR_Y), (679, 396), (733, 396)], 134.0)
+    c.across('carpet', [(319, 383), (352, FLOOR_Y), (650, FLOOR_Y)], 134.0)
+    # The step and the shelf, which ends under the edge of the wheel housings.
+    h = np.unique(np.r_[np.linspace(-134, 134, 135), np.linspace(-134, -110, 40), np.linspace(110, 134, 40)])
+    up = hump(h)
+    end = BACK_PX - 53.0 * housing(h)
+    c.add('carpet', grid_tris(np.array([c.car(h, FLOOR_Y, np.full_like(h, 650.0)), c.car(h, FLOOR_Y, 653 - 0.4 * up), c.car(h, SHELF_Y - up, 679 - 0.4 * up)]
+                                       + [c.car(h, SHELF_Y - up, 679 - 0.4 * up + t * (end - 679 + 0.4 * up)) for t in (0.33, 0.67, 1.0)])))
     # What closes the footwell above, up to the dash.
     c.across('suede_black', [(319, 383), (345, 368), (400, 356), (455, 342)], 133.0)
     # Tunnel, its rear end rounded over.
@@ -106,7 +129,7 @@ def floor(c):
     c.add('carpet', grid_tris(np.array(rows)))
     # Sill boxes, with their aluminum strips.
     line = [(134, FLOOR_Y), (134, 436), (135.5, 433), (152, 432)]
-    c.add('carpet', grid_tris(np.array([c.car([p[0] for p in line], [p[1] for p in line], px) for px in (336, 655)])), True)
+    c.add('carpet', grid_tris(np.array([c.car([p[0] for p in line], [p[1] for p in line], px) for px in (336, 667)])), True)
     c.add('aluminum', grid_tris(np.array([c.car([139, 139.5, 151, 151.5], [432.6, 431.4, 430.8, 432], px) for px in (452, 622)])), True)
     # The wall ahead of the doors, down in the footwell.
     c.add('carpet', grid_tris(np.array([c.car(wall(y), y, [319, 452]) for y in (343.0, 400.0, 433.0)])), True)
@@ -147,7 +170,9 @@ def doors(c):
         rows = []
         for y in np.linspace(y0, y1, 34 if pleat else 4):
             roll = 1.0 * math.sqrt(abs(math.sin(math.pi * (y - y0) / pleat))) if pleat else 0.0
-            back = 733.0 if y < 396 else 679 - (y - 396) * 0.37
+            back = 681 - (y - 396) * 0.37
+            if y <= 396:
+                back = min(733.0, TUB_AT[0] - math.sqrt(max(0.0, TUB_REACH ** 2 - (TUB_AT[1] - y) ** 2)))
             rows.append(c.car(wall(y) * 0 + 133.5 + max(0, y - 396) * 0.02 - roll, y, np.linspace(post(y) + 1, back, 14)))
         c.add(name, grid_tris(np.array(rows)), True)
     quarter('suede_black', 320, 345)
@@ -164,10 +189,14 @@ def doors(c):
 def back(c, cowl):
     """The pleated panel behind the shelf, the black deck under the rear window and the ledge
     from the body's edge in to the trim, all the way around the cabin."""
-    half = np.linspace(-118, 118, 239)
+    # Down to the shelf, and behind the wheel housings only just past their edge.
+    def foot(h):
+        return SHELF_Y - hump(h) - 71.0 * housing(h)
+    half = np.unique(np.r_[np.linspace(-118, 118, 239), np.linspace(-114, -110, 17), np.linspace(110, 114, 17)])
     roll = 1.3 * np.sqrt(np.abs(np.sin(math.pi * (half + 118) / 13.9)))
-    c.add('suede_grey', grid_tris(np.array([c.car(half, y, 733 - roll * k) for y, k in ((396, 1), (393, 1), (322, 1), (320.5, 0.3))])))
-    c.add('suede_black', grid_tris(np.array([c.car(h, [396, 320], 733.5) for h in (112, 134)])), True)
+    c.add('suede_grey', grid_tris(np.array([c.car(half, y, BACK_PX - roll * k) for y, k in ((foot(half), 1), (foot(half) - 1, 1), (np.full_like(half, 322), 1), (np.full_like(half, 320.5), 0.3))])))
+    half = np.linspace(112, 134, 12)
+    c.add('suede_black', grid_tris(np.array([c.car(half, y, np.full_like(half, BACK_PX + 0.5)) for y in (foot(half), np.full_like(half, 320.0))])), True)
     M = c.M
     px, h, y = 534.0 - cowl[:, 2] / M, cowl[:, 0] / M, 499.5 - cowl[:, 1] / M
     rear = px > 733
