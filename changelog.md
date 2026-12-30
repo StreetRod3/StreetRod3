@@ -788,3 +788,7 @@ The FE can also run four Weber carburetors, one barrel for each cylinder, as the
 ## 2026-12-30
 
 The three-bolt flanges at the ends of the tube headers are the right shape. The metal between two of the bolts was cut off straight, right up to the pipe's opening, on every set for the small-block and big-block Chevys, the small-block Ford, the Ford FE, the 383 and 440, the Hemi and the slant six; it now goes round the pipe.
+
+Studebaker V8s are in the game: the 1951 232, the 289 of the 1963 and 1964 Lark and Hawk, and the 304.5 cubic inch R4 with its two four-barrels, all sold in the newspaper. The 1950 Studebaker is a Studebaker now instead of borrowing the Chevy 216: it comes with the 232, and one turned into a hot rod can have a 289 or an R4. It keeps a GM gearbox and rear end, as no Studebaker ones are modeled yet. A Studebaker in an older save keeps the Chevy engine it has, with mounts for it.
+
+The three share a block and heads, so their parts swap: the two-barrel, four-barrel and R4 dual-quad intakes, the plain and R4 cast-iron exhaust manifolds, and black or chrome valve covers with the rocker gear under them. The 232's Stromberg WW two-barrel is a carburetor of its own, with its oil bath air cleaner.

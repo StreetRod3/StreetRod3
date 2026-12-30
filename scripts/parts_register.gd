@@ -4,10 +4,11 @@ extends RefCounted
 ## Catalog of engines, transmissions, wheels, and bolt-on parts.
 ## `.car` files reference entries by id instead of copying them.
 ##
-## Makes and engine families: an engine has a `make` ("GM", "Ford", "Chrysler", "VW") and a
-## `family` (a key of the register's `families`, each with a name and a make). Parts that bolt to
-## an engine have the `family` they fit; transmissions and rear ends have a `make`.
-## Anything with neither fits every car.
+## Makes and engine families: an engine has a `make` ("GM", "Ford", "Chrysler",
+## "Studebaker", "VW") and a `family` (a key of the register's `families`, each with a name
+## and a make). Parts that bolt to an engine have the `family` they fit; transmissions and
+## rear ends have a `make`. Anything with neither fits every car. A make with no
+## transmissions or rear ends of its own borrows another's: `driveline` in its row of `makes`.
 ##
 ## One entry can stand for a part made for several families or makes: `families` or
 ## `makes` as a list expands it into a copy for each. The first copy keeps the entry's
@@ -30,6 +31,7 @@ const PART_GROUPS: Array[String] = [
 	"differential", "suspension", "mounts",
 ]
 const FAMILIES := "families"
+const MAKES := "makes"
 
 static var _cache: Dictionary = {}
 
@@ -55,6 +57,16 @@ static func find(register: Dictionary, category: String, part_id: String) -> Dic
 		if str(part.get("id", "")) == part_id:
 			return part
 	return {}
+
+
+## The make whose transmissions and rear ends go on a `make` car or engine: its own, or the
+## one it borrows from.
+static func driveline_make(register: Dictionary, make: String) -> String:
+	var makes: Variant = register.get(MAKES, {})
+	if typeof(makes) != TYPE_DICTIONARY:
+		return make
+	var row: Variant = (makes as Dictionary).get(make, {})
+	return str((row as Dictionary).get("driveline", make)) if typeof(row) == TYPE_DICTIONARY else make
 
 
 static func _read(path: String) -> Dictionary:
@@ -86,6 +98,11 @@ static func _read(path: String) -> Dictionary:
 		result.families = families
 	else:
 		result.errors.append("Parts register 'families' must be an object.")
+	var makes: Variant = root.get(MAKES, {})
+	if typeof(makes) == TYPE_DICTIONARY:
+		result.makes = makes
+	else:
+		result.errors.append("Parts register 'makes' must be an object.")
 	result.engines = _rows(root.get(ENGINES, []), ENGINES, result)
 	result.transmissions = _rows(root.get(TRANSMISSIONS, []), TRANSMISSIONS, result)
 	result.wheels = _rows(root.get(WHEELS, []), WHEELS, result)
@@ -158,5 +175,6 @@ static func _empty() -> Dictionary:
 		"wheels": [],
 		"parts": [],
 		"families": {},
+		"makes": {},
 		"errors": [],
 	}

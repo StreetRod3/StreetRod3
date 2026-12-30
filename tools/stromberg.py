@@ -112,7 +112,8 @@ def drawn(d):
         sk = d.sketch("XY", f"Nut {k}", offset=0.38)
         d.hexagon((x, y), 0.5)
         d.finish()
-        d.extrude(sk, f"carburetor_nuts ({10 + k})", 0.25)
+        # The hood screen turns two at opposite corners, and draws those itself.
+        d.extrude(sk, "carburetor_nuts_turned" + (" (10)" if k else "") if k in (0, 3) else f"carburetor_nuts ({10 + k})", 0.25)
     for k, (x, y) in enumerate(SCREWS):
         d.cylinder(f"carburetor_screws ({10 + k})", (x, y, COVER_Z + 0.3), (0, 0, 1), 0.32, 0.2)
     for k, (s, e) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1))):

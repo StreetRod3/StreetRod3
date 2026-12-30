@@ -14,7 +14,7 @@ extends RefCounted
 ## `model.ground_clearance` is how far the body's lowest point sits above the
 ## floor when it is snapped there, for bodies without wheels of their own.
 ##
-## `make` is who built the car ("GM", "Ford", "Chrysler", "VW"): its engine must be that make
+## `make` is who built the car ("GM", "Ford", "Chrysler", "Studebaker", "VW"): its engine must be that make
 ## unless the car has mounts for another one, and so must its rear end.
 ##
 ## `options` lists what the newspaper may sell the car with. Each ad draws from every list
@@ -420,7 +420,8 @@ static func _option_part(register: Dictionary, category: String, id: String, mak
 		result.errors.append("Car option '%s' was not found in the parts register's %s." % [id, category])
 		return {}
 	var part_make := str(part.get("make", ""))
-	if not make.is_empty() and not part_make.is_empty() and part_make != make:
+	var wanted := make if category == _PartsRegister.ENGINES else _PartsRegister.driveline_make(register, make)
+	if not make.is_empty() and not part_make.is_empty() and part_make != wanted:
 		result.errors.append("Car option '%s' is for a %s, not a %s." % [id, part_make, make])
 		return {}
 	return part

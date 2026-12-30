@@ -565,6 +565,8 @@ var GEARBOXES: Array[Dictionary] = []
 var ENGINES: Array[Dictionary] = []
 ## Engine families by id: {name, make}.
 var FAMILIES: Dictionary = {}
+## Makes that borrow another's transmissions and rear ends (`driveline_make()`).
+var MAKES: Dictionary = {}
 var WHEELS: Array[Dictionary] = []
 var USED_CARS: Array[Dictionary] = []
 
@@ -615,15 +617,18 @@ func load_parts_register() -> void:
 	WHEELS = _dict_list(register.get("wheels", []))
 	var families: Variant = register.get("families", {})
 	FAMILIES = families if typeof(families) == TYPE_DICTIONARY else {}
+	var makes: Variant = register.get("makes", {})
+	MAKES = makes if typeof(makes) == TYPE_DICTIONARY else {}
 
 
 # Makes and engine families. A car has a make; its engine must be that make unless the
 # car has mounts for the engine's family (a bolt-on, `mounts`), and its rear end must be
-# that make. The transmission is the engine's make. Heads, intake, camshaft,
+# that make. The transmission is the engine's make. A make without either of its own borrows
+# another's (`driveline_make()`). Heads, intake, camshaft,
 # distributor, and exhaust manifolds fit only their engine family. The rules are checked
 # when a part goes on, so a car from an older save keeps what it has.
 
-## Who built the car `instance_or_model` ("GM", "Ford", "Chrysler", "VW"), or "" if it does not say.
+## Who built the car `instance_or_model` ("GM", "Ford", "Chrysler", "Studebaker", "VW"), or "" if it does not say.
 func car_make(instance_or_model: String) -> String:
 	if instance_or_model == current_car_id and not car_spec.is_empty():
 		return str(car_spec.get("make", ""))
@@ -645,6 +650,12 @@ func family_name(family: String) -> String:
 func family_make(family: String) -> String:
 	var row: Variant = FAMILIES.get(family, {})
 	return str((row as Dictionary).get("make", "")) if typeof(row) == TYPE_DICTIONARY else ""
+
+
+## The make whose transmissions and rear ends go on a `make` engine or car: its own, or for a
+## Studebaker, GM's.
+func driveline_make(make: String) -> String:
+	return _PartsRegister.driveline_make({"makes": MAKES}, make)
 
 
 static func engine_family(engine: Dictionary) -> String:
@@ -728,7 +739,7 @@ func engine_fit_trouble(engine: Dictionary) -> String:
 		return "A %s won't go in a %s car without engine mounts for it." % [family_name(family), make]
 	var box_make := str(get_equipped_gearbox().get("make", "")) if has_gearbox() else ""
 	var engine_mk := engine_make(engine)
-	if not box_make.is_empty() and not engine_mk.is_empty() and box_make != engine_mk:
+	if not box_make.is_empty() and not engine_mk.is_empty() and box_make != driveline_make(engine_mk):
 		return "The %s transmission in the car won't bolt to a %s engine." % [box_make, engine_mk]
 	return ""
 
@@ -741,14 +752,14 @@ func gearbox_fit_trouble(box: Dictionary) -> String:
 		return ""
 	if has_engine():
 		var engine_mk := engine_make(get_equipped_engine())
-		if not engine_mk.is_empty() and engine_mk != box_make:
-			return "You need a %s transmission for that %s engine." % [engine_mk, engine_mk]
+		if not engine_mk.is_empty() and driveline_make(engine_mk) != box_make:
+			return "You need a %s transmission for that %s engine." % [driveline_make(engine_mk), engine_mk]
 		return ""
 	var make := car_make(current_car_id)
-	if make.is_empty() or make == box_make:
+	if make.is_empty() or driveline_make(make) == box_make:
 		return ""
 	for family in mounted_families(equipped_part_ids):
-		if family_make(family) == box_make:
+		if driveline_make(family_make(family)) == box_make:
 			return ""
 	return "A %s transmission won't fit this %s car." % [box_make, make]
 
@@ -768,7 +779,7 @@ func part_fit_trouble(part: Dictionary) -> String:
 			return "That part is for a %s, not the %s in the car." % [family_name(family), family_name(fitted)]
 	var make := str(part.get("make", ""))
 	var car_mk := car_make(current_car_id)
-	if MAKE_SLOTS.has(kind) and not make.is_empty() and not car_mk.is_empty() and make != car_mk:
+	if MAKE_SLOTS.has(kind) and not make.is_empty() and not car_mk.is_empty() and make != driveline_make(car_mk):
 		return "That part is for a %s car, not a %s." % [make, car_mk]
 	return ""
 
@@ -832,7 +843,7 @@ func stock_slot_parts(engine_id: String, make: String) -> Dictionary:
 				slots[slot] = part_id
 	if not make.is_empty():
 		for slot in MAKE_SLOTS:
-			var part_id := _stock_part_where(slot, "make", make)
+			var part_id := _stock_part_where(slot, "make", driveline_make(make))
 			if not part_id.is_empty():
 				slots[slot] = part_id
 	if _family_exhaust_in_one(family):
@@ -2088,7 +2099,7 @@ func _dual_exhaust_id() -> String:
 ## Swaps what is in `slot` for a dearer one that fits, any of them. The nose-up gasser
 ## springs are left to the player: they are as much a look as a part.
 func _build_better(rec: Dictionary, slot: String) -> bool:
-	var make := car_make(str(rec["model_id"]))
+	var make := driveline_make(car_make(str(rec["model_id"])))
 	var family := engine_family(listing_by_id(ENGINES, str(rec["engine_id"])))
 	var now := int(listing_by_id(PARTS, str(rec["slot_parts"][slot])).get("price", 0))
 	var better: Array[String] = []

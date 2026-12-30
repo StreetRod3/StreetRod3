@@ -1,7 +1,7 @@
 {
   "id": "studebaker-champion-1950",
   "name": "Studebaker Champion 1950",
-  "make": "GM",
+  "make": "Studebaker",
   "model": {
     "path": "res://assets/cars/studebaker-champion-1950.glb",
     "position": [0.0, 0.253, 0.0],
@@ -35,12 +35,17 @@
     ]
   },
   "parts": {
-    "engine": "chevy-216",
+    "engine": "stude-232",
     "transmission": "gb_man3",
     "wheels": "wheel-c1"
   },
   "options": {
-    "transmissions": ["gb_man3", "gb_auto3"]
+    "transmissions": ["gb_man3", "gb_auto3"],
+    "hot_rod": {
+      "chance": 0.2,
+      "engines": ["stude-289", "stude-289", "stude-r4"],
+      "transmissions": ["gb_man3", "gb_man4"]
+    }
   },
   "driver": {
     "position": [0.377, 1.21, 0.3]
