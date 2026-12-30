@@ -387,8 +387,8 @@ def dial_png(kind):
     from PIL import Image, ImageDraw, ImageFilter
     from studebaker_dash import _font, _png, _polar, _text
     s = 768
-    ink, white = (26, 26, 28), (250, 250, 248)
-    im = Image.new('RGB', (s, s), (142, 145, 149))
+    ink, white, grey = (26, 26, 28), (250, 250, 248), (142, 145, 149)
+    im = Image.new('RGB', (s, s), grey)
     d = ImageDraw.Draw(im)
     mid, r = (s / 2, s / 2), s / 2
     inner = 0.63 * r
@@ -436,14 +436,14 @@ def dial_png(kind):
                 d.line([_polar(mid, inner - (28 if rpm % 500 == 0 else 22), deg), _polar(mid, inner - 13, deg)], fill=ink, width=5)
         _text(d, (mid[0], mid[1] - 0.36 * r), 'RPM', _font(40, True), ink)
         _text(d, (mid[0], mid[1] - 0.25 * r), 'x1000', _font(28, True), ink)
-        # The fuel gauge: a black window with its marks, E and F either side of it.
+        # The fuel gauge: a window in the outer ring's grey with its marks, E and F either side of it.
         y, w, h = mid[1] + FUEL_DROP * r, FUEL_WIDE * r, FUEL_TALL * r
-        d.rectangle([mid[0] - w, y - h, mid[0] + w, y + h], fill=(14, 14, 14), outline=(92, 94, 98), width=3)
+        d.rectangle([mid[0] - w, y - h, mid[0] + w, y + h], fill=grey, outline=(78, 80, 84), width=4)
         for share in (0, 0.25, 0.5, 0.75, 1):
             x = mid[0] + FUEL_TRAVEL * r * (2 * share - 1)
             tall = 26 if share in (0, 0.5, 1) else 16
             for edge, way in ((y - h + 3, 1), (y + h - 3, -1)):
-                d.line([(x, edge), (x, edge + way * tall)], fill=(240, 238, 230), width=6)
+                d.line([(x, edge), (x, edge + way * tall)], fill=ink, width=6)
         _text(d, (mid[0] - w - 28, y), 'E', _font(46, True), (180, 22, 22))
         _text(d, (mid[0] + w + 28, y), 'F', _font(46, True), ink)
         _text(d, (mid[0], y + h + 21), 'FUEL', _font(28, True), ink)
