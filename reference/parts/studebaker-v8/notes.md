@@ -1,6 +1,6 @@
 # Studebaker V8 (232, 259, 289 and the R4's 304.5)
 
-The first one to be built is the R4: the 289 bored out to 304.5 cubic inches, with two four-barrels and no supercharger. The links are in `source.md`. Everything here is used for shapes and dimensions only; nothing of it goes into the game.
+The first one to be built is the R4: the 289 bored out to 304.5 cubic inches, with two four-barrels and no supercharger. The second is a plain 289 with one four-barrel. The links are in `source.md`. Everything here is used for shapes and dimensions only; nothing of it goes into the game.
 
 ## Dimensions
 
@@ -49,6 +49,24 @@ Cylinders 1, 3, 5 and 7 are on the left bank and 2, 4, 6 and 8 on the right, fro
 | Pan, starter, bellhousing flange, alternator's place | By eye |
 
 There is no ignition coil: none of the photos shows where the R4's was.
+
+### The plain 289
+
+`python3 tools/make_stude.py --engine 289` dresses the same block, heads, rocker gear and front as the four-barrel 289 of the 1963 and 1964 Lark and Hawk (225 hp): `engine-studebaker-289`. One Carter AFB, `carb-afb`, stands on it. The renders are `renders/289-vs-photos.png` and `renders/289-both-sides.png`.
+
+| Part | Where it is from |
+| --- | --- |
+| Color | Black all over. No factory paint sheet was found. A search excerpt of an Avanti Owners Association post has the 1963 and 1964 259 and 289 painted black, gear cover and all, and another post says the gear covers were left bare; neither could be opened to check. The black covers, fan and air cleaner are in `Studebaker-V8-image.jpg`, whose block is a light color |
+| Valve covers | The R4's stamping, painted. `289/service-letter-s-984-valve-covers.jpg` gives cars from 1960 on two studs a cover instead of the four in `Studebaker-V8-image.jpg` |
+| Filler caps | One on each cover: a forum post in `289/iron-intake-and-late-valley-cover.jpg` says so of the late covers, and `289/1964-gt-hawk-engine-bay.jpg` shows the left one at the front. The right one at the back is an inference from one stamping doing for both sides. There is no separate filler tube |
+| Intake | Plan off `289/iron-intakes-turning-wheels-1998-07-p24.jpg`, scaled by the end bolts, 12.6 in apart. The four-barrel pad stands 13.1 in over the crank: `a-283-crop-horz-crop.jpg` scales to that, and `289/1964-289-outside-dimensions.jpg` puts the filler tubes' tops 1.5 in higher. The slot for the choke's heat and the cast letters are left off |
+| Exhaust manifolds | Worked out from `Studebaker-V8-image.jpg`, which looks at them about 53 degrees off square, so the arms' lines are good to a quarter inch or so |
+| Air cleaner | Size and shape off the same photo; its label is left off |
+| Fan | Four blades and no clutch, off the same photo. The GT Hawk's is orange |
+| Crankcase vent | From the valley cover's back to the carburetor's base, as in `289/1963-crankcase-vent.jpg`; its fittings are by eye |
+| Distributor | The R4's with a vacuum advance added, by eye |
+
+The files in `289/` are from [Bob Johnstone's Studebaker site](https://studebaker-info.org/); the intakes are on page 24 of the July 1998 *Turning Wheels*.
 
 `python3 tools/valve_gear.py studebaker --out assets/parts` builds the rocker gear under the covers. The manual is for the 1956 259 and 289; a post on the Avanti Owners Association forum says the R3 and R4 use the same rocker assembly. The head in `rocker-gear/assembled-roller-rockers.jpg` has Chrysler roller rockers fitted, so only its shaft, stands, springs and studs are the Studebaker's.
 

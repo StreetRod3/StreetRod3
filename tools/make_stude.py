@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Build a Studebaker V8 (the R4, 304.5 cubic inches) in SolidCraft and export it as a game GLB.
+"""Build a Studebaker V8 (the R4, 304.5 cubic inches, or a plain 289) in SolidCraft and export it as a game GLB.
 
     python3 tools/make_stude.py
+    python3 tools/make_stude.py --engine 289
 
 The 232, 259, 289 and the R4 share one deck, 10.06 in from the crank, and one bore spacing, 4.5 in:
 they differ in the bore and stroke, so one block and one pair of heads stand for all of them. This
 is the R4 of 1964, the 289 bored out to 304.5 with two four-barrels and no supercharger: red block,
 heads and pan, chrome valve covers and valley cover, an aluminum intake, one round polished air
 cleaner over both carburetors.
+
+The 289 is the four-barrel one of the 1963-64 Lark and Hawk: all black, one filler cap on each valve
+cover, an iron intake for one carburetor under a closed air cleaner with a snout, short exhaust
+manifolds, a vacuum advance on the distributor, a four-blade fan with no clutch, the hose from the
+valley cover to the carburetor. use() changes the numbers and parts that differ.
 
 The numbers are Studebaker's where it gives them; the heads and intake are scaled by the bore
 spacing from straight-on photos (reference/parts/studebaker-v8/; notes.md there says which one
@@ -33,7 +39,8 @@ The carburetors are a part of their own, afb.py's; carb_places() has where the t
 
 The castings are blended solids (castings.py) put into the design as meshes; the machined faces,
 bolts and turned parts are drawn. To change the engine, change the numbers and run it again. Writes
-resources/engines/engine-studebaker.sc and assets/parts/engine-studebaker.glb. Needs SolidCraft's
+resources/engines/engine-studebaker.sc and assets/parts/engine-studebaker.glb, or
+engine-studebaker-289 for the 289. Needs SolidCraft's
 command line and Blender.
 
 The design is in inches with the crank on the X axis: +X toward the back of the car, +Y to its
@@ -61,7 +68,7 @@ from make_sbc import CHROME, FILTER_CAN, SBC, ccw, hose_neck, p3, unit, v3  # no
 from make_sbf import grooves  # noqa: E402
 from make_bbc import pan_section  # noqa: E402
 from make_wedge import GLOSS_BLACK  # noqa: E402
-from make_vw import POLISHED, mat  # noqa: E402
+from make_vw import BRASS, POLISHED, mat  # noqa: E402
 from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 from headers import wrap, wrapped  # noqa: E402
 import castings as ca  # noqa: E402
@@ -149,7 +156,7 @@ COVER_SECTION = [(0.02, 0.0), (0.06, 0.6), (0.14, 1.3), (0.24, 2.0), (0.42, 2.5)
 COVER_HALF = 9.45
 COVER_END = 1.15
 COVER_BANDS = [-6.75, -2.25, 2.25, 6.75]
-CAP_X = (-4.5, 4.5)
+CAP_X = {1: (-4.5, 4.5), -1: (-4.5, 4.5)}      # the filler caps on each side
 CAP_C = 2.95
 COVER_BOLT_X = (-6.75, 6.75)
 COVER_BOLT_C = 1.98
@@ -199,6 +206,34 @@ STARTER = (-7.0, 0.4)
 PAN_SECTIONS = [(-10.3, 3.7, -3.2, 0.7), (-9.6, 3.8, -3.6, 0.8), (-4.0, 3.9, -4.0, 0.9), (-2.9, 3.9, -4.9, 1.0), (-1.9, 3.9, -6.5, 1.1), (-0.9, 3.9, -7.2, 1.2), (4.9, 3.9, -7.6, 1.2), (6.6, 3.9, -7.3, 1.2), (7.6, 3.9, -6.2, 1.1), (8.6, 3.9, -4.4, 0.9), (10.2, 3.7, -3.4, 0.8)]
 OIL_FILTER = (8.2, 7.6, 1.3)
 FILLER_TUBE = [(3.4, 4.7, -0.4), (5.0, 7.6, -0.4), (7.6, 11.0, 0.4), (9.9, 12.7, 3.0), (10.3, 12.8, 6.6), (10.3, 12.8, 9.8), (10.3, 12.8, 12.8)]
+
+# What the 289 has in place of the R4's.
+PLAIN = dict(
+    ENGINE="289", SIZE="289",
+    CAP_X={1: (4.5,), -1: (-4.5,)},     # one stamping turned end for end, so the caps are at opposite ends
+    CARB_X=(0.0,), PAD_TOP=13.1, UNDER=9.95, BORE_FOOT=11.2,
+    EX_FOOT=-3.75,
+)
+# Its exhaust manifold, off the factory's photo: (x, out from the ports' face, v up it), and how thick.
+EX_ARM = [(7.85, 0.05, 0.0), (7.8, 0.7, -0.05), (7.15, 1.2, -0.35), (5.6, 1.3, -0.55), (3.9, 1.3, -0.7), (2.3, 1.3, -1.2), (1.1, 1.3, -1.95), (0.25, 1.3, -2.95), (0.0, 1.3, -4.1)]
+EX_ARM_R = [0.8, 0.8, 0.8, 0.78, 0.84, 0.88, 0.92, 0.98, 1.0]
+EX_DROP = [(0.0, 0.05, 0.0), (0.0, 0.7, -0.05), (0.0, 1.4, -0.55), (0.0, 1.7, -1.5), (0.0, 1.55, -2.7), (0.0, 1.3, -4.1)]
+EX_DROP_R = [0.84, 0.82, 0.78, 0.76, 0.84, 0.98]
+# Its intake: a runner across the engine at each end, a tube curving into it out of the carburetor's pad.
+LEG_TOP = [(0.0, 12.15), (0.12, 12.3), (0.28, 12.55), (0.5, 12.6), (0.72, 12.55), (0.88, 12.3), (1.0, 12.15)]
+LEG_WIDE = [(0.0, 3.0), (0.5, 2.7), (1.0, 3.0)]
+SNOUT = (math.radians(140), 11.4, 1.3)       # the air cleaner's: its way (0 is back), how far out, half thick
+PLAIN_CLEANER_R = 6.3
+PCV = (6.85, -2.1)      # the vent's elbow on the valley cover
+
+ENGINE = "r4"
+
+
+def use(engine):
+    """Dress the engine as "r4" (as this file stands) or "289"."""
+    if engine == "289":
+        globals().update(PLAIN)
+
 
 RED = mat("studebaker_red", (0.46, 0.012, 0.016), 0.15, 0.36)
 FAN_ORANGE = mat("fan_orange", (0.72, 0.12, 0.015), 0.1, 0.4)
@@ -509,6 +544,26 @@ def cover_body(s):
     return crease_normals(p, tris, 50.0)
 
 
+def pcv(d):
+    """The 289's crankcase vent: an elbow on the valley cover and a valve, a hose up to the carburetor's base (in meshes())."""
+    x, y = PCV
+    d.cylinder("pcv_seat", (x, y, VALLEY_Z + 0.02), (0, 0, 1), 1.0, 0.32)
+    d.cylinder("pcv_elbow", (x, y, VALLEY_Z + 0.3), (0, 0, 1), 0.56, 0.6)
+    sk = d.sketch("XY", "PCV valve", offset=VALLEY_Z + 0.9)
+    d.hexagon((x, y), 0.72)
+    d.finish()
+    d.extrude(sk, "pcv_valve", 0.55)
+    d.cylinder("pcv_valve (10)", (x, y, VALLEY_Z + 1.45), (0, 0, 1), 0.44, 0.7)
+
+
+def pcv_hose():
+    x, y = PCV
+    z = PAD_TOP + 0.38
+    path = [(x, y, VALLEY_Z + 1.7), (x + 0.02, y, VALLEY_Z + 2.9), (x - 0.35, y + 0.1, z - 0.35), (x - 1.5, y + 0.6, z + 0.2), (x - 3.0, y + 1.1, z + 0.02), (2.72, -0.85, z)]
+    lo, hi = np.min(path, axis=0) - 0.6, np.max(path, axis=0) + 0.6
+    return ca.skin(lambda p: ca.tube(p, path, [0.3] * len(path)), lo, hi, 0.07, 700)
+
+
 def valve_covers(d):
     for s in (1, -1):
         u = v3(bank(s)[0])
@@ -523,7 +578,7 @@ def valve_covers(d):
             d.hexagon(to2d(o), 0.5)
             d.finish()
             d.extrude(sk, f"valve_bolt_{s}_{i}", 0.3)
-        for k, x in enumerate(CAP_X):
+        for k, x in enumerate(CAP_X[s]):
             o = cover_point(s, x, CAP_C, 2.72)
             for name, prof in ((f"oil_filler_cap_{s}_{k}", [(0.05, 0.0), (0.05, 0.85), (0.3, 0.9), (0.3, 1.2), (0.78, 1.22), (0.78, 0.0)]),
                                (f"oil_filler_top_{s}_{k}", [(0.8, 0.0), (0.8, 1.24), (1.45, 1.24), (1.62, 1.14), (1.68, 0.95), (1.68, 0.0)])):
@@ -539,6 +594,26 @@ def pad_ring(cx, by=0.0):
     ears = [Point(math.copysign(hx - 0.3, x), math.copysign(hy - 0.2, y)).buffer(0.42) for x, y in CARB_STUDS]
     ring = unary_union([box(-hx, -hy, hx, hy), *ears]).buffer(0.3).buffer(-0.3 + by).simplify(0.01)
     return [(cx + x, y) for x, y in list(ring.exterior.coords)[:-1]]
+
+
+def head_faces(solid, s, p):
+    """An intake cut off at bank s's face, its flanges on it."""
+    x, y, z = p.T
+    a = ((DECK * S45 + BORE_A * S45 - s * y) * S45 + (z - DECK * S45 + BORE_A * S45) * S45)
+    h = (s * y - DECK * S45 - BORE_A * S45) * S45 + (z - DECK * S45 + BORE_A * S45) * S45
+    xb = x - bank_x(s, 0.0)
+    w = (a - IN_MID[0]) * IN_DOWN[0] + (h - IN_MID[1]) * IN_DOWN[1]
+    out = (a - IN_MID[0]) * IN_OUT[0] + (h - IN_MID[1]) * IN_OUT[1]
+    side = s * y > 2.2
+    solid = np.where(side, ca.smax(solid, 0.012 - out, 0.03), solid)
+    solid = np.where(side, ca.smax(solid, np.abs(w) - 1.2 - 0.9 * np.maximum(out - 0.45, 0), 0.15), solid)
+    slab = np.maximum(out - IN_THICK, 0.012 - out)
+    flange = np.minimum(ca.outline(xb, w, IN_CENTER), ca.outline(np.abs(xb), w, IN_END))
+    solid = np.where(side, ca.smin(solid, ca.smax(flange, slab, 0.06), 0.2), solid)
+    for bx in (IN_BOLTS[0], IN_BOLTS[-1]):
+        o = at_intake(s, bx, 0.0, IN_THICK)
+        solid = ca.smax(solid, -ca.post(p, o, head_way(s, *IN_OUT), 0.42, 2.0, 0.05), 0.08)
+    return solid
 
 
 def intake_field(p):
@@ -564,28 +639,43 @@ def intake_field(p):
             solid = ca.smin(solid, ca.smax(one, UNDER + 0.15 - z, 0.4), 0.45)
         heat = ca.runner(p, [(shift, s * 6.0), (0.4 * shift, s * 3.4), (0.0, s * 1.4)], [(0.0, 11.95), (0.3, 12.3), (1.0, 12.85)], [(0.0, 1.35), (1.0, 1.35)], 0.45, 0.1)
         solid = ca.smin(solid, ca.smax(heat, UNDER + 0.15 - z, 0.4), 0.4)
-    # Cut off at the heads' faces, a flange on each.
     for s in (1, -1):
-        a = ((DECK * S45 + BORE_A * S45 - s * y) * S45 + (z - DECK * S45 + BORE_A * S45) * S45)
-        h = (s * y - DECK * S45 - BORE_A * S45) * S45 + (z - DECK * S45 + BORE_A * S45) * S45
-        xb = x - bank_x(s, 0.0)
-        w = (a - IN_MID[0]) * IN_DOWN[0] + (h - IN_MID[1]) * IN_DOWN[1]
-        out = (a - IN_MID[0]) * IN_OUT[0] + (h - IN_MID[1]) * IN_OUT[1]
-        side = s * y > 2.2
-        solid = np.where(side, ca.smax(solid, 0.012 - out, 0.03), solid)
-        solid = np.where(side, ca.smax(solid, np.abs(w) - 1.2 - 0.9 * np.maximum(out - 0.45, 0), 0.15), solid)
-        slab = np.maximum(out - IN_THICK, 0.012 - out)
-        flange = np.minimum(ca.outline(xb, w, IN_CENTER), ca.outline(np.abs(xb), w, IN_END))
-        solid = np.where(side, ca.smin(solid, ca.smax(flange, slab, 0.06), 0.2), solid)
-        for bx in (IN_BOLTS[0], IN_BOLTS[-1]):
-            o = at_intake(s, bx, 0.0, IN_THICK)
-            solid = ca.smax(solid, -ca.post(p, o, head_way(s, *IN_OUT), 0.42, 2.0, 0.05), 0.08)
+        solid = head_faces(solid, s, p)
     # The brackets' bosses on the left front and right rear runners.
     for bx, by in ((-5.4, -3.3), (-3.3, -3.3), (5.4, 3.3)):
         solid = ca.smin(solid, ca.post(p, (bx, by, 12.4), (0, 0, 1), 0.36, 1.25, 0.05, 0.06), 0.25)
     for cx in CARB_X:
         for bx, by, r in afb.BORES:
             solid = ca.smax(solid, -ca.post(p, (cx + bx, by, BORE_FOOT), (0, 0, 1), r + 0.02, 4.0, 0.02), 0.03)
+    return solid
+
+
+def plain_intake_field(p):
+    """The 289's iron intake: a leg across from head to head at each end and the heat crossover's
+    neck between them, the pad standing on all three."""
+    x, y, z = p.T
+    taper = np.clip((z - UNDER) / (PAD_TOP - UNDER), 0, 1)
+    solid = slab(np.maximum(np.abs(x) - (2.9 + 0.3 * taper), np.abs(y) - (2.1 + 0.45 * taper)), np.maximum(UNDER - z, z - PAD_TOP + 0.6), 0.4)
+    tower = ca.outline(x, y, pad_ring(CARB_X[0])) - 0.12 * np.maximum(PAD_TOP - z - 0.5, 0) + 0.02
+    solid = ca.smin(solid, ca.smax(tower, np.maximum(z - PAD_TOP + 0.1, PAD_TOP - 1.0 - z), 0.12), 0.35)
+    for e in (1, -1):
+        line = [(BANK_SHIFT + e * 4.75, 6.3), (BANK_SHIFT * 0.7 + e * 4.6, 3.6), (e * 4.35, 0.0), (-BANK_SHIFT * 0.7 + e * 4.6, -3.6), (-BANK_SHIFT + e * 4.75, -6.3)]
+        leg = ca.runner(p, [q for q, _ in make_fe.smooth(line, 0.1)], LEG_TOP, LEG_WIDE, 0.75, 0.1)
+        # The other pair of ports' own way in, a fat tube from the pad round the outside of the leg; both go to the right bank.
+        way = [(e * 2.3, -1.3, 12.0), (e * 3.9, -0.75, 12.05), (e * 5.05, 0.9, 12.0), (0.2 + e * 5.2, 2.9, 11.85), (0.35 + e * 4.85, 4.9, 11.45)]
+        leg = ca.smin(leg, ca.tube(p, way, [0.85, 0.95, 1.0, 0.95, 0.8]), 0.3)
+        solid = ca.smin(solid, ca.smax(leg, UNDER + 0.1 - z, 0.4), 0.45)
+    for s in (1, -1):
+        shift = bank_x(s, 0.0)
+        heat = ca.runner(p, [(shift, s * 6.0), (0.5 * shift, s * 3.7), (0.0, s * 1.6)], [(0.0, 11.9), (0.4, 12.15), (1.0, 12.5)], [(0.0, 1.5), (0.4, 1.7), (1.0, 3.6)], 0.5, 0.12)
+        solid = ca.smin(solid, ca.smax(heat, UNDER + 0.1 - z, 0.4), 0.4)
+        solid = head_faces(solid, s, p)
+    # The heat passage's plug on the left, the front leg's two bosses and its round seat.
+    solid = ca.smin(solid, ca.post(p, at_intake(-1, 0.0, -0.1, 0.45), head_way(-1, *IN_OUT), 0.36, 0.3, 0.05), 0.1)
+    for bx, by, r, top in ((-6.0, -3.9, 0.42, 12.45), (-3.5, -3.9, 0.42, 12.45), (-5.1, 2.5, 0.5, 13.0)):
+        solid = ca.smin(solid, ca.post(p, (bx, by, 11.2), (0, 0, 1), r, top - 11.2, 0.05, 0.06), 0.25)
+    for bx, by, r in afb.BORES:
+        solid = ca.smax(solid, -ca.post(p, (CARB_X[0] + bx, by, BORE_FOOT), (0, 0, 1), r + 0.02, 4.0, 0.02), 0.03)
     return solid
 
 
@@ -600,8 +690,9 @@ def intake(d):
             d.circle((cx + x, y), 0.16)
         d.finish()
         d.extrude(sk, f"{nm}_pad" + (f" ({10 * k})" if k else ""), 0.12)
-    d.cylinder(f"{nm}_boss_seats", (0.0, -0.75, 13.44), (0, 0, 1), 1.0, 0.03)
-    d.cylinder(f"{nm}_boss_seats (10)", (0.0, 1.95, 13.99), (0, 0, 1), 0.8, 0.03)
+    if ENGINE == "r4":
+        d.cylinder(f"{nm}_boss_seats", (0.0, -0.75, 13.44), (0, 0, 1), 1.0, 0.03)
+        d.cylinder(f"{nm}_boss_seats (10)", (0.0, 1.95, 13.99), (0, 0, 1), 0.8, 0.03)
     for s in (1, -1):
         n = head_way(s, *IN_OUT)
         for k, x in enumerate(IN_BOLTS):
@@ -620,6 +711,26 @@ def intake(d):
 
 
 # What stands on the carburetors.
+
+def plain_cleaner(d):
+    """The 289's closed black air cleaner: the tub, the deep lid stepped up to its middle, the snout
+    out to the right front with its end flared."""
+    z, r = PAD_TOP + afb.HEIGHT, PLAIN_CLEANER_R
+    o = (0.0, 0.0, 0.0)
+    d.revolve("air_cleaner_base", o, (0, 0, 1), (1, 0, 0),
+              [(z - 0.04, 0.0), (z - 0.04, 2.5), (z + 0.08, 3.2), (z + 0.14, r - 1.1), (z + 0.3, r - 0.55), (z + 0.65, r - 0.18), (z + 1.05, r - 0.04), (z + 1.12, r + 0.1), (z + 1.2, r + 0.1), (z + 1.2, 0.0)])
+    d.revolve("air_cleaner_lid", o, (0, 0, 1), (1, 0, 0),
+              [(z + 1.2, 0.0), (z + 1.2, r + 0.1), (z + 1.27, r + 0.08), (z + 1.3, r - 0.03), (z + 3.2, r - 0.08), (z + 3.5, r - 0.2), (z + 3.7, r - 0.45), (z + 3.76, r - 0.8), (z + 3.76, r - 1.35), (z + 3.94, r - 1.5), (z + 3.98, r - 1.8),
+               (z + 4.0, 3.1), (z + 4.15, 2.7), (z + 4.2, 2.4), (z + 4.2, 0.0)])
+    sk = d.sketch("XY", "Cleaner nut", offset=z + 4.2)
+    d.hexagon((0.0, 0.0), 0.5)
+    d.finish()
+    d.extrude(sk, "air_cleaner_wingnut", 0.25)
+    t, far, half = SNOUT
+    way, foot = np.array([math.cos(t), math.sin(t), 0.0]), np.array([0.0, 0.0, z + 2.4])
+    d.revolve("air_cleaner_snout", foot, way, (0, 0, 1),
+              [(r - 0.6, 0.0), (r - 0.6, half), (far - 0.3, half), (far - 0.12, half + 0.2), (far, half + 0.22), (far, half + 0.1), (far - 0.2, half - 0.06), (far - 1.6, half - 0.08), (far - 1.6, 0.0)])
+
 
 def cleaner(d):
     """One round cleaner over both carburetors: the pan, the element, the polished lid with the
@@ -649,6 +760,11 @@ def linkage(d):
     """The throttle's rod along the left side from the rear carburetor's lever to the front one's,
     and the fuel line between them."""
     y, z = -2.95, PAD_TOP + 0.95
+    if ENGINE != "r4":      # one carburetor: just the rod back from its lever
+        x0 = CARB_X[0] - 0.3
+        d.cylinder("linkage", (x0, y - 0.14, z), (0, 1, 0), 0.4, 0.45)
+        d.cylinder("linkage_rod", (x0, y - 0.05, z), unit([0.99, -0.06, 0.04]), 0.19, 8.6)
+        return
     x0, x1 = CARB_X[0] - 0.3, CARB_X[1] - 0.3
     d.cylinder("linkage_rod", (x0, y, z), (1, 0, 0), 0.19, x1 - x0)
     for k, x in enumerate((x0, x1)):
@@ -658,7 +774,7 @@ def linkage(d):
 
 def distributor(d):
     """Upright at the back of the valley: the long shank, the housing for its two sets of points,
-    the black cap and its towers. No vacuum advance."""
+    the black cap and its towers. The R4's has no vacuum advance, the 289's has."""
     o, z = np.array([*DIST, 0.0]), DIST_SEAT
     d.revolve("distributor_body", o, (0, 0, 1), (1, 0, 0),
               [(z - 0.1, 0.0), (z - 0.1, 0.95), (z + 0.2, 0.95), (z + 0.2, 0.66), (z + 1.9, 0.66), (z + 2.2, 1.55), (z + 2.45, 1.72), (z + 3.35, 1.72), (z + 3.35, 0.0)])
@@ -668,6 +784,13 @@ def distributor(d):
         t = 2 * math.pi * (k + 0.5) / 8
         d.cylinder(f"distributor_cap_tower_{k}", o + [1.1 * math.cos(t), 1.1 * math.sin(t), z + 4.6], (0, 0, 1), 0.6, 1.1)
     d.cylinder("distributor_cap_coil_tower", o + [0, 0, z + 4.8], (0, 0, 1), 0.7, 1.0)
+    if ENGINE != "r4":
+        arm = unit([-0.25, 0.97, 0.0])
+        zv = np.array([0, 0, z + 2.75])
+        d.cylinder("distributor_vacuum_arm", o + zv + 1.5 * arm, arm, 0.6, 0.9)
+        d.cylinder("distributor_vacuum", o + zv + 2.2 * arm, arm, 1.9, 0.8)
+        d.cone("distributor_vacuum_end", o + zv + 3.0 * arm, arm, 0.95, 0.4, 0.3)
+        d.cylinder("distributor_vacuum_nipple", o + zv + 3.25 * arm, arm, 0.25, 0.45)
     sk = d.sketch("XY", "Distributor clamp", offset=z + 0.2)
     d.c += wrapped([((DIST[0], DIST[1] + 0.55), 0.55), ((DIST[0], DIST[1] + 1.7), 0.34)])
     d.finish()
@@ -752,8 +875,32 @@ def manifold_field(q):
     return ca.smax(solid, 0.02 - out, 0.02)
 
 
+def plain_manifold_field(q):
+    """One of the 289's exhaust manifolds in the head's frame: an arm from each end port curving in and
+    down to the outlet below the middle, the middle port's own neck dropping into it from outside."""
+    x, a, h = q.T
+    out, v = EX_FACE - a, h - EX_H
+    m = np.stack([x, out, v], axis=1)
+    solid = np.minimum(*[ca.tube(m, [(e * px, o, w) for px, o, w in EX_ARM], EX_ARM_R) for e in (1, -1)])
+    solid = ca.smin(solid, ca.tube(m, EX_DROP, EX_DROP_R), 0.3)
+    for px, half, wide in EX_PORTS:
+        w, deep = (wide / 2 + 0.2, 0.62) if px == 0 else (0.86, 0.75)
+        solid = ca.smin(solid, ca.box(m, (px - w, 0.0, -EX_HIGH / 2 - 0.2), (px + w, deep, EX_HIGH / 2 + 0.18), 0.3), 0.3)
+        solid = ca.smin(solid, slab(ca.outline(x, h, ex_flange(px, half)), np.abs(out - 0.235) - 0.215, 0.05), 0.12)
+        for bx, bh in ex_bolts(px, half):       # room for the bolts' heads
+            solid = ca.smax(solid, -ca.post(m, (bx, 0.45, bh - EX_H), (0, 1, 0), 0.36, 3.0, 0.05), 0.08)
+        port = ca.box(m, (px - wide / 2, -1.0, -EX_HIGH / 2), (px + wide / 2, 0.36, EX_HIGH / 2), 0.15)
+        port = np.minimum(port, ca.box(m, (px - 0.4, -1.0, -0.45), (px + 0.4, 0.95, 0.45), 0.15))
+        solid = ca.smax(solid, -port, 0.03)
+    end, way = neck_end()
+    solid = ca.smax(solid, (np.stack([x, out, h], axis=1) - end) @ way, 0.02)
+    return ca.smax(solid, 0.02 - out, 0.02)
+
+
 def neck_end():
     """The middle of the trunk's end and the way out of it, in (x, out, h)."""
+    if ENGINE != "r4":
+        return np.array([0.0, EX_ARM[-1][1], EX_H + EX_FOOT]), np.array([0.0, 0.0, -1.0])
     slope = -2 * EX_LEAN[1] * (EX_LEAN[0] - EX_FOOT)
     way = unit([0.0, -slope, -1.0])
     return np.array([0.0, float(ex_middle(EX_FOOT)) + 0.1, EX_H + EX_FOOT + 0.3]), way
@@ -896,9 +1043,22 @@ def front(d):
 
 
 def fan(d):
-    """The orange five-blade fan, each blade riveted to an arm of its spider, on the finned clutch."""
+    """The orange five-blade fan, each blade riveted to an arm of its spider, on the finned clutch; the
+    289's black one has four blades and is bolted to the pump."""
     py, pz = PUMP
     hub = PUMP_HUB
+    if ENGINE != "r4":
+        d.cylinder("fan_spacer", (hub, py, pz), (-1, 0, 0), 2.6, hub - FAN_X - 0.35)
+        d.cylinder("fan_hub", (FAN_X + 0.35, py, pz), (-1, 0, 0), 5.3, 0.13)
+        d.cylinder("fan_hub (10)", (FAN_X + 0.22, py, pz), (-1, 0, 0), 1.0, 0.16)
+        sk = d.sketch("YZ", "Fan bolts", offset=FAN_X + 0.22)
+        for k in range(4):
+            t = math.radians(90 * k)
+            d.hexagon((py + 0.95 * math.cos(t), pz + 0.95 * math.sin(t)), 0.5)
+        d.finish()
+        d.extrude(sk, "fan_bolts", 0.25, "negative")
+        fan_blades(d, 4, 45, 0.78)
+        return
     d.cylinder("fan_spacer", (hub, py, pz), (-1, 0, 0), 2.6, 0.12)
     d.revolve("fan_clutch", p3(0.0, PUMP), (1, 0, 0), (0, 0, 1),
               [(hub - 0.1, 0.0), (hub - 0.1, 0.8), (FAN_X + 0.7, 0.9), (FAN_X + 0.5, 2.5), (FAN_X + 0.1, 2.7), (FAN_X - 0.5, 2.7), (FAN_X - 0.6, 2.5), (FAN_X - 0.62, 0.0)])
@@ -911,9 +1071,15 @@ def fan(d):
     d.extrude(sk, "fan_clutch_fins", 0.28, "negative")
     d.box("fan_clutch_strip", (FAN_X - 0.95, py - 0.22, pz - 1.4), (FAN_X - 0.85, py + 0.22, pz + 1.4))
     d.cylinder("fan_hub", (FAN_X + 0.35, py, pz), (-1, 0, 0), 6.2, 0.13)
+    fan_blades(d, 5, 90)
+
+
+def fan_blades(d, count, first, wide=1.0):
+    """The blades and their rivets: how many, where the first is, how wide against the R4's."""
+    py, pz = PUMP
     center = np.array([FAN_X + 0.29, py, pz])
-    for k in range(5):
-        t = math.radians(90 + 72 * k)
+    for k in range(count):
+        t = math.radians(first + 360 / count * k)
         radial, tangent = np.array([0.0, math.cos(t), math.sin(t)]), np.array([0.0, -math.sin(t), math.cos(t)])
         sks = []
         for j, (r, half, pitch) in enumerate(((2.5, 1.0, 24), (4.4, 1.75, 28), (7.0, 2.15, 27), (FAN_R - 0.4, 2.05, 25), (FAN_R, 1.5, 25))):
@@ -922,7 +1088,7 @@ def fan(d):
             across = np.cross(radial, chord)
             mid = center + r * radial
             sk, to2d = d.plane(mid, tangent, radial, f"Fan blade {k} section {j}")
-            d.poly([to2d(mid + e * half * chord + lift * across) for e, lift in ((1, 0), (0.45, 0.2), (-0.45, 0.2), (-1, 0), (-0.45, 0.1), (0.45, 0.1))])
+            d.poly([to2d(mid + e * half * wide * chord + lift * across) for e, lift in ((1, 0), (0.45, 0.2), (-0.45, 0.2), (-1, 0), (-0.45, 0.1), (0.45, 0.1))])
             d.finish()
             sks.append(sk)
         d.loft(f"fan_blades_{k}", sks)
@@ -980,6 +1146,8 @@ def bottom(d):
               [(oz, 0.0), (oz, 1.75), (oz + 0.25, 1.75), (oz + 0.8, 1.25), (oz + 1.65, 1.05), (oz + 1.75, 0.8), (oz + 1.75, 0.0)])
     d.cylinder("oil_filter_sender", (ox, oy, oz + 1.7), (0, 0, 1), 0.6, 0.5)
     d.revolve("oil_filter", (ox, oy, oz), (0, 0, -1), (1, 0, 0), [(0.0, 0.0), (0.0, 1.68), (0.15, 1.83), (4.4, 1.83), (4.62, 1.62), (4.7, 0.0)])
+    if ENGINE != "r4":      # filled through the valve covers' caps
+        return
     top = np.array(FILLER_TUBE[-1])
     d.revolve("oil_filler_tube_cap", top, (0, 0, 1), (1, 0, 0), [(-0.35, 0.72), (-0.35, 1.0), (0.45, 1.0), (0.62, 0.85), (0.62, 0.0), (0.0, 0.0), (0.0, 0.72)])
 
@@ -992,10 +1160,11 @@ def meshes():
     out, walls, floors = {}, [], []
     cut = bore_cut()
     zh = on_head(1, *HEAD_WATER)[1]
+    exhaust_field, inlet_field = (manifold_field, intake_field) if ENGINE == "r4" else (plain_manifold_field, plain_intake_field)
     jobs = {
         "head": lambda: ca.skin(head_field, (-HEAD_HALF - 0.3, EX_FACE - 0.3, -0.25), (HEAD_HALF + 0.3, 8.2, RAIL_H + 0.3), STEP, 10000),
-        "exhaust": lambda: ca.skin(manifold_field, (-9.6, EX_FACE - 4.6, EX_H + EX_FOOT - 0.4), (9.6, EX_FACE + 0.2, 3.3), STEP, 6500),
-        "intake": lambda: ca.skin(intake_field, (-8.0, -7.4, UNDER - 0.9), (8.0, 7.4, PAD_TOP + 0.3), STEP, 13000),
+        "exhaust": lambda: ca.skin(exhaust_field, (-9.6, EX_FACE - 4.6, EX_H + EX_FOOT - 0.4), (9.6, EX_FACE + 0.2, 3.3), STEP, 6500),
+        "intake": lambda: ca.skin(inlet_field, (-8.0, -7.4, UNDER - 0.9), (8.0, 7.4, PAD_TOP + 0.3), STEP, 13000),
         "water": lambda: ca.skin(water_field, (-14.0, -8.8, 4.3), (-9.0, 8.8, zh + 2.0), STEP, 6500),
     }
     with ThreadPoolExecutor(4) as pool:
@@ -1022,9 +1191,12 @@ def meshes():
         out[f"cylinder_head_{s}_water"] = em.disc(p3(bank_x(s, -HEAD_HALF) - 0.056, on_head(s, *HEAD_WATER)), (-1, 0, 0), 0.55, 20)
     out["engine_block_water_holes"] = em.merge([em.disc((BLOCK_FRONT - 0.204, s * WATER_PORT[0], WATER_PORT[1]), (-1, 0, 0), 0.6, 20) for s in (1, -1)])
     out["engine_block_distributor_hole"] = em.disc((*DIST, DIST_SEAT + 0.004), (0, 0, 1), 0.7, 24)
-    line = np.array(FILLER_TUBE)
-    out["oil_filler_tube"] = ca.skin(lambda p: ca.smax(ca.tube(p, line, [0.68] * len(line)), p[:, 2] - line[-1][2] + 0.1, 0.02),
-                                     line.min(axis=0) - 1.1, line.max(axis=0) + 1.1, 0.09, 900)
+    if ENGINE == "r4":
+        line = np.array(FILLER_TUBE)
+        out["oil_filler_tube"] = ca.skin(lambda p: ca.smax(ca.tube(p, line, [0.68] * len(line)), p[:, 2] - line[-1][2] + 0.1, 0.02),
+                                         line.min(axis=0) - 1.1, line.max(axis=0) + 1.1, 0.09, 900)
+    else:
+        out["pcv_hose"] = pcv_hose()
     out.update({"cylinder_bores": em.merge(walls), "engine_block_deck_holes": em.merge(floors)})
     return out
 
@@ -1036,7 +1208,7 @@ REDUCE = [
     ("valley_cover_bolts", 0), ("valley_cover", "n300"), ("valve_cover_bolt_seats", "n96"), ("oil_filler_cap", "n260"), ("oil_filler_top", "n260"), ("oil_filler_tube_cap", "n240"),
     ("cylinder_head_1_end_bolts", "n60"), ("cylinder_head_-1_end_bolts", "n60"), ("cylinder_head_1_end_plates", "n120"), ("cylinder_head_-1_end_plates", "n120"),
     ("intake_manifold_boss_seats", "n60"), ("intake_manifold_pad", "n700"), ("intake_clamps", "n120"), ("air_cleaner_lid_dimples", "n160"), ("air_cleaner_lid", "n2600"), ("air_cleaner_base", "n900"), ("air_cleaner_element", "n256"), ("air_cleaner_wingnut", 0),
-    ("linkage", "n80"), ("exhaust_manifold_outlet", "n400"), ("water_pump_bolts", "n60"), ("fan_clutch_strip", 0), ("fan_rivets", "n40"), ("oil_pan_bolts", 0),
+    ("air_cleaner_snout", "n500"), ("pcv", "n120"), ("distributor_vacuum", "n160"), ("linkage", "n80"), ("exhaust_manifold_outlet", "n400"), ("water_pump_bolts", "n60"), ("fan_clutch_strip", 0), ("fan_rivets", "n40"), ("oil_pan_bolts", 0),
     ("starter_band", "n200"), ("oil_filter_adapter", "n400"),
 ]
 FINISHES = [
@@ -1055,22 +1227,43 @@ FINISHES = [
 ]
 
 
+PLAIN_BLACK = mat("studebaker_black", (0.018, 0.018, 0.02), 0.15, 0.42)
+PLAIN_FINISHES = [      # the 289's, ahead of the R4's
+    ("head_bolt", PLAIN_BLACK), ("valley_cover", PLAIN_BLACK), ("valve_cover", GLOSS_BLACK), ("valve_bolt", STEEL),
+    ("intake_manifold_pad", MACHINED), ("intake_manifold_plenum_floor", BLACK), ("intake_manifold", PLAIN_BLACK),
+    ("timing_cover", PLAIN_BLACK), ("air_cleaner_lid", GLOSS_BLACK), ("fan_bolts", STEEL), ("fan_spacer", STEEL), ("fan", GLOSS_BLACK),
+    ("pcv_hose", RUBBER), ("pcv", BRASS), ("distributor_vacuum", STEEL),
+]
+
+
 def finish_for(name):
-    return next((finish for prefix, finish in FINISHES if name.startswith(prefix)), RED)
+    mine, paint = (FINISHES, RED) if ENGINE == "r4" else (PLAIN_FINISHES + FINISHES, PLAIN_BLACK)
+    return next((finish for prefix, finish in mine if name.startswith(prefix)), paint)
 
 
-STEPS = {"block": block, "valley": valley_cover, "deck": deck, "heads": heads, "covers": valve_covers, "intake": intake, "cleaner": cleaner,
-         "linkage": linkage, "distributor": distributor, "manifolds": manifolds, "front": front, "bottom": bottom}
+def dressed_cleaner(d):
+    cleaner(d) if ENGINE == "r4" else plain_cleaner(d)
+
+
+def vent(d):
+    if ENGINE != "r4":
+        pcv(d)
+
+
+STEPS = {"block": block, "valley": valley_cover, "deck": deck, "heads": heads, "covers": valve_covers, "intake": intake, "cleaner": dressed_cleaner,
+         "linkage": linkage, "distributor": distributor, "manifolds": manifolds, "front": front, "bottom": bottom, "vent": vent}
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--engine", default="r4", choices=("r4", "289"), help="the R4, or the plain 289 of 1963-64")
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc)")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--solidcraft", default="solidcraft-cli", help="solidcraft-cli, or the SolidCraft AppImage")
     ap.add_argument("--blender", default="blender", help="Blender, which thins the mesh")
     args = ap.parse_args()
-    stem = "engine-studebaker"
+    use(args.engine)
+    stem = "engine-studebaker" + ("" if ENGINE == "r4" else f"-{ENGINE}")
     sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "engines", stem + ".sc"))
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
     tool, blender = (shutil.which(t) or t for t in (args.solidcraft, args.blender))
