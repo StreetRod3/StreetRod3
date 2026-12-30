@@ -1,6 +1,6 @@
 # Studebaker V8 (232, 259, 289 and the R4's 304.5)
 
-The first one to be built is the R4: the 289 bored out to 304.5 cubic inches, with two four-barrels and no supercharger. The second is a plain 289 with one four-barrel. The links are in `source.md`. Everything here is used for shapes and dimensions only; nothing of it goes into the game.
+The first one to be built is the R4: the 289 bored out to 304.5 cubic inches, with two four-barrels and no supercharger. The second is a plain 289 with one four-barrel, the third the 232 of 1951. The links are in `source.md`. Everything here is used for shapes and dimensions only; nothing of it goes into the game.
 
 ## Dimensions
 
@@ -63,10 +63,27 @@ There is no ignition coil: none of the photos shows where the R4's was.
 | Exhaust manifolds | Worked out from `Studebaker-V8-image.jpg`, which looks at them about 53 degrees off square, so the arms' lines are good to a quarter inch or so |
 | Air cleaner | Size and shape off the same photo; its label is left off |
 | Fan | Four blades and no clutch, off the same photo. The GT Hawk's is orange |
-| Crankcase vent | From the valley cover's back to the carburetor's base, as in `289/1963-crankcase-vent.jpg`; its fittings are by eye |
+| Crankcase vent | From the valley cover's back to the carburetor's base, routed as in `289/1963-crankcase-vent.jpg`. The fittings are simplified: the drawing has a canister on the valley cover, a steel valve partway up, an elbow over it and a clamp at the carburetor |
 | Distributor | The R4's with a vacuum advance added, by eye |
 
 The files in `289/` are from [Bob Johnstone's Studebaker site](https://studebaker-info.org/); the intakes are on page 24 of the July 1998 *Turning Wheels*.
+
+### The 232
+
+`python3 tools/make_stude.py --engine 232` dresses the same block, heads and rocker gear as the first of these engines, the 1951 Commander's (120 hp): `engine-studebaker-232`. One Stromberg WW two-barrel, `carb-stromberg-ww` (`../stromberg-ww/`), stands on it. The renders are `renders/232-vs-photos.png` and `renders/232-both-sides.png`.
+
+| Part | Where it is from |
+| --- | --- |
+| Color | Olive drab, with the fan, pulleys, oil filler and water manifold: a search excerpt of a Studebaker Drivers Club post says so from paint left on an original 1951 block, and could not be opened to check. `a-Studebaker-V8-LF-315.webp` shows a lighter green. The covers are black, as they look in `a-st.webp`, a black and white photo |
+| Valve covers | The section off the 1956 manual, smooth outside, with four nuts: `232/1951-valve-cover-bulletin-2.jpg` draws the 1951 cover from below, a brace and a stud hole over each of the four stands, and `a-st.webp` and `a-Studebaker-V8-LF-315.webp` show no bands outside |
+| Intake | The 289's casting: the *Turning Wheels* page says two- and four-barrel intakes were one casting machined differently, and its top photo has the two-barrel pad's size and place |
+| Exhaust manifolds | Arms nearly level, off `a-st.webp`. The heat valve and its weight under the right one are left off |
+| Air cleaner | Oil bath, the can beside the carburetor on the right and a little behind it, with a ring of holes round its bottom, a neck up from the carburetor and the flat duct between them. Off `a-st.webp`, through a camera fitted to the head, cover and manifold bolts: the can comes out 7.5 in across and its lid 22 in over the crank. It is set about an inch farther out than it scales to, to clear the carburetor |
+| Generator | Place and size off `a-st.webp` the same way; its cradle and strap by eye |
+| Oil filler | At the front of the valley, from `232/parts-book-valley-cover-filler-and-draft-tube.jpg` and the same stand in `Studebaker-V8-image.jpg` |
+| Road draft tube | Out of the back of the valley cover, as in the same parts book page, and down behind the right head, where `a-st.webp` shows its lower half. The way between, under the distributor's vacuum unit and round the back of the head, is a guess that clears both |
+| Choke's heat tube | From the choke to the left exhaust manifold, off the right half of `a-283-crop-horz-crop.jpg` |
+| Oil filter | None: the canister was an option, and the spin-on one came with the 1962 block |
 
 `python3 tools/valve_gear.py studebaker --out assets/parts` builds the rocker gear under the covers. The manual is for the 1956 259 and 289; a post on the Avanti Owners Association forum says the R3 and R4 use the same rocker assembly. The head in `rocker-gear/assembled-roller-rockers.jpg` has Chrysler roller rockers fitted, so only its shaft, stands, springs and studs are the Studebaker's.
 
