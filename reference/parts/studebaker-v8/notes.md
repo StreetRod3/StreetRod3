@@ -44,6 +44,12 @@ Cylinders 1, 3, 5 and 7 are on the left bank and 2, 4, 6 and 8 on the right, fro
 | Water manifold, gear cover, pulleys, fan, fuel pump, oil filter and filler tube | By eye from `engines/` and the two photos of cars |
 | Which bank is ahead | The left, by the numbering; how far, 0.98 in, is an estimate from the width of two rods |
 | Fuel pump's boss on the gear cover | A guess: no photo shows how the pump is mounted |
-| Pan, starter, bellhousing flange, valve covers' section, alternator's place | By eye. The covers' two bolts and two caps are placed from photos taken at an angle |
+| Valve covers | The section is off `rocker-gear/1956-manual-section.jpg`. The bands are over the four rocker stands, the nuts on the outer two and the caps midway between, as the photos of the R3 and R4 cars show |
+| Rocker gear | Heights and places across the head off `rocker-gear/section-squared-inch-grid.png`, the manual's section turned square to the bank and scaled by the two rows of head bolts; the cover's rail comes out 3.50 in off the deck on it against the 3.56 in used. The rocker's widths and its 1.5 to 1 arms are off the 1550613 plan in `rocker-gear/rocker-plans.jpg`, the head's floor by eye from `heads/r3-intake-side.jpg` and `heads/r3-pair-above.jpg` |
+| Pan, starter, bellhousing flange, alternator's place | By eye |
 
-There is no ignition coil: none of the photos shows where the R4's was. The rocker gear under the covers is still to be made, as `tools/valve_gear.py` does for the other engines.
+There is no ignition coil: none of the photos shows where the R4's was.
+
+`python3 tools/valve_gear.py studebaker --out assets/parts` builds the rocker gear under the covers. The manual is for the 1956 259 and 289; a post on the Avanti Owners Association forum says the R3 and R4 use the same rocker assembly. The head in `rocker-gear/assembled-roller-rockers.jpg` has Chrysler roller rockers fitted, so only its shaft, stands, springs and studs are the Studebaker's.
+
+The files in `rocker-gear/` are from [Bob Johnstone's Studebaker site](https://studebaker-info.org/): four pages of the [1956 shop manual's V8 chapter](https://studebaker-info.org/Tech/MANUALS/StudemanV8/studemanv8.html) (pages 35, 48, 50 and 51), the [rocker plans](https://studebaker-info.org/Tech/Engine/rockers/sdcf1933783mvv.html) and the assembled head.

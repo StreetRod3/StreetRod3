@@ -143,13 +143,16 @@ HEAD_WATER = (5.45, 2.35)       # and on the heads' ends (a, h)
 VALLEY_COVER = (-9.2, 7.35, 3.1)       # from, to, half wide
 
 # Valve covers.
-COVER_SECTION = [(0.02, 0.0), (0.06, 0.5), (0.22, 1.5), (0.55, 2.25), (1.15, 2.62), (2.2, 2.72), (3.3, 2.6), (4.0, 2.15), (4.4, 1.3), (4.62, 0.5), (4.66, 0.0)]     # (c, lift)
+# Its section is off the shop manual's (reference/parts/studebaker-v8/rocker-gear). The bands pressed
+# across it are over the rocker gear's four stands, its nuts on the outer two, its caps between.
+COVER_SECTION = [(0.02, 0.0), (0.06, 0.6), (0.14, 1.3), (0.24, 2.0), (0.42, 2.5), (0.95, 2.78), (1.9, 2.9), (2.9, 2.88), (3.65, 2.72), (4.2, 2.35), (4.42, 1.7), (4.54, 0.6), (4.6, 0.0)]     # (c, lift)
 COVER_HALF = 9.45
 COVER_END = 1.15
-COVER_BANDS = [-5.2, -0.6, 4.0]
-CAP_X = (-3.9, 6.3)
-CAP_C = 2.35
-COVER_BOLT_X = (-6.7, 1.1)
+COVER_BANDS = [-6.75, -2.25, 2.25, 6.75]
+CAP_X = (-4.5, 4.5)
+CAP_C = 2.95
+COVER_BOLT_X = (-6.75, 6.75)
+COVER_BOLT_C = 1.98
 
 # The intake, in the car's frame.
 CARB_X = (-3.85, 3.85)
@@ -514,15 +517,14 @@ def valve_covers(d):
         d.finish()
         d.extrude(sk, f"valve_cover_{s}", 0.12)
         for i, x in enumerate(COVER_BOLT_X):
-            o = cover_point(s, x, 1.15, 2.4)
-            way = head_way(s, -0.35, 0.94)
-            d.cylinder(f"valve_cover_bolt_seats_{s} ({10 + i})", o - 0.1 * way, way, 1.0, 0.42)
-            sk, to2d = d.plane(o + 0.32 * way, (1, 0, 0), way, f"Cover bolt {s} {i}")
-            d.hexagon(to2d(o), 0.56)
+            o = cover_point(s, x, COVER_BOLT_C, 2.82)
+            d.cylinder(f"valve_cover_bolt_seats_{s} ({10 + i})", o - 0.15 * u, u, 1.0, 0.3)
+            sk, to2d = d.plane(o + 0.15 * u, (1, 0, 0), u, f"Cover bolt {s} {i}")
+            d.hexagon(to2d(o), 0.5)
             d.finish()
-            d.extrude(sk, f"valve_bolt_{s}_{i}", 0.36)
+            d.extrude(sk, f"valve_bolt_{s}_{i}", 0.3)
         for k, x in enumerate(CAP_X):
-            o = cover_point(s, x, CAP_C, 2.6)
+            o = cover_point(s, x, CAP_C, 2.72)
             for name, prof in ((f"oil_filler_cap_{s}_{k}", [(0.05, 0.0), (0.05, 0.85), (0.3, 0.9), (0.3, 1.2), (0.78, 1.22), (0.78, 0.0)]),
                                (f"oil_filler_top_{s}_{k}", [(0.8, 0.0), (0.8, 1.24), (1.45, 1.24), (1.62, 1.14), (1.68, 0.95), (1.68, 0.0)])):
                 d.revolve(name, o, u, (1, 0, 0), prof)

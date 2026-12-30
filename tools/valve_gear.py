@@ -9,6 +9,7 @@
     python3 tools/valve_gear.py slant6 --out DIR # the slant six's
     python3 tools/valve_gear.py chevy-235 --out DIR # the Stovebolt's
     python3 tools/valve_gear.py fe --out DIR # the Ford FE's
+    python3 tools/valve_gear.py studebaker --out DIR # the Studebaker V8's
 
 Each GLB's meshes are written as a SolidCraft design too, resources/engines/STEM.sc, with every
 piece a mesh body of its own: --sc DIR puts them elsewhere, --sc none skips them.
@@ -75,6 +76,12 @@ floor between the drawings' heights is by eye, after a photo of a pair of heads 
 The Ford FE's covers are drawn in a frame of their own and turned to each side, the same part for
 both. Their bodies are fields skinned by castings.py, with everything on top draped over them: the
 Cobra Jet's fins, set out from Ford's drawing of the cover, and the Power by Ford name.
+
+The Studebaker V8's is off the 1956 shop manual (reference/parts/studebaker-v8/rocker-gear): its
+section of the engine squared to the bank and scaled by the head bolts, with a plan of the late
+rocker for its widths and the photos of the R3's heads for the floor. One shaft on four stands, a
+rocker straight out each side of each, springs between the pairs; the inner head bolts go down
+through the stands, and the outer two stands' screws run on up as the cover's studs.
 """
 import argparse
 import json
@@ -95,6 +102,7 @@ import make_hemi as hemi  # noqa: E402
 import make_sbc as sbc  # noqa: E402
 import make_sbf as sbf  # noqa: E402
 import make_slant6 as slant  # noqa: E402
+import make_stude as stude  # noqa: E402
 import make_235 as stove  # noqa: E402
 import make_wedge as wedge  # noqa: E402
 import mopar_lettering  # noqa: E402
@@ -2700,7 +2708,134 @@ def fe_meshes():
     return {"valve-gear": gear, **covers}
 
 
-ENGINES = {"sbc": sbc_meshes, "fe": fe_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351"),
+# The Studebaker V8. In its heads' own frame, make_stude.py's: x along the bank from its middle, a in
+# across the deck, h up off it.
+STUDE_SHAFT = (5.0, 4.73, 0.41)         # a, h, radius
+STUDE_STANDS = (-6.75, -2.25, 2.25, 6.75)
+STUDE_STAND = (3.5, 5.42, 0.5)          # its foot and its top, half along the shaft
+STUDE_POSTS = ((4.22, 0.31), (5.57, 0.4))       # round its screw and round the head bolt: a, radius
+STUDE_SEAT = (3.32, 3.15)               # a spring's
+STUDE_LEAN = (0.0, 0.115, 0.9934)
+STUDE_STEM = 1.98                       # from there to the stem's tip
+STUDE_HUB = (0.575, 0.415)              # a rocker's, round the shaft: radius, half along
+STUDE_ADJUSTER = 0.98                   # across from the shaft; the valve's end is 1.5 times that
+# The arm side on, across from the shaft (+ toward the pushrod) and up from it.
+STUDE_ARM = [(0.0, 0.57), (-0.4, 0.66), (-0.8, 0.8), (-1.15, 0.83), (-1.45, 0.76), (-1.64, 0.6), (-1.68, 0.47), (-1.5, 0.4), (-1.3, 0.42),
+             (-1.08, 0.47), (-0.8, 0.36), (-0.5, 0.05), (0.0, -0.2), (0.7, 0.0), (0.7, 0.4)]
+STUDE_PADS = [(-3.5, 4.95), (3.5, 4.95)]        # the machined flats over the intake ports
+STUDE_STUD = 7.04                       # how high the cover's studs reach
+STUDE_TRIANGLES = {"floor": 6000, "stand": 520, "rocker": 520}
+
+
+def stude_floor(q):
+    """The top of a head inside its cover: the springs' ledge, a flat down the middle, the trough the
+    pushrods come up in, the bolts' bosses and the flats at the rail's height, the walls round it."""
+    x, a, h = q.T
+    a0, a1, half, deep = stude.POCKET
+    foot, top = stude.RAIL_H - deep + 0.01, stude.RAIL_H - 0.008
+    solid = -ca.box(q, (-half + 0.08, a0 + 0.08, 2.76), (half - 0.08, a1 - 0.08, 9), 0.28)
+    ledge = ca.box(q, (-half, a0 - 1, 1), (half, 4.1, STUDE_SEAT[1]), 0.1)
+    # The oil's ways down at the ends of the ledge.
+    for side in (1, -1):
+        ledge = ca.smax(ledge, -ca.box(q, np.minimum((side * 8.55, 2.7, 2.76), (side * 9.6, 3.5, 5)), np.maximum((side * 8.55, 2.7, 2.76), (side * 9.6, 3.5, 5)), 0.2), 0.1)
+    solid = ca.smin(solid, ledge, 0.12)
+    solid = ca.smin(solid, ca.box(q, (-half - 1, 3.92, 1), (half + 1, 5.0, 3.4), 0.08), 0.15)
+    solid = ca.smin(solid, np.maximum(0.72 * (a - 5.0) + 0.69 * (h - 3.3), h - 3.4), 0.2)       # down into the trough
+    for bx, ba in [b for b in stude.HEAD_BOLTS_IN if b[1] < 5] + STUDE_PADS + [(v, p[0]) for v in STUDE_STANDS for p in STUDE_POSTS]:
+        r = 0.95 if (bx, ba) in STUDE_PADS else 0.32 if ba == STUDE_POSTS[0][0] else 0.42
+        solid = ca.smin(solid, ca.post(q, (bx, ba, 1), (0, 0, 1), r, STUDE_STAND[0] - 1, 0.02, 0.05), 0.12)
+        if ba == STUDE_POSTS[1][0]:     # a web ties it to the rail
+            solid = ca.smin(solid, ca.box(q, (bx - 0.1, ba, 1), (bx + 0.1, a1 + 0.5, STUDE_STAND[0]), 0.03), 0.15)
+    # The springs' own seats, let in where the flat runs over them.
+    lean = np.array(STUDE_LEAN)
+    for v in stude.VALVE_X:
+        solid = ca.smax(solid, -ca.post(q, np.array([v, *STUDE_SEAT]) + 0.0 * lean, lean, 0.74, 3, 0.04), 0.05)
+    return ca.smax(solid, ca.box(q, (-half + 0.015, a0 + 0.015, foot), (half - 0.015, a1 - 0.015, top), 0.3), 0.01)
+
+
+def stude_stand(q):
+    """A stand about its middle on the shaft, in the head's own a and h."""
+    x, a, h = q.T
+    sa, sh, _ = STUDE_SHAFT
+    foot, top, half = STUDE_STAND
+    solid = ca.post(q, (-half, sa, sh), (1, 0, 0), 0.6, 2 * half, 0.04)
+    for (pa, r), high in zip(STUDE_POSTS, (top, top + 0.03)):
+        solid = ca.smin(solid, ca.post(q, (0, pa, foot), (0, 0, 1), r, high - foot, 0.03), 0.12)
+    solid = ca.smin(solid, ca.box(q, (-0.2, STUDE_POSTS[0][0], foot), (0.2, STUDE_POSTS[1][0], top - 0.06), 0.05), 0.12)
+    # The arch cored under it, and its feet flat.
+    solid = ca.smax(solid, -ca.post(q, (-1, 4.86, foot - 0.02), (1, 0, 0), 0.24, 2, 0.02), 0.06)
+    return ca.smax(solid, foot + 0.005 - h, 0.01)
+
+
+def stude_rocker(q):
+    """A rocker about its shaft's middle: x along it, across toward the pushrod, up."""
+    x, c, u = q.T
+    r, half = STUDE_HUB
+    hub = ca.post(q, (-half, 0, 0), (1, 0, 0), r, 2 * half, 0.04)
+    edge = ca.outline(c, u, STUDE_ARM)
+    arm = np.minimum(ca.smax(edge, np.abs(x) - 0.1, 0.06), ca.smax(edge + 0.11, np.abs(x) - 0.19, 0.08))
+    pad = ca.smax(ca.post(q, (0, -1.5 * STUDE_ADJUSTER, 0.39), (0, 0, 1), 0.27, 0.3, 0.12), edge - 0.02, 0.03)
+    solid = ca.smin(ca.smin(hub, arm, 0.16), pad, 0.08)
+    return ca.smin(solid, ca.post(q, (0, STUDE_ADJUSTER, -0.18), (0, 0, 1), 0.385, 0.83, 0.05), 0.2)
+
+
+def stude_gear():
+    """One head's gear in the head's frame, the same for both heads: {part: mesh}."""
+    flat = Rail((0, 0, 0), (0, 1, 0), (0, 0, 1))
+    springs, arms, steel, holes = [], [], [], []
+    moved = lambda mesh, by: (mesh[0] + np.asarray(by, float), mesh[1], mesh[2])
+    a0, a1, half, deep = stude.POCKET
+    a, h, r = STUDE_SHAFT
+    foot, top, _ = STUDE_STAND
+    casting = [ca.skin(stude_floor, (-half - 0.1, a0 - 0.1, 2.3), (half + 0.1, a1 + 0.1, 3.7), 0.07, STUDE_TRIANGLES["floor"])]
+    stand = ca.skin(stude_stand, (-0.7, 3.7, 3.4), (0.7, 6.15, 5.6), 0.06, STUDE_TRIANGLES["stand"])
+    rocker = ca.skin(stude_rocker, (-0.6, -1.85, -0.75), (0.6, 1.5, 1.0), 0.05, STUDE_TRIANGLES["rocker"])
+    end = stude.VALVE_X[-1] + STUDE_HUB[1]
+    steel.append(rocker_shaft(flat, -end - 0.36, end + 0.36, a, h, r))
+    washer = lambda at, way, wide, thick: lathe(at, way, [(0, 0), (0, wide), (thick, wide), (thick, 0)], 18)
+    for x in STUDE_STANDS:
+        casting.append(moved(stand, (x, 0, 0)))
+        (sa, _), (ba, _) = STUDE_POSTS
+        steel += [washer(flat.at(x, sa, top - 0.01), flat.u, 0.28, 0.06), hexagon(flat.at(x, sa, top + 0.05), flat.u, 0.5, 0.22)]
+        if abs(x) > 5:      # the cover's stud
+            steel.append(bar(flat.at(x, sa, top + 0.2), flat.u, 0.155, STUDE_STUD - top - 0.2, 12, 0.03))
+        steel += [washer(flat.at(x, ba, top + 0.02), flat.u, 0.4, 0.06), hexagon(flat.at(x, ba, top + 0.08), flat.u, 0.62, 0.3)]
+    for x, ba in stude.HEAD_BOLTS_IN:
+        if ba < 5:
+            steel += [washer(flat.at(x, ba, foot - 0.01), flat.u, 0.39, 0.07), hexagon(flat.at(x, ba, foot + 0.06), flat.u, 0.62, 0.3)]
+    lean = np.array(STUDE_LEAN)
+    for x, rod in zip(stude.VALVE_X, stude.PUSHROD_X):
+        valve_stack(flat.at(x, *STUDE_SEAT), lean, springs, steel, 1.12, STUDE_STEM - 1.955, 0.75, (5, 13))
+        arms.append(moved(rocker, (x, a, h)))
+        # The adjuster up into its boss from below, its hex head cupped over the pushrod's end.
+        c = a + STUDE_ADJUSTER
+        steel += [hexagon(flat.at(x, c, h - 0.5), flat.u, 0.5625, 0.24), lathe(flat.at(x, c, h - 0.27), flat.u, [(0, 0.2), (0.12, 0.2)], 12),
+                  lathe(flat.at(x, c, h + 0.64), flat.u, [(0, 0.2), (0.04, 0.2), (0.04, 0.09), (0.0, 0.09)], 14)]
+        cup, low = flat.at(x, c, h - 0.45), flat.at(rod, stude.PUSHROD_A, 2.78)
+        steel.append(bar(low, em.unit(cup - low), 0.155, float(np.linalg.norm(cup - low)), 12))
+        holes.append(em.disc(low + 0.008 * flat.u, flat.u, 0.29, 18))
+    # The springs that hold the rockers out against their stands, and the washers and pins at the ends.
+    for i in (1, 3, 5):
+        x0, x1 = stude.VALVE_X[i] + STUDE_HUB[1] + 0.02, stude.VALVE_X[i + 1] - STUDE_HUB[1] - 0.02
+        for x in (x0, x1 - 0.05):
+            steel.append(lathe(flat.at(x, a, h), flat.x, [(0, r - 0.01), (0, r + 0.13), (0.05, r + 0.13), (0.05, r - 0.01)], 20))
+        springs.append(spring(flat.at(x0 + 0.05, a, h), flat.x, r + 0.06, 0.085, x1 - x0 - 0.1, 11.0, 4, 12))
+    for turn in (1, -1):
+        for k in range(3):
+            wide = r + 0.13 + 0.03 * (k % 2)
+            steel.append(lathe(flat.at(turn * (end + 0.02 + 0.06 * k), a, h), turn * flat.x, [(0, r - 0.01), (0, wide), (0.05, wide), (0.05, r - 0.01)], 20))
+        steel.append(bar(flat.at(turn * (end + 0.25), a, h - r - 0.12), flat.u, 0.045, 2 * r + 0.2, 8))
+        holes.append(em.disc(flat.at(turn * 8.95, 3.08, 2.772), flat.u, 0.2, 16))
+    return {"casting": em.merge(casting), "springs": em.merge(springs), "arms": em.merge(arms), "steel": em.merge(steel), "holes": em.merge(holes)}
+
+
+def stude_meshes():
+    """The Studebaker's gear: {stem: {name: mesh}}."""
+    one = stude_gear()
+    return {"valve-gear": {f"cylinder_head_{s}_rocker_{part}": stude.placed(s, mesh) for s in (1, -1) for part, mesh in one.items()}}
+
+
+ENGINES = {"sbc": sbc_meshes, "fe": fe_meshes, "studebaker": stude_meshes, "bbc-454": bbc_meshes, "sbf-302": lambda: sbf_meshes("302"), "sbf-351": lambda: sbf_meshes("351"),
            "hemi-426": hemi_meshes, "wedge-383": lambda: wedge_meshes("383"), "wedge-440": lambda: wedge_meshes("440"),
            "slant6": slant_meshes, "chevy-235": stove_meshes}
 
