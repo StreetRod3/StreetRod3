@@ -55,7 +55,7 @@ The Mouse tab under Controls enables steering and acceleration/braking independe
 | B | Bookshelf |
 | C | Your cars |
 | P | Paint job |
-| I | Car stats |
+| I | Car stats, including concentration |
 | D | Drive out to free roam |
 | G | Drive to the gas station |
 | Space | Skip the garage departure animation |
@@ -64,11 +64,11 @@ The Mouse tab under Controls enables steering and acceleration/braking independe
 | R | Radio on and off |
 | Ctrl+0 (Cmd+0 on a Mac) | Put the view back |
 
-With the mouse, drag with the right button to turn the view, and scroll to zoom.
+With the mouse, drag with the right button to turn the view, and scroll to zoom. In the St. Louis garage, the plate on the desk next to the papers and the bottle lists takeaway food, with Eat now beside each entry.
 
 In lists of cars and spare parts, the number keys pick an entry. In your cars, S switches to the car, L sells it, and F closes the list. In spare parts, S sells the part. When selling a car, type the price or move it by $50 with Up and Down, then Enter or O offers it and Esc or N walks away.
 
-With the city map up close, 1 drives to the drive-in, 2 to the gas station, and 3 to Royal Rods (California only). The sheet is titled with the town you are in. The wide arrow at the far side of the sheet is the other town: clicking it drives out that side of town and into that town's garage. California's arrow is on the right, St. Louis's on the left.
+With the city map up close, 1 drives to the drive-in, 2 to the gas station, and 3 to Royal Rods in California or House of Pleasure in St. Louis. The sheet is titled with the town you are in. The wide arrow at the far side of the sheet is the other town: clicking it drives out that side of town and into that town's garage. California's arrow is on the right, St. Louis's on the left.
 
 ### Other places
 
@@ -94,10 +94,13 @@ With the city map up close, 1 drives to the drive-in, 2 to the gas station, and 
 | Drive-in | Enter | Race the rival who is there |
 | Drive-in | H | Look under the rival's hood |
 | Royal Rods | P | Open the new-parts catalog |
-| Gas station, drive-in, Royal Rods | G | Back to the garage |
-| Gas station, drive-in, Royal Rods | D | Town cruise |
+| House of Pleasure | click the server | Open the food menu |
+| House of Pleasure | click the menu | Bring the menu up close, as the garage map does |
+| Gas station, drive-in, Royal Rods, House of Pleasure | G | Back to the garage |
+| Gas station, drive-in, Royal Rods, House of Pleasure | D | Town cruise |
 
 At Royal Rods, click a labeled shelf or the wheel and tire stands on the left wall to browse that type of part, or click the folder on the counter to open the full catalog.
+At House of Pleasure, click the server to order one of five plates, lightest first. Each plate has Eat here and Takeaway. Eat here pays for the plate and it is eaten at once. Takeaway pays for the plate, the server says "Here's your" and the plate and the name on the driving license, and the plate goes into equipment. In the St. Louis garage, the plate on the desk next to the papers and the bottle lists that food, and Eat now eats one entry. Click the menu on the back wall to bring it up close. Each plate there has the same two buttons. Eat here takes the price off the bankroll and a speech bubble about a quarter of the way across and halfway down the screen says the plate was delicious. Takeaway uses the server's line. Click the title or Esc puts the menu back. Each meal raises concentration a little, more for a dearer plate. Eating too much drops concentration below zero. Concentration walks back to zero over time, shows on the car stats (I in the garage), stays when you change town, and is kept in the save.
 Click a poster to view it larger; use the close button or Esc to return to the store.
 Hover over an interactive item or button to see its action in the bottom status bar.
 
