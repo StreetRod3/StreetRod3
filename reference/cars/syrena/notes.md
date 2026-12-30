@@ -52,7 +52,7 @@ What the drawing doesn't settle, and was chosen:
 - The orange on the seats is drawn as piping around the light grey insert; the drawing's labels point at that edge.
 - The turn signal stalk, the door pulls and the pedals' exact shapes.
 
-Still to come: wheel tubs, underbody, engine bay, hood opening, plates, hubcaps, textures.
+Still to come: the opening trunk lid, the engine bay's sheet metal, rear axles about 5 cm shorter a side than the Beetle's, wheel tubs, underbody, plates, hubcaps, textures.
 
 ## The real car
 
@@ -65,7 +65,8 @@ Still to come: wheel tubs, underbody, engine bay, hood opening, plates, hubcaps,
 
 - It is a kit car, a rebuilt Syrena Sport, since the one prototype was destroyed, so some liberties can be taken.
 - It gets the real car's fixed roof, in gloss black. An open version could come later.
-- It runs a stand-in engine with rear-wheel drive at first. The flat twin and front-wheel drive are jobs of their own.
+- It runs a VW 1600 in the back, as many kit cars did, on the Beetle's transaxle. A small-block Ford up front was tried first and its air cleaner stood 10 cm out of the hood. Only VW engines fit it. The flat twin and front-wheel drive are jobs of their own.
+- The engine has the Type 3's flat cooling, since the Beetle's shroud is 5 to 8 cm too tall for the trunk lid, and dual Kadrons (`reference/parts/vw-1600/notes.md`, "The flat cooling").
 
 ## Links
 

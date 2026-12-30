@@ -3,6 +3,7 @@
 
     python3 tools/make_vw.py            # the engine in its stock dress
     python3 tools/make_vw.py --bare     # without the dress
+    python3 tools/make_vw.py pancake    # with the Type 3's flat cooling (vw_pancake.py)
     python3 tools/make_vw.py kadrons    # the dual carburetors alone
     python3 tools/make_vw.py transaxle  # the gearbox and the swing axles alone
     python3 tools/make_vw.py PART       # a speed part alone: idas, covers, stinger, muffler,
@@ -77,7 +78,7 @@ from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STEMS = {"engine": "engine-vw-1600", "kadrons": "vw-1600-intake-kadron", "transaxle": "vw-transaxle",
+STEMS = {"engine": "engine-vw-1600", "pancake": "engine-vw-1600-pancake", "kadrons": "vw-1600-intake-kadron", "transaxle": "vw-transaxle",
          "idas": "vw-1600-intake-ida", "covers": "vw-1600-valve-covers-finned", "stinger": "vw-1600-header-stinger",
          "muffler": "vw-1600-header-muffler", "distributor": "vw-1600-distributor-009",
          "bigbore88": "vw-1600-big-bore-88", "bigbore94": "vw-1600-big-bore-94"}
@@ -165,10 +166,10 @@ FINISHES = [
     ("valve_cover_bail", STEEL), ("valve_cover_bolts", STEEL), ("valve_cover_gasket", CORK), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED), ("valve_cover", COVER), ("spark_plug_base", STEEL), ("spark_plug_tip", STEEL),
     ("spark_plug", PORCELAIN), ("oil_pump", CASE), ("oil_strainer_bolt", STEEL), ("oil_strainer", STEEL),
     ("crank_snout", STEEL), ("flywheel", CAST_IRON),
-    ("fan_shroud_screws", STEEL), ("fan_shroud", COVER), ("cooling_fan", SATIN_ALUMINUM), ("cooling_tin_seals", RUBBER),
+    ("fan_shroud_screws", STEEL), ("fan_shroud_bolts", STEEL), ("fan_shroud_cast", CAST_ALUMINUM), ("fan_shroud", COVER), ("cooling_fan", SATIN_ALUMINUM), ("cooling_tin_seals", RUBBER),
     ("cooling_tin_screws", STEEL), ("cooling_tin", COVER), ("oil_cooler", STEEL),
     ("generator_slots", BLACK), ("generator_bolts", STEEL), ("generator_strap", STEEL), ("generator_stand", CAST_ALUMINUM), ("generator", COVER),
-    ("oil_filler_cap", COVER), ("pulley_bolts", STEEL), ("pulley", STEEL), ("belt", RUBBER),
+    ("oil_filler_cap", COVER), ("oil_filler_box", COVER), ("pulley_bolts", STEEL), ("pulley", STEEL), ("belt", RUBBER),
     ("distributor_cap_red", RED_CAP), ("distributor_cap", CAP), ("distributor_wire", WIRE), ("distributor_condenser", STEEL), ("distributor", SATIN_ALUMINUM), ("coil_hardware", STEEL), ("coil_lead", RUBBER), ("coil", BLACK),
     ("plug_wire", RUBBER), ("fuel_pump_nuts", STEEL), ("fuel_pump", CAST_ALUMINUM), ("fuel_line", STEEL), ("fuel_hoses", RUBBER), ("fuel_tee", BRASS), ("linkage_bar", SATIN_ALUMINUM), ("linkage", STEEL),
     ("intake_manifold_nuts", STEEL), ("intake_manifold_cast", CAST_ALUMINUM), ("intake_manifold", PIPE),
@@ -1027,7 +1028,9 @@ def dist_at(h, r=0.0, t=0.0):
     return DIST_FOOT + DIST_AXIS * h + r * (math.cos(t) * X + math.sin(t) * e2)
 
 
-def distributor():
+def distributor(vacuum=(-0.75, -0.66)):
+    """Its body, cap, vacuum can, clamp and towers; `vacuum` is the way the can points, along the
+    engine and to the right."""
     a = DIST_AXIS
     body = [lathe(dist_at(38), a, [(0, 13), (14, 13), (14, 16), (24, 16), (30, 22), (42, 30), (74, 31), (76, 33), (80, 33), (80, 0)], 28)]
     cap = [lathe(dist_at(118), a, [(0, 0), (0, 33.5), (8, 33.5), (12, 31), (30, 25), (32, 23), (32, 0)], 28)]
@@ -1035,7 +1038,7 @@ def distributor():
     cap += [lathe(t, a, [(-4, 7.5), (19, 6.5), (19, 0)], 14) for t in towers]
     side = -np.cross(a, X)
     can = dist_at(92)
-    away = em.unit(-X * 0.75 + side * -0.66)
+    away = em.unit(X * vacuum[0] + side * vacuum[1])
     vac = [bar(can + away * 20, away, 6, 26, 12), lathe(can + away * 44, away, [(0, 0), (0, 20), (4, 23), (8, 23), (14, 17), (16, 5), (26, 4), (26, 0)], 24)]
     clips = []
     for e in (1, -1):
@@ -1047,15 +1050,16 @@ def distributor():
 COIL = ((-46.0, 176.0, 306.0), (0.0, 0.62, 0.785))      # its foot and its axis, on the shroud's front
 
 
-def coil():
-    foot, a = np.array(COIL[0]), em.unit(COIL[1])
+def coil(at=COIL, strap=X):
+    """The coil from its foot along its axis, its bracket on the `strap` side."""
+    foot, a = np.array(at[0]), em.unit(at[1])
     can = [lathe(foot, a, [(0, 0), (0, 26), (2, 28), (104, 28), (104, 0)], 28)]
     top = [lathe(foot + a * 104, a, [(0, 28), (3, 28), (12, 17), (14, 10), (30, 8.5), (30, 0)], 24)]
-    side = np.cross(a, X)
+    side = np.cross(a, strap)
     hard = [nut(foot + a * 110 + side * e * 18, a, 8, 4, 5) for e in (1, -1)]
     hard += [lathe(foot + a * 34, a, [(0, 28), (0, 30), (26, 30), (26, 28)], 28),
-             slab(rect(-34, 34, -13, 13, 4, 3), foot + a * 47 + X * 31, side, a, -4, 2) if np.cross(side, a) @ X > 0 else
-             slab(rect(-34, 34, -13, 13, 4, 3), foot + a * 47 + X * 31, a, side, -4, 2)]
+             slab(rect(-34, 34, -13, 13, 4, 3), foot + a * 47 + strap * 31, side, a, -4, 2) if np.cross(side, a) @ strap > 0 else
+             slab(rect(-34, 34, -13, 13, 4, 3), foot + a * 47 + strap * 31, a, side, -4, 2)]
     return em.merge(can), em.merge(top), em.merge(hard), foot + a * 130
 
 
@@ -2197,9 +2201,9 @@ def transaxle():
     return out
 
 
-def build(bare=False):
-    """{name: mesh} in millimeters: the bare engine, and its stock dress unless `bare`."""
-    out = {} if bare else dress()
+def build(bare=False, dressed=dress):
+    """{name: mesh} in millimeters: the bare engine, and its dress unless `bare`."""
+    out = {} if bare else dressed()
     body, bolts = case()
     sump_body, strainer, sump_bolts = sump()
     pad_body, pad_holes, pad_studs = pads()
@@ -2228,6 +2232,12 @@ def build(bare=False):
     return out
 
 
+def pancake():
+    """The engine with the Type 3's flat cooling."""
+    import vw_pancake
+    return build(dressed=vw_pancake.dress)
+
+
 def finish_for(name):
     for prefix, material in FINISHES:
         if name.startswith(prefix):
@@ -2246,7 +2256,7 @@ def main():
     args = ap.parse_args()
     stem = STEMS[args.what]
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
-    alone = {"kadrons": kadrons, "transaxle": transaxle, "idas": idas, "covers": covers, "stinger": stinger, "muffler": muffler,
+    alone = {"pancake": pancake, "kadrons": kadrons, "transaxle": transaxle, "idas": idas, "covers": covers, "stinger": stinger, "muffler": muffler,
              "distributor": distributor_009, "bigbore88": lambda: big_bore(88.0), "bigbore94": lambda: big_bore(94.0)}
     meshes = alone.get(args.what, lambda: build(args.bare))()
     parts = [(name, p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36]), n, i, finish_for(name))

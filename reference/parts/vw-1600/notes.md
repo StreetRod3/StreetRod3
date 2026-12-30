@@ -36,7 +36,28 @@ Volkswagen's own Type 3 Parts Book, scanned by TheSamba.com: https://www.thesamb
 | --- | --- | --- |
 | [Group 3, Transmission](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_3_Transmission.pdf) | 3-2, illustration 20 | The case and its ribs, the gear carrier, the gearshift housing, the final drive covers, the plugs, the mounts; the counts of nuts and studs |
 | [Group 5, Rear axle](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_5_Rear_Axle_Differential.pdf) | 5-2, illustration 25 | The axle tubes, their retainers and boots, the wheel bearings' housings |
-| [Group 1, Engine](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_1_Engine.pdf) | | Not used yet; the Type 3 engine has its fan on the crank, so the cooling differs |
+| [Group 1, Engine](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_1_Engine.pdf) | 1-31e to 1-36, illustrations 5, A5 and B4 | The flat cooling: the fan and its housing, the generator's saddle and strap, the oil cooler lying down |
+| Group 2, Exhaust | Illustration 13 | The flat engine's muffler, its shields and its one tailpipe |
+
+## The flat cooling
+
+`tools/make_vw.py pancake` (`tools/vw_pancake.py`) is the same engine in the Type 3's flat dress, for the Syrena Sport and a Type 3 later (`review/flat-cooling.png`). The Beetle's upright shroud is too tall for the Syrena's trunk lid.
+
+The parts book gives no sizes but the generator strap's, 90 or 105 mm. The arms and the fan's oval give the drawing's angle, and the strap its scale:
+
+| | From the drawing | Built |
+| --- | --- | --- |
+| Fan | About 255 mm across | 248 mm |
+| Housing | About 325 mm across | 312 to 338 mm, opening out toward each arm |
+| Arms' ends | 330 to 365 mm from the middle | 340 mm |
+| Generator from the crank | 194 mm to the left, 99 mm up | 194 mm, 118 mm |
+
+- The generator and the arms sit a little higher than drawn, to clear the exhaust.
+- The belt, coil, filler box and hoses are placed by eye. The coil on the right arm is a guess.
+- Left off: the intake housing over the pulley and its bellows, which a Type 3 needs. Without them the pulley and its timing mark can be seen. The studs they bolt to are there.
+- It has no intake of its own; the Kadrons fit it.
+
+In the Syrena, with its crank 355 mm up and the back axle's place from the transaxle: the Kadrons' cleaners clear the lid by 19 mm, the crank pulley is 85 mm inside the tail panel, the muffler passes 19 mm under the panel's edge, the lowest part is 144 mm off the ground, and the tailpipe ends about 3 cm behind the bumper.
 
 ## Upgrade
 
