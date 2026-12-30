@@ -66,7 +66,7 @@ Engine bay (`tools/syrena_bay.py`, `review/engine-bay.png`): the drawing has non
 
 The back axle is at the drawing's wheel centers, z -1.049 (px 774) and the front one at z 1.254 (px 247); the car's origin is not the middle of its wheelbase. The axles are 325.5 mm up, the radius of the game's tire; the drawing has about 335.
 
-The transaxle is the Beetle's with its axles 50 mm shorter a side (`tools/make_vw.py transaxle-short`), which puts the wheels 600 mm from the middle, 5 mm in from the drawing's. On the Beetle's own axles the tires would cut 4 cm into the fender lips. The top of its case needs a low hump in the shelf behind the seats, 33 mm high and carpeted like the rest.
+The transaxle is the Beetle's with its axles 50 mm shorter a side (`tools/make_vw.py transaxle-short`), which puts the wheels 600 mm from the middle, 5 mm in from the drawing's. On the Beetle's own axles the tires would cut 4 cm into the fender lips. The top of its case comes 12 mm above the drawing's shelf behind the seats, so the whole shelf is 33 mm higher, with a flat top.
 
 Measured with the VW 1600, its flat cooling, dual Kadrons and the short-axle transaxle in place:
 
