@@ -249,7 +249,6 @@ OIL_BATH_Z = (13.9, 14.9, 22.0)     # its bottom, where its side starts, its lid
 FILLER = (-9.35, 1.4)
 DRAFT = (6.9, 1.7)      # the road draft tube's seat on the valley cover
 DRAFT_TUBE = [(6.9, 1.7, 9.5), (6.95, 1.95, 9.85), (7.6, 2.85, 10.0), (9.0, 3.3, 10.15), (10.2, 3.4, 11.0), (11.3, 4.5, 11.35), (11.5, 6.8, 11.2), (11.4, 9.4, 10.4), (11.35, 11.2, 7.8), (11.1, 11.5, 4.9), (10.2, 10.4, 1.9), (9.5, 9.2, -1.6), (8.9, 8.6, -7.3)]
-CHOKE_TUBE = [(-0.4, -4.0, 18.35), (-0.4, -5.6, 18.5), (-0.4, -8.0, 17.4), (-0.42, -10.7, 15.2), (-0.45, -12.6, 12.6), (-0.49, -13.0, 9.8), (-0.49, -12.6, 7.2), (-0.49, -11.9, 5.6)]
 
 ENGINE = "r4"
 
@@ -1335,9 +1334,8 @@ def meshes():
     elif ENGINE == "289":
         out["pcv_hose"] = pcv_hose()
     else:
-        for name, line, r_, n in (("draft_tube", DRAFT_TUBE, 0.42, 1700), ("choke_tube", CHOKE_TUBE, 0.17, 700)):
-            line = np.array(line)
-            out[name] = ca.skin(lambda p: ca.tube(p, line, [r_] * len(line)), line.min(axis=0) - 1.0, line.max(axis=0) + 1.0, 0.09 if r_ > 0.3 else 0.06, n)
+        line = np.array(DRAFT_TUBE)
+        out["draft_tube"] = ca.skin(lambda p: ca.tube(p, line, [0.42] * len(line)), line.min(axis=0) - 1.0, line.max(axis=0) + 1.0, 0.09, 1700)
         out["air_cleaner_holes"] = oil_bath_holes()
     out.update({"cylinder_bores": em.merge(walls), "engine_block_deck_holes": em.merge(floors)})
     return out
@@ -1384,7 +1382,7 @@ EARLY_FINISHES = [      # the 232's; the fan, pulleys and filler are olive too
     ("intake_manifold_pad", MACHINED), ("intake_manifold_plenum_floor", BLACK), ("intake_manifold", OLIVE), ("timing_cover", OLIVE),
     ("air_cleaner_holes", BLACK), ("air_cleaner_wingnut", STEEL), ("air_cleaner", GLOSS_BLACK),
     ("fan_bolts", STEEL), ("fan_spacer", STEEL), ("fan", OLIVE), ("crank_pulley", OLIVE), ("upper_pulley_bolts", STEEL), ("upper_pulley", OLIVE),
-    ("oil_filler_stand", OLIVE), ("oil_filler_bolts", STEEL), ("oil_filler", GLOSS_BLACK), ("draft_seat", OLIVE), ("draft", BLACK), ("choke_tube", STEEL),
+    ("oil_filler_stand", OLIVE), ("oil_filler_bolts", STEEL), ("oil_filler", GLOSS_BLACK), ("draft_seat", OLIVE), ("draft", BLACK),
     ("generator_nut", STEEL), ("generator_post", STEEL), ("generator_end", GLOSS_BLACK), ("generator", GLOSS_BLACK), ("distributor_vacuum", STEEL),
 ]
 

@@ -1691,7 +1691,7 @@ static func _studebaker_layout(model: String) -> SmallBlock:
 	sb.nodes_cover_left = _STUDE_NODES_COVER_LEFT
 	sb.nodes_intake = _STUDE_NODES_INTAKE
 	sb.nodes_linkage = ["linkage"]
-	sb.nodes_stock_linkage = ["linkage", "pcv_hose", "choke_tube"]
+	sb.nodes_stock_linkage = ["linkage", "pcv_hose"]
 	return sb
 
 

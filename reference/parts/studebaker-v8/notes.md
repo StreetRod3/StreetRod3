@@ -82,7 +82,7 @@ The files in `289/` are from [Bob Johnstone's Studebaker site](https://studebake
 | Generator | Place and size off `a-st.webp` the same way; its cradle and strap by eye |
 | Oil filler | At the front of the valley, from `232/parts-book-valley-cover-filler-and-draft-tube.jpg` and the same stand in `Studebaker-V8-image.jpg` |
 | Road draft tube | Out of the back of the valley cover, as in the same parts book page, and down behind the right head, where `a-st.webp` shows its lower half. The way between, under the distributor's vacuum unit and round the back of the head, is a guess that clears both |
-| Choke's heat tube | From the choke to the left exhaust manifold, off the right half of `a-283-crop-horz-crop.jpg` |
+| Choke's heat tube | Left off. The right half of `a-283-crop-horz-crop.jpg` has one from the choke to the left exhaust manifold, but it does not show how it is fastened there, and the color picture of that side, `a-Studebaker-V8-LF-315.webp`, has none |
 | Oil filter | None: the canister was an option, and the spin-on one came with the 1962 block |
 
 `python3 tools/valve_gear.py studebaker --out assets/parts` builds the rocker gear under the covers. The manual is for the 1956 259 and 289; a post on the Avanti Owners Association forum says the R3 and R4 use the same rocker assembly. The head in `rocker-gear/assembled-roller-rockers.jpg` has Chrysler roller rockers fitted, so only its shaft, stands, springs and studs are the Studebaker's.
