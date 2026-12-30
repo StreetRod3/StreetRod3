@@ -38,12 +38,21 @@ Exterior colors on the drawing: coral body, black roof, polished chrome, clear h
 
 ## Building it
 
-`tools/syrena_to_glb.py` reads the shell and adds the rest. Exterior so far, waiting for review (`review/exterior.png`): roof with headliner, all glass with seals and bright trim, windshield wipers, grille, headlights, parking lamps, tail lamps, rear bumper (its own `bumper_rear` node), side trim, sills, door handles, hood and trunk badges, scoop lip, trunk hinges, filler cap. The crease that ran down across the sill in the shell is flattened there; the photos show it stopping at the sill's top.
+`tools/syrena_to_glb.py` reads the shell and adds the rest. Exterior (`review/exterior.png`): roof with headliner, all glass with seals and bright trim, windshield wipers, grille, headlights, parking lamps, tail lamps, rear bumper (its own `bumper_rear` node), side trim, sills, door handles, hood and trunk badges, scoop lip, trunk hinges, filler cap. The crease that ran down across the sill in the shell is flattened there; the photos show it stopping at the sill's top.
 
 - There is no front bumper: the real car had none.
 - The parked wipers are placed from photos; the rest is from the drawing.
 
-Still to come: floor, wheel tubs, engine bay, hood opening, interior, dash and gauges, steering wheel, plates, hubcaps, textures.
+Interior (`tools/syrena_interior.py`, `review/interior.png`, shown with the roof off): carpeted floor, tunnel and shelf, door and rear panels, two seats, dash with a hooded gauge housing, heater controls, parcel shelf, column, gear lever, pedals and window cranks. The steering wheel is its own `driving_wheel` node, and the speedometer and fuel gauge work in the game's way.
+
+What the drawing doesn't settle, and was chosen:
+
+- Which dial is which: the speedometer is on the door side, the fuel gauge toward the middle.
+- What the dials say: the speedometer reads to 90 mph, though the real one would have been in km/h; neither the drawing nor the photo is clear enough to read.
+- The orange on the seats is drawn as piping around the light grey insert; the drawing's labels point at that edge.
+- The turn signal stalk, the door pulls and the pedals' exact shapes.
+
+Still to come: wheel tubs, underbody, engine bay, hood opening, plates, hubcaps, textures.
 
 ## The real car
 

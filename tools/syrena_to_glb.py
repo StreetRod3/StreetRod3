@@ -12,7 +12,10 @@ Points are written as the drawing gives them: `px` along the side view (nose lef
 from the centerline, `y` down the side view, all in the drawing's pixels; car() turns them
 into the game's frame: Y up from the ground, nose along +Z, the driver's side +X, meters.
 
-So far: the exterior. The interior, floor, dash and engine bay are still to come.
+The interior and dash are in tools/syrena_interior.py, from the drawing's sheet 2. The steering
+wheel is its own `driving_wheel` node, its +Z down the column, the gauges are pods with their
+needles as the game turns them, and the rear bumper is `bumper_rear`. The engine bay, wheel
+tubs, underbody, plates and textures are still to come.
 """
 import json
 import math
@@ -26,6 +29,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from challenger_interior import (drop_degenerate, grid_tris, prism, revolve,  # noqa: E402
                                  rounded_rect, smooth_normals, tube)
+import syrena_interior  # noqa: E402
 
 SOURCE = os.path.join(ROOT, 'reference', 'cars', 'syrena', 'Syrena_Sport.gltf')
 
@@ -545,7 +549,8 @@ def body(shell, parts):
     parts['aluminum'].append(shell.tris[sill])
 
 
-def exterior():
+def assemble():
+    """The shell, everything on it by material, the steering wheel and the gauges."""
     shell = Shell()
     parts = {k: [] for k in (*MATERIALS, 'bumper', 'bumper_dark')}
     body(shell, parts)
@@ -555,14 +560,21 @@ def exterior():
     badge(shell, parts, 917.0, 0.034)
     nose(shell, parts)
     tail(shell, parts)
-    return shell, {k: v for k, v in parts.items() if v}
+    steering, dials = syrena_interior.build(car, parts, M, shell.runs[1])
+    return shell, {k: v for k, v in parts.items() if v}, steering, dials
 
 
-def write(dst, parts):
+def exterior():
+    return assemble()[:2]
+
+
+def write(dst, parts, steering, dials):
+    from impala_dash import FACE_LIFT, NEEDLE_LIFT, face_mesh, pod_basis
+    from studebaker_dash import _needle, quaternion
     from studebaker_to_glb import Gltf, share_corners
     out = Gltf()
     index = {}
-    for name, (color, metal, rough, alpha) in MATERIALS.items():
+    for name, (color, metal, rough, alpha) in (MATERIALS | syrena_interior.MATERIALS).items():
         index[name] = len(out.materials)
         m = {'name': name, 'doubleSided': True,
              'pbrMetallicRoughness': {'baseColorFactor': [*color, alpha], 'metallicFactor': metal, 'roughnessFactor': rough}}
@@ -571,25 +583,59 @@ def write(dst, parts):
         out.materials.append(m)
     index['bumper'], index['bumper_dark'] = index['chrome'], index['dark']
 
-    def primitive(name):
-        tris = drop_degenerate(np.concatenate(parts[name]))[0]
-        nrm = smooth_normals(tris, 38.0)
+    def primitive(tris, material, frame=None, crease=38.0):
+        tris = drop_degenerate(np.concatenate(tris))[0]
+        if frame is not None:
+            tris = (tris - frame[0]) @ frame[1]
+        nrm = smooth_normals(tris, crease)
         p, n, _, i = share_corners(tris.reshape(-1, 3).astype(np.float32), nrm.reshape(-1, 3).astype(np.float32),
                                    np.zeros((tris.size // 3, 2), np.float32))
-        return out.primitive(p, n, i, index[name]), len(tris)
+        count[material] = count.get(material, 0) + len(tris)
+        return out.primitive(p, n, i, index[material])
 
-    made = {k: primitive(k) for k in parts}
-    bumper = [made[k][0] for k in made if k.startswith('bumper')]
-    rest = [made[k][0] for k in made if not k.startswith('bumper')]
-    out.write(dst, [out.node('syrena-sport-1960', mesh=out.mesh('syrena-sport-1960', rest)),
-                    out.node('bumper_rear', mesh=out.mesh('bumper_rear', bumper))])
-    print({k: v[1] for k, v in made.items()}, 'total', sum(v[1] for v in made.values()))
+    count = {}
+    bumper = [primitive(parts[k], k) for k in parts if k.startswith('bumper')]
+    rest = [primitive(parts[k], k) for k in parts if not k.startswith('bumper')]
+    roots = [out.node('syrena-sport-1960', mesh=out.mesh('syrena-sport-1960', rest)),
+             out.node('bumper_rear', mesh=out.mesh('bumper_rear', bumper))]
+
+    # The steering wheel about its hub, +Z down the column.
+    meshes, hub, axis = steering
+    across = np.array([1.0, 0.0, 0.0]) - axis[0] * axis
+    across /= np.linalg.norm(across)
+    basis = np.stack([across, np.cross(axis, across), axis], 1)
+    mesh = out.mesh('driving_wheel_mesh', [primitive(m, k, (hub, basis)) for k, m in meshes.items()])
+    roots.append(out.node('driving_wheel', translation=hub, rotation=quaternion(basis),
+                          children=[out.node('driving_wheel_mesh', mesh=mesh)]))
+
+    # The gauges: a lit face and its needle in each pod.
+    def flat(tris, nrm, uv, material):
+        p, n, u, i = share_corners(tris.reshape(-1, 3).astype(np.float32), nrm.reshape(-1, 3).astype(np.float32),
+                                   uv.reshape(-1, 2).astype(np.float32))
+        return out.primitive(p, n, i, material, u)
+
+    out.materials.append({'name': 'dash_syrena_needle_mat', 'doubleSided': True, 'emissiveFactor': [0.20, 0.01, 0.01],
+                          'pbrMetallicRoughness': {'baseColorFactor': [0.45, 0.02, 0.02, 1.0], 'metallicFactor': 0.0, 'roughnessFactor': 0.4}})
+    needle_mat = len(out.materials) - 1
+    for name, center, into, radius, png, hand_name, rest_deg in dials:
+        out.images.append(png)
+        out.textures.append(len(out.images) - 1)
+        picture = {'index': len(out.textures) - 1}
+        out.materials.append({'name': name.rsplit('_pod', 1)[0] + '_mat', 'doubleSided': True, 'emissiveFactor': [0.25, 0.25, 0.25],
+                              'emissiveTexture': picture,
+                              'pbrMetallicRoughness': {'baseColorTexture': picture, 'metallicFactor': 0.0, 'roughnessFactor': 0.5}})
+        face = out.node(name + '_face', mesh=out.mesh(name + '_face', [flat(*face_mesh(radius), len(out.materials) - 1)]))
+        tris, tn = _needle(0.80 * radius, 0.18 * radius, 0.045 * radius, rest_deg, -FACE_LIFT - NEEDLE_LIFT)
+        hand = out.node(hand_name, mesh=out.mesh(hand_name, [flat(tris, tn, np.zeros((len(tris), 3, 2)), needle_mat)]))
+        roots.append(out.node(name, translation=center, rotation=quaternion(pod_basis(into)), children=[face, hand]))
+    out.write(dst, roots)
+    print(count, 'total', sum(count.values()))
 
 
 if __name__ == '__main__':
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    _, built = exterior()
-    write(sys.argv[1], built)
+    _, built, wheel, faces = assemble()
+    write(sys.argv[1], built, wheel, faces)
     every = np.concatenate([np.concatenate(v).reshape(-1, 3) for v in built.values()])
     print('size', (every.max(0) - every.min(0)).round(3), 'm; top', every[:, 1].max().round(3), 'm above the ground')
