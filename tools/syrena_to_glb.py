@@ -617,9 +617,6 @@ def write(dst, parts, steering, dials):
     out.materials.append({'name': 'dash_syrena_needle_mat', 'doubleSided': True, 'emissiveFactor': [0.20, 0.01, 0.01],
                           'pbrMetallicRoughness': {'baseColorFactor': [0.45, 0.02, 0.02, 1.0], 'metallicFactor': 0.0, 'roughnessFactor': 0.4}})
     needle_mat = len(out.materials) - 1
-    out.materials.append({'name': 'dash_syrena_pointer_mat', 'doubleSided': True, 'emissiveFactor': [0.45, 0.06, 0.01],
-                          'pbrMetallicRoughness': {'baseColorFactor': [0.85, 0.12, 0.02, 1.0], 'metallicFactor': 0.0, 'roughnessFactor': 0.4}})
-    pointer_mat = len(out.materials) - 1
     for name, center, into, radius, png, hand_name, rest_deg, reach in dials:
         children = []
         if png is not None:
@@ -633,7 +630,7 @@ def write(dst, parts, steering, dials):
         if 'linear' in name:    # an upright pointer, resting at F; the game slides it to -X
             from beetle_to_glb import flat_quad
             q, qn, quv = flat_quad(0.0007, reach, 0.0)
-            hand = out.mesh(hand_name, [flat(q.reshape(-1, 3, 3), qn, quv, pointer_mat)])
+            hand = out.mesh(hand_name, [flat(q.reshape(-1, 3, 3), qn, quv, needle_mat)])
             children.append(out.node(hand_name, mesh=hand, translation=[rest_deg / 2, -FACE_LIFT - NEEDLE_LIFT, 0.0]))
         else:
             tris, tn = _needle(reach, 0.20 * reach, 0.055 * reach, rest_deg, -FACE_LIFT - NEEDLE_LIFT)
