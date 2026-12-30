@@ -13,7 +13,7 @@ controls in the body's color.
 The car is a kit car, a rebuilt Syrena Sport, since the one prototype was scrapped, so it can take
 some liberties. The gauges are where it does: the speedometer is on the right and reads to
 140 km/h, as on the prototype, and where that had a clock, on the left, is a tachometer with a
-small fuel gauge in it. Their faces follow reference/cars/syrena/photos/11-cockpit-wanted.png.
+small fuel gauge in it, a window with an upright pointer that slides from E to F. Their faces follow reference/cars/syrena/photos/11-cockpit-wanted.png.
 """
 import math
 
@@ -44,8 +44,10 @@ PANEL_PX, PANEL_LEAN = 479.0, 0.10       # the dials' panel: its top edge, and h
 SPEEDO = (260, 140)     # sweep in degrees, top speed in km/h
 KMH_PER_MPH = 1.609344
 TACH = (240, 7000)      # sweep in degrees, top rpm
-FUEL_SWEEP = 90
-FUEL_DROP, FUEL_R = 0.50, 0.33   # the fuel gauge inside the tachometer: how far down, how big
+## The fuel gauge, a window in the tachometer's face like the speedometer's odometer: how far
+## below the middle, its half width and height, and how far the pointer goes either way, as
+## shares of the face's radius.
+FUEL_DROP, FUEL_WIDE, FUEL_TALL, FUEL_TRAVEL = 0.38, 0.33, 0.095, 0.28
 SEAT_HALF, SEAT_WIDE = 75.0, 52.0
 
 
@@ -434,22 +436,24 @@ def dial_png(kind):
                 d.line([_polar(mid, inner - (28 if rpm % 500 == 0 else 22), deg), _polar(mid, inner - 13, deg)], fill=ink, width=5)
         _text(d, (mid[0], mid[1] - 0.36 * r), 'RPM', _font(40, True), ink)
         _text(d, (mid[0], mid[1] - 0.25 * r), 'x1000', _font(28, True), ink)
-        # The fuel gauge, a small dial of its own at the bottom.
-        c, q = (mid[0], mid[1] + FUEL_DROP * r), FUEL_R * r
-        disc(c, q + 10, (196, 198, 200), (92, 94, 98), 5)
-        for share, label in ((0, 'E'), (0.25, ''), (0.5, ''), (0.75, ''), (1, 'F')):
-            deg = FUEL_SWEEP * (share - 0.5)
-            hue = (190, 24, 24) if label == 'E' else ink
-            d.line([_polar(c, q - (24 if share in (0, 0.5, 1) else 15), deg), _polar(c, q - 2, deg)], fill=hue, width=7)
-            if label:
-                _text(d, _polar(c, q * 0.80, 74 * np.sign(share - 0.5)), label, _font(46, True), hue)
-        _text(d, (c[0], c[1] + q * 0.50), 'FUEL', _font(36, True), ink)
+        # The fuel gauge: a black window with its marks, E and F either side of it.
+        y, w, h = mid[1] + FUEL_DROP * r, FUEL_WIDE * r, FUEL_TALL * r
+        d.rectangle([mid[0] - w, y - h, mid[0] + w, y + h], fill=(14, 14, 14), outline=(92, 94, 98), width=3)
+        for share in (0, 0.25, 0.5, 0.75, 1):
+            x = mid[0] + FUEL_TRAVEL * r * (2 * share - 1)
+            tall = 26 if share in (0, 0.5, 1) else 16
+            for edge, way in ((y - h + 3, 1), (y + h - 3, -1)):
+                d.line([(x, edge), (x, edge + way * tall)], fill=(240, 238, 230), width=6)
+        _text(d, (mid[0] - w - 28, y), 'E', _font(46, True), (180, 22, 22))
+        _text(d, (mid[0] + w + 28, y), 'F', _font(46, True), ink)
+        _text(d, (mid[0], y + h + 21), 'FUEL', _font(28, True), ink)
     return _png(im)
 
 
 def gauges(on_panel, into, scale):
     """The working dials: (pod name, center, axis, face radius, picture or None, needle name,
-    rest angle, needle length). The fuel gauge is drawn on the tachometer's face."""
+    rest angle, needle length); the fuel gauge, drawn on the tachometer's face, has its pointer's
+    travel and half height in place of the last two."""
     r = (DIAL_R - 0.6) * scale
     tach, speedo = on_panel(*DIALS[0], 0.001), on_panel(*DIALS[1], 0.001)
     down = np.array([0.0, -1.0, 0.0]) - (-into[1]) * into
@@ -457,7 +461,8 @@ def gauges(on_panel, into, scale):
     mph = round(SPEEDO[1] / KMH_PER_MPH)
     return [(f'dash_speedo_arch_{SPEEDO[0]}_mph_{mph}_pod', speedo, into, r, dial_png('speedo'), 'speedo_needle', -SPEEDO[0] / 2, 0.60 * r),
             (f'dash_tach_arch_{TACH[0]}_rpm_0_{TACH[1]}_pod', tach, into, r, dial_png('tach'), 'tach_needle', -TACH[0] / 2, 0.60 * r),
-            (f'dash_fuel_arch_{FUEL_SWEEP}_pod', tach + down * FUEL_DROP * r, into, 0, None, 'fuel_needle', FUEL_SWEEP / 2, 0.86 * FUEL_R * r)]
+            (f'dash_fuel_linear_{2 * FUEL_TRAVEL * r:.4f}_pod', tach + down * FUEL_DROP * r, into, 0, None, 'fuel_needle',
+             2 * FUEL_TRAVEL * r, 0.92 * FUEL_TALL * r)]
 
 
 def build(car, parts, scale, cowl):

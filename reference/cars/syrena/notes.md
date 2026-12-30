@@ -45,7 +45,7 @@ Exterior colors on the drawing: coral body, black roof, polished chrome, clear h
 
 Interior (`tools/syrena_interior.py`, `review/interior.png`, shown with the roof off): carpeted floor, tunnel and shelf, door and rear panels, two seats, dash with a hooded gauge housing, heater controls, parcel shelf, column, gear lever, pedals and window cranks. The steering wheel is its own `driving_wheel` node, and the speedometer, tachometer and fuel gauge are set up for the game to turn.
 
-The gauges: the speedometer is on the right and reads to 140 km/h, as on the prototype. On the left, where that had a clock, is a tachometer to 7,000 rpm with a small fuel gauge in it. Their faces follow `photos/11-cockpit-wanted.png`, silver with white figures; the rest of the cabin stays as drawn.
+The gauges: the speedometer is on the right and reads to 140 km/h, as on the prototype. On the left, where that had a clock, is a tachometer to 7,000 rpm with a small fuel gauge in it: a black window like the odometer's, with an upright pointer that slides from E on the left to F on the right (`review/gauges.png`). Their faces follow `photos/11-cockpit-wanted.png`, silver with white figures; the rest of the cabin stays as drawn.
 
 What the drawing doesn't settle, and was chosen:
 
