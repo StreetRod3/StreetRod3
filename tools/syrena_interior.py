@@ -9,6 +9,11 @@ and 20.5 px above it, L-L 280 px left and 204.5 px above.
 Its colors are the drawing's: dark brown carpet, black and light grey artificial suede, black
 plastic, ivory knobs, silver dials on a matte white panel, the dash face, door tops and heater
 controls in the body's color.
+
+The car is a kit car, a rebuilt Syrena Sport, since the one prototype was scrapped, so it can take
+some liberties. The gauges are where it does: the speedometer is on the right and reads to
+140 km/h, as on the prototype, and where that had a clock, on the left, is a tachometer with a
+small fuel gauge in it. Their faces follow reference/cars/syrena/photos/11-cockpit-wanted.png.
 """
 import math
 
@@ -33,11 +38,14 @@ WHEEL_HALF = 61.0       # the steering wheel's and the gauge housing's line
 WHEEL_AT = (329.5, 531.0)
 WHEEL_R = 50.0          # px
 COLUMN_LEAN = 0.10      # how steeply the column falls away forward
-DIALS = ((86.0, 325.0), (36.0, 325.0))   # door side, middle
+DIALS = ((86.0, 325.0), (36.0, 325.0))   # tachometer and fuel by the door, speedometer in the middle
 DIAL_R = 13.2
 PANEL_PX, PANEL_LEAN = 479.0, 0.10       # the dials' panel: its top edge, and how it leans back
-SPEEDO = (240, 90)      # sweep in degrees, top speed in mph
+SPEEDO = (260, 140)     # sweep in degrees, top speed in km/h
+KMH_PER_MPH = 1.609344
+TACH = (240, 7000)      # sweep in degrees, top rpm
 FUEL_SWEEP = 90
+FUEL_DROP, FUEL_R = 0.50, 0.33   # the fuel gauge inside the tachometer: how far down, how big
 SEAT_HALF, SEAT_WIDE = 75.0, 52.0
 
 
@@ -373,41 +381,83 @@ def seats(c):
 # ------------------------------------------------------------------------------ gauges
 
 def dial_png(kind):
-    from PIL import Image, ImageDraw
+    """A silver face: white figures around the outside, a finer scale on a paler disc within."""
+    from PIL import Image, ImageDraw, ImageFilter
     from studebaker_dash import _font, _png, _polar, _text
-    s = 512
-    silver, ink, red = (186, 188, 190), (22, 22, 24), (170, 20, 24)
-    im = Image.new('RGB', (s, s), silver)
+    s = 768
+    ink, white = (26, 26, 28), (250, 250, 248)
+    im = Image.new('RGB', (s, s), (142, 145, 149))
     d = ImageDraw.Draw(im)
-    mid, r = (s / 2, s / 2), s * 0.46
+    mid, r = (s / 2, s / 2), s / 2
+    inner = 0.63 * r
+
+    def disc(c, rad, fill, line=None, width=1):
+        d.ellipse([c[0] - rad, c[1] - rad, c[0] + rad, c[1] + rad], fill=fill, outline=line, width=width)
+
+    def figure(text, deg, rad, size):
+        """A white figure turned with the dial, over a soft shadow so it reads."""
+        turn = deg if abs(deg) <= 100 else deg - math.copysign(180, deg)
+        tile = Image.new('L', (220, 120), 0)
+        _text(ImageDraw.Draw(tile), (110, 60), text, _font(size, True), 255)
+        tile = tile.rotate(-turn, expand=True, resample=Image.BICUBIC)
+        x, y = _polar(mid, rad, deg)
+        at = (round(x - tile.width / 2), round(y - tile.height / 2))
+        shade = tile.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(2.5))
+        im.paste((40, 42, 46), (at[0] + 2, at[1] + 3), shade)
+        im.paste(white, at, tile)
+
+    disc(mid, inner, (172, 174, 177), (112, 114, 118), 4)
     if kind == 'speedo':
         sweep, top = SPEEDO
-        for mph in range(0, top + 1, 5):
-            deg = sweep * (mph / top - 0.5)
-            major = mph % 10 == 0
-            d.line([_polar(mid, r - s * (0.075 if major else 0.045), deg), _polar(mid, r, deg)], fill=ink, width=8 if major else 4)
-            if major:
-                _text(d, _polar(mid, r - s * 0.135, deg), str(mph), _font(42), ink)
-        _text(d, (mid[0], mid[1] - s * 0.14), 'MPH', _font(26, True), ink)
-        d.rectangle([mid[0] - 80, mid[1] + s * 0.18, mid[0] + 80, mid[1] + s * 0.18 + 40], fill=(16, 16, 16))
-        for k, digit in enumerate('00000'):
-            _text(d, (mid[0] - 62 + 31 * k, mid[1] + s * 0.18 + 20), digit, _font(30, True), (235, 232, 220))
+        for kmh in range(0, top + 1, 20):
+            figure(str(kmh), sweep * (kmh / top - 0.5), 0.81 * r, 84)
+        for kmh in range(0, top + 1, 5):
+            deg = sweep * (kmh / top - 0.5)
+            if kmh % 20 == 0:
+                disc(_polar(mid, inner - 20, deg), 7, ink)
+            else:
+                d.line([_polar(mid, inner - 26, deg), _polar(mid, inner - 13, deg)], fill=ink, width=5)
+        _text(d, (mid[0], mid[1] - 0.33 * r), 'km/h', _font(46, True), ink)
+        d.rectangle([mid[0] - 88, mid[1] + 0.20 * r, mid[0] + 88, mid[1] + 0.20 * r + 40], fill=(14, 14, 14))
+        for k, digit in enumerate('000000'):
+            _text(d, (mid[0] - 73 + 29 * k, mid[1] + 0.20 * r + 20), digit, _font(34, True), (200, 40, 30) if k == 5 else (240, 238, 230))
+        disc((mid[0], mid[1] + 0.78 * r), 15, (18, 34, 38), (90, 92, 96), 3)
     else:
-        for share, label in ((0, 'E'), (0.25, ''), (0.5, '1/2'), (0.75, ''), (1, 'F')):
+        sweep, top = TACH
+        for k in range(0, top // 1000 + 1):
+            figure(str(k), sweep * (k * 1000 / top - 0.5), 0.81 * r, 92)
+        for rpm in range(0, top + 1, 250):
+            deg = sweep * (rpm / top - 0.5)
+            if rpm % 1000 == 0:
+                disc(_polar(mid, inner - 20, deg), 7, ink)
+            else:
+                d.line([_polar(mid, inner - (28 if rpm % 500 == 0 else 22), deg), _polar(mid, inner - 13, deg)], fill=ink, width=5)
+        _text(d, (mid[0], mid[1] - 0.36 * r), 'RPM', _font(40, True), ink)
+        _text(d, (mid[0], mid[1] - 0.25 * r), 'x1000', _font(28, True), ink)
+        # The fuel gauge, a small dial of its own at the bottom.
+        c, q = (mid[0], mid[1] + FUEL_DROP * r), FUEL_R * r
+        disc(c, q + 10, (196, 198, 200), (92, 94, 98), 5)
+        for share, label in ((0, 'E'), (0.25, ''), (0.5, ''), (0.75, ''), (1, 'F')):
             deg = FUEL_SWEEP * (share - 0.5)
-            d.line([_polar(mid, r - s * (0.09 if label else 0.055), deg), _polar(mid, r, deg)], fill=red if label == 'E' else ink, width=9 if label else 5)
+            hue = (190, 24, 24) if label == 'E' else ink
+            d.line([_polar(c, q - (24 if share in (0, 0.5, 1) else 15), deg), _polar(c, q - 2, deg)], fill=hue, width=7)
             if label:
-                _text(d, _polar(mid, r - s * 0.155, deg), label, _font(44), red if label == 'E' else ink)
-        _text(d, (mid[0], mid[1] + s * 0.17), 'FUEL', _font(40, True), ink)
-        d.arc([mid[0] - r, mid[1] - r, mid[0] + r, mid[1] + r], 60, 120, fill=ink, width=5)
+                _text(d, _polar(c, q * 0.80, 74 * np.sign(share - 0.5)), label, _font(46, True), hue)
+        _text(d, (c[0], c[1] + q * 0.50), 'FUEL', _font(36, True), ink)
     return _png(im)
 
 
 def gauges(on_panel, into, scale):
-    """The working dials: (pod name, center, axis, radius, picture, needle name, rest angle)."""
+    """The working dials: (pod name, center, axis, face radius, picture or None, needle name,
+    rest angle, needle length). The fuel gauge is drawn on the tachometer's face."""
     r = (DIAL_R - 0.6) * scale
-    return [('dash_speedo_arch_%d_mph_%d_pod' % SPEEDO, on_panel(*DIALS[0], 0.001), into, r, dial_png('speedo'), 'speedo_needle', -SPEEDO[0] / 2),
-            ('dash_fuel_arch_%d_pod' % FUEL_SWEEP, on_panel(*DIALS[1], 0.001), into, r, dial_png('fuel'), 'fuel_needle', FUEL_SWEEP / 2)]
+    tach, speedo = on_panel(*DIALS[0], 0.001), on_panel(*DIALS[1], 0.001)
+    down = np.array([0.0, -1.0, 0.0]) - (-into[1]) * into
+    down /= np.linalg.norm(down)
+    mph = round(SPEEDO[1] / KMH_PER_MPH)
+    return [(f'dash_speedo_arch_{SPEEDO[0]}_mph_{mph}_pod', speedo, into, r, dial_png('speedo'), 'speedo_needle', -SPEEDO[0] / 2, 0.60 * r),
+            (f'dash_tach_arch_{TACH[0]}_rpm_0_{TACH[1]}_pod', tach, into, r, dial_png('tach'), 'tach_needle', -TACH[0] / 2, 0.60 * r),
+            (f'dash_fuel_arch_{FUEL_SWEEP}_pod', tach + down * FUEL_DROP * r, into, 0, None, 'fuel_needle', FUEL_SWEEP / 2, 0.86 * FUEL_R * r)]
 
 
 def build(car, parts, scale, cowl):

@@ -43,12 +43,12 @@ Exterior colors on the drawing: coral body, black roof, polished chrome, clear h
 - There is no front bumper: the real car had none.
 - The parked wipers are placed from photos; the rest is from the drawing.
 
-Interior (`tools/syrena_interior.py`, `review/interior.png`, shown with the roof off): carpeted floor, tunnel and shelf, door and rear panels, two seats, dash with a hooded gauge housing, heater controls, parcel shelf, column, gear lever, pedals and window cranks. The steering wheel is its own `driving_wheel` node, and the speedometer and fuel gauge work in the game's way.
+Interior (`tools/syrena_interior.py`, `review/interior.png`, shown with the roof off): carpeted floor, tunnel and shelf, door and rear panels, two seats, dash with a hooded gauge housing, heater controls, parcel shelf, column, gear lever, pedals and window cranks. The steering wheel is its own `driving_wheel` node, and the speedometer, tachometer and fuel gauge are set up for the game to turn.
+
+The gauges: the speedometer is on the right and reads to 140 km/h, as on the prototype. On the left, where that had a clock, is a tachometer to 7,000 rpm with a small fuel gauge in it. Their faces follow `photos/11-cockpit-wanted.png`, silver with white figures; the rest of the cabin stays as drawn.
 
 What the drawing doesn't settle, and was chosen:
 
-- Which dial is which: the speedometer is on the door side, the fuel gauge toward the middle.
-- What the dials say: the speedometer reads to 90 mph, though the real one would have been in km/h; neither the drawing nor the photo is clear enough to read.
 - The orange on the seats is drawn as piping around the light grey insert; the drawing's labels point at that edge.
 - The turn signal stalk, the door pulls and the pedals' exact shapes.
 
@@ -63,6 +63,7 @@ Still to come: wheel tubs, underbody, engine bay, hood opening, plates, hubcaps,
 
 ## Decisions (2026-12-30)
 
+- It is a kit car, a rebuilt Syrena Sport, since the one prototype was destroyed, so some liberties can be taken.
 - It gets the real car's fixed roof, in gloss black. An open version could come later.
 - It runs a stand-in engine with rear-wheel drive at first. The flat twin and front-wheel drive are jobs of their own.
 

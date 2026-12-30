@@ -617,17 +617,19 @@ def write(dst, parts, steering, dials):
     out.materials.append({'name': 'dash_syrena_needle_mat', 'doubleSided': True, 'emissiveFactor': [0.20, 0.01, 0.01],
                           'pbrMetallicRoughness': {'baseColorFactor': [0.45, 0.02, 0.02, 1.0], 'metallicFactor': 0.0, 'roughnessFactor': 0.4}})
     needle_mat = len(out.materials) - 1
-    for name, center, into, radius, png, hand_name, rest_deg in dials:
-        out.images.append(png)
-        out.textures.append(len(out.images) - 1)
-        picture = {'index': len(out.textures) - 1}
-        out.materials.append({'name': name.rsplit('_pod', 1)[0] + '_mat', 'doubleSided': True, 'emissiveFactor': [0.25, 0.25, 0.25],
-                              'emissiveTexture': picture,
-                              'pbrMetallicRoughness': {'baseColorTexture': picture, 'metallicFactor': 0.0, 'roughnessFactor': 0.5}})
-        face = out.node(name + '_face', mesh=out.mesh(name + '_face', [flat(*face_mesh(radius), len(out.materials) - 1)]))
-        tris, tn = _needle(0.80 * radius, 0.18 * radius, 0.045 * radius, rest_deg, -FACE_LIFT - NEEDLE_LIFT)
-        hand = out.node(hand_name, mesh=out.mesh(hand_name, [flat(tris, tn, np.zeros((len(tris), 3, 2)), needle_mat)]))
-        roots.append(out.node(name, translation=center, rotation=quaternion(pod_basis(into)), children=[face, hand]))
+    for name, center, into, radius, png, hand_name, rest_deg, reach in dials:
+        children = []
+        if png is not None:
+            out.images.append(png)
+            out.textures.append(len(out.images) - 1)
+            picture = {'index': len(out.textures) - 1}
+            out.materials.append({'name': name.rsplit('_pod', 1)[0] + '_mat', 'doubleSided': True, 'emissiveFactor': [0.25, 0.25, 0.25],
+                                  'emissiveTexture': picture,
+                                  'pbrMetallicRoughness': {'baseColorTexture': picture, 'metallicFactor': 0.0, 'roughnessFactor': 0.5}})
+            children.append(out.node(name + '_face', mesh=out.mesh(name + '_face', [flat(*face_mesh(radius), len(out.materials) - 1)])))
+        tris, tn = _needle(reach, 0.20 * reach, 0.055 * reach, rest_deg, -FACE_LIFT - NEEDLE_LIFT)
+        children.append(out.node(hand_name, mesh=out.mesh(hand_name, [flat(tris, tn, np.zeros((len(tris), 3, 2)), needle_mat)])))
+        roots.append(out.node(name, translation=center, rotation=quaternion(pod_basis(into)), children=children))
     out.write(dst, roots)
     print(count, 'total', sum(count.values()))
 
