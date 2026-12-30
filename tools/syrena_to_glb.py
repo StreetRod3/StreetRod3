@@ -14,8 +14,9 @@ into the game's frame: Y up from the ground, nose along +Z, the driver's side +X
 
 The interior and dash are in tools/syrena_interior.py, from the drawing's sheet 2. The steering
 wheel is its own `driving_wheel` node, its +Z down the column, the gauges are pods with their
-needles as the game turns them, and the rear bumper is `bumper_rear`. The engine bay, wheel
-tubs, underbody, plates and textures are still to come.
+needles as the game turns them, and the rear bumper is `bumper_rear`. The engine bay behind
+the back axle is in tools/syrena_bay.py; its lid is `engine_lid` and the tin that comes off with
+the engine `bay_tin`. The underbody, plates and textures are still to come.
 """
 import json
 import math
@@ -29,6 +30,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from challenger_interior import (drop_degenerate, grid_tris, prism, revolve,  # noqa: E402
                                  rounded_rect, smooth_normals, tube)
+import syrena_bay  # noqa: E402
 import syrena_interior  # noqa: E402
 
 SOURCE = os.path.join(ROOT, 'reference', 'cars', 'syrena', 'Syrena_Sport.gltf')
@@ -93,6 +95,9 @@ MATERIALS = {
     'lens': ((0.95, 0.97, 1.0), 0.0, 0.05, 0.28),
     'amber': ((0.85, 0.22, 0.01), 0.0, 0.12, 1.0),
     'red': ((0.36, 0.008, 0.01), 0.0, 0.12, 1.0),
+    'board': ((0.055, 0.050, 0.045), 0.0, 0.95, 1.0),
+    'undercoat': ((0.022, 0.021, 0.020), 0.0, 0.92, 1.0),
+    'tin': ((0.03, 0.03, 0.032), 0.2, 0.5, 1.0),
 }
 
 
@@ -366,13 +371,13 @@ def side_trim(shell, parts):
     parts['chrome'] += m + [mirrored(q) for q in m]
 
 
-def badge(shell, parts, px, r):
+def badge(shell, chrome, px, r):
     """The round FSO badge on the hood or the trunk lid."""
     where, n = shell.hit(1, 1, car(0, 0, px))
-    parts['chrome'].append(revolve([(r - 0.007, 0.002), (r - 0.005, 0.006), (r - 0.002, 0.006), (r, -0.004)], (where, n, (1, 0, 0)), 28))
+    chrome.append(revolve([(r - 0.007, 0.002), (r - 0.005, 0.006), (r - 0.002, 0.006), (r, -0.004)], (where, n, (1, 0, 0)), 28))
     along = np.cross((1, 0, 0), n)
     for a, b in ((np.array([1.0, 0, 0]), along), (along, np.array([1.0, 0, 0]))):
-        parts['chrome'].append(prism([(-r + 0.004, -0.003), (r - 0.004, -0.003), (r - 0.004, 0.003), (-r + 0.004, 0.003)], -0.004, 0.005, (where, a, b, n)))
+        chrome.append(prism([(-r + 0.004, -0.003), (r - 0.004, -0.003), (r - 0.004, 0.003), (-r + 0.004, 0.003)], -0.004, 0.005, (where, a, b, n)))
 
 
 def nose(shell, parts):
@@ -521,7 +526,7 @@ def tail(shell, parts):
     # The trunk lid's hinges and the filler cap, on the right.
     for s in (1, -1):
         pts = [shell.hit(1, 1, car(s * 77, 0, px)) for px in np.linspace(795, 831, 14)]
-        parts['chrome'].append(strip([p[0] for p in pts], [p[1] for p in pts], 0.018, 0.010, taper=0.02))
+        parts['lid:chrome'].append(strip([p[0] for p in pts], [p[1] for p in pts], 0.018, 0.010, taper=0.02))
     where, n = shell.hit(1, 1, car(-115, 0, 795.5))
     parts['chrome'].append(revolve([(0.0, 0.014), (0.010, 0.014), (0.012, 0.010), (0.030, 0.009), (0.035, 0.006), (0.037, -0.004)], (where, n, (1, 0, 0)), 32))
 
@@ -542,24 +547,27 @@ def flatten_sill(shell):
 
 def body(shell, parts):
     flatten_sill(shell)
+    shell.lid_z = car(0, 0, 880)[2]
+    shell.lid = syrena_bay.cut_lid(shell)
     mid = shell.tris.mean(1)
     px, y = MID_PX - mid[:, 2] / M, GROUND - mid[:, 1] / M
     sill = (y > 441.5) & (px > 331) & (px < 690) & (np.abs(mid[:, 0]) > 0.55)
-    parts['paint'].append(shell.tris[~sill])
+    parts['paint'].append(shell.tris[~sill & ~shell.lid])
     parts['aluminum'].append(shell.tris[sill])
 
 
 def assemble():
     """The shell, everything on it by material, the steering wheel and the gauges."""
     shell = Shell()
-    parts = {k: [] for k in (*MATERIALS, 'bumper', 'bumper_dark')}
+    parts = {k: [] for k in (*MATERIALS, 'bumper', 'bumper_dark', 'lid:paint', 'lid:chrome', 'tin:tin', 'tin:rubber', 'tin:aluminum')}
     body(shell, parts)
     greenhouse(shell, parts)
     side_trim(shell, parts)
-    badge(shell, parts, 136.5, 0.034)
-    badge(shell, parts, 917.0, 0.034)
+    badge(shell, parts['chrome'], 136.5, 0.034)
+    badge(shell, parts['lid:chrome'], 917.0, 0.034)
     nose(shell, parts)
     tail(shell, parts)
+    front = syrena_bay.build(shell, parts, M, car(0, 0, syrena_bay.AXLE_PX)[2])
     steering, dials = syrena_interior.build(car, parts, M, shell.runs[1])
     return shell, {k: v for k, v in parts.items() if v}, steering, dials
 
@@ -591,13 +599,13 @@ def write(dst, parts, steering, dials):
         p, n, _, i = share_corners(tris.reshape(-1, 3).astype(np.float32), nrm.reshape(-1, 3).astype(np.float32),
                                    np.zeros((tris.size // 3, 2), np.float32))
         count[material] = count.get(material, 0) + len(tris)
-        return out.primitive(p, n, i, index[material])
+        return out.primitive(p, n, i, index[material.split(':')[-1]])
 
     count = {}
-    bumper = [primitive(parts[k], k) for k in parts if k.startswith('bumper')]
-    rest = [primitive(parts[k], k) for k in parts if not k.startswith('bumper')]
-    roots = [out.node('syrena-sport-1960', mesh=out.mesh('syrena-sport-1960', rest)),
-             out.node('bumper_rear', mesh=out.mesh('bumper_rear', bumper))]
+    roots = []
+    for name, own in (('syrena-sport-1960', None), ('bumper_rear', 'bumper'), ('engine_lid', 'lid:'), ('bay_tin', 'tin:')):
+        mine = [k for k in parts if (k.startswith(own) if own else not k.startswith(('bumper', 'lid:', 'tin:')))]
+        roots.append(out.node(name, mesh=out.mesh(name, [primitive(parts[k], k) for k in mine])))
 
     # The steering wheel about its hub, +Z down the column.
     meshes, hub, axis = steering

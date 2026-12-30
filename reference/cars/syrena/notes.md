@@ -52,7 +52,30 @@ What the drawing doesn't settle, and was chosen:
 - The orange on the seats is drawn as piping around the light grey insert; the drawing's labels point at that edge.
 - The turn signal stalk, the door pulls and the pedals' exact shapes.
 
-Still to come: the opening trunk lid, the engine bay's sheet metal, rear axles about 5 cm shorter a side than the Beetle's, wheel tubs, underbody, plates, hubcaps, textures.
+Engine bay (`tools/syrena_bay.py`, `review/engine-bay.png`): the drawing has none of it, since the real car's engine was in front and this was its trunk. The trunk lid is cut out along the shell's own groove and opens.
+
+| Part | |
+| --- | --- |
+| `engine_lid` node | The lid with a turned edge, an inner sheet, two stiffening channels, its hinges and the badge. It turns about its front edge, at y 0.795, z -1.198 |
+| Firewall | Body color with a dark insulation board, arched over the transaxle, 112 mm behind the back axle |
+| Inner fenders | Body color, 485 mm either side of the middle |
+| Wheel tubs | Undercoated, with an opening for the axle and a notch for the corner of the shelf behind the seats |
+| `bay_tin` node | The black tin between the engine's own tin and the body, with a rubber seal. It is separate so it can leave with the engine |
+
+Measured with the VW 1600, its flat cooling and dual Kadrons in place:
+
+| Clearance | |
+| --- | --- |
+| Closed lid to the right air cleaner's wing nut | 9 mm |
+| Firewall to the engine | 16 mm |
+| Inner fenders to the heater hoses | 45 mm |
+| Wheel tubs to the engine | 77 mm |
+| Lid to the body and rear window, opened 30 to 70 degrees | 24 mm or more away from the hinges |
+| A 145 mm wide, 600 mm tall rear tire to the tub, at the shelf's corner | 4 to 7 mm; its outer face can't sit further out than 680 mm from the middle |
+
+The rear tire's clearance is tight, and has to be settled with the axles and wheels.
+
+Still to come: rear axles about 5 cm shorter a side than the Beetle's, underbody, plates, hubcaps, textures.
 
 ## The real car
 
