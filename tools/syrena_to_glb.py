@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Finish Krzysztof Gorecki's FSO Syrena Sport shell into a car body GLB.
 
-    python3 tools/syrena_to_glb.py OUT.glb
+    python3 tools/syrena_to_glb.py reference/cars/syrena/full/syrena-sport-1960.glb
+    python3 tools/syrena_to_glb.py --game assets/cars/syrena-sport-1960.glb
+
+--game is the same car in a quarter of the triangles (tools/syrena_light.py); it needs Blender.
 
 Source: reference/cars/syrena/Syrena_Sport.gltf, the outer body as one untextured piece, by
 Krzysztof Gorecki. Everything it lacks is built here from numbers read off the 1961 scale
@@ -16,8 +19,8 @@ The interior and dash are in tools/syrena_interior.py, from the drawing's sheet 
 wheel is its own `driving_wheel` node, its +Z down the column, the gauges are pods with their
 needles as the game turns them, and the rear bumper is `bumper_rear`. The engine bay behind
 the back axle is in tools/syrena_bay.py; its lid is `engine_lid` and the tin that comes off with
-the engine `bay_tin`. The license plates' holders are
-here and the plates are the game's (PLATES). Textures are still to come.
+the engine `bay_tin`. The license plates' holders are here and the plates
+are the game's (PLATES). Textures are still to come.
 """
 import json
 import math
@@ -88,6 +91,8 @@ TAIL_W, TAIL_H = 23.0, 30.0
 # the metal behind them.
 PLATES = {'front': ((0.0, 0.361, 1.946), (0.0, 0.1, 0.995)), 'rear': ((0.0, 0.478, -1.8655), (0.0, 0.0, -1.0))}
 PLATE_SIZE = (0.3028, 0.1504)
+CREASE = 38.0                   # degrees; sharper edges than this show
+GAME_TOLERANCE = 0.0008         # how far --game may move a surface
 
 MATERIALS = {
     'paint': ((0.62, 0.075, 0.03), 0.0, 0.18, 1.0),
@@ -602,6 +607,24 @@ def exterior():
     return assemble()[:2]
 
 
+def lightened(parts, steering):
+    """The same for the game: fewer triangles, and the shading of all of them."""
+    from syrena_light import lighten
+    pieces, homes = [], []
+    for home, meshes in [((0, k), v) for k, v in parts.items()] + [((1, k), v) for k, v in steering[0].items()]:
+        meshes = [drop_degenerate(m)[0] for m in meshes]
+        nrm = smooth_normals(np.concatenate(meshes), CREASE)
+        at = 0
+        for m in meshes:
+            pieces.append((m, nrm[at:at + len(m)], 1.0))
+            homes.append(home)
+            at += len(m)
+    light = ({}, {})
+    for (which, k), piece in zip(homes, lighten(pieces, GAME_TOLERANCE)):
+        light[which].setdefault(k, []).append(piece)
+    return light[0], (light[1], *steering[1:])
+
+
 def write(dst, parts, steering, dials):
     from impala_dash import FACE_LIFT, NEEDLE_LIFT, face_mesh, pod_basis
     from studebaker_dash import _needle, quaternion
@@ -617,11 +640,14 @@ def write(dst, parts, steering, dials):
         out.materials.append(m)
     index['bumper'], index['bumper_dark'] = index['chrome'], index['dark']
 
-    def primitive(tris, material, frame=None, crease=38.0):
-        tris = drop_degenerate(np.concatenate(tris))[0]
+    def primitive(tris, material, frame=None):
+        if isinstance(tris[0], tuple):      # shaded already
+            tris, nrm = (np.concatenate(a) for a in zip(*tris))
+        else:
+            tris = drop_degenerate(np.concatenate(tris))[0]
+            nrm = smooth_normals(tris, CREASE)
         if frame is not None:
-            tris = (tris - frame[0]) @ frame[1]
-        nrm = smooth_normals(tris, crease)
+            tris, nrm = (tris - frame[0]) @ frame[1], nrm @ frame[1]
         p, n, _, i = share_corners(tris.reshape(-1, 3).astype(np.float32), nrm.reshape(-1, 3).astype(np.float32),
                                    np.zeros((tris.size // 3, 2), np.float32))
         count[material] = count.get(material, 0) + len(tris)
@@ -675,9 +701,13 @@ def write(dst, parts, steering, dials):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
+    game = '--game' in sys.argv
+    args = [a for a in sys.argv[1:] if a != '--game']
+    if len(args) != 1:
         sys.exit(__doc__)
     _, built, wheel, faces = assemble()
-    write(sys.argv[1], built, wheel, faces)
     every = np.concatenate([np.concatenate(v).reshape(-1, 3) for v in built.values()])
     print('size', (every.max(0) - every.min(0)).round(3), 'm; top', every[:, 1].max().round(3), 'm above the ground')
+    if game:
+        built, wheel = lightened(built, wheel)
+    write(args[0], built, wheel, faces)

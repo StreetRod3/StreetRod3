@@ -2,7 +2,7 @@
 """Build a parametric tire in SolidCraft and export it as a game GLB.
 
     python3 tools/make_tires.py                           # 225/60R15, the game's size
-    python3 tools/make_tires.py 145/93R15 --rim-width 4 --chord 0.3   # the Syrena Sport's
+    python3 tools/make_tires.py 145/93R15 --rim-width 4 --chord 0.6   # the Syrena Sport's
     python3 tools/make_tires.py 205/70R14 --rim-width 6 --set grooves=5
 
 The size is the P-metric one on the sidewall: section width in mm / aspect ratio

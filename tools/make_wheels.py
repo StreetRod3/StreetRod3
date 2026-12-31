@@ -142,7 +142,7 @@ FACE_PARAMS["syrena"] = STEEL_PARAMS
 # A 4 inch rim's own drop well, which has less room.
 SIZES = {"syrena": "15x4"}
 DEFAULTS = {"syrena": {"well_w": "1.2 in", "seat_w": "0.8 in"}}
-CHORDS = {"syrena": 0.3}         # its cover hides nearly all of the wheel
+CHORDS = {"syrena": 0.6}         # its cover hides nearly all of the wheel
 UNITLESS = ("spokes", "lugs", "vents")
 
 # Derived values the sketches use, kept as parameters so they show in the
