@@ -26,8 +26,13 @@ def line(*points):
 
 
 # ------------------------------------------------------------------ the body's lines, along z
-CENTER = line((92, 25.5), (88, 29.3), (84, 32.0), (78, 34.4), (70, 36.4), (60, 38.0), (45, 39.6), (28, 41.0), (10, 41.2),
+CENTER = line((96, 26.0), (91, 29.8), (86, 32.8), (82.5, 34.4), (77, 36.1), (69, 37.6), (60, 38.7), (46, 39.9), (28, 41.0), (10, 41.2),
               (-40, 40.6), (-57, 39.7), (-65, 38.2), (-75, 36.4), (-84, 34.6), (-91, 32.8), (-97, 30.8), (-102, 28.6), (-108, 25.4))
+## The hood's keel: how far its ridge stands over the hollows beside it, along the hood, and
+## how far forward its prow stands, by height.
+KEEL = line((32, 0.0), (42, 0.5), (52, 1.4), (62, 2.3), (72, 3.0), (84, 3.3), (96, 3.4))
+PROW = line((15.5, 0.0), (18.5, 1.1), (22, 2.5), (28, 3.0), (36, 3.0))
+KEEL_WIDE = 4.6
 CREST = line((90, 32.6), (82, 34.2), (75, 35.2), (60, 36.4), (45, 37.2), (25, 37.8), (0, 37.7), (-30, 37.4), (-56, 37.2),
              (-81, 35.3), (-100, 33.6), (-106, 33.0))
 CREST_X = line((84, 29.6), (60, 29.6), (25, 30.4), (0, 30.8), (-38, 30.5), (-70, 30.4), (-104, 29.6))
@@ -41,7 +46,7 @@ WIDTH = line((86, 34.0), (75, 34.6), (60, 35.0), (40, 34.9), (22, 34.7), (0, 34.
 SIDE = line((6, -3.6), (8, -2.5), (10, -1.7), (14, -0.75), (18, -0.2), (22, 0.0), (26, -0.1), (30, -0.65), (33, -1.45), (36, -2.7), (40, -4.8))
 SHOULDER = line((86, 6.0), (70, 6.0), (45, 5.0), (20, 3.2), (-30, 2.6), (-50, 2.0), (-70, 1.2), (-106, 1.1))
 # ------------------------------------------------------------------ and across its ends
-NOSE = line((0, 88.6), (5, 88.1), (10, 87.2), (20, 85.0), (28, 83.0), (33, 81.6), (37, 80.2))
+NOSE = line((0, 87.1), (5, 86.9), (10, 86.4), (20, 85.0), (28, 83.0), (33, 81.6), (37, 80.2))
 NOSE_LEAN = line((6, -8.0), (8.3, -5.0), (11, -2.4), (15, -0.7), (19, 0.0), (22, 0.0), (26, -0.6), (30, -2.0), (34, -4.6), (40, -9.5))
 TAIL = line((0, -105.3), (12, -105.0), (24, -104.4), (31, -103.6), (36, -102.8))
 TAIL_LEAN = 0.27
@@ -60,16 +65,16 @@ ARCH_REAR = np.array([(-41.8, 4), (-42.4, 10.0), (-44.4, 15.6), (-47.2, 20.6), (
                       (-70.8, 22.5), (-73.6, 18.8), (-75.8, 14.0), (-77.0, 10.0), (-77.6, 4)])
 
 # ------------------------------------------------------------------ the greenhouse
-ROOF = line((22, 46.0), (12, 52.8), (7.5, 54.6), (3.0, 55.6), (-7.5, 56.25), (-21.5, 55.6), (-34.5, 53.6), (-44, 50.8), (-52, 46.8), (-62, 40.4))
+ROOF = line((22, 46.0), (12, 52.8), (7.5, 54.6), (3.0, 55.6), (-7.5, 56.25), (-21.5, 55.7), (-27.0, 55.1), (-34.0, 54.0), (-40.5, 52.5),
+            (-46.5, 50.6), (-51.0, 48.4), (-55.7, 45.2), (-61.0, 40.9), (-66.0, 36.4), (-76.0, 27.0))
 ROOF_FALL = line((0, 0), (8, 0.18), (16, 0.85), (22, 1.9), (26, 3.0), (30, 4.6))
 GLASS_SIDE = line((36, 30.4), (39, 29.8), (44, 28.8), (49, 27.7), (53, 26.7), (57, 25.6))
-PILLAR_IN = line((20, 1.2), (8, 0.35), (-10, 0.0), (-34, 0.0), (-46, 0.9), (-60, 2.6))
+PILLAR_IN = line((20, 1.2), (8, 0.35), (-10, 0.0), (-32, 0.0), (-40, 0.6), (-48, 2.0), (-57, 4.4), (-64, 6.5))
 SCREEN_FOOT = (41.2, 24.6)      # the windshield's middle: y, z,
 SCREEN_RAKE = 1.31              # how far it leans back an inch of height, and
 SCREEN_WRAP = 5.2               # how far back its sides are
-BACK_FOOT = (39.7, -59.6)       # the same for the rear window
-BACK_RAKE = 1.42
-BACK_WRAP = 15.0
+BACK_WRAP = 14.0                # the roof runs on down through the rear window, whose sides come
+BACK_FROM = -36.0               # this far forward, all of it by BACK_FROM less 14 inches
 
 
 def smax(a, b, k):
@@ -83,14 +88,19 @@ def hermite(t, y0, y1, m0, m1):
     return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * y1 + (t3 - t2) * m1
 
 
+def ridge(x):
+    """1 on the centerline, falling away to either side in a hollow, its edge a little rounded."""
+    return np.exp(-(np.hypot(x, 0.32) - 0.32) / KEEL_WIDE)
+
+
 def top(x, z):
     """The hood, cowl and deck with the fenders' crowns: height at (x, z)."""
     c, s, k, xs, xk = CENTER(z), SEAM(z), CREST(z), SEAM_X(z), CREST_X(z)
     ms, mk = SEAM_SLOPE(z), CREST_SLOPE(z)
-    inner = hermite(np.clip(x / xs, 0, 1), c, s, 0.0, ms * xs)
+    keel = KEEL(z)
+    inner = hermite(np.clip(x / xs, 0, 1), c - keel, s, 0.0, ms * xs) + keel * ridge(x)
     outer = hermite(np.clip((x - xs) / (xk - xs), 0, 1), s, k, ms * (xk - xs), mk * (xk - xs))
     over = k - 0.05 * np.maximum(x - xk, 0) ** 2
-    inner = inner + 0.35 * np.exp(-(x / 2.6) ** 2) * np.clip((z - 30) / 45, 0, 1)     # the hood's center ridge
     return np.where(x < xs, inner, np.where(x < xk, outer, over))
 
 
@@ -154,30 +164,33 @@ LAMP_Z = 82.2
 def body(x, y, z):
     a = (y - top(x, z)) * 0.93
     b = x - side(y, z)
-    c = (z - NOSE(x) - NOSE_LEAN(y)) * 0.95
+    c = (z - NOSE(x) - NOSE_LEAN(y) - PROW(y) * ridge(x)) * 0.95
     d = (TAIL(x) + TAIL_LEAN * (32.0 - y) - z) * 0.96
     f = smax(a, b, SHOULDER(z) * 1.9)
-    f = smax(f, c, 9.0 - 5.0 * np.clip((x - 20) / 8, 0, 1))
+    f = smax(f, c, 9.0 - 5.0 * np.clip((x - 20) / 8, 0, 1) - 4.0 * ridge(x))
     eye = smax(np.hypot(x - LAMP[0], y - LAMP[1]) - LAMP_R, z - LAMP_Z, 0.8) + 5.0 * np.clip((79 - z) / 15, 0, 1) ** 2
     f = -smax(-f, -eye, 4.5)
     return smax(f, d, 2.8 + 3.4 * np.clip((25.5 - x) / 6, 0, 1))
 
 
 def house(x, y, z):
-    a = (y - ROOF(z) + ROOF_FALL(x)) * 0.93
+    # The rear window wraps: its sides are the middle's curve moved forward.
+    v = np.clip(x / 29.5, 0, 0.999)
+    wrap = BACK_WRAP * (1 - np.sqrt(1 - v ** 4))
+    t = np.clip((BACK_FROM - z) / 14, 0, 1)
+    back = z - wrap * t * t * (3 - 2 * t)
+    slope = (ROOF(back + 0.5) - ROOF(back - 0.5)) * (back < BACK_FROM)
+    a = (y - ROOF(back) + ROOF_FALL(x) * (1 - 0.30 * t)) * 0.93 / np.hypot(1, slope)
     b = (x - GLASS_SIDE(y) + PILLAR_IN(z)) * 0.97
     f = smax(a, b, 4.0)
     u = np.clip(x / 27.5, 0, 1.15)
     c = (z - SCREEN_FOOT[1] + SCREEN_RAKE * (y - SCREEN_FOOT[0]) + SCREEN_WRAP * u ** 2.4) / np.hypot(1, SCREEN_RAKE)
-    f = smax(f, c, 2.6)
-    v = np.clip(x / 29.5, 0, 0.999)
-    d = (BACK_FOOT[1] + BACK_RAKE * (y - BACK_FOOT[0]) + BACK_WRAP * (1 - np.sqrt(1 - v ** 2.3)) - z) / np.hypot(1, BACK_RAKE)
-    return np.maximum(smax(f, d, 7.0), 34.5 - y)      # it stands on the body, not through it
+    return np.maximum(smax(f, c, 2.6), 34.5 - y)      # it stands on the body, not through it
 
 
 def field(x, y, z):
     """The whole car, the greenhouse filleted into the body."""
-    return -smax(-body(x, y, z), -house(x, y, z), 1.6)
+    return -smax(-body(x, y, z), -house(x, y, z), 1.3)
 
 
 # ------------------------------------------------------------------ meshing

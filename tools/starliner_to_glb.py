@@ -48,8 +48,8 @@ SCREEN = [(27.4, 40.7), (25.0, 52.6), (12, 53.7), (0, 54.0)]                    
 SCREEN_LOW = [(0, 42.3), (10, 42.2), (19, 41.7)]
 WINDOW = [(18.0, 39.1), (12.8, 45.3), (7.0, 51.9), (0, 52.5), (-10, 52.3), (-20, 51.5), (-28, 50.5), (-33.5, 49.3),
           (-35.4, 47.2), (-34.4, 44.2), (-31.0, 39.0), (-10, 38.95), (6, 39.0)]  # side (z, y)
-BACK_EDGE = line((0, -47.0), (10, -46.6), (18, -45.7), (24, -44.2), (27, -42.8), (28.5, -41.6), (30, -40.6))
-BACK_SILL = line((0, 41.1), (10, 41.0), (20, 40.4), (25, 39.8), (28, 39.3), (30, 39.1))
+BACK_EDGE = line((0, -46.8), (10, -46.4), (16, -45.4), (21, -43.9), (24.5, -42.5), (27, -41.4), (28.5, -40.8), (30, -40.4))
+BACK_SILL = line((0, 40.7), (10, 40.6), (18, 40.1), (23, 39.4), (26.5, 38.8), (28.5, 38.55), (30, 38.5))
 BELT = 38.45
 DOOR = [(25.3, 11.4), (25.3, 32.0), (24.7, 34.6), (23.2, 36.6), (20.6, 38.2), (17.5, 39.6), (17.5, 46), (-21.5, 46), (-21.5, 11.4)]
 VENT = (33.3, 22.2, 4.3, 9.9)      # side: middle z, y, width, height
@@ -179,7 +179,7 @@ def basis(n, up=(0, 1, 0)):
     return across, np.cross(n, across), n
 
 
-def lettering(text, height, depth, origin, axes, font='DejaVu Sans', weight='bold', gap=0.0, style='normal'):
+def lettering(text, height, depth, origin, axes, font='DejaVu Sans', weight='bold', gap=0.0, style='normal', fat=0.0):
     """Raised letters, centered on `origin`."""
     import mapbox_earcut
     from matplotlib.font_manager import FontProperties
@@ -196,6 +196,12 @@ def lettering(text, height, depth, origin, axes, font='DejaVu Sans', weight='bol
     tall = TextPath((0, 0), 'E', size=10, prop=face).get_extents().height
     k = height / tall
     for loops, x0 in out:
+        if fat:
+            shape_ = Polygon()
+            for q in sorted(loops, key=lambda q: -Polygon(q).area):
+                shape_ = shape_.symmetric_difference(Polygon(q).buffer(0))
+            shape_ = shape_.buffer(fat * tall, 6)
+            loops = [np.array(h.coords)[:-1] for g in getattr(shape_, 'geoms', [shape_]) for h in (g.exterior, *g.interiors)]
         solids = [Polygon(q) for q in loops]
         for i, a in enumerate(solids):
             if any(j != i and b.contains(a) for j, b in enumerate(solids)):
@@ -320,7 +326,7 @@ def shell(car):
                 car.add('chrome', molding(p, n, 1.05, 0.30, closed), both=not once)
                 car.add('rubber', molding(p - 0.34 * n, n, 1.5, 0.12, closed), both=not once)
     # The roof, down to the belt.
-    belt = BELT + np.interp(v[:, 2], [-41.0, -35.0], [0.55, 0.0])
+    belt = BELT + np.interp(v[:, 2], [-41.0, -35.0], [0.1, 0.0])
     d = np.minimum(np.minimum(v[:, 1] - belt, 19.6 - v[:, 2]), np.maximum(v[:, 2] + 45.0, v[:, 1] - 43))
     top, rest = cut(v, t, d)
     # The windshield pillars are bright metal, the rest is painted.
@@ -425,7 +431,7 @@ def side_trim(car):
     car.add('chrome', revolve([(0.0, 0.16), (0.3, 0.15), (0.42, 0.08), (0.46, -0.05)], (p[0], n[0], (0, 1, 0)), 20), both=True)
     # The V-8 behind the door.
     p, n = on(0, 1, [29.2], [-29.6])
-    vee(car, p[0], n[0], (0, 1, 0), 2.7, 1.3, eight=1.9, both=True, onto=0)
+    vee(car, p[0], n[0], (0, 1, 0), 2.7, 1.3, tall=1.9, both=True, onto=0)
     # The driver's mirror.
     p, n = on(0, 1, [37.6], [15.2])
     p = p[0]
@@ -438,7 +444,7 @@ def side_trim(car):
     car.add('chrome', revolve([(2.14, 0.18), (0.0, 0.18)], (head, look, (0, 1, 0)), 40))
 
 
-def vee(car, at, n, up, span, rise, eight=0.0, both=False, onto=None, node=''):
+def vee(car, at, n, up, span, rise, tall=0.0, both=False, onto=None, node=''):
     """The Studebaker V, its two blades lying along the body, with a gold 8 at its foot."""
     ex, ey, en = basis(n, up)
     for s in (1, -1):
@@ -448,11 +454,16 @@ def vee(car, at, n, up, span, rise, eight=0.0, both=False, onto=None, node=''):
             far = on(onto, 1, [abs(q[0]) if onto else q[0]], [q[1]])[0][0]
             tip = np.array([tip[0], far[1], far[2]]) if onto == 1 else far if onto == 0 else np.array([tip[0], tip[1], far[2]])
         car.add(node + 'chrome', blade(at + 0.18 * en - 0.15 * ey, tip + 0.10 * en, en, 0.36 * span * 0.55, 0.05, 0.30, 0.04), both=both)
-    if eight:
-        for y, r in ((0.27 * eight, 0.19 * eight), (-0.20 * eight, 0.25 * eight)):
-            a = np.linspace(0, 2 * math.pi, 28, endpoint=False)
-            ring = at + 0.42 * en + r * np.cos(a)[:, None] * ex * 0.82 + (y + r * np.sin(a)[:, None]) * ey
-            car.add(node + 'gold', molding(ring, np.broadcast_to(en, ring.shape), 0.17 * eight, 0.10 * eight, closed=True, rows=7), both=both)
+    if tall:
+        eight(car, node + 'gold', at + 0.42 * en, (ex, ey, en), tall, both)
+
+
+def eight(car, key, at, axes, tall, both=False):
+    ex, ey, en = axes
+    for y, r in ((0.27 * tall, 0.19 * tall), (-0.20 * tall, 0.25 * tall)):
+        a = np.linspace(0, 2 * math.pi, 28, endpoint=False)
+        ring = at + r * np.cos(a)[:, None] * ex * 0.82 + (y + r * np.sin(a)[:, None]) * ey
+        car.add(key, molding(ring, np.broadcast_to(en, ring.shape), 0.17 * tall, 0.10 * tall, closed=True, rows=7), both=both)
 
 
 def nose(car):
@@ -481,7 +492,7 @@ def nose(car):
         ex = (q[36] - q[24]) * [sign, 1, 1] * sign
         ex /= np.linalg.norm(ex)
         en = np.cross(ex, (0, 1, 0))
-        car.add('chrome', lettering(word, 0.86, 0.22, at, (ex, np.cross(en, ex), en), font='Z003', weight='normal', style='italic'))
+        car.add('chrome', lettering(word, 1.05, 0.26, at, (ex, np.cross(en, ex), en), font='Z003', weight='normal', style='italic', fat=0.045))
     # The parking lamp at the outer end.
     lamp = rounded([(25.6, 19.4), (25.6, 21.9), (30.6, 21.1), (32.3, 20.4), (31.6, 19.4)], 0.5)
     ring = evenly(np.c_[lamp, np.zeros(len(lamp))], True, 0.3)
@@ -504,7 +515,7 @@ def nose(car):
 
     # The V-8 on the nose.
     p, n = on(2, 1, [0.0], [27.4])
-    vee(car, p[0], n[0], (0, 1, 0), 4.9, 1.7, eight=4.4, onto=2, node='hood:')
+    vee(car, p[0], n[0], (0, 1, 0), 4.9, 1.7, tall=4.4, onto=2, node='hood:')
     # The ornament on the hood: a long needle with a wing across it.
     z = np.array([79.0, 76.6, 74.0, 66.0, 58.5])
     p, n = on(1, 1, np.zeros(5), z)
@@ -561,7 +572,7 @@ def bumper_bar(path, top, low, bulge, back=0.5):
 
 def bumpers(car):
     # Front: a bar with a V in plan to match the nose, round to the wheel arches.
-    half = spline([(0, 90.4), (5, 90.0), (12, 88.9), (20, 87.3), (27, 85.3), (31.5, 83.2), (34.4, 80.4), (35.7, 76.8), (36.1, 72.6)], 70)
+    half = spline([(0, 91.0), (5, 90.4), (12, 88.9), (20, 87.3), (27, 85.3), (31.5, 83.2), (34.4, 80.4), (35.7, 76.8), (36.1, 72.6)], 70)
     full = np.vstack([half[::-1] * [-1, 1], half[1:]])
     s = np.abs(np.linspace(-1, 1, len(full)))
     top, low = 18.1 - 0.35 * s ** 6, 13.0 + 0.5 * s ** 4
@@ -630,7 +641,7 @@ def wing_guard(car, key, px, pz, start, stop, top, low, out):
 
 def tail(car):
     # The red lens in the end of each fender.
-    lens = rounded([(28.0, 22.7), (30.3, 22.7), (30.0, 31.2), (29.1, 31.5)], 0.35)
+    lens = rounded([(27.6, 22.5), (30.4, 22.5), (30.1, 31.5), (28.9, 31.8)], 0.35)
     ring = evenly(np.c_[lens, np.zeros(len(lens))], True, 0.3)
     p, n = on(2, -1, ring[:, 0], ring[:, 1])
     c = p.mean(0)
@@ -648,6 +659,19 @@ def tail(car):
     # The V on the trunk lid, the lock, and the name.
     p, n = on(2, -1, [0.0], [28.6])
     vee(car, p[0], n[0], (0, 1, 0), 3.9, 1.5, node='trunk:', onto=None)
+    ex, ey, en = basis(n[0])
+    car.add('trunk:chrome', blade(p[0] + 0.18 * en + 0.2 * ey, p[0] + 0.1 * en - 2.7 * ey, en, 0.95, 0.05, 0.32, 0.04))
+    eight(car, 'trunk:gold', p[0] + 1.0 * ey + 0.12 * en, (ex, ey, en), 1.7)
+    # The script, right of it, along the lid's curve.
+    q, m = on(2, -1, [11.8, 15.6, 19.4], [27.2, 27.2, 27.2])
+    flip = np.array([-1.0, 1, 1])
+    q, m = q * flip, m * flip
+    ex = (q[2] - q[0]) / np.linalg.norm(q[2] - q[0])
+    en = m[1] - (m[1] @ ex) * ex
+    en /= np.linalg.norm(en)
+    low = max(0.0, max((q[i] - q[1]) @ en for i in (0, 2)))
+    car.add('trunk:chrome', lettering('Commander', 1.25, 0.34, q[1] + (low - 0.12) * en, (ex, np.cross(en, ex), en), font='Z003', weight='normal',
+                                      style='italic', fat=0.045))
     p, n = on(2, -1, [0.0], [25.2])
     car.add('trunk:chrome', revolve([(0.0, 0.5), (0.5, 0.46), (0.75, 0.3), (0.95, 0.05), (1.0, -0.1)], (p[0], n[0], (1, 0, 0)), 28))
     x = np.linspace(-9.0, 9.0, 40)

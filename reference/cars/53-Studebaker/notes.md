@@ -27,6 +27,9 @@ The brochure also gives the engine 120 hp at 4,000 rpm and 7.0 to 1 compression,
 
 - The panel under the line along the door is pressed in, deepest at the line, and comes out level again toward the wheel arch and the sill.
 - The fuel door is on the driver's side only; the vent door ahead of each front door is on both.
+- The roof doesn't break at the rear window: one curve runs down through the glass to the trunk. The side drawing has it 2 to 3 inches too low halfway down. The curve is traced from a level side photo with the camera's position worked out from the wheels and door gaps.
+- The hood has a sharp ridge from the point between the grilles back past the ornament, with a hollow on either side.
+- The trunk lid has a V with a foot, a gold 8 above it, and a "Commander" script on the right.
 - The windshield pillars are bright metal, and a contrasting roof color stops at the belt.
 - The red and white Commander photographed by Charles from Port Chester is titled 1953 but has the 1954 grille, with upright dividers. It is good for the body, ornament and V-8 emblem, not the grille.
 
@@ -62,3 +65,4 @@ Photos on Wikimedia Commons, used to check the shape:
 
 - Parts catalog, in sections: `shopmanual.md`
 - Ads and diecast photos: joesherlock.com
+- Level side view of a red and white Commander Starliner: thumbnail of Charles Phoenix's "Joyride" video, "1953 Commander Starliner" (used for measuring, not kept here)
