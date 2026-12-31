@@ -53,8 +53,11 @@ SEAT_HALF, SEAT_WIDE = 75.0, 52.0
 ## a little air. The shelf, the panel behind it and the quarters stop short of them, behind the
 ## wheel housings' trim.
 TUB_AT, TUB_REACH = (774.0, 425.1), 87.1
-## The back seat's flat top is RAISED over the drawing's, for the transaxle under it.
-SHELF_Y, BACK_PX, RAISED = 396.0, 733.0, 7.5
+SHELF_Y, BACK_PX = 396.0, 733.0
+## The back seat: its flat top, front, and half width between the wheel housings; its insert runs
+## over 13 of the back panel's 17 pleats.
+BENCH_TOP, BENCH_FRONT, BENCH_HALF = 374.0, 666.0, 109.0
+PLEAT = 13.9
 
 
 def wall(y):
@@ -66,6 +69,12 @@ def housing(half):
     """How far the wheel housing's trim bulges at a half width: 1 at the wall, 0 at its flat side."""
     s = np.clip((134.0 - np.abs(np.asarray(half, float))) / 24.0, 0, 1) ** 1.25
     return np.sqrt(np.maximum(0, 1 - s ** 2)) ** 0.45
+
+
+def hump(half):
+    """How far the shelf rises over the transaxle, in under the back seat's cushion."""
+    t = np.clip((41.0 - np.abs(np.asarray(half, float))) / 12.0, 0, 1)
+    return 7.5 * t * t * (3 - 2 * t)
 
 
 def ends(xs, ys, at):
@@ -102,11 +111,11 @@ class Cabin:
 def floor(c):
     """Carpet: floor, toe board, tunnel, sills, the step up behind the seats and the shelf."""
     c.across('carpet', [(319, 383), (352, FLOOR_Y), (650, FLOOR_Y)], 134.0)
-    # The step and the shelf, flat all the way across, which ends just inside the wheel housings.
+    # The step and the shelf under the back seat, which ends just inside the wheel housings.
     h = np.unique(np.r_[np.linspace(-134, 134, 135), np.linspace(-134, -110, 40), np.linspace(110, 134, 40)])
-    end = np.minimum(BACK_PX, 735.0 - 55.0 * np.sqrt(np.maximum(0, housing(h) ** 2 - (RAISED / 73.0) ** 2)))
+    end = np.minimum(BACK_PX, 735.0 - 55.0 * housing(h))
     c.add('carpet', grid_tris(np.array([c.car(h, FLOOR_Y, np.full_like(h, px)) for px in (650.0, 650.5)]
-                                       + [c.car(h, SHELF_Y - RAISED, 676 + t * (end - 676)) for t in (0, 0.33, 0.67, 1.0)])))
+                                       + [c.car(h, SHELF_Y - hump(h), 676 + t * (end - 676)) for t in (0, 0.33, 0.67, 1.0)])))
     # What closes the footwell above, up to the dash.
     c.across('suede_black', [(319, 383), (345, 368), (400, 356), (455, 342)], 133.0)
     # Tunnel, its rear end rounded over.
@@ -185,9 +194,9 @@ def back(c, cowl):
     from the body's edge in to the trim, all the way around the cabin."""
     # Down to the shelf, and behind the wheel housings only just past their edge.
     def foot(h):
-        return np.minimum(SHELF_Y - RAISED, SHELF_Y - 71.0 * housing(h))
+        return np.minimum(SHELF_Y - hump(h), SHELF_Y - 71.0 * housing(h))
     half = np.unique(np.r_[np.linspace(-118, 118, 239), np.linspace(-114, -110, 17), np.linspace(110, 114, 17)])
-    roll = 1.3 * np.sqrt(np.abs(np.sin(math.pi * (half + 118) / 13.9)))
+    roll = 1.3 * np.sqrt(np.abs(np.sin(math.pi * (half + 118) / PLEAT)))
     c.add('suede_grey', grid_tris(np.array([c.car(half, y, BACK_PX - roll * k) for y, k in ((foot(half), 1), (foot(half) - 1, 1), (np.full_like(half, 322), 1), (np.full_like(half, 320.5), 0.3))])))
     half = np.linspace(112, 134, 12)
     c.add('suede_black', grid_tris(np.array([c.car(half, y, np.full_like(half, BACK_PX + 0.5)) for y in (foot(half), np.full_like(half, 320.0))])), True)
@@ -403,6 +412,47 @@ def seats(c):
             c.add('piping', tube(seam, 0.0032, 5, cap=False))
 
 
+def bench(c):
+    """The back seat between the wheel housings, trimmed like the front ones: a flat top in the
+    back panel's pleats, piping round them and black edges. Its underside is hollow over the
+    transaxle, and its front hangs down over the step."""
+    corners = [(731, 390, 2), (677, 390, 1), (676, 398, 2), (BENCH_FRONT + 1, 398, 4), (BENCH_FRONT, BENCH_TOP, 7), (731, BENCH_TOP, 5)]
+    line = []
+    for i, (x, y, r) in enumerate(corners):     # each corner a curve between points r away from it
+        p = np.array([x, y], float)
+        a, b = (np.array(corners[(i + d) % len(corners)][:2], float) - p for d in (-1, 1))
+        a, b = p + a / np.linalg.norm(a) * r, p + b / np.linalg.norm(b) * r
+        line += [(1 - t) ** 2 * a + 2 * t * (1 - t) * p + t * t * b for t in np.linspace(0, 1, 7)]
+    top = np.linspace(line[34], line[35], 10)[1:-1]
+    line = np.array(line[:35] + list(top) + line[35:])
+    n = len(line)
+    tangent = np.roll(line, -1, 0) - np.roll(line, 1, 0)
+    outn = np.stack([tangent[:, 1], -tangent[:, 0]], 1)
+    outn /= np.linalg.norm(outn, axis=1, keepdims=True)
+    if ((line - line.mean(0)) * outn).sum() < 0:
+        outn = -outn
+    i0, i1 = 33, 34 + len(top)      # the insert: from the front's round edge to near the back's
+    cut = 6.5 * PLEAT
+    edge = BENCH_HALF - 7.0 * (1 - np.sin(np.linspace(0, math.pi / 2, 7)))
+    across = np.r_[-edge[::-1], np.linspace(-cut, cut, 13 * 8 + 1), edge]
+    pts = []
+    for h in across:
+        d = min(1.0, (BENCH_HALF - abs(h)) / 7.0)
+        p = line - outn * 5.0 * (1 - math.sqrt(1 - (1 - d) ** 2))
+        if abs(h) < cut:
+            roll = 1.1 * math.sqrt(abs(math.sin(math.pi * (h + cut) / PLEAT))) - 1.1
+            p = p + outn * np.where((np.arange(n) >= i0) & (np.arange(n) <= i1), roll, 0)[:, None]
+        pts.append(c.car(h, p[:, 1], p[:, 0]))
+    pts = np.array(pts)
+    tri = grid_tris(np.concatenate([pts, pts[:, :1]], 1))[:, ::-1].reshape(len(across) - 1, n, 2, 3, 3)
+    grey = (np.abs((across[1:] + across[:-1]) / 2) < cut)[:, None] & ((np.arange(n) >= i0) & (np.arange(n) < i1))[None]
+    c.add('suede_grey', tri[grey].reshape(-1, 3, 3))
+    c.add('suede_black', tri[~grey].reshape(-1, 3, 3))
+    j0, j1 = int(np.argmin(np.abs(across + cut))), int(np.argmin(np.abs(across - cut)))
+    seam = np.concatenate([pts[j0:j1 + 1, i0], pts[j1, i0 + 1:i1 + 1], pts[j1 - 1:j0 - 1:-1, i1], pts[j0, i1 - 1:i0 - 1:-1]])
+    c.add('piping', tube(seam, 0.0032, 5, cap=False))
+
+
 # ------------------------------------------------------------------------------ gauges
 
 def dial_png(kind):
@@ -498,4 +548,5 @@ def build(car, parts, scale, cowl):
     on_panel, into = dash(c, cowl)
     controls(c)
     seats(c)
+    bench(c)
     return wheel(c), gauges(on_panel, into, scale)

@@ -51,6 +51,7 @@ The gauges: the speedometer is on the right and reads to 140 km/h, as on the pro
 
 What the drawing doesn't settle, and was chosen:
 
+- The back seat's cushion. The drawing has only a carpeted ledge there, but its plan leaves out the front seats too and the car was a 2+2. It is flat on top, 953 mm wide and 283 mm deep, trimmed like the front seats, with 53 to 65 cm of headroom from back to front.
 - The orange on the seats is drawn as piping around the light grey insert; the drawing's labels point at that edge.
 - The turn signal stalk, the door pulls and the pedals' exact shapes.
 
@@ -66,7 +67,7 @@ Engine bay (`tools/syrena_bay.py`, `review/engine-bay.png`): the drawing has non
 
 The back axle is at the drawing's wheel centers, z -1.049 (px 774) and the front one at z 1.254 (px 247); the car's origin is not the middle of its wheelbase. The axles are 325.5 mm up, the radius of the game's tire; the drawing has about 335.
 
-The transaxle is the Beetle's with its axles 50 mm shorter a side (`tools/make_vw.py transaxle-short`), which puts the wheels 600 mm from the middle, 5 mm in from the drawing's. On the Beetle's own axles the tires would cut 4 cm into the fender lips. The top of its case comes 12 mm above the drawing's shelf behind the seats, so the whole shelf is 33 mm higher, with a flat top.
+The transaxle is the Beetle's with its axles 50 mm shorter a side (`tools/make_vw.py transaxle-short`), which puts the wheels 600 mm from the middle, 5 mm in from the drawing's. On the Beetle's own axles the tires would cut 4 cm into the fender lips. The top of its case comes 12 mm above the drawing's shelf behind the seats, so the shelf rises 33 mm over it, hidden under the back seat's hollow cushion.
 
 Measured with the VW 1600, its flat cooling, dual Kadrons and the short-axle transaxle in place:
 
@@ -77,7 +78,7 @@ Measured with the VW 1600, its flat cooling, dual Kadrons and the short-axle tra
 | Inner fenders to the heater hoses | 43 mm |
 | Wheel tubs to the engine | 79 mm |
 | Firewall to the clutch lever and the starter | 12 and 14 mm |
-| Shelf to the transaxle | 20 mm |
+| Shelf to the transaxle | 20 mm; the back seat's cushion reaches down to 13 mm from it |
 | Wheel tubs to the axle's bearing housings, at rest and with the wheels 5 cm up | 25 and 14 mm |
 | Lid to the body, opened 62 degrees | 10 mm away from the hinges; its sheet metal touches nothing from 2 to 70 degrees |
 | A 145 mm wide rear tire to the tub, behind the fender lip | 9 mm |
