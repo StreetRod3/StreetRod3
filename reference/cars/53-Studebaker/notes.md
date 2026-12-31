@@ -1,0 +1,64 @@
+# 1953 Studebaker Commander Starliner
+
+The hardtop coupe, Studebaker's body symbol K, as a Commander (model 4H) with the 232 V8. There is no downloaded model behind this one: `tools/starliner_shape.py` holds the shape of the outside and `tools/starliner_to_glb.py` cuts the openings and adds the trim.
+
+## Dimensions
+
+From the back page of the 1953 brochure, for the coupes:
+
+| | Real | Model |
+| --- | --- | --- |
+| Length | 201 15/16 in | 202.8 in, with the accessory guards |
+| Width | 71 in | 70.9 in at the body; 75.4 in with the mirror and wing guards |
+| Height, loaded | 56 1/4 in | 56.2 in |
+| Wheelbase | 120 1/2 in | 120 1/2 in |
+| Tires | 7.10 x 15 | not made yet |
+
+The brochure also gives the engine 120 hp at 4,000 rpm and 7.0 to 1 compression, and rear axles of 4.09 (standard), 4.55 (overdrive), and 3.54 (Automatic Drive).
+
+## Which drawing for what
+
+- The Starliner side and front drawing (the Nevis stamp and the-blueprints.com have the same one) gives the roof, windows and side lines. Scaled by its wheelbase it is 8 inches short, because it flattens the V of the nose and bumpers.
+- The Commander Starlight coupe drawing has the four views and comes out at the brochure's length, so the plan shape, the overhangs and the trunk are from it. Below the belt it is the same body.
+- The "shop manual" is the 1953 chassis parts catalog. Plate 14-1 has the wheels and both hubcaps, 15-2 the frame, 16-4 the hood, fenders and grille, 17-5 the Commander's gauges, 18-4 the bumpers and 18-6 the accessory guards.
+- The brochure has the interior, the steering wheel and dash, the pedals and the chassis.
+
+## What the photos settle
+
+- The panel under the line along the door is pressed in, deepest at the line, and comes out level again toward the wheel arch and the sill.
+- The fuel door is on the driver's side only; the vent door ahead of each front door is on both.
+- The windshield pillars are bright metal, and a contrasting roof color stops at the belt.
+- The red and white Commander photographed by Charles from Port Chester is titled 1953 but has the 1954 grille, with upright dividers. It is good for the body, ornament and V-8 emblem, not the grille.
+
+## Decisions (2026-12-30)
+
+- Commander V8, with the full wheel discs, wide whitewalls, hood ornament and accessory wing guards.
+- The roof is its own paint, so some cars can be one color and others two-tone.
+
+## Links
+
+Photos on Wikimedia Commons, used to check the shape:
+
+| Photo | By | License |
+| --- | --- | --- |
+| ['53 Studebaker Champion (Orange Julep)](https://commons.wikimedia.org/wiki/File:%2753_Studebaker_Champion_(Orange_Julep).JPG) | Bull-Doser | Public domain |
+| [1953 Studebaker Champion Regal Starliner (7305170270)](https://commons.wikimedia.org/wiki/File:1953_Studebaker_Champion_Regal_Starliner_(7305170270).jpg) | Greg Gjerdingen from Willmar, USA | CC BY 2.0 |
+| [1953 Studebaker Starliner 2-door Hardtop (14914074249)](https://commons.wikimedia.org/wiki/File:1953_Studebaker_Starliner_2-door_Hardtop_(14914074249).jpg) | artistmac | CC BY-SA 2.0 |
+| [1953 Studebaker hardtop (5206437485)](https://commons.wikimedia.org/wiki/File:1953_Studebaker_hardtop_(5206437485).jpg) | JOHN LLOYD from Concrete, Washington, United States | CC BY 2.0 |
+| [Flickr - DVS1mn - 53 Studebaker Commander (1)](https://commons.wikimedia.org/wiki/File:Flickr_-_DVS1mn_-_53_Studebaker_Commander_(1).jpg) | Greg Gjerdingen from Willmar, USA | CC BY 2.0 |
+| [Flickr - DVS1mn - 53 Studebaker Commander](https://commons.wikimedia.org/wiki/File:Flickr_-_DVS1mn_-_53_Studebaker_Commander.jpg) | Greg Gjerdingen from Willmar, USA | CC BY 2.0 |
+| [STUDEBAKER CHAMPION-3721](https://commons.wikimedia.org/wiki/File:STUDEBAKER_CHAMPION-3721.JPG) | Janee | CC BY-SA 3.0 |
+| [STUDEBAKER CHAMPION-3722](https://commons.wikimedia.org/wiki/File:STUDEBAKER_CHAMPION-3722.JPG) | Janee | CC BY-SA 3.0 |
+| [Studebaker Commander Coupé (1953) (52957007382)](https://commons.wikimedia.org/wiki/File:Studebaker_Commander_Coup%C3%A9_(1953)_(52957007382).jpg) | Charles from Port Chester, New York | CC BY 2.0 |
+| [Studebaker Commander Coupé (1953) (52957007477)](https://commons.wikimedia.org/wiki/File:Studebaker_Commander_Coup%C3%A9_(1953)_(52957007477).jpg) | Charles from Port Chester, New York | CC BY 2.0 |
+| [Studebaker Commander Coupé (1953) (52957602626)](https://commons.wikimedia.org/wiki/File:Studebaker_Commander_Coup%C3%A9_(1953)_(52957602626).jpg) | Charles from Port Chester, New York | CC BY 2.0 |
+| [Studebaker Commander Coupé (1953) (52957602676)](https://commons.wikimedia.org/wiki/File:Studebaker_Commander_Coup%C3%A9_(1953)_(52957602676).jpg) | Charles from Port Chester, New York | CC BY 2.0 |
+| [Studebaker Commander Coupé (1953) (52957750494)](https://commons.wikimedia.org/wiki/File:Studebaker_Commander_Coup%C3%A9_(1953)_(52957750494).jpg) | Charles from Port Chester, New York | CC BY 2.0 |
+| [Studebaker Commander Coupé (1953) (52958061218)](https://commons.wikimedia.org/wiki/File:Studebaker_Commander_Coup%C3%A9_(1953)_(52958061218).jpg) | Charles from Port Chester, New York | CC BY 2.0 |
+| [Studebaker Commander Coupé (1953) (52958061328)](https://commons.wikimedia.org/wiki/File:Studebaker_Commander_Coup%C3%A9_(1953)_(52958061328).jpg) | Charles from Port Chester, New York | CC BY 2.0 |
+| [Studebaker National Museum May 2014 092 (1953 Studebaker Champion Starliner Hardtop)](https://commons.wikimedia.org/wiki/File:Studebaker_National_Museum_May_2014_092_(1953_Studebaker_Champion_Starliner_Hardtop).jpg) | Michael Barera | CC BY-SA 4.0 |
+| [Studebaker National Museum May 2014 093 (1953 Studebaker Champion Starliner Hardtop)](https://commons.wikimedia.org/wiki/File:Studebaker_National_Museum_May_2014_093_(1953_Studebaker_Champion_Starliner_Hardtop).jpg) | Michael Barera | CC BY-SA 4.0 |
+| [Studebaker-commander-starliner-1953](https://commons.wikimedia.org/wiki/File:Studebaker-commander-starliner-1953.jpg) | Tysto | Public domain |
+
+- Parts catalog, in sections: `shopmanual.md`
+- Ads and diecast photos: joesherlock.com
