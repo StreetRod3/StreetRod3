@@ -128,6 +128,10 @@ const BUMPER_JOB_PRICE := 15
 ## The chance a rival's car comes with both bumpers stripped, if it has any. Street Rod 2
 ## strips the two together too.
 const RIVAL_STRIPPED_CHANCE := 1.0 / 6.0
+## What taking a hardtop off costs, and what putting it back on costs.
+const HARDTOP_JOB_PRICE := 15
+## The chance a rival drives with the hardtop off, in a car that has one.
+const RIVAL_HARDTOP_OFF_CHANCE := 1.0 / 3.0
 ## Gearbox id for a car whose transmission was taken out. The gearbox goes to spare parts.
 const NO_GEARBOX_ID := "none"
 ## A car with its wheels off. It stays in the bay until it gets some.
@@ -329,6 +333,8 @@ var car_roof_chopped: bool = false
 const ROOF_CHOP_PRICE := 70
 ## The active car's stripped bumpers, by end ("front", "rear"; car file `bumpers`).
 var bumpers_off: Array[String] = []
+## Whether the active car's hardtop is off (car file `hardtop`), and its windows down.
+var hardtop_off: bool = false
 ## The active car's plate number (scripts/license_plate.gd): a sequential one, the same
 ## for a car each time, until a vanity plate is ordered for it in the garage.
 var car_plate: String = ""
@@ -1676,6 +1682,7 @@ func new_game() -> void:
 	car_paint_finish = "gloss"
 	car_roof_chopped = false
 	bumpers_off = []
+	hardtop_off = false
 	car_plate = ""
 	car_bought_at = Locations.CALIFORNIA
 	fuel = DEFAULT_TANK_L
@@ -2494,6 +2501,7 @@ func _apply_rival_build(opp: Dictionary, row: Dictionary) -> void:
 	opp.erase("taken_car")
 	build["gearbox"] = str(row.get("gearbox", build["gearbox"]))
 	build["bumpers_off"] = _rival_stripped_bumpers(opp["car_file"])
+	build["hardtop_off"] = not spec_hardtop(_CarFile.load_path(opp["car_file"])).is_empty() and randf() < RIVAL_HARDTOP_OFF_CHANCE
 	opp.merge(build, true)
 
 
@@ -2645,6 +2653,7 @@ func _opponents_for_save() -> Array:
 			"tier": int(opp.get("tier", 0)),
 			"beaten": bool(opp.get("beaten", false)),
 			"bumpers_off": bumper_ends(opp.get("bumpers_off", [])),
+			"hardtop_off": bool(opp.get("hardtop_off", false)),
 		})
 		var taken: Variant = opp.get("taken_car", null)
 		if typeof(taken) == TYPE_DICTIONARY:
@@ -2691,6 +2700,7 @@ func _load_saved_opponents(d: Dictionary) -> void:
 			"tier": int(row.get("tier", i)),
 			"beaten": bool(row.get("beaten", false)),
 			"bumpers_off": bumper_ends(row.get("bumpers_off", [])),
+			"hardtop_off": bool(row.get("hardtop_off", false)),
 		})
 		# Rivals in older saves went by the player's car, so they start on what theirs came with.
 		var saved_build := row if row.has("hp") else _opponent_stock_build(str(row.get("car_file", "")))
@@ -3055,20 +3065,20 @@ func opponent_chassis(opp: Dictionary) -> Dictionary:
 	if typeof(stored) != TYPE_DICTIONARY or (stored as Dictionary).is_empty():
 		return {}
 	var chassis: Dictionary = (stored as Dictionary).duplicate()
-	chassis["mass"] = float(chassis.get("mass", 1360.0)) + bumper_mass_delta_kg(spec, bumper_ends(opp.get("bumpers_off", [])))
+	chassis["mass"] = float(chassis.get("mass", 1360.0)) + bumper_mass_delta_kg(spec, bumper_ends(opp.get("bumpers_off", []))) + hardtop_mass_delta_kg(spec, bool(opp.get("hardtop_off", false)))
 	_put_on_suspension(chassis, listing_by_id(PARTS, str(opp.get("springs", ""))), listing_by_id(PARTS, str(opp.get("shocks", ""))), 1.0, 1.0)
 	chassis["launch_grip"] = launch_grip_of(opponent_tires(opp))
 	return chassis
 
 
-## `weight_accel()` for a rival's car: more than 1 with its bumpers stripped.
+## `weight_accel()` for a rival's car: more than 1 with its bumpers stripped or its hardtop off.
 func opponent_weight_accel(opp: Dictionary) -> float:
 	var spec := _CarFile.load_path(str(opp.get("car_file", "")))
 	var stored: Variant = spec.get("chassis", {})
 	if typeof(stored) != TYPE_DICTIONARY or (stored as Dictionary).is_empty():
 		return 1.0
 	var stock := float((stored as Dictionary).get("mass", 1360.0))
-	var mass := stock + bumper_mass_delta_kg(spec, bumper_ends(opp.get("bumpers_off", [])))
+	var mass := stock + bumper_mass_delta_kg(spec, bumper_ends(opp.get("bumpers_off", []))) + hardtop_mass_delta_kg(spec, bool(opp.get("hardtop_off", false)))
 	return stock / maxf(mass, 1.0)
 
 
@@ -3114,13 +3124,13 @@ func wheel_mass_delta_kg() -> float:
 
 
 ## The active car's weight against the car as it came, in kg: its wheels' weight and the
-## bumpers stripped off it.
+## bumpers and hardtop taken off it.
 func mass_delta_kg() -> float:
-	return wheel_mass_delta_kg() + bumper_mass_delta_kg(car_spec, bumpers_off)
+	return wheel_mass_delta_kg() + bumper_mass_delta_kg(car_spec, bumpers_off) + hardtop_mass_delta_kg(car_spec, hardtop_off)
 
 
-## The active car's chassis for a race, with its wheels' weight and its stripped bumpers
-## counted in.
+## The active car's chassis for a race, with its wheels' weight, its stripped bumpers and
+## its hardtop counted in.
 func race_chassis() -> Dictionary:
 	var spec: Variant = car_spec.get("chassis", {})
 	if typeof(spec) != TYPE_DICTIONARY or (spec as Dictionary).is_empty():
@@ -4504,6 +4514,37 @@ static func bumper_mass_delta_kg(spec: Dictionary, off: Array[String]) -> float:
 	return delta
 
 
+## A car file's `spec` hardtop ({"node", "mass", "windows"}), or {} for a car whose roof
+## does not come off.
+static func spec_hardtop(spec: Dictionary) -> Dictionary:
+	var top: Variant = spec.get("hardtop", {})
+	return top if typeof(top) == TYPE_DICTIONARY else {}
+
+
+## Whether the active car has a hardtop to take off or put back on.
+func car_has_hardtop() -> bool:
+	return has_active_car() and not spec_hardtop(car_spec).is_empty()
+
+
+## Takes the active car's hardtop off, or puts it back on if it is off, for
+## `HARDTOP_JOB_PRICE`. Returns what went wrong, or "".
+func toggle_hardtop() -> String:
+	if not car_has_hardtop():
+		return "This car's roof does not come off."
+	if money < HARDTOP_JOB_PRICE:
+		return "Customization ain't free!"
+	money -= HARDTOP_JOB_PRICE
+	hardtop_off = not hardtop_off
+	_sync_record_from_active()
+	return ""
+
+
+## What the hardtop takes off the weight of a car with `spec` while it is `off`, in kg:
+## zero or less.
+static func hardtop_mass_delta_kg(spec: Dictionary, off: bool) -> float:
+	return -float(spec_hardtop(spec).get("mass", 0.0)) if off else 0.0
+
+
 func set_fuel(amount: float) -> void:
 	fuel = clampf(amount, 0.0, DEFAULT_TANK_L)
 
@@ -4698,6 +4739,7 @@ func _opponent_car_record(opp: Dictionary) -> Dictionary:
 	parts[SLOT_SHOCKS] = str(opp.get("shocks", STOCK_SLOT_PARTS[SLOT_SHOCKS]))
 	var rec := _build_car_record(model_id, paint, str(opponent_tires(opp).get("id", "")), str(opp.get("engine", "")), str(opp.get("gearbox", "")), parts)
 	rec["bumpers_off"] = bumper_ends(opp.get("bumpers_off", []))
+	rec["hardtop_off"] = bool(opp.get("hardtop_off", false))
 	return rec
 
 
@@ -4760,6 +4802,7 @@ func _lose_raced_car() -> void:
 		"engine_wait": RIVAL_ENGINE_WAIT_RACES,
 		"gearbox": equipped_gearbox_id,
 		"bumpers_off": bumpers_off.duplicate(),
+		"hardtop_off": hardtop_off,
 	}
 	_set_opponent_car(selected_opponent_id, model_id, car_color, str(tires.get("id", "")), build)
 	# What is on the car goes with it. Spares of the same parts stay the player's.
@@ -5167,6 +5210,7 @@ func _make_car_record(model_id: String, paint: Color, engine_id: String = "", ge
 		"model_id": model_id,
 		"color": paint,
 		"bumpers_off": stripped,
+		"hardtop_off": false,
 		"bought_at": location if Locations.is_known(location) else Locations.CALIFORNIA,
 		"fuel": DEFAULT_TANK_L,
 		"engine_id": engine_id,
@@ -5342,6 +5386,7 @@ func _sync_record_from_active() -> void:
 	rec["paint_finish"] = car_paint_finish
 	rec["roof_chopped"] = car_roof_chopped
 	rec["bumpers_off"] = bumpers_off.duplicate()
+	rec["hardtop_off"] = hardtop_off
 	rec["plate"] = car_plate
 	rec["bought_at"] = car_bought_at if Locations.is_known(car_bought_at) else Locations.CALIFORNIA
 	rec["fuel"] = fuel
@@ -5378,6 +5423,7 @@ func _apply_fields_from_record(instance_id: String) -> void:
 	car_paint_finish = paint_finish_from(rec.get("paint_finish", "gloss"))
 	car_roof_chopped = bool(rec.get("roof_chopped", false))
 	bumpers_off = bumper_ends(rec.get("bumpers_off", []))
+	hardtop_off = bool(rec.get("hardtop_off", false))
 	car_plate = _plate_of(rec, instance_id)
 	car_bought_at = _bought_at_of(rec)
 	fuel = float(rec.get("fuel", DEFAULT_TANK_L))
@@ -5428,6 +5474,7 @@ func _record_to_save(rec: Dictionary, model_id: String) -> Dictionary:
 		"paint_finish": paint_finish_from(rec.get("paint_finish", "gloss")),
 		"roof_chopped": bool(rec.get("roof_chopped", false)),
 		"bumpers_off": bumper_ends(rec.get("bumpers_off", [])),
+		"hardtop_off": bool(rec.get("hardtop_off", false)),
 		"plate": str(rec.get("plate", "")),
 		"bought_at": _bought_at_of(rec),
 		"fuel": float(rec.get("fuel", fuel)),
@@ -5544,6 +5591,7 @@ func _record_from_save(row: Dictionary, model_id: String, version: int = SAVE_VE
 		"paint_finish": paint_finish_from(row.get("paint_finish", "gloss")),
 		"roof_chopped": bool(row.get("roof_chopped", false)),
 		"bumpers_off": bumper_ends(row.get("bumpers_off", [])),
+		"hardtop_off": bool(row.get("hardtop_off", false)),
 		"plate": _LicensePlate.normalize(str(row.get("plate", ""))),
 		"bought_at": _bought_at_of(row),
 		"fuel": float(row.get("fuel", DEFAULT_TANK_L)),

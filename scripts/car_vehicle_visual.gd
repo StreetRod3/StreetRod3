@@ -49,6 +49,8 @@ var _preview_color: Color = Color.WHITE
 var _preview_cove: Color = Color(0, 0, 0, 0)
 ## The previewed car's stripped bumpers, by end ("front", "rear").
 var _preview_bumpers_off: Array[String] = []
+## Whether the previewed car's hardtop is off.
+var _preview_hardtop_off: bool = false
 ## The previewed car's plate number; empty gives it a sequential one from its car file.
 var preview_plate: String = ""
 ## The previewed car's plate style (LicensePlate.STYLE_*); empty uses the current town.
@@ -70,16 +72,19 @@ func driver_seat_position() -> Vector3:
 
 
 ## `cove` is the cove's own paint, for a car with one (alpha 0: the cove is the body color).
-## `bumpers_off` are the ends whose bumpers are stripped.
-func prepare_preview(car_file: String, paint: Color, cove := Color(0, 0, 0, 0), bumpers_off: Array[String] = []) -> bool:
+## `bumpers_off` are the ends whose bumpers are stripped, and `hardtop_off` is whether a
+## car with a hardtop has it off.
+func prepare_preview(car_file: String, paint: Color, cove := Color(0, 0, 0, 0), bumpers_off: Array[String] = [], hardtop_off: bool = false) -> bool:
 	_preview_cove = cove
+	_preview_hardtop_off = hardtop_off
 	_preview_bumpers_off = bumpers_off.duplicate()
 	return _load_preview(car_file, paint)
 
 
 ## Swap the preview to another catalog car after this node is already on screen.
-func preview_listing(car_file: String, paint: Color, bumpers_off: Array[String] = []) -> bool:
+func preview_listing(car_file: String, paint: Color, bumpers_off: Array[String] = [], hardtop_off: bool = false) -> bool:
 	_preview_cove = Color(0, 0, 0, 0)
+	_preview_hardtop_off = hardtop_off
 	_preview_bumpers_off = bumpers_off.duplicate()
 	if not _load_preview(car_file, paint):
 		return false
@@ -112,6 +117,7 @@ func reload_player_car() -> void:
 	if loaded_body != null:
 		_hide_baked_wheels(loaded_body)
 	apply_bumpers()
+	apply_hardtop()
 	set_car_body_color(_active_paint_color())
 	_setup_turn_signals()
 
@@ -212,6 +218,20 @@ func apply_bumpers() -> void:
 			node.visible = not off.has(end)
 
 
+## Shows a car's hardtop (car file `hardtop`) and its door windows, or neither while the
+## hardtop is off: the windows are rolled down then.
+func apply_hardtop() -> void:
+	var body := get_node_or_null("CarBody")
+	var top: Dictionary = GameState.spec_hardtop(_active_spec())
+	if body == null or top.is_empty():
+		return
+	var off := _preview_hardtop_off if _previewing else GameState.hardtop_off
+	for name: String in [str(top["node"])] + (top["windows"] as Array[String]):
+		var node := body.find_child(name, true, false) as Node3D
+		if node != null:
+			node.visible = not off
+
+
 ## Opens the lid over a rear engine (car file `engine_lid`) and clears the model out of the
 ## engine's place, for the hood screen. False when the car has no such lid or its model is
 ## not loaded yet.
@@ -247,6 +267,7 @@ func _ready() -> void:
 		if loaded_body.has_signal(&"stl_loaded"):
 			loaded_body.connect(&"stl_loaded", Callable(self, "_on_body_hide_wheels"))
 	apply_bumpers()
+	apply_hardtop()
 	set_car_body_color(_active_paint_color())
 	_setup_turn_signals()
 	var car_body := get_node_or_null("body") as MeshInstance3D
@@ -263,6 +284,7 @@ func _on_body_hide_wheels(_mesh: Variant) -> void:
 	if loaded_body != null:
 		_hide_baked_wheels(loaded_body)
 	apply_bumpers()
+	apply_hardtop()
 	set_car_body_color(_active_paint_color())
 	_setup_turn_signals()
 

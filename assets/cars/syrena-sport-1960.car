@@ -77,6 +77,7 @@
   "bumpers": {
     "rear": {"node": "bumper_rear", "mass": 7.0}
   },
+  "hardtop": {"node": "hardtop", "mass": 25.0, "windows": ["glass_left", "glass_right"]},
   "engine_lid": {"node": "engine_lid", "hinge": [0.0, 0.795, -1.198], "open": 62, "tin": "bay_tin"},
   "plates": {
     "front": {"position": [0.0, 0.361, 1.946], "normal": [0.0, 0.1, 0.995]},

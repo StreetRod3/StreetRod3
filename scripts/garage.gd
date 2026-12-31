@@ -239,14 +239,16 @@ var _bumper_panel: Control
 var _bumper_label: Label
 var _bumper_do: Button
 var _bumper_forget: Button
-## The end whose bumper the box is about, "roof" when it offers a chop, or "plate" when
+## The end whose bumper the box is about, "roof" when it offers a chop, "hardtop" when it
+## offers to take that off or put it on, or "plate" when
 ## it offers a vanity plate.
 var _bumper_end: String = ""
 ## Where the vanity plate's text is typed, in the same box; shown only for the plate.
 var _plate_edit: LineEdit
 ## The world box round each plate showing on the car, for clicking on them.
 var _plate_boxes: Array[AABB] = []
-## Click box on the roof of a car whose roof can be chopped (car file model.roof).
+## Click box on the roof of a car whose roof can be chopped (car file model.roof) or comes
+## off (car file `hardtop`).
 var _roof_target: StaticBody3D
 var _creeper: StaticBody3D
 var _tire_machine: StaticBody3D
@@ -3585,7 +3587,8 @@ func _build_roof_target() -> void:
 
 
 ## Fits the roof's click box over the top of the roof showing now (ROOF_CLICK_DEPTH deep),
-## on a car whose roof can be chopped; other cars have none.
+## on a car whose roof can be chopped or comes off; other cars have none. While a hardtop is
+## off, its box is all the room it takes up, so the open cabin puts it back.
 func _place_roof_target(body: Node3D) -> void:
 	var col := _roof_target.get_child(0) as CollisionShape3D
 	var skin: Node3D = null
@@ -3594,12 +3597,15 @@ func _place_roof_target(body: Node3D) -> void:
 			var shown := node as Node3D
 			if shown.is_visible_in_tree() and (shown.name.ends_with("_vinyl") or shown.name.ends_with("_smooth")):
 				skin = shown
+	elif GameState.car_has_hardtop():
+		skin = body.find_child(str(GameState.spec_hardtop(GameState.car_spec)["node"]), true, false) as Node3D
 	var box: AABB = _world_mesh_aabb(skin) if skin != null else AABB()
 	col.disabled = box.size == Vector3.ZERO
 	if col.disabled:
 		return
-	box.position.y = box.end.y - ROOF_CLICK_DEPTH
-	box.size.y = ROOF_CLICK_DEPTH
+	if not (GameState.car_has_hardtop() and GameState.hardtop_off):
+		box.position.y = box.end.y - ROOF_CLICK_DEPTH
+		box.size.y = ROOF_CLICK_DEPTH
 	_roof_target.global_position = box.get_center()
 	(col.shape as BoxShape3D).size = box.size + Vector3.ONE * BUMPER_CLICK_MARGIN
 
@@ -3671,8 +3677,25 @@ func _offer_bumper_job(end: String) -> void:
 	_bumper_do.grab_focus()
 
 
-## Offers to chop the roof, or says it is chopped: a chop is for good.
+## Offers to take the hardtop off, or to put it back on if it is off.
+func _offer_hardtop_job() -> void:
+	_bumper_end = "hardtop"
+	_plate_edit.visible = false
+	_bumper_label.text = "Hardtop"
+	var job := "Put hardtop on - $%d" if GameState.hardtop_off else "Take hardtop off - $%d"
+	_bumper_do.text = job % GameState.HARDTOP_JOB_PRICE
+	_bumper_do.visible = true
+	_bumper_panel.visible = true
+	_sync_menu_nav()
+	_bumper_do.grab_focus()
+
+
+## Offers to chop the roof, or says it is chopped: a chop is for good. On a car with a
+## hardtop it is that job instead.
 func _offer_roof_job() -> void:
+	if GameState.car_has_hardtop():
+		_offer_hardtop_job()
+		return
 	if not GameState.car_roof_choppable():
 		return
 	_bumper_end = "roof"
@@ -3733,7 +3756,14 @@ func _on_bumper_do() -> void:
 	if _bumper_end == "plate":
 		_order_plate()
 		return
-	var err := GameState.chop_roof() if _bumper_end == "roof" else GameState.toggle_bumper(_bumper_end)
+	var err := ""
+	match _bumper_end:
+		"roof":
+			err = GameState.chop_roof()
+		"hardtop":
+			err = GameState.toggle_hardtop()
+		_:
+			err = GameState.toggle_bumper(_bumper_end)
 	if not err.is_empty():
 		_bumper_label.text = err
 		_bumper_do.visible = false

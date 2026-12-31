@@ -90,6 +90,10 @@ extends RefCounted
 ## kg, which comes off the chassis mass when it is stripped. A car without the block has
 ## no bumpers to strip.
 ##
+## `hardtop` is a roof that comes off in the garage: `node` is the roof in the model with
+## all that goes with it, `mass` what it weighs in kg, and `windows` the nodes of the door
+## glass, which is rolled down while the roof is off.
+##
 ## `plates` places license plates on a model that has none of its own (a model's own are
 ## the faces on its material named `plate`): `front` and `rear`, each a `position`, the
 ## middle of the plate's face in the body's space as for a cove, the `normal` it faces out
@@ -187,6 +191,7 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	_parse_parts(root, result)
 	_parse_chassis(root, result)
 	_parse_bumpers(root, result)
+	_parse_hardtop(root, result)
 	_parse_engine_lid(root, result)
 	_parse_plates(root, result)
 	_parse_turn_signals(root, result)
@@ -519,6 +524,25 @@ static func _parse_bumpers(root: Dictionary, result: Dictionary) -> void:
 		}
 
 
+static func _parse_hardtop(root: Dictionary, result: Dictionary) -> void:
+	var block: Variant = root.get("hardtop", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		result.errors.append("Car hardtop must be an object.")
+		return
+	var top: Dictionary = block
+	if top.is_empty():
+		return
+	if str(top.get("node", "")).is_empty():
+		result.errors.append("Car hardtop needs a node.")
+		return
+	var windows: Array[String] = []
+	var names: Variant = top.get("windows", [])
+	if names is Array:
+		for name: Variant in names as Array:
+			windows.append(str(name))
+	result.hardtop = {"node": str(top["node"]), "mass": float(top.get("mass", 0.0)), "windows": windows}
+
+
 static func _parse_engine_lid(root: Dictionary, result: Dictionary) -> void:
 	var block: Variant = root.get("engine_lid", {})
 	if typeof(block) != TYPE_DICTIONARY:
@@ -679,6 +703,7 @@ static func _empty_result() -> Dictionary:
 		"options": {},
 		"chassis": {},
 		"bumpers": {},
+		"hardtop": {},
 		"engine_lid": {},
 		"plates": {},
 		"turn_signals": {},
