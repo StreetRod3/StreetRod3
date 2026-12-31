@@ -70,6 +70,7 @@ In the Syrena the crank is 380.5 mm up, over the drawing's back axle. The Kadron
 | Dual Weber 48 IDAs | [Dimensioned drawing of a throttle body on Weber's IDA flange](https://efihardware.com/download/66/801-045-801-050-801-055-IDA-Throttle-Body-Technical-Drawing), [exploded view](https://appletreeauto.com/files/attachments/36888/48IDA.pdf), [the Beetle kit](https://www.jbugs.com/product/43-7328.html), [its linkage](https://jbugs.com/product/43-5240.html) | Bores 120 mm apart, the studs' pattern; the shapes |
 | Finned covers | EMPI's bolt-on covers with black between polished fins; [bolted on through the rocker posts](https://www.appletreeauto.com/VW-CYLINDER-HEADS/VALVE-COVERS-and-ACCESSORIES/valve-covers-aluminum-bolt-on-fits-1500cc-and-up-vw) | The look; no maker's badge |
 | Header | [Header alone](https://www.jbugs.com/product/00-3100-0.html), [with mufflers](https://www.appletreeauto.com/premium-exhaust-header-with-dual-quiet-mufflers-for-beetle), [merged with a stinger](https://www.heritagepartscentre.com/us/ac251708-stainless-steel-merged-exhaust-manifold-1-5-8.html) | How the front ports' tubes cross over; 1-3/8 inch tube |
+| Header for the flat cooling | [EMPI's for the Type 3](https://www.jbugs.com/product/3661-7.html) | No tube crosses over: each side's stay on their own side and meet in the middle, low behind the fan housing; 1-3/8 inch tube, three-bolt flange. [A-1's Sidewinder](https://vwparts.aircooled.net/A-1-Sidewinder-Racing-Header-VW-Type-3-p/a-1-swtp3112-swtp3134.htm) merges sideways instead |
 | 009 distributor | [Bosch 009 style](https://jbugs.com/product/0231178009.html) | No vacuum can, the condenser and its green lead, the red cap |
 | Big bore | [Rebuild kits with 88 to 94 mm barrels](https://www.jbugs.com/product/VW1600ENGINEREBUILD.html) | 88 mm (1,679 cc) slips into a stock case and heads; 94 mm (1,915 cc) needs both machined |
 
@@ -84,6 +85,7 @@ In the Syrena the crank is 380.5 mm up, over the drawing's back axle. The Kadron
 | Dual Kadrons with manifolds, linkage, fuel hoses and air cleaners (`make_vw.py kadrons`) | Done, `review/kadrons.png` |
 | Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`; `transaxle-short` has the axles 50 mm shorter a side, for the Syrena Sport; in the game) | Done, `review/transaxle.png` |
 | Speed parts: dual Webers, finned covers, header with a stinger or a muffler, 009 distributor, 88 and 94 mm barrels (`make_vw.py idas`, `covers`, `stinger`, `muffler`, `distributor`, `bigbore88`, `bigbore94`) | Done, `review/speed-parts.png`; in the game |
+| Header for the flat cooling, with a stinger or a muffler (`make_vw.py flat-stinger`, `flat-muffler`) | Done, `review/flat-headers.png`; not in the game yet |
 | In the game: the parts, the hood and timing screens | Done, `review/hood-screen.png` |
 | In the game: the under-car and transmission screens | Done, `review/under-car.png`, `review/transmission-screen.png` |
 

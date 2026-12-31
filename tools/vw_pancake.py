@@ -406,6 +406,54 @@ def exhaust():
             "exhaust_tailpipes": em.merge(pipes), "exhaust_bore": em.disc(tail[-1] - tip * 30, tip, 20.6, 24), "heater_hoses": em.merge(shells)}
 
 
+# The headers for it. None of the tubes can cross under the pulley, with the fan's housing there,
+# so each side's stay on their own side as on EMPI's for the Type 3: the port's by the pulley goes
+# out behind the housing's arm, round and down, and in along the bottom, and the far port's comes
+# back under the cylinders and in on top of it.
+
+COLLECTOR = (-330.0, -178.0)    # x where the tubes go in, z of its middle
+ROW_X = -286.0                  # where the tubes run across, behind the housing
+FAR_Y = 285.0
+STINGER = (236.0, 44.0)         # short, and level, to go out under a bumper
+CANISTER = (-452.0, -180.0, -66.0, -330.0)
+
+
+def header():
+    """The tubes, their flanges, the collector and its flange; caps on the necks for the heater's
+    hoses; and the point the collector's pipe starts from."""
+    cx, cz = COLLECTOR
+    r = vw.TUBE_R
+    tubes, flanges, hard, caps = [], [], [], []
+    stud = [(y - vw.EXHAUST[0], z - vw.EXHAUST[1]) for y, z in vw.EXHAUST_STUDS]
+    top, low, in_y = cz + r + 0.5, cz - r - 0.5, r + 0.5
+    for s in (1, -1):
+        b = Bank(s)
+        u = b.way(0, 1, 0)
+        for e in (1, -1):
+            p = b.at(e * (vw.HEAD_HALF + 5), *vw.EXHAUST)
+            k = X * e
+            sd = 1.0 if np.cross(k, u) @ Z > 0 else -1.0
+            flanges.append(plate([(0, 0, 23)] + [(a, c * sd, 10) for a, c in stud], p, k, u, 8, 1))
+            hard += [nut(p + u * a + Z * c + k * 8, k, 13, 7, 8) for a, c in stud]
+        near = b.at(-vw.HEAD_HALF - 5, *vw.EXHAUST)
+        tubes.append(pipe(fillet_path([near, near - X * 32, (-176.0, s * 244.0, -36.0), (ROW_X, s * 250.0, -40.0), (ROW_X, s * 384.0, -104.0), (ROW_X, s * 338.0, low),
+                                       (ROW_X, s * in_y, low), (cx - 4, s * in_y, low)], 42, 10), r, 22, False))
+        far = b.at(vw.HEAD_HALF + 5, *vw.EXHAUST)
+        tubes.append(pipe(fillet_path([far, far + X * 48, far + np.array([48, s * 14, -88]), (far[0] - 30, s * (FAR_Y - 26), top), (far[0] - 90, s * FAR_Y, top),
+                                       (ROW_X, s * FAR_Y, top), (ROW_X, s * in_y, top), (cx - 4, s * in_y, top)], 42, 10), r, 22, False))
+        # Where the far tube slips together, with its clamp.
+        x = -150.0
+        tubes.append(lathe((x + 30, s * FAR_Y, top), -X, [(0, r), (0, r + 2), (52, r + 2), (54, r)], 24))
+        hard += [lathe((x + 24, s * FAR_Y, top), -X, [(0, r + 2), (0, r + 4.5), (13, r + 4.5), (13, r + 2)], 24),
+                 nut((x + 17.5, s * FAR_Y + 5, top - 24), Y, 11, 6, 8), boxed(x + 12, x + 23, s * FAR_Y - 8, s * FAR_Y + 5, top - 29, top - 18, 2, 1)]
+        riser = vw.riser_port(s)
+        hard.append(plate([(0, 0, 11), (0, 22, 9), (0, -22, 9)], riser - Z * 6, Z, X, 8))
+        arm_z = RIGHT_ARM[-1][1]
+        caps.append(lathe((SPLIT_X, s * (NECK_Y + 12.2), arm_z), Y * s, [(0, 0), (0, 36.5), (6, 36.5), (8, 34.5), (8, 24), (6, 22), (6, 0)], 32))
+    body, ends, bolts, at = vw.collector(cx, cz)
+    return ({"exhaust_header": em.merge(tubes + body), "exhaust_flanges": em.merge(flanges + ends), "exhaust_hardware": em.merge(hard + bolts), "exhaust_caps": em.merge(caps)}, at)
+
+
 def dress():
     """What the engine wears in place of make_vw.dress(): no carburetor or intake, which are
     the dual ones' own models."""

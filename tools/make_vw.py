@@ -46,6 +46,8 @@ The speed parts bolt on in place of the stock ones:
                 between the fins
   stinger       a four-into-one header, the front ports' tubes crossing over behind the engine,
   muffler       with a megaphone or a muffler on its collector
+  flat-stinger  the same two for the flat cooling, whose housing is where those tubes cross
+  flat-muffler  (vw_pancake.py)
   distributor   centrifugal advance only: no vacuum can, the condenser on its side
   bigbore       four barrels and pistons of 88 mm (1,679 cc) or 94 mm (1,915 cc)
 
@@ -81,7 +83,7 @@ import engine_meshes as em  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STEMS = {"engine": "engine-vw-1600", "pancake": "engine-vw-1600-pancake", "kadrons": "vw-1600-intake-kadron", "transaxle": "vw-transaxle", "transaxle-short": "vw-transaxle-short",
          "idas": "vw-1600-intake-ida", "covers": "vw-1600-valve-covers-finned", "stinger": "vw-1600-header-stinger",
-         "muffler": "vw-1600-header-muffler", "distributor": "vw-1600-distributor-009",
+         "muffler": "vw-1600-header-muffler", "flat-stinger": "vw-1600-flat-header-stinger", "flat-muffler": "vw-1600-flat-header-muffler", "distributor": "vw-1600-distributor-009",
          "bigbore88": "vw-1600-big-bore-88", "bigbore94": "vw-1600-big-bore-94"}
 
 BORE = 85.5
@@ -1649,7 +1651,15 @@ def header():
         tubes.append(pipe([top - Z * 4, (top[0], top[1], EXHAUST[1])], 11, 14, False))
         neck = np.array([SHROUD_X[0] - 31, s * SPIGOT[0], SPIGOT[1]])
         caps.append(lathe(neck + X * 16, -X, [(0, 27.4), (0, 29.5), (17, 29.5), (19, 27), (19, 20), (17, 18), (17, 0)], 32))
-    # The collector: from square round the four to one round pipe.
+    body, ends, bolts, at = collector(cx, cz)
+    return ({"exhaust_header": em.merge(tubes + body), "exhaust_flanges": em.merge(flanges + ends), "exhaust_hardware": em.merge(hard + bolts), "exhaust_caps": em.merge(caps)}, at)
+
+
+def collector(cx, cz):
+    """Where four tubes meet, going back from cx at height cz, with its flange's two halves and
+    their bolts; and the point its pipe starts from."""
+    tubes, flanges, hard = [], [], []
+    # From square round the four to one round pipe.
     t = np.linspace(0, 2 * math.pi, 64, endpoint=False)
     d = np.c_[np.cos(t), np.sin(t)]
     square = polar(rect(-37.5, 37.5, -37.5, 37.5, 19, 8))[np.round(t / (2 * math.pi) * len(RAYS)).astype(int) % len(RAYS)]
@@ -1675,17 +1685,17 @@ def header():
     # plate() draws b along (-X) x Y, which is -Z.
     for a, c in bolts:
         hard += [hexagon((end, a, cz - c), X, 13, 6), nut((end - 13, a, cz - c), -X, 13, 7, 5)]
-    return ({"exhaust_header": em.merge(tubes), "exhaust_flanges": em.merge(flanges), "exhaust_hardware": em.merge(hard), "exhaust_caps": em.merge(caps)},
-            np.array([end - 13, 0.0, cz]))
+    return tubes, flanges, hard, np.array([end - 13, 0.0, cz])
 
 
 STINGER = (340.0, 49.0)         # its length and its mouth's radius
 
 
-def stinger():
+def stinger(header=header, size=STINGER, up=0.05):
+    """A header with a megaphone on its collector, that `size` and rising by `up`."""
     out, at = header()
-    long, r = STINGER
-    a = em.unit((-1.0, 0.0, 0.05))
+    long, r = size
+    a = em.unit((-1.0, 0.0, up))
     out["exhaust_stinger"] = lathe(at + X * 2, a, [(0, COLLECTOR_R), (18, COLLECTOR_R), (long, r), (long + 2, r + 1.2), (long + 4, r), (long + 3, r - 1.6), (18, COLLECTOR_R - 1.8)], 48, True)
     out["exhaust_bore"] = em.disc(at + X * 2 + a * 60, a, COLLECTOR_R + 1.2, 32)
     return out
@@ -1694,9 +1704,10 @@ def stinger():
 CANISTER = (-446.0, -186.0, -66.0, -330.0)      # x and z of its middle, y where it starts and ends
 
 
-def muffler():
+def muffler(header=header, canister=CANISTER):
+    """A header with a muffler across the car behind it."""
     out, at = header()
-    x, z, y0, y1 = CANISTER
+    x, z, y0, y1 = canister
     pipes = [pipe(fillet_path([at + X * 2, (x, 0.0, z), (x, y0 - 10, z)], 42, 10), 25.0, 24, False),
              pipe(fillet_path([(x, y1 + 8, z), (x, y1 - 48, z), (x - 66, y1 - 48, z)], 32, 8), 22.0, 22, False)]
     can = []
@@ -2242,6 +2253,16 @@ def pancake():
     return build(dressed=vw_pancake.dress)
 
 
+def flat_stinger():
+    import vw_pancake
+    return stinger(vw_pancake.header, vw_pancake.STINGER, 0.0)
+
+
+def flat_muffler():
+    import vw_pancake
+    return muffler(vw_pancake.header, vw_pancake.CANISTER)
+
+
 def finish_for(name):
     for prefix, material in FINISHES:
         if name.startswith(prefix):
@@ -2261,6 +2282,7 @@ def main():
     stem = STEMS[args.what]
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
     alone = {"pancake": pancake, "kadrons": kadrons, "transaxle": transaxle, "transaxle-short": lambda: transaxle(SHORT), "idas": idas, "covers": covers, "stinger": stinger, "muffler": muffler,
+             "flat-stinger": flat_stinger, "flat-muffler": flat_muffler,
              "distributor": distributor_009, "bigbore88": lambda: big_bore(88.0), "bigbore94": lambda: big_bore(94.0)}
     meshes = alone.get(args.what, lambda: build(args.bare))()
     parts = [(name, p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36]), n, i, finish_for(name))

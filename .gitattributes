@@ -325,3 +325,7 @@ assets/parts/engine-vw-1600-pancake.glb filter=lfs diff=lfs merge=lfs -text
 assets/parts/vw-transaxle-short.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/engine-vw-1600-pancake.sc filter=lfs diff=lfs merge=lfs -text
 resources/engines/vw-transaxle-short.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/vw-1600-flat-header-stinger.glb filter=lfs diff=lfs merge=lfs -text
+assets/parts/vw-1600-flat-header-muffler.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/vw-1600-flat-header-stinger.sc filter=lfs diff=lfs merge=lfs -text
+resources/engines/vw-1600-flat-header-muffler.sc filter=lfs diff=lfs merge=lfs -text
