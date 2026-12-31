@@ -16,7 +16,8 @@ The interior and dash are in tools/syrena_interior.py, from the drawing's sheet 
 wheel is its own `driving_wheel` node, its +Z down the column, the gauges are pods with their
 needles as the game turns them, and the rear bumper is `bumper_rear`. The engine bay behind
 the back axle is in tools/syrena_bay.py; its lid is `engine_lid` and the tin that comes off with
-the engine `bay_tin`. The underbody, plates and textures are still to come.
+the engine `bay_tin`. The license plates' holders are
+here and the plates are the game's (PLATES). Textures are still to come.
 """
 import json
 import math
@@ -83,6 +84,11 @@ TAIL_HALF, TAIL_Y = 145.5, 382.5       # tail lamps
 TAIL_W, TAIL_H = 23.0, 30.0
 
 ## name: (color, metallic, roughness, alpha)
+# The plates' middles and the way they face, for the car's file; 12 x 6 inches, a bit over
+# the metal behind them.
+PLATES = {'front': ((0.0, 0.361, 1.946), (0.0, 0.1, 0.995)), 'rear': ((0.0, 0.478, -1.8655), (0.0, 0.0, -1.0))}
+PLATE_SIZE = (0.3028, 0.1504)
+
 MATERIALS = {
     'paint': ((0.62, 0.075, 0.03), 0.0, 0.18, 1.0),
     'roof': ((0.012, 0.012, 0.014), 0.0, 0.08, 1.0),
@@ -532,6 +538,23 @@ def tail(shell, parts):
     parts['chrome'].append(revolve([(0.0, 0.014), (0.010, 0.014), (0.012, 0.010), (0.030, 0.009), (0.035, 0.006), (0.037, -0.004)], (where, n, (1, 0, 0)), 32))
 
 
+def plates(parts):
+    """What the license plates are fixed to: a metal back, on two blocks at the front, where
+    it hangs off the grille opening's lower lip. The game puts the plates on (`plates` in
+    the car's file), at PLATES."""
+    for end, (where, normal) in PLATES.items():
+        n = np.array(normal, float)
+        n /= np.linalg.norm(n)
+        right = np.cross([0, 1.0, 0], n)
+        up = np.cross(n, right)
+        frame = (np.array(where, float), right, up, n)
+        w, h = PLATE_SIZE[0] / 2, PLATE_SIZE[1] / 2
+        parts['aluminum'].append(prism([(-w, -h), (w, -h), (w, h), (-w, h)], -0.0025, -0.001, frame))
+        for x in (-0.09, 0.09):
+            for y, deep in ((-0.036, 0.035),) if end == 'front' else ((-0.06, 0.016), (0.055, 0.016)):
+                parts['dark'].append(prism([(x - 0.012, y - 0.007), (x + 0.012, y - 0.007), (x + 0.012, y + 0.007), (x - 0.012, y + 0.007)], -deep, -0.002, frame))
+
+
 def flatten_sill(shell):
     """The crease that comes down the door runs on across the sill in the shell; on the car
     it stops at the sill's top. The sill there is drawn straight between either side of it."""
@@ -568,6 +591,7 @@ def assemble():
     badge(shell, parts['lid:chrome'], 917.0, 0.034)
     nose(shell, parts)
     tail(shell, parts)
+    plates(parts)
     front = syrena_bay.build(shell, parts, M, car(0, 0, syrena_bay.AXLE_PX)[2])
     syrena_under.build(shell, parts, M, car)
     steering, dials = syrena_interior.build(car, parts, M, shell.runs[1])

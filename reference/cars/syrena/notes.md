@@ -85,12 +85,16 @@ Measured with the VW 1600, its flat cooling, dual Kadrons and the short-axle tra
 | Lowest part, the exhaust, to the ground | 170 mm |
 | Tailpipe's end to the back of the bumper | 81 mm ahead of it |
 
-The game's own tire is 225 mm wide and there are only about 196 mm between the tub and the fender lip, so the car needs a narrower wheel and tire of its own. 
+The game's own tire is 225 mm wide and there are only about 196 mm between the tub and the fender lip, so the car has a narrower wheel and tire of its own (below). 
 Front wheels (`review/wheels.png`, on the game's steel wheel and tire, narrowed): 600 mm from the middle like the back ones, in wells of their own (`front_wells()` in `tools/syrena_bay.py`). The game mounts the wheels and draws the front axle on its under-car screen, so neither is in the model. The game turns a wheel about its own middle. Turned up to 32 degrees either way, a 145 mm tire clears the car by 24 mm or more, and by 2 mm with the wheel also 5 cm up. The footwell's side trim and the parcel shelf's front end were cut back for it.
 
 Underbody (`tools/syrena_under.py`, `review/underbody.png`): the drawing shows only the floor pan's bottom line, about 2 cm under the sills, so the rest follows the Beetle, whose engine and transaxle it carries. It has a floor pan with beads and a tunnel plate, the sills' undersides, the front trunk's floor, a cover over the transaxle, splash panels behind the back wheels, and the back of the frame: the torsion bars' tube and the two horns the transaxle hangs in. The lowest point of the floor is 130 mm off the ground. The transaxle's strap and mounts touch the frame, where they bolt on; nothing else does. The back tubs have a pocket each for the shock absorbers, with 21 mm to spare round a 56 mm shock on the Beetle's mounting points. The game draws the axles, springs and shocks itself.
 
-Still to come: plates, hubcaps, textures.
+Wheels (`review/hubcaps-plates.png`): a 15x4 steel wheel under the car's own cover (`tools/make_wheels.py syrena`, the cover in `tools/syrena_cover.py`) and a 145 mm tire, 651 mm across like the game's (`tools/make_tires.py 145/93R15 --rim-width 4 --chord 0.3`). The cover follows photos 09 and 10 and the closeups on syrenasport.eu: a bright outer ring, 23 webs (counted in two photos of the real car), a stepped dome, and a three-eared spinner round a black center with the FSO badge. The ring of small slots is from the 1961 drawing; the photos don't settle it. With this tire the front wheels clear the car by 23 mm or more up to 32 degrees of steering, and by 5 mm with the wheel also 5 cm up. The back tire has 16 mm at rest and 5 mm with the wheel 3 cm up, and just touches the top of its tub at 5 cm.
+
+Plates (`PLATES` in `tools/syrena_to_glb.py`): US ones, 12 x 6 inches, where the real car wore its W-303 PR. The back one is on the panel between the trunk lid and the bumper. The front one hangs off the lower lip of the grille opening, and covers more of the grille than the real one because US plates are taller. The model has the metal backs and mounts, and the game's own plates go on them through the car file's `plates`: front at (0, 0.361, 1.946) facing (0, 0.1, 0.995), rear at (0, 0.478, -1.8655) facing (0, 0, -1).
+
+Still to come: textures.
 
 ## The real car
 

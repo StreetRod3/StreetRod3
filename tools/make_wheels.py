@@ -4,8 +4,9 @@
     python3 tools/make_wheels.py torq                  # 15x7, the stock size
     python3 tools/make_wheels.py torq --size 14x6
     python3 tools/make_wheels.py mag --size 15x8 --backspace 4.5 --set spokes=6 --set lugs=6
+    python3 tools/make_wheels.py syrena                # 15x4, the Syrena Sport's own
 
-Four designs share one rim:
+Five designs share one rim:
 
   torq   five spokes, narrow at a small hub and flaring into a wide flat lip
          (American Racing's Torq Thrust, 1965)
@@ -14,9 +15,11 @@ Four designs share one rim:
   steel  a stamped steel center with round vents, painted black, under a chrome
          dog-dish hubcap
   c1     the same steel wheel under a full chrome wheel cover, as on the C1 Corvette
+  syrena a narrow steel wheel under the Syrena Sport's cover (tools/syrena_cover.py)
 
 The game's tire (make_tires.py) is drawn for a 7 inch rim, so the game's wheels are all
-15x7.
+15x7, but for the Syrena's, which has a 145 mm tire of its own (make_tires.py 145/93R15
+--rim-width 4).
 
 Writes resources/wheels/wheel-DESIGN-SIZE.sc, the SolidCraft design (open it in
 SolidCraft, change a parameter and it rebuilds), and assets/parts/wheel-DESIGN-SIZE.glb.
@@ -36,7 +39,8 @@ the cuts never reach the barrel. Every coordinate is an expression over the desi
 parameters, all in inches.
 
 The hubcap or cover of a steel wheel is a second body, "Cap", revolved on its own; the
-cuts reach only the wheel.
+cuts reach only the wheel. The Syrena's cover is drawn in Python and goes into the design
+as exact meshes.
 
 The GLB: the rim alone (no tire), real size in meters, Y up, the axle along X with the
 outboard face toward -X (the cars' wheel mounts turn that side out on both sides of the
@@ -134,6 +138,11 @@ FACE_PARAMS["c1"] = STEEL_PARAMS + [
     ("cover_ridge", "0.35 in", "height of the cover's outer ridge"),
     ("cover_dome", "0.7 in", "height of the cover's middle over its edge"),
 ]
+FACE_PARAMS["syrena"] = STEEL_PARAMS
+# A 4 inch rim's own drop well, which has less room.
+SIZES = {"syrena": "15x4"}
+DEFAULTS = {"syrena": {"well_w": "1.2 in", "seat_w": "0.8 in"}}
+CHORDS = {"syrena": 0.3}         # its cover hides nearly all of the wheel
 UNITLESS = ("spokes", "lugs", "vents")
 
 # Derived values the sketches use, kept as parameters so they show in the
@@ -159,6 +168,12 @@ WIN_OUT = {
 
 def cmd(_command, **params):
     return {"command": _command, "params": params}
+
+
+def export_obj(path, chord=None):
+    """The OBJ export, no closer to the true surface than chord (mm) if there is one."""
+    return cmd("file.export_obj", path=path, **(
+        {"chord": chord, "flat_faces": "compact", "curved_faces": "chord"} if chord else {}))
 
 
 def mid(a, b):
@@ -397,7 +412,8 @@ def build(design, values):
                      comment=comment, **extra))
 
     p, fillets = {"torq": torq_profile, "mag": mag_profile,
-                  "steel": steel_profile, "c1": steel_profile}[design]()
+                  "steel": steel_profile, "c1": steel_profile,
+                  "syrena": steel_profile}[design]()
     c.append(cmd("sketch.create", plane="YZ", name="Wheel profile"))
     c += p.commands()
     for labels, radius in fillets:
@@ -458,6 +474,8 @@ def steel_extras(design):
     c.append(cmd("sketch.finish"))
     c.append(cmd("solid.extrude", sketch="Vents", through_all=True, direction="symmetric",
                  operation="cut", targets=["Wheel"], name="Vent cuts"))
+    if design == "syrena":
+        return c
     cap = dog_dish_profile() if design == "steel" else wheel_cover_profile()
     c.append(cmd("sketch.create", plane="YZ", name="Cap profile"))
     c += cap.commands()
@@ -529,7 +547,10 @@ BLACK_PAINT = {"name": "black paint", "pbrMetallicRoughness": {
     "baseColorFactor": [0.03, 0.03, 0.03, 1], "metallicFactor": 0.2, "roughnessFactor": 0.4}}
 CHROME = {"name": "chrome", "pbrMetallicRoughness": {
     "baseColorFactor": [0.9, 0.9, 0.9, 1], "metallicFactor": 1.0, "roughnessFactor": 0.08}}
-FINISH = {"torq": ALUMINUM, "mag": ALUMINUM, "steel": BLACK_PAINT, "c1": BLACK_PAINT}
+SILVER_PAINT = {"name": "silver paint", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.7, 0.7, 0.7, 1], "metallicFactor": 0.0, "roughnessFactor": 0.35}}
+FINISH = {"torq": ALUMINUM, "mag": ALUMINUM, "steel": BLACK_PAINT, "c1": BLACK_PAINT,
+          "syrena": BLACK_PAINT, "Center": BLACK_PAINT, "Badge": SILVER_PAINT}
 
 
 def write_glb(path, parts):
@@ -585,21 +606,25 @@ def write_glb(path, parts):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("design", choices=sorted(FACE_PARAMS))
-    ap.add_argument("--size", default="15x7", help="diameter x width in inches (default 15x7)")
+    ap.add_argument("--size", help="diameter x width in inches (default 15x7; syrena 15x4)")
     ap.add_argument("--backspace", type=float,
                     help="inches (default: half the width plus half an inch, 4 for a 7)")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=EXPR",
                     help="any other parameter, e.g. spokes=6 or lip_w='1.2 in'")
     ap.add_argument("--sc", help="design file (default resources/wheels/wheel-DESIGN-SIZE.sc)")
     ap.add_argument("--glb", help="mesh (default assets/parts/wheel-DESIGN-SIZE.glb)")
+    ap.add_argument("--chord", type=float, metavar="MM",
+                    help="coarser mesh: how far it may stand off the true surface "
+                         "(default: SolidCraft's own fineness)")
     ap.add_argument("--solidcraft", default="solidcraft-cli",
                     help="solidcraft-cli, or the SolidCraft AppImage")
     args = ap.parse_args()
 
+    args.size = args.size or SIZES.get(args.design, "15x7")
     dia, width = (float(t) for t in args.size.lower().split("x"))
     backspace = args.backspace if args.backspace is not None else width / 2 + 0.5
     values = {"rim_dia": f"{dia:g} in", "rim_width": f"{width:g} in",
-              "backspace": f"{backspace:g} in"}
+              "backspace": f"{backspace:g} in", **DEFAULTS.get(args.design, {})}
     known = {n for n, _, _ in RIM_PARAMS + FACE_PARAMS[args.design]}
     for s in args.set:
         name, _, expr = s.partition("=")
@@ -617,18 +642,26 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         commands = build(args.design, values)
         obj = os.path.join(tmp, "wheel.obj")
-        commands.append(cmd("file.export_obj", path=obj))
+        commands.append(export_obj(obj, args.chord or CHORDS.get(args.design)))
         script = os.path.join(tmp, "wheel.json")
         json.dump({"commands": commands}, open(script, "w"))
         os.makedirs(os.path.dirname(sc), exist_ok=True)
         print(f"building {stem}")
         scraft.run(script, "--save", sc)
-        bodies = to_game(read_obj(obj))
+        bodies = read_obj(obj)
+        if args.design == "syrena":
+            import engine_meshes
+            import syrena_cover
+            # zo, with the flanges as they stand.
+            cover = syrena_cover.build(width + 2 * (0.25 + 0.3) - backspace)
+            engine_meshes.insert_meshes(scraft.run, sc, cover, tmp)
+            bodies.update(engine_meshes.to_mm(cover))
+        bodies = to_game(bodies)
     # Center on the rim: midway between the flange tips, the wheel's axial extremes.
     wheel = bodies["Wheel"][0]
     shift = np.array([(wheel[:, 0].min() + wheel[:, 0].max()) / 2, 0.0, 0.0])
     parts = [(f"{stem}-{n.lower()}", p - shift, nr, i,
-              FINISH[args.design] if n == "Wheel" else CHROME) for n, (p, nr, i) in bodies.items()]
+              FINISH[args.design] if n == "Wheel" else FINISH.get(n, CHROME)) for n, (p, nr, i) in bodies.items()]
     write_glb(glb, parts)
     print(f"{os.path.relpath(sc, ROOT)}\n{os.path.relpath(glb, ROOT)}: "
           f"{sum(len(i) for *_, i, _ in parts) // 3} triangles, "
