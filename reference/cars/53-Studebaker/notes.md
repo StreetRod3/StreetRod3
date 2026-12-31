@@ -52,6 +52,43 @@ The brochure also gives the engine 120 hp at 4,000 rpm and 7.0 to 1 compression,
 - The plain bumpers and standard guards, as on the Hyman car, instead of the accessory wing guards and round-faced front guards (plate 18-6) tried first. The round inserts of those (1807-35) are rubber, if they are ever wanted as an option.
 - The roof is its own paint, so some cars can be one color and others two-tone.
 
+## Paint
+
+The factory colors for 1953 Commanders, from `paintcolors.pdf` ([Rock River Valley Chapter, Studebaker Drivers Club](https://rrvcsdc.org/1953-to-1955-Commander.php)). The list has names and supplier numbers, not color values. It marks some colors with footnotes 1 to 3, which the printout does not explain.
+
+| Color | Supplier | Number |
+| --- | --- | --- |
+| Velvet Black | Jones-Dabney | 7696 |
+| Tahoe Green | Dupont | 8494 |
+| Chippewa Green | Cook | 8592 |
+| Lombard Green | Jones-Dabney | 8595 |
+| Tacoma Grey | Cook | 8607 |
+| Olympic Grey | Cook | 8586 |
+| Monterey Beige | Jones-Dabney | 8583 |
+| Maui Blue | Dupont | 8452 |
+| Nocturne Blue | Jones-Dabney | 8491 |
+| Manchester Maroon | Cook | 8580 |
+| Ivory Mist | Jones-Dabney | 8574 |
+| Coral Red | Jones-Dabney | 8577 |
+| Bombay Red | Cook | 8650 |
+| Salem White (two-tone cars only) | Cook | 8653 |
+
+The two-tone pairs:
+
+| Upper | Lower | Sales no. | Production no. |
+| --- | --- | --- | --- |
+| Nocturne Blue | Maui Blue | 1105 | 2465 |
+| Ivory Mist | Maui Blue | 1106 | 2466 |
+| Olympic Grey | Tahoe Green | 1107 | 2467 |
+| Chippewa Green | Lombard Green | 1108 | 2468 |
+| Lombard Green | Chippewa Green | 1109 | 2469 |
+| Coral Red | Ivory Mist | 1110 | 2470 |
+| Nocturne Blue | Ivory Mist | 1111 | 2471 |
+| Maui Blue | Ivory Mist | 1112 | 2472 |
+| Manchester Maroon | Olympic Grey | 1113 | 2473 |
+| Monterey Beige | Coral Red | 1114 | 2474 |
+| Salem White | Bombay Red | 1115 | 2501 |
+
 ## Links
 
 Photos on Wikimedia Commons, used to check the shape:
