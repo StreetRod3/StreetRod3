@@ -841,10 +841,12 @@ func _build_rear_chassis(under: Material, frame: Material, paint: Material, chro
 		_jack_stand(Vector3(tube.x, tube.y - 0.036, 0.43 * side), stand)
 		_jack_stand(Vector3(beam_x, AXLE_Y - 0.11, 0.3 * side), stand)
 		# The horns, arching over the axle to the ends of the strap under the housing.
-		var horn: Array[Vector3] = [
-			_on_transaxle(Vector3(_Transaxle.TUBE.x, -0.05, 0.13 * side)), _on_transaxle(Vector3(0.42, 0.03, 0.2 * side)),
-			_on_transaxle(Vector3(0.24, 0.06, 0.225 * side)), _on_transaxle(Vector3(0.12, 0.045, 0.225 * side)), _on_transaxle(Vector3(0.02, -0.005, 0.223 * side))]
-		_pipe(self, horn, 0.02, frame)
+		var across := Vector3(1.0, 1.0, side)
+		var horn: Array[Vector3] = [_on_transaxle(Vector3(_Transaxle.TUBE.x, -0.05, 0.13 * side))]
+		for p in _Transaxle.HORN:
+			horn.append(_on_transaxle(p * across))
+		_pipe(self, horn, _Transaxle.HORN_R, frame)
+		_box(self, _Transaxle.HORN_PLATE, _on_transaxle(_Transaxle.HORN_PLATE_AT * across), frame)
 		_tube(self, _on_transaxle(Vector3(0.52, -0.074, 0.15 * side)), _on_transaxle(Vector3(0.545, -0.074, 0.15 * side)), 0.018, frame)
 		# The bay's side, and the front trunk's.
 		_box(self, Vector3(1.25, 0.5, 0.02), Vector3(_rear_x + 0.2, AXLE_Y + 0.43, 0.56 * side), under)

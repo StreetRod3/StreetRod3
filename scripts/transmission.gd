@@ -823,11 +823,13 @@ func _build_rear_bay() -> void:
 	_box(self, Vector3(1.9, 0.12, 0.04), Vector3(1.4, y - 0.02, 0.62), paint)
 	for side: float in [-1.0, 1.0]:
 		# A horn each side, arching over the axle to the strap's end.
-		var horn: Array[Vector3] = [
-			Vector3(TUBE_X, y - 0.05, 0.13 * side), Vector3(0.46, y + 0.03, 0.2 * side), Vector3(0.24, y + 0.06, 0.225 * side),
-			Vector3(0.12, y + 0.045, 0.225 * side), Vector3(0.02, y - 0.005, 0.223 * side)]
-		for i in horn.size() - 1:
-			_bar(self, horn[i], horn[i + 1], 0.02, frame)
+		var across := Vector3(1.0, 1.0, side)
+		var from := Vector3(TUBE_X, y - 0.05, 0.13 * side)
+		for p in _Transaxle.HORN:
+			var to := Vector3(0.0, y, 0.0) + p * across
+			_bar(self, from, to, _Transaxle.HORN_R, frame)
+			from = to
+		_box(self, _Transaxle.HORN_PLATE, Vector3(0.0, y, 0.0) + _Transaxle.HORN_PLATE_AT * across, frame)
 	# The far side's spring plate, which the bearing housing hangs on.
 	var plate_from := Vector3(TUBE_X, y + _Transaxle.TUBE.y, _Transaxle.PLATE_Z - _Transaxle.shortened())
 	var plate_to := Vector3(_Transaxle.AXLE.x - 0.03, y + _Transaxle.AXLE.y, _Transaxle.PLATE_Z - _Transaxle.shortened())
@@ -876,7 +878,31 @@ func _build_engine() -> void:
 		rear_x = _EngineAssembly.fh(Vector3(six.block_back, 0.0, 0.0)).x
 	elif flat != null:
 		rear_x = flat.point(Vector3(flat.block_back, 0.0, 0.0)).x
+		_fit_flat_exhaust(engine, flat)
 	engine.position = Vector3(-rear_x * ENGINE_SCALE, DRIVELINE_Y - ENGINE_CRANK_Y * ENGINE_SCALE, 0.0)
+
+
+## A flat-four's heads are in sight here, so its model wears the exhaust that is on the car:
+## the stock one it comes with, a header from the part's own model, or none.
+func _fit_flat_exhaust(engine: Node3D, flat: _EngineAssembly.FlatLayout) -> void:
+	var part := GameState.slot_part(GameState.SLOT_MANIFOLD)
+	var path := str(part.get("model", ""))
+	if not part.is_empty() and path.is_empty():
+		return
+	var off := flat.nodes_exhaust.duplicate()
+	if not path.is_empty():
+		off.append_array(flat.nodes_heater)
+	for node in engine.find_children("*", "MeshInstance3D", true, false):
+		if off.any(func(prefix: String) -> bool: return str(node.name).begins_with(prefix)):
+			node.get_parent().remove_child(node)
+			node.free()
+	if path.is_empty():
+		return
+	var header := load(path) as PackedScene
+	if header == null:
+		push_warning("Header model missing: %s" % path)
+		return
+	engine.add_child(header.instantiate())
 
 
 func _build_jack() -> void:

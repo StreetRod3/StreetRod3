@@ -797,6 +797,8 @@ The 1960 FSO Syrena Sport is in the game as the Syrena Sport replica, a VW based
 
 The flat-cooled 1600 is an engine of its own in the newspaper. It takes a pair of Kadrons or Webers, and it goes in the Beetle too. The Beetle's single-carburetor intake and headers don't clear its fan housing, and the Syrena's low lid won't shut over the upright engine or the Webers; the hood screen says so, and no ad or rival has one that doesn't fit. Other cars' wheels go on the Syrena made as narrow as its own, and its own wheels keep their narrow tires on any car. On the creeper you see the Syrena's real underside.
 
-The flat-cooled 1600 has headers of its own, modeled after EMPI's for the Type 3, with a stinger or a muffler (`tools/make_vw.py flat-stinger` and `flat-muffler`). Their tubes run in low behind the fan housing instead of crossing under the pulley, and they pass under the Syrena's bumper. They aren't in the game yet.
+The flat-cooled 1600 has headers of its own, modeled after EMPI's for the Type 3, with a stinger or a muffler (`tools/make_vw.py flat-stinger` and `flat-muffler`). Their tubes run in low behind the fan housing instead of crossing under the pulley, and they pass under the Syrena's bumper. They sell for the Beetle headers' prices with the same power, fit the flat-cooled engine in either car, and don't go on the upright one.
+
+The transmission screen shows the exhaust that is on a VW, where it always showed the stock one. The frame's arms round the transaxle, on the Beetle and the Syrena, ran into the front exhaust pipes; they end at the strap the transaxle hangs in now.
 
 A car whose tallest part was in its interior came out too small when it stood above the ground, as in a race, since its size was measured from the world's origin. It is measured from the car now. Only the Syrena was affected.

@@ -773,11 +773,14 @@ static func flat_cooled(engine: Dictionary) -> bool:
 
 
 ## Why there is no room for `part` on `engine` in the car of `spec`, or "": a part with
-## `cooling` "upright" runs where the flat fan housing is, and one that is `tall` does not
-## go under a `low_lid`.
+## `cooling` "upright" runs where the flat fan housing is, one with "flat" is made to go
+## round that housing, and one that is `tall` does not go under a `low_lid`.
 static func room_trouble(part: Dictionary, engine: Dictionary, spec: Dictionary) -> String:
-	if str(part.get("cooling", "")) == "upright" and flat_cooled(engine):
+	var cooling := str(part.get("cooling", ""))
+	if cooling == "upright" and flat_cooled(engine):
 		return "That only goes on a flat-four with the upright fan housing. This one's is flat, and in the way."
+	if cooling == "flat" and not flat_cooled(engine):
+		return "That only goes on a flat-four with the flat fan housing. This one's stands upright."
 	if bool(part.get("tall", false)) and bool(spec.get("low_lid", false)):
 		return "That stands too tall to shut this car's engine lid over."
 	return ""
@@ -3981,8 +3984,8 @@ func part_detail(part: Dictionary) -> String:
 	if bool(part.get("mounts", false)):
 		return "puts a %s in any front-engine car" % fits
 	var detail := _part_stats_text(part)
-	if str(part.get("cooling", "")) == "upright" and not bool(part.get("stock", false)):
-		fits += " with the upright fan housing"
+	if part.has("cooling") and not bool(part.get("stock", false)):
+		fits += " with the %s fan housing" % str(part["cooling"])
 	return detail if fits.is_empty() else "%s   for %s" % [detail, fits]
 
 

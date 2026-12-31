@@ -22,6 +22,13 @@ const FACE_MM := 168.0
 const AXLE := Vector3(0.15, -0.055, 0.0)
 const TUBE := Vector3(0.556, -0.06, 0.0)
 const PLATE_Z := 0.507
+## The frame's horn on the car's right, from over the front of the case back to the end of
+## the strap the housing hangs in. It stops there: the engine's front exhaust ports are
+## close behind. The plate under its end is what the strap's bolt goes through.
+const HORN: Array[Vector3] = [Vector3(0.42, 0.03, 0.2), Vector3(0.24, 0.06, 0.225), Vector3(0.14, 0.048, 0.222), Vector3(0.09, 0.03, 0.212), Vector3(0.044, 0.0245, 0.197)]
+const HORN_R := 0.02
+const HORN_PLATE := Vector3(0.036, 0.05, 0.007)
+const HORN_PLATE_AT := Vector3(0.062, -0.012, 0.1945)
 ## The shock absorber's lug under a bearing housing, on the car's right.
 const SHOCK_LUG := Vector3(0.116, -0.147, 0.537)
 ## Where the engine's upper and lower left nuts sit on the housing, and under the gear case

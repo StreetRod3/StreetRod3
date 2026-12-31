@@ -25,7 +25,10 @@ TRUNK_Y, TRUNK_FRONT = 0.500, 1.618
 FLANGE_AHEAD = -0.150           # the engine's flange from the back axle
 # The torsion bars' tube and a horn, from the flange and the crank: ahead, up, out (transaxle.gd).
 TORSION = (0.556, -0.060)
-HORN = [(0.556, -0.050, 0.130), (0.42, 0.030, 0.200), (0.24, 0.060, 0.225), (0.12, 0.045, 0.225), (0.02, -0.005, 0.223)]
+# It ends on the strap the housing hangs in, short of the engine's front exhaust ports.
+HORN = [(0.556, -0.050, 0.130), (0.42, 0.030, 0.200), (0.24, 0.060, 0.225), (0.14, 0.048, 0.222), (0.09, 0.030, 0.212), (0.044, 0.0245, 0.197)]
+# The plate under its end that the strap's bolt goes through: from, to.
+HORN_PLATE = ((0.044, -0.037, 0.191), (0.080, 0.013, 0.198))
 
 
 def bead(x, z0, z1, y, wide=0.011, deep=0.006):
@@ -149,6 +152,10 @@ def frame(parts, axle):
         t = np.linspace(0, len(p) - 1, 17)
         from scipy.interpolate import PchipInterpolator
         parts['dark'].append(tube(PchipInterpolator(np.arange(len(p)), p)(t), 0.022, 10))
+        (a0, u0, o0), (a1, u1, o1) = HORN_PLATE
+        ring = np.array([[o0, u0], [o1, u0], [o1, u1], [o0, u1]])[::s]
+        ends = [np.c_[s * ring[:, 0], crank + ring[:, 1], np.full(4, flange + a)] for a in (a0, a1)]
+        parts['dark'].append(grid_tris(np.array([np.repeat(ends[0].mean(0)[None], 4, 0), *ends, np.repeat(ends[1].mean(0)[None], 4, 0)]), closed_u=True))
     box = np.array([[-0.036, -0.030], [0.036, -0.030], [0.036, 0.030], [-0.036, 0.030]])
     parts['dark'].append(grid_tris(np.array([np.c_[box[:, 0], y + box[:, 1], q] for q in (z + np.where(box[:, 1] > 0, 0.048, 0.066), np.full(4, z))]), closed_u=True))
 

@@ -2093,6 +2093,32 @@
       "loud_db": 6,
       "hp": 10,
       "vmax": 4
+    },
+    {
+      "id": "header-vw-flat-muffler",
+      "slot": "manifold",
+      "family": "vw-flat4",
+      "name": "VW flat-cooled header and muffler",
+      "price": 130,
+      "style": "header",
+      "cooling": "flat",
+      "model": "res://assets/parts/vw-1600-flat-header-muffler.glb",
+      "loud_db": 2,
+      "hp": 8,
+      "vmax": 3
+    },
+    {
+      "id": "header-vw-flat-stinger",
+      "slot": "manifold",
+      "family": "vw-flat4",
+      "name": "VW flat-cooled header with a stinger",
+      "price": 140,
+      "style": "header",
+      "cooling": "flat",
+      "model": "res://assets/parts/vw-1600-flat-header-stinger.glb",
+      "loud_db": 6,
+      "hp": 10,
+      "vmax": 4
     }
   ],
   "exhaust": [
