@@ -258,7 +258,9 @@ func get_aabb_recursive(node: Node3D) -> AABB:
 	var aabb := AABB() # pusty
 	if node is MeshInstance3D and node.mesh != null:
 		aabb = node.mesh.get_aabb()
-		aabb.position = node.global_transform.origin # dopasuj do pozycji node
+		# From this node, not from the world's origin: a node with no mesh adds an empty box
+		# at zero, which made a car standing off the ground measure taller and come out small.
+		aabb.position = node.global_transform.origin - global_position
 	for child in node.get_children():
 		if child is Node3D:
 			var child_aabb := get_aabb_recursive(child)

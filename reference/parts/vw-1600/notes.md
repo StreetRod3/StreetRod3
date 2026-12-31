@@ -36,7 +36,28 @@ Volkswagen's own Type 3 Parts Book, scanned by TheSamba.com: https://www.thesamb
 | --- | --- | --- |
 | [Group 3, Transmission](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_3_Transmission.pdf) | 3-2, illustration 20 | The case and its ribs, the gear carrier, the gearshift housing, the final drive covers, the plugs, the mounts; the counts of nuts and studs |
 | [Group 5, Rear axle](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_5_Rear_Axle_Differential.pdf) | 5-2, illustration 25 | The axle tubes, their retainers and boots, the wheel bearings' housings |
-| [Group 1, Engine](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_1_Engine.pdf) | | Not used yet; the Type 3 engine has its fan on the crank, so the cooling differs |
+| [Group 1, Engine](https://www.thesamba.com/vw/archives/manuals/type3_parts_book/Type_3_Parts_Book_Group_1_Engine.pdf) | 1-31e to 1-36, illustrations 5, A5 and B4 | The flat cooling: the fan and its housing, the generator's saddle and strap, the oil cooler lying down |
+| Group 2, Exhaust | Illustration 13 | The flat engine's muffler, its shields and its one tailpipe |
+
+## The flat cooling
+
+`tools/make_vw.py pancake` (`tools/vw_pancake.py`) is the same engine in the Type 3's flat dress, for the Syrena Sport and a Type 3 later (`review/flat-cooling.png`). The Beetle's upright shroud is too tall for the Syrena's trunk lid.
+
+The parts book gives no sizes but the generator strap's, 90 or 105 mm. The arms and the fan's oval give the drawing's angle, and the strap its scale:
+
+| | From the drawing | Built |
+| --- | --- | --- |
+| Fan | About 255 mm across | 248 mm |
+| Housing | About 325 mm across | 312 to 338 mm, opening out toward each arm |
+| Arms' ends | 330 to 365 mm from the middle | 340 mm |
+| Generator from the crank | 194 mm to the left, 99 mm up | 194 mm, 118 mm |
+
+- The generator and the arms sit a little higher than drawn, to clear the exhaust.
+- The belt, coil, filler box and hoses are placed by eye. The coil on the right arm is a guess.
+- Left off: the intake housing over the pulley and its bellows, which a Type 3 needs. Without them the pulley and its timing mark can be seen. The studs they bolt to are there.
+- It has no intake of its own; the Kadrons fit it.
+
+In the Syrena the crank is 380.5 mm up, over the drawing's back axle. The Kadrons' wing nuts clear the lid by 11 mm and the rest is in that car's notes (`reference/cars/syrena/notes.md`).
 
 ## Upgrade
 
@@ -49,6 +70,7 @@ Volkswagen's own Type 3 Parts Book, scanned by TheSamba.com: https://www.thesamb
 | Dual Weber 48 IDAs | [Dimensioned drawing of a throttle body on Weber's IDA flange](https://efihardware.com/download/66/801-045-801-050-801-055-IDA-Throttle-Body-Technical-Drawing), [exploded view](https://appletreeauto.com/files/attachments/36888/48IDA.pdf), [the Beetle kit](https://www.jbugs.com/product/43-7328.html), [its linkage](https://jbugs.com/product/43-5240.html) | Bores 120 mm apart, the studs' pattern; the shapes |
 | Finned covers | EMPI's bolt-on covers with black between polished fins; [bolted on through the rocker posts](https://www.appletreeauto.com/VW-CYLINDER-HEADS/VALVE-COVERS-and-ACCESSORIES/valve-covers-aluminum-bolt-on-fits-1500cc-and-up-vw) | The look; no maker's badge |
 | Header | [Header alone](https://www.jbugs.com/product/00-3100-0.html), [with mufflers](https://www.appletreeauto.com/premium-exhaust-header-with-dual-quiet-mufflers-for-beetle), [merged with a stinger](https://www.heritagepartscentre.com/us/ac251708-stainless-steel-merged-exhaust-manifold-1-5-8.html) | How the front ports' tubes cross over; 1-3/8 inch tube |
+| Header for the flat cooling | [EMPI's for the Type 3](https://www.jbugs.com/product/3661-7.html) | No tube crosses over: each side's stay on their own side and meet in the middle, low behind the fan housing; 1-3/8 inch tube, three-bolt flange. [A-1's Sidewinder](https://vwparts.aircooled.net/A-1-Sidewinder-Racing-Header-VW-Type-3-p/a-1-swtp3112-swtp3134.htm) merges sideways instead |
 | 009 distributor | [Bosch 009 style](https://jbugs.com/product/0231178009.html) | No vacuum can, the condenser and its green lead, the red cap |
 | Big bore | [Rebuild kits with 88 to 94 mm barrels](https://www.jbugs.com/product/VW1600ENGINEREBUILD.html) | 88 mm (1,679 cc) slips into a stock case and heads; 94 mm (1,915 cc) needs both machined |
 
@@ -61,12 +83,15 @@ Volkswagen's own Type 3 Parts Book, scanned by TheSamba.com: https://www.thesamb
 | Bare engine: case, cylinders, pistons, heads, rocker gear, covers, pushrod tubes, flywheel | Done, `review/bare-engine.png` |
 | Stock dress: tin, shroud, fan, oil cooler, generator, belt, distributor, coil, wires, fuel pump, intake, Solex, air cleaner, muffler, heat exchangers, hoses | Done, `review/stock-engine.png` |
 | Dual Kadrons with manifolds, linkage, fuel hoses and air cleaners (`make_vw.py kadrons`) | Done, `review/kadrons.png` |
-| Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`) | Done, `review/transaxle.png` |
+| Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`; `transaxle-short` has the axles 50 mm shorter a side, for the Syrena Sport; in the game) | Done, `review/transaxle.png` |
 | Speed parts: dual Webers, finned covers, header with a stinger or a muffler, 009 distributor, 88 and 94 mm barrels (`make_vw.py idas`, `covers`, `stinger`, `muffler`, `distributor`, `bigbore88`, `bigbore94`) | Done, `review/speed-parts.png`; in the game |
+| Header for the flat cooling, with a stinger or a muffler (`make_vw.py flat-stinger`, `flat-muffler`) | Done, `review/flat-headers.png`; in the game, `review/flat-headers-in-game.png` |
 | In the game: the parts, the hood and timing screens | Done, `review/hood-screen.png` |
 | In the game: the under-car and transmission screens | Done, `review/under-car.png`, `review/transmission-screen.png` |
 
 The SolidCraft designs in `resources/engines/` (`engine-vw-1600.sc`, `vw-transaxle.sc` and a `vw-1600-*.sc` for each speed part) hold the finished meshes as mesh bodies. They have no sketches or features to edit: to change a shape, change the script and run it again.
+
+The game's meshes of the flat-cooled engine and the short transaxle have fewer triangles than their designs (`LIGHT` in `tools/make_vw.py`): each body is simplified by `tools/syrena_light.py` until it would move 0.35 mm, less for small ones, and is left alone where that would change how it catches the light. `--full` writes the mesh with every triangle.
 
 | Choice | Why |
 | --- | --- |

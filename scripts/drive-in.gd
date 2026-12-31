@@ -1389,6 +1389,7 @@ func _jail_passer() -> Dictionary:
 		"car_file": path,
 		"color": _PARK_PAINTS[randi() % _PARK_PAINTS.size()],
 		"bumpers_off": [],
+		"hardtop_off": false,
 	}
 
 
@@ -1415,7 +1416,7 @@ func _present_passer(opp: Dictionary, parked: bool = false) -> void:
 	var path := str(opp.get("car_file", ""))
 	var car := _CAR_SCENE.instantiate() as Node3D
 	car.set(&"preview_plate", GameState.opponent_plate(opp))
-	if not bool(car.call(&"prepare_preview", path, _opponent_color(opp), Color(0, 0, 0, 0), GameState.bumper_ends(opp.get("bumpers_off", [])))):
+	if not bool(car.call(&"prepare_preview", path, _opponent_color(opp), Color(0, 0, 0, 0), GameState.bumper_ends(opp.get("bumpers_off", [])), bool(opp.get("hardtop_off", false)))):
 		push_warning("Rival car failed to load: %s" % path)
 		car.free()
 		if not _jailed:
@@ -1854,6 +1855,7 @@ func _open_hood_peek() -> void:
 		"rear_engine": _rival_rear_engine(),
 		"car_file": str(opp.get("car_file", "")),
 		"bumpers_off": GameState.bumper_ends(opp.get("bumpers_off", [])),
+		"hardtop_off": bool(opp.get("hardtop_off", false)),
 		"plate": GameState.opponent_plate(opp),
 	}
 	GameState.current_scene_path = GameState.SCENE_HOOD

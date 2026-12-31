@@ -93,7 +93,8 @@ func _check_build(id: String, rec: Dictionary, hot_rod: bool) -> bool:
 	var family := str(engine["family"])
 	var stock: Dictionary = _state.call("stock_slot_parts", str(rec["engine_id"]), make)
 	var label := "%s %s" % [id, slots]
-	assert(engine["make"] == make and _state.call("listing_for", "transmission", str(rec["gearbox_id"]))["make"] == make, label)
+	var driveline: String = _state.call("driveline_make", make)
+	assert(engine["make"] == make and _state.call("listing_for", "transmission", str(rec["gearbox_id"]))["make"] == driveline, label)
 	var special := 0
 	for slot: String in slots:
 		var part := _part(str(slots[slot]))
@@ -102,7 +103,7 @@ func _check_build(id: String, rec: Dictionary, hot_rod: bool) -> bool:
 			assert(slots[slot] == "none", label)
 			continue
 		assert(part["slot"] == _state.call("spot_kind", slot), label)
-		assert(str(part.get("family", family)) == family and str(part.get("make", make)) == make and not part.has("shop"), label)
+		assert(str(part.get("family", family)) == family and str(part.get("make", driveline)) == driveline and not part.has("shop"), label)
 	var intake := _part(str(slots["intake"]))
 	for i in 4:
 		var carb := _part(str(slots[["carb", "carb_2", "carb_3", "carb_4"][i]]))

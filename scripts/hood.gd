@@ -1710,7 +1710,8 @@ func _build_rear_bay() -> void:
 			_bay.tin.visible = false
 	# A rival's transaxle is taken to be in.
 	if _peek or (GameState.has_gearbox() and _Transaxle.is_transaxle(GameState.get_equipped_gearbox())):
-		var transaxle := _Transaxle.build(["transaxle_", "axle_retainer"])
+		# Neither end of the axles is in what shows, so a rival's are not looked up.
+		var transaxle := _Transaxle.build(["transaxle_", "axle_retainer"], [], false)
 		add_child(transaxle)
 		transaxle.position = Vector3(_Transaxle.FACE_MM * 0.001, CRANK_Y, 0.0)
 	_add_bay_solid.call_deferred()

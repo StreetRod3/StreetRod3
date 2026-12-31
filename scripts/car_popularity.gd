@@ -28,6 +28,7 @@ const WEIGHTS := {
 		"hudson-hornet-1951": 2,
 		"studebaker-champion-1950": 2,
 		"ford-f100-panel-1956": 2,
+		"syrena-sport-1960": 2,
 	},
 	Locations.ST_LOUIS: {
 		"ford-f100-1970": 10,
@@ -43,6 +44,7 @@ const WEIGHTS := {
 		"sr1-corvette-1956": 2,
 		"plymouth-superbird-1970": 2,
 		"shelby-cobra-1965": 1,
+		"syrena-sport-1960": 1,
 	},
 	Locations.DETROIT: {
 		"ford-f100-1970": 9,
@@ -70,6 +72,7 @@ const WEIGHTS := {
 		"chevy-nomad-1956": 3,
 		"chevy-styleline-1950": 3,
 		"vw-beetle-1967": 2,
+		"syrena-sport-1960": 1,
 	},
 }
 

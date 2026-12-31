@@ -21,6 +21,11 @@ resources/wheels/wheel-mag-15x7.sc filter=lfs diff=lfs merge=lfs -text
 resources/wheels/wheel-torq-15x7.sc filter=lfs diff=lfs merge=lfs -text
 assets/parts/tire-225-60r15.glb filter=lfs diff=lfs merge=lfs -text
 resources/tires/tire-225-60r15.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/tire-145-93r15.glb filter=lfs diff=lfs merge=lfs -text
+resources/tires/tire-145-93r15.sc filter=lfs diff=lfs merge=lfs -text
+assets/cars/syrena-sport-1960.glb filter=lfs diff=lfs merge=lfs -text
+assets/parts/wheel-syrena-15x4.glb filter=lfs diff=lfs merge=lfs -text
+resources/wheels/wheel-syrena-15x4.sc filter=lfs diff=lfs merge=lfs -text
 assets/parts/wheel-steel-15x7.glb filter=lfs diff=lfs merge=lfs -text
 resources/wheels/wheel-c1-15x7.sc filter=lfs diff=lfs merge=lfs -text
 resources/wheels/wheel-steel-15x7.sc filter=lfs diff=lfs merge=lfs -text
@@ -308,4 +313,24 @@ assets/locations/st-louis/house-of-pleasure/counter.glb filter=lfs diff=lfs merg
 assets/locations/st-louis/house-of-pleasure/counter-corner.glb filter=lfs diff=lfs merge=lfs -text
 assets/locations/st-louis/house-of-pleasure/table.glb filter=lfs diff=lfs merge=lfs -text
 assets/locations/st-louis/house-of-pleasure/table2.glb filter=lfs diff=lfs merge=lfs -text
+assets/parts/engine-studebaker.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/engine-studebaker.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/engine-studebaker-289.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/engine-studebaker-289.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/engine-studebaker-232.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/engine-studebaker-232.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/carb-stromberg-ww.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/carb-stromberg-ww.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/carb-afb.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/carb-afb.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/studebaker-valve-gear.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/studebaker-valve-gear.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/engine-vw-1600-pancake.glb filter=lfs diff=lfs merge=lfs -text
+assets/parts/vw-transaxle-short.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/engine-vw-1600-pancake.sc filter=lfs diff=lfs merge=lfs -text
+resources/engines/vw-transaxle-short.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/vw-1600-flat-header-stinger.glb filter=lfs diff=lfs merge=lfs -text
+assets/parts/vw-1600-flat-header-muffler.glb filter=lfs diff=lfs merge=lfs -text
+resources/engines/vw-1600-flat-header-stinger.sc filter=lfs diff=lfs merge=lfs -text
+resources/engines/vw-1600-flat-header-muffler.sc filter=lfs diff=lfs merge=lfs -text
 **/*.import -filter text

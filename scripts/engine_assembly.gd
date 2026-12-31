@@ -263,7 +263,7 @@ const _SB_NODES_COIL: Array[String] = ["ignition_coil"]
 const _SB_NODES_CARB: Array[String] = ["carburetor", "carb_throat"]
 const _SB_NODES_DISTRIBUTOR: Array[String] = ["distributor"]
 const _SB_NODES_CLEANER: Array[String] = ["air_cleaner"]
-const _SB_NODES_FRONT: Array[String] = ["belt", "alternator", "upper_pulley", "fan_", "accessory_bracket"]
+const _SB_NODES_FRONT: Array[String] = ["belt", "alternator", "upper_pulley", "fan_", "accessory_bracket", "generator"]
 ## The crank's own balancer and pulley, which the built balancer stands in for, and the
 ## exhaust, which goes on with the heads.
 const _SB_NODES_BALANCER: Array[String] = ["harmonic_balancer", "crank_pulley", "crank_bolt"]
@@ -798,6 +798,102 @@ const _FE_NODES_INTAKE: Array[String] = ["intake_manifold", "intake_bolts", "int
 ## What joins the Webers, in their intake's model: the linkage and the fuel line.
 const _FE_NODES_LINKAGE: Array[String] = ["linkage", "fuel_"]
 
+## Studebaker's V8, laid out as tools/make_stude.py builds its three models: the 232 of 1951,
+## the plain 289 of 1963-64 and the R4 (304.5 cubic inches). They share one block and heads, so
+## their intakes, each with its carburetor and air cleaner, and their exhaust manifolds go on
+## any of them. Its right bank sits behind, its distributor stands at the back of the valley,
+## its thermostat is in the water manifold on the block's front, and its coil is on the
+## firewall. The carburetors are models of their own.
+const STUDE_FAMILY := "studebaker-v8"
+const STUDE_232 := "res://assets/parts/engine-studebaker-232.glb"
+const STUDE_289 := "res://assets/parts/engine-studebaker-289.glb"
+const STUDE_R4 := "res://assets/parts/engine-studebaker.glb"
+const STUDE_BANK_SHIFT := 0.49
+const STUDE_BORES_X: Array[float] = [-6.75, -2.25, 2.25, 6.75]
+const STUDE_BLOCK_BACK := 10.72
+## Each intake's model, by style: the 289's four-barrel, the 232's two-barrel and the R4's two
+## four-barrels, and their pads.
+const STUDE_TWO_BARREL := "stude-2bbl"
+const STUDE_DUAL_QUAD := "stude-dualquad"
+const STUDE_INTAKES := {
+	"iron4": STUDE_289,
+	STUDE_TWO_BARREL: STUDE_232,
+	STUDE_DUAL_QUAD: STUDE_R4,
+}
+const STUDE_PADS := {
+	"iron4": [Vector3(0.0, 0.0, 13.1)],
+	STUDE_TWO_BARREL: [Vector3(-0.4, 0.0, 13.1)],
+	STUDE_DUAL_QUAD: [Vector3(-3.85, 0.0, 14.6), Vector3(3.85, 0.0, 14.6)],
+}
+## The Carter AFB's and the Stromberg WW's heights over their pads, and their nuts.
+const STUDE_FOUR_MODEL := "res://assets/parts/carb-afb.glb"
+const STUDE_FOUR_HIGH := 2.65
+const STUDE_TWO_HIGH := 6.1
+const STUDE_FOUR_NUT := Vector3(2.4, 2.15, 0.5)
+const STUDE_TWO_NUT := Vector3(0.98, 1.83, 0.38)
+## The stock air cleaner that goes with each intake: the wing nuts on its lid, and where the
+## engine's badge lies on it. The 232's oil bath one stands behind its carburetor and has none.
+const STUDE_CLEANERS := {
+	"iron4": {"nuts": [Vector3(0.0, 0.0, 19.95)], "badge": Vector3(-3.95, 0.0, 19.98)},
+	STUDE_TWO_BARREL: {"nuts": [Vector3(3.8, 5.8, 23.68)]},
+	STUDE_DUAL_QUAD: {"nuts": [Vector3(-2.6, 0.0, 19.3), Vector3(2.6, 0.0, 19.3)], "badge": Vector3(-6.6, 0.0, 19.43)},
+}
+const STUDE_CLEANER_R := 6.4
+const STUDE_TWIN_CLEANER_R := 3.7
+const STUDE_DIST := Vector3(9.0, 0.0, 12.25)
+const STUDE_TOWER_R := 1.1
+const STUDE_TOWER_TOP := 14.65
+const STUDE_CLAMP_BOLT := Vector3(9.0, 1.7, 9.33)
+const STUDE_CAP_MIDDLE_TOP := 14.75
+## The coil on the firewall behind the engine: the top of its tower.
+const STUDE_COIL := Vector3(28.6, -4.0, 14.6)
+const STUDE_PLUG_X: Array[float] = [-6.5, -2.6, 2.6, 6.5]
+const STUDE_PLUG_EXIT := Vector2(9.758, 7.297)
+const STUDE_PLUG_DIR := Vector3(0.0, 0.993, 0.117)
+## The plug wires go in a bundle over the back end of each valve cover and forward outside it:
+## how far back from the bank's middle the front plug's wire crosses, where they leave the cap's
+## side, the cover's crown and shoulder they pass over (how far out, height), and the lowest
+## one's run along the outside.
+const STUDE_WIRE_BACK := 7.3
+const STUDE_WIRE_LEAVE := Vector2(5.0, 14.95)
+const STUDE_WIRE_CROWN := Vector2(8.6, 14.4)
+const STUDE_WIRE_OVER := Vector2(11.4, 13.05)
+const STUDE_WIRE_RUN := Vector2(11.65, 9.95)
+const STUDE_WIRE_RUN_232 := Vector2(11.25, 9.95)
+const STUDE_BOOT_CORNER := 0.6
+const STUDE_INTAKE_BOLT_X := 6.3
+const STUDE_INTAKE_BOLT := Vector2(4.94, 12.086)
+const STUDE_INTAKE_NORMAL := Vector2(-0.501, 0.865)
+const STUDE_HEAD_BOLT_X := 9.03
+const STUDE_HEAD_BOLT := Vector2(10.193, 8.213)
+const STUDE_HEAD_NORMAL := Vector2(0.707, 0.707)
+## The front one of each side's two mount bosses, low on the block's outer wall.
+const STUDE_MOUNT := Vector3(-6.6, 6.218, 1.905)
+const STUDE_MOUNT_DIR := Vector3(0.0, 0.675, -0.738)
+const STUDE_CAM := Vector3(-7.9, 7.4, 9.95)
+const STUDE_COVER_X := -11.35
+const STUDE_SEAL_X := -11.05
+const STUDE_BELT_X := -15.1
+const STUDE_PULLEY_R := 4.0
+const STUDE_VALVE_GEAR := "res://assets/parts/studebaker-valve-gear.glb"
+const STUDE_COVER_BOLT_X := 6.75
+const STUDE_COVER_BOLT := Vector2(10.686, 12.708)
+const STUDE_COVER_NORMAL := Vector2(0.707, 0.707)
+const STUDE_COVER_HALF := -0.32
+const STUDE_COVER_SEAT := 0.15
+## The exhaust: the short iron manifolds of the 232 and the 289, and the R4's long ones.
+const STUDE_CAST_HEADERS := "stude-cast"
+const STUDE_OUTLETS := {
+	"log": [Vector3(0.49, 8.87, 0.9), Vector3(-0.49, -8.87, 0.9)],
+	STUDE_CAST_HEADERS: [Vector3(0.49, 6.73, -2.65), Vector3(-0.49, -6.73, -2.65)],
+}
+const STUDE_EXHAUST_RUN := Vector3(8.8, 10.6, 5.5)
+const _STUDE_NODES_HEADS: Array[String] = ["cylinder_head", "spark_plug", "head_bolts", "head_bolt_washers", "spark_plug_base", "spark_plug_tip"]
+const _STUDE_NODES_COVERS: Array[String] = ["valve_cover", "valve_bolt", "valve_cover_body", "valve_cover_bolt_seats"]
+const _STUDE_NODES_COVER_RIGHT: Array[String] = ["oil_filler_cap_1", "oil_filler_top_1"]
+const _STUDE_NODES_COVER_LEFT: Array[String] = ["oil_filler_cap_-1", "oil_filler_top_-1"]
+const _STUDE_NODES_INTAKE: Array[String] = ["intake_manifold", "intake_bolts", "intake_clamps"]
+
 
 ## Where things are on one small-block's model, in inches from the crank.
 class SmallBlock:
@@ -883,6 +979,12 @@ class SmallBlock:
 	## right bank (mirrored on the left), and the nodes of its model that join them.
 	var style_nuts: Dictionary = {}
 	var nodes_linkage: Array[String] = []
+	## The same in the engine's own model, for its stock intake.
+	var nodes_stock_linkage: Array[String] = []
+	## The four-barrel's own model, on an engine whose model has none, and how high a two-barrel
+	## with one stands over its pad when not as high as the built one.
+	var four_model: String = ""
+	var two_high: float = 0.0
 	var cam: Vector3
 	var cover_x: float
 	var seal_x: float
@@ -925,6 +1027,9 @@ class SmallBlock:
 	## The two turned bolts of intakes held down by upright ones, by style, in inches.
 	var style_bolts: Dictionary = {}
 	var cleaner_carbs: int = 1
+	## The stock air cleaner by the intake it goes with, where each intake has its own: its wing
+	## nuts and the engine's badge on it. It is drawn from the intake's model.
+	var cleaners: Dictionary = {}
 	var badge: Vector3 = Vector3(-3.6, 0.0, 3.74)
 	## How far over the boot's end a wire comes in: above it on the small-blocks, whose
 	## plugs lie out of the heads' sides; on the Hemi none, its boots stand up.
@@ -936,6 +1041,14 @@ class SmallBlock:
 	## right's and then the left's); empty where the boots are straight whatever the exhaust.
 	var boot_leans: Array[float] = []
 	var boot_corner: float = BOOT_CORNER
+	## Whether they are right-angle ones whatever the exhaust.
+	var boots_always: bool = false
+	## Where wires that go over the covers' back ends cross them (`STUDE_WIRE_BACK`), 0 for
+	## the others, and the lowest one's run along the outside.
+	var wire_back: float = 0.0
+	var wire_run: Vector2 = Vector2.ZERO
+	## The top of a coil on the firewall, which has no model; none when zero.
+	var wall_coil: Vector3 = Vector3.ZERO
 	var nodes_cover_right: Array[String] = []
 	var nodes_cover_left: Array[String] = []
 	var nodes_intake: Array[String]
@@ -986,7 +1099,7 @@ class SmallBlock:
 	## Everything the long block leaves to the other parts' rigs.
 	func nodes_off_block() -> Array[String]:
 		var out: Array[String] = []
-		for nodes: Array[String] in [nodes_heads, nodes_covers, nodes_cover_right, nodes_cover_left, nodes_intake, _SB_NODES_COIL, _SB_NODES_CARB, _SB_NODES_DISTRIBUTOR, _SB_NODES_CLEANER, _SB_NODES_FRONT, _SB_NODES_BALANCER, _SB_NODES_EXHAUST]:
+		for nodes: Array[String] in [nodes_heads, nodes_covers, nodes_cover_right, nodes_cover_left, nodes_intake, nodes_stock_linkage, _SB_NODES_COIL, _SB_NODES_CARB, _SB_NODES_DISTRIBUTOR, _SB_NODES_CLEANER, _SB_NODES_FRONT, _SB_NODES_BALANCER, _SB_NODES_EXHAUST]:
 			out.append_array(nodes)
 		return out
 
@@ -1011,6 +1124,8 @@ static func small_block_of(engine: Dictionary) -> SmallBlock:
 		key = FE_MODEL
 	elif family == WEDGE_FAMILY and WEDGE_MODELS.has(model):
 		key = model
+	elif family == STUDE_FAMILY:
+		key = model
 	if key.is_empty():
 		return null
 	if not _small_blocks.has(key):
@@ -1022,6 +1137,8 @@ static func small_block_of(engine: Dictionary) -> SmallBlock:
 			_small_blocks[key] = _big_block_layout()
 		elif key == FE_MODEL:
 			_small_blocks[key] = _fe_layout()
+		elif family == STUDE_FAMILY:
+			_small_blocks[key] = _studebaker_layout(key)
 		elif WEDGE_MODELS.has(key):
 			_small_blocks[key] = _wedge_layout(str(WEDGE_MODELS[key]))
 		else:
@@ -1495,6 +1612,89 @@ static func _fe_layout() -> SmallBlock:
 	return sb
 
 
+## The three Studebakers differ in what they came with and in their covers' bolts, and the 232's
+## generator leaves no room for straight boots.
+static func _studebaker_layout(model: String) -> SmallBlock:
+	var sb := SmallBlock.new()
+	sb.family = STUDE_FAMILY
+	sb.bank_shift = STUDE_BANK_SHIFT
+	sb.bores_x = STUDE_BORES_X
+	sb.block_back = STUDE_BLOCK_BACK
+	for style: String in STUDE_INTAKES:
+		if STUDE_INTAKES[style] == model:
+			sb.stock_intake = style
+	sb.intakes = STUDE_INTAKES
+	sb.style_pads = STUDE_PADS
+	sb.pad = STUDE_PADS[sb.stock_intake][0]
+	sb.carb_top = sb.pad.z + STUDE_FOUR_HIGH
+	sb.four_model = STUDE_FOUR_MODEL
+	sb.two_high = STUDE_TWO_HIGH
+	sb.four_nut = STUDE_FOUR_NUT
+	sb.two_nut = STUDE_TWO_NUT
+	sb.cleaners = STUDE_CLEANERS
+	sb.cleaner_r = STUDE_CLEANER_R
+	sb.twin_cleaner_r = STUDE_TWIN_CLEANER_R
+	sb.dist = STUDE_DIST
+	sb.tower_r = STUDE_TOWER_R
+	sb.tower_top = STUDE_TOWER_TOP
+	sb.clamp_bolt = STUDE_CLAMP_BOLT
+	sb.plug_x = STUDE_PLUG_X
+	sb.plug_exit = STUDE_PLUG_EXIT
+	sb.plug_dir = STUDE_PLUG_DIR
+	# The coil lead: up out of the cap's middle and back to the firewall.
+	var cap := Vector3(STUDE_DIST.x, STUDE_DIST.y, STUDE_CAP_MIDDLE_TOP)
+	sb.wall_coil = STUDE_COIL
+	sb.coil_lead = [STUDE_COIL, STUDE_COIL + Vector3(-0.4, 0.1, 1.0), Vector3(20.0, -2.4, 15.2), cap + Vector3(1.6, -0.2, 1.3), cap + Vector3(0.1, 0.0, 0.6), cap]
+	sb.coil_on_intake = false
+	sb.wire_back = STUDE_WIRE_BACK
+	sb.wire_leave = Vector3(STUDE_WIRE_BACK, STUDE_WIRE_LEAVE.x, STUDE_WIRE_LEAVE.y)
+	sb.wire_crown = STUDE_WIRE_CROWN
+	sb.wire_over = STUDE_WIRE_OVER
+	sb.wire_run = STUDE_WIRE_RUN
+	if model == STUDE_232:
+		# Between the cover and the generator.
+		sb.wire_run = STUDE_WIRE_RUN_232
+		sb.boot_leans = [0.0]
+		sb.boot_corner = STUDE_BOOT_CORNER
+		sb.boots_always = true
+	sb.intake_bolt_x = STUDE_INTAKE_BOLT_X
+	sb.intake_bolt = STUDE_INTAKE_BOLT
+	sb.intake_normal = STUDE_INTAKE_NORMAL
+	sb.head_bolt_x = STUDE_HEAD_BOLT_X
+	sb.head_bolt = STUDE_HEAD_BOLT
+	sb.head_normal = STUDE_HEAD_NORMAL
+	sb.mount = STUDE_MOUNT
+	sb.mount_dir = STUDE_MOUNT_DIR
+	sb.cam = STUDE_CAM
+	sb.cover_x = STUDE_COVER_X
+	sb.seal_x = STUDE_SEAL_X
+	sb.belt_x = STUDE_BELT_X
+	sb.pulley_r = STUDE_PULLEY_R
+	sb.headers = {STUDE_CAST_HEADERS: STUDE_R4}
+	if model == STUDE_R4:
+		sb.headers["log"] = STUDE_289
+	sb.outlets = STUDE_OUTLETS
+	sb.exhaust_run = STUDE_EXHAUST_RUN
+	sb.nodes_covers = _STUDE_NODES_COVERS
+	sb.valve_gear = STUDE_VALVE_GEAR
+	sb.cover_bolt_x = STUDE_COVER_BOLT_X
+	sb.cover_bolt = STUDE_COVER_BOLT
+	sb.cover_normal = STUDE_COVER_NORMAL
+	# The 232's covers have four bolts each: the outer two are turned.
+	sb.cover_bolts_turned = [0, 1]
+	if model == STUDE_232:
+		sb.cover_bolts_turned = [0, 3]
+	sb.cover_half = STUDE_COVER_HALF
+	sb.cover_seat = STUDE_COVER_SEAT
+	sb.nodes_heads = _STUDE_NODES_HEADS
+	sb.nodes_cover_right = _STUDE_NODES_COVER_RIGHT
+	sb.nodes_cover_left = _STUDE_NODES_COVER_LEFT
+	sb.nodes_intake = _STUDE_NODES_INTAKE
+	sb.nodes_linkage = ["linkage"]
+	sb.nodes_stock_linkage = ["linkage", "pcv_hose"]
+	return sb
+
+
 ## Where things are on an inline six's model: inches from the block's middle, +X back, +Y
 ## right, +Z up from the crank's height, the crank `crank_y` toward the right of the model's
 ## middle line; `point()` turns one into engine units with the crank on the axis. The model
@@ -1768,7 +1968,7 @@ class FlatLayout:
 	var nodes_distributor: Array[String] = ["distributor"]
 	var nodes_wires: Array[String] = ["plug_wire"]
 	## The shroud, the fan and generator in it, and what hangs on it.
-	var nodes_front: Array[String] = ["belt", "generator", "pulley_generator", "pulley_bolts_generator", "cooling_fan", "fan_shroud", "oil_filler_cap", "heater_hoses", "coil"]
+	var nodes_front: Array[String] = ["belt", "generator", "pulley_generator", "pulley_bolts_generator", "cooling_fan", "fan_shroud", "oil_filler_cap", "oil_filler_box", "heater_hoses", "coil"]
 	var nodes_balancer: Array[String] = ["pulley_crank", "pulley_bolts_crank"]
 	var nodes_exhaust: Array[String] = ["exhaust"]
 	## The hoses from the shroud to the stock exhaust's heater boxes, and what closes the
@@ -1810,17 +2010,36 @@ const VW_FAMILY := "vw-flat4"
 ## How far the middle of the flat-four's timing marks leans to the car's left, in degrees.
 const FLAT_MARKS_LEAN := 20.0
 const VW_MODEL := "res://assets/parts/engine-vw-1600.glb"
+## The same engine with the Type 3's flat cooling (`cooling` "flat" in the parts register):
+## the fan is on the end of the crank, so the belt and pulley are farther out.
+const VW_FLAT_MODEL := "res://assets/parts/engine-vw-1600-pancake.glb"
 
 static var _vw: FlatLayout
+static var _vw_flat: FlatLayout
 
 
 ## The layout of `engine`'s model when it is a flat-four, else null.
 static func flat_of(engine: Dictionary) -> FlatLayout:
 	if GameState.engine_family(engine) != VW_FAMILY:
 		return null
+	if GameState.flat_cooled(engine):
+		if _vw_flat == null:
+			_vw_flat = _vw_layout()
+			_vw_flat.model = VW_FLAT_MODEL
+			_vw_flat.belt_x = -262.0
+			_vw_flat.pulley_front = -274.0
+			_vw_flat.pulley_r = 84.0
+		return _vw_flat
 	if _vw == null:
 		_vw = _vw_layout()
 	return _vw
+
+
+## The model the stock pieces of a flat-four come from: `engine`'s, or the plain one's when
+## it is some other engine.
+static func flat_model(engine: Dictionary) -> String:
+	var flat := flat_of(engine)
+	return flat.model if flat != null else VW_MODEL
 
 
 static func _vw_layout() -> FlatLayout:
@@ -1887,6 +2106,9 @@ const _CAP_COLORS := {
 	"red": Color(0.55, 0.04, 0.03),
 	"blue": Color(0.05, 0.16, 0.5),
 }
+## The bolts of a carburetor with a model of its own that the hood screen turns, by the
+## pattern of its base.
+const _CARB_TURNED := {"ida": "carburetor_screw", "ww": "carburetor_nuts_turned"}
 const _CARB_FINISHES := {
 	"bright": Color(0.8, 0.68, 0.32),
 	"silver": Color(0.72, 0.72, 0.7),
@@ -2310,6 +2532,11 @@ func _sb_bolt_spots(key: String) -> Array[Transform3D]:
 		GameState.SLOT_DISTRIBUTOR:
 			out.append(Transform3D(sb.dist_basis(), fh(sb.clamp_bolt)))
 		GameState.SLOT_AIR_CLEANER:
+			var own := _sb_own_cleaner()
+			if not own.is_empty():
+				for p: Vector3 in own["nuts"]:
+					out.append(Transform3D(Basis.IDENTITY, fh(p)))
+				return out
 			for slot in _view_carb_slots():
 				out.append(Transform3D(Basis.IDENTITY, carb_pad(slot) + Vector3(0.0, 0.0, _cleaner_top())))
 		_:
@@ -2431,6 +2658,8 @@ func _carb_height() -> float:
 		return (layout.carb_top - layout.pad.z) * FH_IN
 	if four and is_sbc():
 		return (_sb().carb_top - _sb().pad.z) * FH_IN
+	if is_sbc() and _sb().two_high > 0.0:
+		return _sb().two_high * FH_IN
 	return 0.48 if four else 0.36
 
 
@@ -2445,7 +2674,7 @@ func _cleaner_top() -> float:
 		if _six_four():
 			return (layout.four_cleaner_top - layout.four_pad.z) * FH_IN
 		return (layout.cleaner_top - layout.pad.z) * FH_IN
-	if is_sbc() and _sb_stock_cleaner():
+	if is_sbc() and _sb().cleaners.is_empty() and _sb_stock_cleaner():
 		return (_sb().wingnut_top - _sb().pad.z) * FH_IN
 	return _carb_height() + 0.32
 
@@ -2453,6 +2682,8 @@ func _cleaner_top() -> float:
 ## Whether the small-block's own air cleaner is the one on: the stock cleaner on its one
 ## four-barrel, or on the Hemi its oval one on the stock intake's two.
 func _sb_stock_cleaner() -> bool:
+	if not _sb().cleaners.is_empty():
+		return not _sb_own_cleaner().is_empty()
 	if str(_view_part(GameState.SLOT_AIR_CLEANER).get("style", "stock")) != "stock" or int(_view_part(GameState.SLOT_INTAKE).get("barrels", 4)) != 4:
 		return false
 	var sb := _sb()
@@ -2460,6 +2691,14 @@ func _sb_stock_cleaner() -> bool:
 		# A cleaner over several carburetors fits only the intake it came on.
 		return str(_view_part(GameState.SLOT_INTAKE).get("style", sb.stock_intake)) == sb.stock_intake and _view_carb_slots().size() == sb.cleaner_carbs
 	return _view_carb_slots().size() <= 1
+
+
+## The stock air cleaner of the intake on, on an engine whose intakes have one each
+## (`SmallBlock.cleaners`); empty with another cleaner on.
+func _sb_own_cleaner() -> Dictionary:
+	if str(_view_part(GameState.SLOT_AIR_CLEANER).get("style", "stock")) != "stock":
+		return {}
+	return _sb().cleaners.get(str(_view_part(GameState.SLOT_INTAKE).get("style", _sb().stock_intake)), {})
 
 
 ## Whether the six's own cleaner is the one on: the stock cleaner on its one carburetor (on
@@ -2638,7 +2877,7 @@ func _build_flat_block(rig: Node3D) -> void:
 ## and fuel hoses between a pair of carburetors (with the second).
 func rebuild_joins(key: String) -> void:
 	if is_sbc() and not _sb().nodes_linkage.is_empty() and GameState.CARB_SLOTS.has(key):
-		# What joins the Webers is with the last of them.
+		# What joins the carburetors is with the last of them.
 		var slots := _view_carb_slots()
 		if not slots.is_empty() and key != slots[slots.size() - 1] and rigs.has(slots[slots.size() - 1]):
 			rebuild(slots[slots.size() - 1])
@@ -2996,6 +3235,9 @@ static func finish_covers(covers: Node3D, part: Dictionary) -> void:
 		var plated: Array[String] = ["valve_cover*", "oil_filler*"]
 		if str(part.get("style", "")) == "power":
 			plated = ["valve_cover_power*"]
+		elif GameState.engine_family(part) == STUDE_FAMILY:
+			# The band round a Studebaker's filler caps stays blue.
+			plated = ["valve_cover*", "oil_filler_top*"]
 		plated.append("valve_bolt*")
 		for prefix in plated:
 			for node in covers.find_children(prefix, "MeshInstance3D", true, false):
@@ -3045,7 +3287,7 @@ func _build_sbc_exhaust(head: Node3D, side: float) -> void:
 		_add_model_filtered(head, _model_path(), func(n: String) -> bool: return n.begins_with("exhaust") and first_number(n) == bank)
 		return
 	# A header node's bank is the first number in its name.
-	_add_model_filtered(head, path, func(n: String) -> bool: return first_number(n) == bank)
+	_add_model_filtered(head, path, func(n: String) -> bool: return n.begins_with("exhaust") and first_number(n) == bank)
 
 
 ## The first part of `node_name` between underscores that is a number, or "".
@@ -3255,27 +3497,44 @@ func _build_flat_carb(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
 ## outer side is out there too. What joins them all comes with the intake's model, once the
 ## last one is on, and goes with the last pad's.
 func _build_own_carb(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
-	# The hood screen turns the outer two of its base's screws, and draws those itself.
-	var own := _add_model_filtered(rig, _part_model(part), func(n: String) -> bool: return all_bolts or not n.begins_with("carburetor_screw"))
+	# The hood screen turns the outer two of its base's screws (a Weber's) or nuts, and draws
+	# those itself.
+	var turned := str(_CARB_TURNED.get(str(part.get("pattern", "")), "carburetor_screw"))
+	var own := _add_model_filtered(rig, _part_model(part), func(n: String) -> bool: return all_bolts or not n.begins_with(turned))
 	if own != null:
 		own.position = pad
-		own.rotation.z = 0.0 if pad.y > 0.0 else PI
-	var intake := _view_part(GameState.SLOT_INTAKE)
-	var path := str(_sb().intakes.get(str(intake.get("style", "")), ""))
+		own.rotation.z = 0.0 if pad.y >= 0.0 else PI
+	_add_linkage(rig, pad)
+
+
+## What joins the carburetors, or runs from the only one, drawn with the one on the last pad
+## once they are all on.
+func _add_linkage(rig: Node3D, pad: Vector3) -> void:
+	var sb := _sb()
 	var slots := _view_carb_slots()
-	if _sb().nodes_linkage.is_empty() or path.is_empty() or not pad.is_equal_approx(carb_pad(slots[slots.size() - 1])):
+	if sb.nodes_linkage.is_empty() or slots.is_empty() or not pad.is_equal_approx(carb_pad(slots[slots.size() - 1])):
 		return
-	if slots.all(func(slot: String) -> bool: return _view_fitted(slot)):
-		_add_model_filtered(rig, path, func(n: String) -> bool: return _begins_any(n, _sb().nodes_linkage))
+	if not slots.all(func(slot: String) -> bool: return _view_fitted(slot)):
+		return
+	var style := str(_view_part(GameState.SLOT_INTAKE).get("style", ""))
+	if style == sb.stock_intake:
+		if not sb.nodes_stock_linkage.is_empty():
+			_add_model_filtered(rig, _model_path(), func(n: String) -> bool: return _begins_any(n, sb.nodes_stock_linkage))
+	elif not str(sb.intakes.get(style, "")).is_empty():
+		_add_model_filtered(rig, str(sb.intakes[style]), func(n: String) -> bool: return _begins_any(n, sb.nodes_linkage))
 
 
 ## The small-block's four-barrel from its model, moved onto `pad`; a finish colors its
 ## body, bowls and air horn.
 func _build_sbc_carb(rig: Node3D, part: Dictionary, pad: Vector3) -> void:
-	var model := _add_model_nodes(rig, _SB_NODES_CARB, true)
+	var own := _sb().four_model
+	var model := _add_model_filtered(rig, own if not own.is_empty() else _model_path(), func(n: String) -> bool: return _begins_any(n, _SB_NODES_CARB))
 	if model == null:
 		return
-	model.position = pad - fh(_sb().pad)
+	# A model of its own has its base's middle on the origin.
+	model.position = pad - fh(_sb().pad) if own.is_empty() else pad
+	if not own.is_empty():
+		_add_linkage(rig, pad)
 	var finish: Variant = _CARB_FINISHES.get(str(part.get("finish", "")), null)
 	if not finish is Color:
 		return
@@ -3446,10 +3705,25 @@ func _build_air_cleaner(rig: Node3D, part: Dictionary) -> void:
 ## The small-block's stock 14 inch cleaner from its model, moved onto `pad`, with the
 ## engine's badge on the lid in front of the wing nut.
 func _build_sbc_cleaner(rig: Node3D, pad: Vector3) -> void:
+	var own := _sb_own_cleaner()
+	if not own.is_empty():
+		# The one that goes with the intake, in its model. The hood screen draws the wing nuts.
+		var from := str(_sb().intakes.get(str(_view_part(GameState.SLOT_INTAKE).get("style", _sb().stock_intake)), _model_path()))
+		_add_model_filtered(rig, from, func(n: String) -> bool: return _begins_any(n, _SB_NODES_CLEANER) and (all_bolts or not n.begins_with("air_cleaner_wingnut")))
+		if own.has("badge"):
+			_add_badge(rig, fh(own["badge"]))
+		return
 	var model := _add_model_nodes(rig, _SB_NODES_CLEANER, true)
 	if model == null:
 		return
 	model.position = pad - fh(_sb().pad)
+	# The lid is about 3.7 in over the cleaner's base this far out (on the Hemi's oval one,
+	# 3.3 in, ahead of the front wing nut).
+	_add_badge(rig, pad + (_sb().badge + Vector3(0.0, 0.0, _sb().carb_top - _sb().pad.z)) * FH_IN)
+
+
+## The engine's badge lying on its air cleaner's lid at `at`, read from the front of the car.
+func _add_badge(rig: Node3D, at: Vector3) -> void:
 	var label := Label3D.new()
 	var engine := _view_engine()
 	label.text = str(engine.get("badge", "%d V8" % GameState.cid_of(engine)))
@@ -3457,9 +3731,6 @@ func _build_sbc_cleaner(rig: Node3D, pad: Vector3) -> void:
 	label.pixel_size = 0.004
 	label.modulate = Color(0.85, 0.12, 0.08)
 	label.outline_size = 0
-	# Lying on the lid, read from the front of the car: the lid is about 3.7 in over the
-	# cleaner's base this far out (on the Hemi's oval one, 3.3 in, ahead of the front wing nut).
-	var at := pad + (_sb().badge + Vector3(0.0, 0.0, _sb().carb_top - _sb().pad.z)) * FH_IN
 	label.transform = Transform3D(Basis(Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)), at)
 	rig.add_child(label)
 
@@ -3524,6 +3795,8 @@ func _build_wires(rig: Node3D) -> void:
 		coil_wire.mesh = sweep_mesh(_smooth_path(lead, 8), 0.025, 8, false)
 		coil_wire.material_override = rubber
 		rig.add_child(coil_wire)
+		if _sb().wall_coil != Vector3.ZERO:
+			_build_wall_coil(rig, fh(_sb().wall_coil))
 	var plugs := plug_spots()
 	var free := plugs.duplicate()
 	var base := distributor_base()
@@ -3571,10 +3844,26 @@ func _build_wires(rig: Node3D) -> void:
 		rig.add_child(b)
 
 
+## A coil in its clamp on the firewall, its tower's top at `top`.
+func _build_wall_coil(rig: Node3D, top: Vector3) -> void:
+	var steel := _mat("steel", _STEEL, 0.6, 0.35)
+	var black := _mat("black", _BLACK, 0.0, 0.6)
+	var inch := FH_IN
+	_cyl_z(rig, 0.62 * inch, 0.42 * inch, 1.0 * inch, top - Vector3(0.0, 0.0, 1.0) * inch, black, 20)
+	_cyl_z(rig, 1.08 * inch, 1.0 * inch, 0.35 * inch, top - Vector3(0.0, 0.0, 1.3) * inch, black, 24)
+	_cyl_z(rig, 1.08 * inch, 1.08 * inch, 4.4 * inch, top - Vector3(0.0, 0.0, 5.7) * inch, _mat("coil", Color(0.05, 0.05, 0.055), 0.5, 0.35), 28)
+	_cyl_z(rig, 1.14 * inch, 1.14 * inch, 0.9 * inch, top - Vector3(0.0, 0.0, 3.9) * inch, steel, 28)
+	_box(rig, Vector3(0.12, 2.6, 0.9) * inch, top + Vector3(1.12, 0.0, -3.45) * inch, steel)
+	for side: float in [-1.0, 1.0]:
+		_cyl_z(rig, 0.12 * inch, 0.12 * inch, 0.4 * inch, top + Vector3(-0.1, 0.78 * side, -1.0) * inch, steel, 10)
+
+
 ## Whether the plugs have right-angle boots: with headers on, on an engine that has them.
 func _boots_turned() -> bool:
 	if not is_sbc() or _sb().boot_leans.is_empty():
 		return false
+	if _sb().boots_always:
+		return true
 	var path := str(_sb().headers.get(str(_view_part(GameState.SLOT_MANIFOLD).get("style", "")), ""))
 	return not path.is_empty() and ResourceLoader.exists(path)
 
@@ -3624,6 +3913,8 @@ func _add_turned_boot(rig: Node3D, corners: PackedVector3Array, mat: Material) -
 ## cross as they leave the run.
 func _sb_wire_stops(tower: Vector3, plug: Transform3D, plugs: Array[Transform3D]) -> PackedVector3Array:
 	var sb := _sb()
+	if sb.wire_back > 0.0:
+		return _back_wire_stops(tower, plug, plugs)
 	var side := signf(plug.origin.y)
 	var leave_x := fh(sb.wire_leave).x
 	var lane := 0.0
@@ -3689,6 +3980,44 @@ func _sb_wire_stops(tower: Vector3, plug: Transform3D, plugs: Array[Transform3D]
 	# Hanging straight down outside the exhaust, curving in to meet the boot a little above
 	# its line, so it never dips below the boot and hooks back up.
 	stops.append(out + plug.basis.z * 0.9 * FH_IN + Vector3(0.0, 0.0, sb.wire_drop * FH_IN))
+	stops.append(out)
+	return stops
+
+
+## The same for wires that go over the back end of their valve cover side by side and forward
+## outside it, one over another: the back plug's crosses last and turns straight down to it,
+## the front plug's crosses first and runs forward on top.
+func _back_wire_stops(tower: Vector3, plug: Transform3D, plugs: Array[Transform3D]) -> PackedVector3Array:
+	var sb := _sb()
+	var side := signf(plug.origin.y)
+	var ahead := 0.0
+	for other in plugs:
+		if signf(other.origin.y) == side and other.origin.x > plug.origin.x:
+			ahead += 1.0
+	var x := plug.origin.x / FH_IN
+	var cross := sb.bank_x(side, sb.wire_back + 0.46 * (3.0 - ahead))
+	var rise := tower + Vector3(0.0, 0.0, sb.wire_rise * FH_IN)
+	var stops := PackedVector3Array([tower, rise])
+	# Over the crown and the shoulder, and off the cover's widest place.
+	for p: Vector2 in [Vector2(sb.wire_leave.y, sb.wire_leave.z), sb.wire_crown, sb.wire_over, sb.wire_over + Vector2(0.65, -1.4)]:
+		stops.append(fh(Vector3(cross, side * p.x, p.y)))
+	if ahead > 0.0:
+		var run := sb.wire_run + Vector2(0.265, 0.45) * (ahead - 1.0)
+		stops.append(fh(Vector3(cross - 1.3, side * (run.x + 0.05), run.y)))
+		if cross - x > 5.0:
+			stops.append(fh(Vector3((cross + x) * 0.5, side * run.x, run.y)))
+		stops.append(fh(Vector3(x + 1.0, side * run.x, run.y)))
+	else:
+		# Under the others' run.
+		stops.append(fh(Vector3(cross - 0.2, side * (sb.wire_run.x + 0.6), sb.wire_run.y)))
+		stops.append(fh(Vector3(x + 0.9, side * (sb.wire_run.x + 0.3), sb.wire_run.y - 0.65)))
+	if _boots_turned():
+		var corners := _boot_corners(plug, plugs)
+		stops.append(corners[2] + (corners[1].direction_to(corners[2]) * 0.8 + Vector3(0.1, -0.2 * side, 0.0)) * FH_IN)
+		stops.append(corners[2])
+		return stops
+	var out := plug.origin + plug.basis.z * 0.25
+	stops.append(out + plug.basis.z * 0.7 * FH_IN + Vector3(0.1, 0.0, 0.75) * FH_IN)
 	stops.append(out)
 	return stops
 

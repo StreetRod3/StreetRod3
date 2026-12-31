@@ -32,7 +32,7 @@ REDUCE = [("exhaust_flange", "n700"), ("exhaust_collector_1 (", "n160"), ("exhau
 
 def wrap(circles):
     """The circles [(center, r)] that lie on the outline round them all, in order round it,
-    counterclockwise, for hull_outline()."""
+    counterclockwise, for hull_outline(). One between two ears is on it once each side of them."""
     pts = [(c[0] + r * math.cos(t), c[1] + r * math.sin(t), k) for k, (c, r) in enumerate(circles)
            for t in np.linspace(0, 2 * math.pi, 180, endpoint=False)]
     pts.sort()
@@ -46,7 +46,7 @@ def wrap(circles):
             chain.append(q)
         chains += chain[:-1]
     order = [q[2] for q in chains]
-    return [circles[k] for i, k in enumerate(order) if k not in order[:i]]
+    return [circles[k] for i, k in enumerate(order) if k != order[i - 1]]
 
 
 def wrapped(circles, first=1):

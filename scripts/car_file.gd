@@ -14,7 +14,7 @@ extends RefCounted
 ## `model.ground_clearance` is how far the body's lowest point sits above the
 ## floor when it is snapped there, for bodies without wheels of their own.
 ##
-## `make` is who built the car ("GM", "Ford", "Chrysler", "VW"): its engine must be that make
+## `make` is who built the car ("GM", "Ford", "Chrysler", "Studebaker", "VW"): its engine must be that make
 ## unless the car has mounts for another one, and so must its rear end.
 ##
 ## `options` lists what the newspaper may sell the car with. Each ad draws from every list
@@ -35,9 +35,21 @@ extends RefCounted
 ## `engine_lid` opens that lid on the car's own model for the hood screen: `node` is the lid,
 ## `hinge` a point it turns about in the body's space, `open` how far up in degrees, and
 ## `hide` the nodes that fill the engine's place in the model, not shown with the lid open.
+## `tin` is the node of the tin round the engine, which comes out with it, on a model that has
+## its own; with one, the model has its own firewall too.
+##
+## `low_lid` is true when only the flat-cooled flat-four fits under that lid, and nothing
+## marked `tall` in the parts register does.
+##
+## `short_axles` is true for a narrow car whose transaxle has 5 cm out of each axle.
+##
+## `under_body` is true when the model is finished underneath, floor and frame, and is what
+## the under-car screen shows.
 ##
 ## `wheels.size` multiplies the size of whatever wheels are fitted, for a car
 ## whose tires are bigger or smaller than the wheel parts draw them (1 if left out).
+## `wheels.narrow` is true for a car with no room for the usual tires: wheels drawn for those
+## are made as narrow as its own.
 ##
 ## `model.paintable` is false when the body's colors are fixed, as on the police Fairlane.
 ## Left out, a car can be painted.
@@ -78,6 +90,10 @@ extends RefCounted
 ## kg, which comes off the chassis mass when it is stripped. A car without the block has
 ## no bumpers to strip.
 ##
+## `hardtop` is a roof that comes off in the garage: `node` is the roof in the model with
+## all that goes with it, `mass` what it weighs in kg, and `windows` the nodes of the door
+## glass, which is rolled down while the roof is off.
+##
 ## `plates` places license plates on a model that has none of its own (a model's own are
 ## the faces on its material named `plate`): `front` and `rear`, each a `position`, the
 ## middle of the plate's face in the body's space as for a cove, the `normal` it faces out
@@ -96,6 +112,8 @@ const COVE_POINTS_MAX := 24
 ## The slots `options.parts` may list. Everything else bolts to the engine, and goes with
 ## an entry of `engines`.
 const OPTION_PART_SLOTS: Array[String] = ["differential", "exhaust", "muffler", "springs", "shocks", "tires", "air_cleaner"]
+## What a car file can say of a car with a plain true.
+const FLAGS: Array[String] = ["rear_engine", "low_lid", "short_axles", "under_body"]
 ## The two ends a bumper can be on.
 const BUMPER_ENDS: Array[String] = ["front", "rear"]
 const CAMERA_MODES: Array[String] = ["far", "close", "cockpit", "bumper"]
@@ -164,7 +182,8 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	result.id = str(root.get("id", ""))
 	result.name = str(root.get("name", ""))
 	result.make = str(root.get("make", ""))
-	result.rear_engine = bool(root.get("rear_engine", false))
+	for flag: String in FLAGS:
+		result[flag] = bool(root.get(flag, false))
 	if result.id.is_empty():
 		result.errors.append("Car is missing an id.")
 	_parse_model(root, result)
@@ -172,6 +191,7 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	_parse_parts(root, result)
 	_parse_chassis(root, result)
 	_parse_bumpers(root, result)
+	_parse_hardtop(root, result)
 	_parse_engine_lid(root, result)
 	_parse_plates(root, result)
 	_parse_turn_signals(root, result)
@@ -320,6 +340,7 @@ static func _parse_wheels(root: Dictionary, result: Dictionary) -> void:
 		"height": 0.5,
 		"overlay": bool(block.get("overlay", true)),
 		"size": float(block.get("size", 1.0)),
+		"narrow": bool(block.get("narrow", false)),
 		"mounts": parsed,
 	}
 
@@ -420,7 +441,8 @@ static func _option_part(register: Dictionary, category: String, id: String, mak
 		result.errors.append("Car option '%s' was not found in the parts register's %s." % [id, category])
 		return {}
 	var part_make := str(part.get("make", ""))
-	if not make.is_empty() and not part_make.is_empty() and part_make != make:
+	var wanted := make if category == _PartsRegister.ENGINES else _PartsRegister.driveline_make(register, make)
+	if not make.is_empty() and not part_make.is_empty() and part_make != wanted:
 		result.errors.append("Car option '%s' is for a %s, not a %s." % [id, part_make, make])
 		return {}
 	return part
@@ -502,6 +524,25 @@ static func _parse_bumpers(root: Dictionary, result: Dictionary) -> void:
 		}
 
 
+static func _parse_hardtop(root: Dictionary, result: Dictionary) -> void:
+	var block: Variant = root.get("hardtop", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		result.errors.append("Car hardtop must be an object.")
+		return
+	var top: Dictionary = block
+	if top.is_empty():
+		return
+	if str(top.get("node", "")).is_empty():
+		result.errors.append("Car hardtop needs a node.")
+		return
+	var windows: Array[String] = []
+	var names: Variant = top.get("windows", [])
+	if names is Array:
+		for name: Variant in names as Array:
+			windows.append(str(name))
+	result.hardtop = {"node": str(top["node"]), "mass": float(top.get("mass", 0.0)), "windows": windows}
+
+
 static func _parse_engine_lid(root: Dictionary, result: Dictionary) -> void:
 	var block: Variant = root.get("engine_lid", {})
 	if typeof(block) != TYPE_DICTIONARY:
@@ -518,7 +559,7 @@ static func _parse_engine_lid(root: Dictionary, result: Dictionary) -> void:
 	if names is Array:
 		for name: Variant in names as Array:
 			hide.append(str(name))
-	result.engine_lid = {"node": str(lid["node"]), "hinge": _vec3(lid.get("hinge", [0.0, 0.0, 0.0])), "open": float(lid.get("open", 90.0)), "hide": hide}
+	result.engine_lid = {"node": str(lid["node"]), "hinge": _vec3(lid.get("hinge", [0.0, 0.0, 0.0])), "open": float(lid.get("open", 90.0)), "hide": hide, "tin": str(lid.get("tin", ""))}
 
 
 static func _parse_plates(root: Dictionary, result: Dictionary) -> void:
@@ -651,6 +692,9 @@ static func _empty_result() -> Dictionary:
 		"name": "",
 		"make": "",
 		"rear_engine": false,
+		"low_lid": false,
+		"short_axles": false,
+		"under_body": false,
 		"register": "",
 		"model": {},
 		"wheels": {},
@@ -659,6 +703,7 @@ static func _empty_result() -> Dictionary:
 		"options": {},
 		"chassis": {},
 		"bumpers": {},
+		"hardtop": {},
 		"engine_lid": {},
 		"plates": {},
 		"turn_signals": {},

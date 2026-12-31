@@ -269,6 +269,10 @@ const BUMPER_JOB_PRICE := 15
 ## The chance a rival's car comes with both bumpers stripped, if it has any. Street Rod 2
 ## strips the two together too.
 const RIVAL_STRIPPED_CHANCE := 1.0 / 6.0
+## What taking a hardtop off costs, and what putting it back on costs.
+const HARDTOP_JOB_PRICE := 15
+## The chance a rival drives with the hardtop off, in a car that has one.
+const RIVAL_HARDTOP_OFF_CHANCE := 1.0 / 3.0
 ## Gearbox id for a car whose transmission was taken out. The gearbox goes to spare parts.
 const NO_GEARBOX_ID := "none"
 ## A car with its wheels off. It stays in the bay until it gets some.
@@ -470,6 +474,8 @@ var car_roof_chopped: bool = false
 const ROOF_CHOP_PRICE := 70
 ## The active car's stripped bumpers, by end ("front", "rear"; car file `bumpers`).
 var bumpers_off: Array[String] = []
+## Whether the active car's hardtop is off (car file `hardtop`), and its windows down.
+var hardtop_off: bool = false
 ## The active car's plate number (scripts/license_plate.gd): a sequential one, the same
 ## for a car each time, until a vanity plate is ordered for it in the garage.
 var car_plate: String = ""
@@ -716,6 +722,8 @@ var GEARBOXES: Array[Dictionary] = []
 var ENGINES: Array[Dictionary] = []
 ## Engine families by id: {name, make}.
 var FAMILIES: Dictionary = {}
+## Makes that borrow another's transmissions and rear ends (`driveline_make()`).
+var MAKES: Dictionary = {}
 var WHEELS: Array[Dictionary] = []
 var USED_CARS: Array[Dictionary] = []
 
@@ -766,15 +774,18 @@ func load_parts_register() -> void:
 	WHEELS = _dict_list(register.get("wheels", []))
 	var families: Variant = register.get("families", {})
 	FAMILIES = families if typeof(families) == TYPE_DICTIONARY else {}
+	var makes: Variant = register.get("makes", {})
+	MAKES = makes if typeof(makes) == TYPE_DICTIONARY else {}
 
 
 # Makes and engine families. A car has a make; its engine must be that make unless the
 # car has mounts for the engine's family (a bolt-on, `mounts`), and its rear end must be
-# that make. The transmission is the engine's make. Heads, intake, camshaft,
+# that make. The transmission is the engine's make. A make without either of its own borrows
+# another's (`driveline_make()`). Heads, intake, camshaft,
 # distributor, and exhaust manifolds fit only their engine family. The rules are checked
 # when a part goes on, so a car from an older save keeps what it has.
 
-## Who built the car `instance_or_model` ("GM", "Ford", "Chrysler", "VW"), or "" if it does not say.
+## Who built the car `instance_or_model` ("GM", "Ford", "Chrysler", "Studebaker", "VW"), or "" if it does not say.
 func car_make(instance_or_model: String) -> String:
 	if instance_or_model == current_car_id and not car_spec.is_empty():
 		return str(car_spec.get("make", ""))
@@ -796,6 +807,12 @@ func family_name(family: String) -> String:
 func family_make(family: String) -> String:
 	var row: Variant = FAMILIES.get(family, {})
 	return str((row as Dictionary).get("make", "")) if typeof(row) == TYPE_DICTIONARY else ""
+
+
+## The make whose transmissions and rear ends go on a `make` engine or car: its own, or for a
+## Studebaker, GM's.
+func driveline_make(make: String) -> String:
+	return _PartsRegister.driveline_make({"makes": MAKES}, make)
 
 
 static func engine_family(engine: Dictionary) -> String:
@@ -877,9 +894,11 @@ func engine_fit_trouble(engine: Dictionary) -> String:
 		if mounts_for(family).is_empty():
 			return "A %s only goes in a %s." % [family_name(family), family_make(family)]
 		return "A %s won't go in a %s car without engine mounts for it." % [family_name(family), make]
+	if bool(engine.get("tall", false)) and bool(car_spec.get("low_lid", false)):
+		return "It stands too tall to shut the lid over. This car takes the engine with flat cooling."
 	var box_make := str(get_equipped_gearbox().get("make", "")) if has_gearbox() else ""
 	var engine_mk := engine_make(engine)
-	if not box_make.is_empty() and not engine_mk.is_empty() and box_make != engine_mk:
+	if not box_make.is_empty() and not engine_mk.is_empty() and box_make != driveline_make(engine_mk):
 		return "The %s transmission in the car won't bolt to a %s engine." % [box_make, engine_mk]
 	return ""
 
@@ -892,19 +911,39 @@ func gearbox_fit_trouble(box: Dictionary) -> String:
 		return ""
 	if has_engine():
 		var engine_mk := engine_make(get_equipped_engine())
-		if not engine_mk.is_empty() and engine_mk != box_make:
-			return "You need a %s transmission for that %s engine." % [engine_mk, engine_mk]
+		if not engine_mk.is_empty() and driveline_make(engine_mk) != box_make:
+			return "You need a %s transmission for that %s engine." % [driveline_make(engine_mk), engine_mk]
 		return ""
 	var make := car_make(current_car_id)
-	if make.is_empty() or make == box_make:
+	if make.is_empty() or driveline_make(make) == box_make:
 		return ""
 	for family in mounted_families(equipped_part_ids):
-		if family_make(family) == box_make:
+		if driveline_make(family_make(family)) == box_make:
 			return ""
 	return "A %s transmission won't fit this %s car." % [box_make, make]
 
 
-## Why `part` cannot go on the active car for its family or make, or "".
+## Whether a flat-four has the Type 3's flat fan housing on the end of its crank instead of
+## the upright one over it (`cooling` "flat" in the parts register).
+static func flat_cooled(engine: Dictionary) -> bool:
+	return str(engine.get("cooling", "")) == "flat"
+
+
+## Why there is no room for `part` on `engine` in the car of `spec`, or "": a part with
+## `cooling` "upright" runs where the flat fan housing is, one with "flat" is made to go
+## round that housing, and one that is `tall` does not go under a `low_lid`.
+static func room_trouble(part: Dictionary, engine: Dictionary, spec: Dictionary) -> String:
+	var cooling := str(part.get("cooling", ""))
+	if cooling == "upright" and flat_cooled(engine):
+		return "That only goes on a flat-four with the upright fan housing. This one's is flat, and in the way."
+	if cooling == "flat" and not flat_cooled(engine):
+		return "That only goes on a flat-four with the flat fan housing. This one's stands upright."
+	if bool(part.get("tall", false)) and bool(spec.get("low_lid", false)):
+		return "That stands too tall to shut this car's engine lid over."
+	return ""
+
+
+## Why `part` cannot go on the active car for its family or make, or for room, or "".
 func part_fit_trouble(part: Dictionary) -> String:
 	var kind := str(part.get("slot", ""))
 	var family := engine_family(part)
@@ -917,9 +956,12 @@ func part_fit_trouble(part: Dictionary) -> String:
 		var fitted := engine_family(get_equipped_engine())
 		if not fitted.is_empty() and fitted != family:
 			return "That part is for a %s, not the %s in the car." % [family_name(family), family_name(fitted)]
+		var room := room_trouble(part, get_equipped_engine(), car_spec)
+		if not room.is_empty():
+			return room
 	var make := str(part.get("make", ""))
 	var car_mk := car_make(current_car_id)
-	if MAKE_SLOTS.has(kind) and not make.is_empty() and not car_mk.is_empty() and make != car_mk:
+	if MAKE_SLOTS.has(kind) and not make.is_empty() and not car_mk.is_empty() and make != driveline_make(car_mk):
 		return "That part is for a %s car, not a %s." % [make, car_mk]
 	return ""
 
@@ -983,7 +1025,7 @@ func stock_slot_parts(engine_id: String, make: String) -> Dictionary:
 				slots[slot] = part_id
 	if not make.is_empty():
 		for slot in MAKE_SLOTS:
-			var part_id := _stock_part_where(slot, "make", make)
+			var part_id := _stock_part_where(slot, "make", driveline_make(make))
 			if not part_id.is_empty():
 				slots[slot] = part_id
 	if _family_exhaust_in_one(family):
@@ -1055,6 +1097,8 @@ func _refit_family_parts(slots: Dictionary, engine_id: String) -> void:
 		if not slots.has(slot) or str(slots[slot]) == NO_PART_ID:
 			continue
 		var mapped := part_for_family(str(slots[slot]), family)
+		if not mapped.is_empty() and not room_trouble(listing_by_id(PARTS, mapped), listing_by_id(ENGINES, engine_id), {}).is_empty():
+			mapped = ""
 		slots[slot] = mapped if not mapped.is_empty() else str(stock[slot])
 	_fill_family_only(slots, engine_id)
 
@@ -1793,6 +1837,7 @@ func new_game() -> void:
 	car_paint_finish = "gloss"
 	car_roof_chopped = false
 	bumpers_off = []
+	hardtop_off = false
 	car_plate = ""
 	car_bought_at = Locations.CALIFORNIA
 	fuel = DEFAULT_TANK_L
@@ -2142,6 +2187,8 @@ func _build_on(rec: Dictionary, part_id: String) -> bool:
 	var family := engine_family(listing_by_id(ENGINES, str(rec["engine_id"])))
 	if slot.is_empty() or (EXHAUST_SLOTS.has(slot) and _family_exhaust_in_one(family)):
 		return false
+	if not _room_on(rec, part):
+		return false
 	match slot:
 		SLOT_INTAKE:
 			slots[SLOT_INTAKE] = part_id
@@ -2178,6 +2225,11 @@ func _build_on(rec: Dictionary, part_id: String) -> bool:
 		_:
 			slots[slot] = part_id
 	return true
+
+
+## Whether there is room for `part` on the car `rec` being built.
+func _room_on(rec: Dictionary, part: Dictionary) -> bool:
+	return room_trouble(part, listing_by_id(ENGINES, str(rec["engine_id"])), _CarFile.load_path(car_file_path(str(rec["model_id"])))).is_empty()
 
 
 ## As many barrels as the pads take, on the same studs: `pattern` names a base only its own
@@ -2250,14 +2302,15 @@ func _dual_exhaust_id() -> String:
 ## Swaps what is in `slot` for a dearer one that fits, any of them. The nose-up gasser
 ## springs are left to the player: they are as much a look as a part.
 func _build_better(rec: Dictionary, slot: String) -> bool:
-	var make := car_make(str(rec["model_id"]))
+	var make := driveline_make(car_make(str(rec["model_id"])))
 	var family := engine_family(listing_by_id(ENGINES, str(rec["engine_id"])))
 	var now := int(listing_by_id(PARTS, str(rec["slot_parts"][slot])).get("price", 0))
 	var better: Array[String] = []
 	for part in PARTS:
 		if str(part.get("slot", "")) == slot and int(part.get("price", 0)) > now \
 				and not part.has("shop") and str(part.get("style", "")) != "gasser" \
-				and str(part.get("family", family)) == family and str(part.get("make", make)) == make:
+				and str(part.get("family", family)) == family and str(part.get("make", make)) == make \
+				and _room_on(rec, part):
 			better.append(str(part["id"]))
 	return not better.is_empty() and _build_on(rec, better.pick_random())
 
@@ -2610,6 +2663,7 @@ func _apply_rival_build(opp: Dictionary, row: Dictionary) -> void:
 	opp.erase("taken_car")
 	build["gearbox"] = str(row.get("gearbox", build["gearbox"]))
 	build["bumpers_off"] = _rival_stripped_bumpers(opp["car_file"])
+	build["hardtop_off"] = not spec_hardtop(_CarFile.load_path(opp["car_file"])).is_empty() and randf() < RIVAL_HARDTOP_OFF_CHANCE
 	opp.merge(build, true)
 
 
@@ -2761,6 +2815,7 @@ func _opponents_for_save() -> Array:
 			"tier": int(opp.get("tier", 0)),
 			"beaten": bool(opp.get("beaten", false)),
 			"bumpers_off": bumper_ends(opp.get("bumpers_off", [])),
+			"hardtop_off": bool(opp.get("hardtop_off", false)),
 		})
 		var taken: Variant = opp.get("taken_car", null)
 		if typeof(taken) == TYPE_DICTIONARY:
@@ -2807,6 +2862,7 @@ func _load_saved_opponents(d: Dictionary) -> void:
 			"tier": int(row.get("tier", i)),
 			"beaten": bool(row.get("beaten", false)),
 			"bumpers_off": bumper_ends(row.get("bumpers_off", [])),
+			"hardtop_off": bool(row.get("hardtop_off", false)),
 		})
 		# Rivals in older saves went by the player's car, so they start on what theirs came with.
 		var saved_build := row if row.has("hp") else _opponent_stock_build(str(row.get("car_file", "")))
@@ -3179,20 +3235,20 @@ func opponent_chassis(opp: Dictionary) -> Dictionary:
 	if typeof(stored) != TYPE_DICTIONARY or (stored as Dictionary).is_empty():
 		return {}
 	var chassis: Dictionary = (stored as Dictionary).duplicate()
-	chassis["mass"] = float(chassis.get("mass", 1360.0)) + bumper_mass_delta_kg(spec, bumper_ends(opp.get("bumpers_off", [])))
+	chassis["mass"] = float(chassis.get("mass", 1360.0)) + bumper_mass_delta_kg(spec, bumper_ends(opp.get("bumpers_off", []))) + hardtop_mass_delta_kg(spec, bool(opp.get("hardtop_off", false)))
 	_put_on_suspension(chassis, listing_by_id(PARTS, str(opp.get("springs", ""))), listing_by_id(PARTS, str(opp.get("shocks", ""))), 1.0, 1.0)
 	chassis["launch_grip"] = launch_grip_of(opponent_tires(opp))
 	return chassis
 
 
-## `weight_accel()` for a rival's car: more than 1 with its bumpers stripped.
+## `weight_accel()` for a rival's car: more than 1 with its bumpers stripped or its hardtop off.
 func opponent_weight_accel(opp: Dictionary) -> float:
 	var spec := _CarFile.load_path(str(opp.get("car_file", "")))
 	var stored: Variant = spec.get("chassis", {})
 	if typeof(stored) != TYPE_DICTIONARY or (stored as Dictionary).is_empty():
 		return 1.0
 	var stock := float((stored as Dictionary).get("mass", 1360.0))
-	var mass := stock + bumper_mass_delta_kg(spec, bumper_ends(opp.get("bumpers_off", [])))
+	var mass := stock + bumper_mass_delta_kg(spec, bumper_ends(opp.get("bumpers_off", []))) + hardtop_mass_delta_kg(spec, bool(opp.get("hardtop_off", false)))
 	return stock / maxf(mass, 1.0)
 
 
@@ -3238,13 +3294,13 @@ func wheel_mass_delta_kg() -> float:
 
 
 ## The active car's weight against the car as it came, in kg: its wheels' weight and the
-## bumpers stripped off it.
+## bumpers and hardtop taken off it.
 func mass_delta_kg() -> float:
-	return wheel_mass_delta_kg() + bumper_mass_delta_kg(car_spec, bumpers_off)
+	return wheel_mass_delta_kg() + bumper_mass_delta_kg(car_spec, bumpers_off) + hardtop_mass_delta_kg(car_spec, hardtop_off)
 
 
-## The active car's chassis for a race, with its wheels' weight and its stripped bumpers
-## counted in.
+## The active car's chassis for a race, with its wheels' weight, its stripped bumpers and
+## its hardtop counted in.
 func race_chassis() -> Dictionary:
 	var spec: Variant = car_spec.get("chassis", {})
 	if typeof(spec) != TYPE_DICTIONARY or (spec as Dictionary).is_empty():
@@ -4108,6 +4164,8 @@ func part_detail(part: Dictionary) -> String:
 	if bool(part.get("mounts", false)):
 		return "puts a %s in any front-engine car" % fits
 	var detail := _part_stats_text(part)
+	if part.has("cooling") and not bool(part.get("stock", false)):
+		fits += " with the %s fan housing" % str(part["cooling"])
 	return detail if fits.is_empty() else "%s   for %s" % [detail, fits]
 
 
@@ -4626,6 +4684,37 @@ static func bumper_mass_delta_kg(spec: Dictionary, off: Array[String]) -> float:
 	return delta
 
 
+## A car file's `spec` hardtop ({"node", "mass", "windows"}), or {} for a car whose roof
+## does not come off.
+static func spec_hardtop(spec: Dictionary) -> Dictionary:
+	var top: Variant = spec.get("hardtop", {})
+	return top if typeof(top) == TYPE_DICTIONARY else {}
+
+
+## Whether the active car has a hardtop to take off or put back on.
+func car_has_hardtop() -> bool:
+	return has_active_car() and not spec_hardtop(car_spec).is_empty()
+
+
+## Takes the active car's hardtop off, or puts it back on if it is off, for
+## `HARDTOP_JOB_PRICE`. Returns what went wrong, or "".
+func toggle_hardtop() -> String:
+	if not car_has_hardtop():
+		return "This car's roof does not come off."
+	if money < HARDTOP_JOB_PRICE:
+		return "Customization ain't free!"
+	money -= HARDTOP_JOB_PRICE
+	hardtop_off = not hardtop_off
+	_sync_record_from_active()
+	return ""
+
+
+## What the hardtop takes off the weight of a car with `spec` while it is `off`, in kg:
+## zero or less.
+static func hardtop_mass_delta_kg(spec: Dictionary, off: bool) -> float:
+	return -float(spec_hardtop(spec).get("mass", 0.0)) if off else 0.0
+
+
 func set_fuel(amount: float) -> void:
 	fuel = clampf(amount, 0.0, DEFAULT_TANK_L)
 
@@ -4820,6 +4909,7 @@ func _opponent_car_record(opp: Dictionary) -> Dictionary:
 	parts[SLOT_SHOCKS] = str(opp.get("shocks", STOCK_SLOT_PARTS[SLOT_SHOCKS]))
 	var rec := _build_car_record(model_id, paint, str(opponent_tires(opp).get("id", "")), str(opp.get("engine", "")), str(opp.get("gearbox", "")), parts)
 	rec["bumpers_off"] = bumper_ends(opp.get("bumpers_off", []))
+	rec["hardtop_off"] = bool(opp.get("hardtop_off", false))
 	return rec
 
 
@@ -4882,6 +4972,7 @@ func _lose_raced_car() -> void:
 		"engine_wait": RIVAL_ENGINE_WAIT_RACES,
 		"gearbox": equipped_gearbox_id,
 		"bumpers_off": bumpers_off.duplicate(),
+		"hardtop_off": hardtop_off,
 	}
 	_set_opponent_car(selected_opponent_id, model_id, car_color, str(tires.get("id", "")), build)
 	# What is on the car goes with it. Spares of the same parts stay the player's.
@@ -5289,6 +5380,7 @@ func _make_car_record(model_id: String, paint: Color, engine_id: String = "", ge
 		"model_id": model_id,
 		"color": paint,
 		"bumpers_off": stripped,
+		"hardtop_off": false,
 		"bought_at": location if Locations.is_known(location) else Locations.CALIFORNIA,
 		"fuel": DEFAULT_TANK_L,
 		"engine_id": engine_id,
@@ -5464,6 +5556,7 @@ func _sync_record_from_active() -> void:
 	rec["paint_finish"] = car_paint_finish
 	rec["roof_chopped"] = car_roof_chopped
 	rec["bumpers_off"] = bumpers_off.duplicate()
+	rec["hardtop_off"] = hardtop_off
 	rec["plate"] = car_plate
 	rec["bought_at"] = car_bought_at if Locations.is_known(car_bought_at) else Locations.CALIFORNIA
 	rec["fuel"] = fuel
@@ -5500,6 +5593,7 @@ func _apply_fields_from_record(instance_id: String) -> void:
 	car_paint_finish = paint_finish_from(rec.get("paint_finish", "gloss"))
 	car_roof_chopped = bool(rec.get("roof_chopped", false))
 	bumpers_off = bumper_ends(rec.get("bumpers_off", []))
+	hardtop_off = bool(rec.get("hardtop_off", false))
 	car_plate = _plate_of(rec, instance_id)
 	car_bought_at = _bought_at_of(rec)
 	fuel = float(rec.get("fuel", DEFAULT_TANK_L))
@@ -5550,6 +5644,7 @@ func _record_to_save(rec: Dictionary, model_id: String) -> Dictionary:
 		"paint_finish": paint_finish_from(rec.get("paint_finish", "gloss")),
 		"roof_chopped": bool(rec.get("roof_chopped", false)),
 		"bumpers_off": bumper_ends(rec.get("bumpers_off", [])),
+		"hardtop_off": bool(rec.get("hardtop_off", false)),
 		"plate": str(rec.get("plate", "")),
 		"bought_at": _bought_at_of(rec),
 		"fuel": float(rec.get("fuel", fuel)),
@@ -5666,6 +5761,7 @@ func _record_from_save(row: Dictionary, model_id: String, version: int = SAVE_VE
 		"paint_finish": paint_finish_from(row.get("paint_finish", "gloss")),
 		"roof_chopped": bool(row.get("roof_chopped", false)),
 		"bumpers_off": bumper_ends(row.get("bumpers_off", [])),
+		"hardtop_off": bool(row.get("hardtop_off", false)),
 		"plate": _LicensePlate.normalize(str(row.get("plate", ""))),
 		"bought_at": _bought_at_of(row),
 		"fuel": float(row.get("fuel", DEFAULT_TANK_L)),

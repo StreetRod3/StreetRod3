@@ -2,6 +2,7 @@
 """Build a parametric tire in SolidCraft and export it as a game GLB.
 
     python3 tools/make_tires.py                           # 225/60R15, the game's size
+    python3 tools/make_tires.py 145/93R15 --rim-width 4 --chord 0.6   # the Syrena Sport's
     python3 tools/make_tires.py 205/70R14 --rim-width 6 --set grooves=5
 
 The size is the P-metric one on the sidewall: section width in mm / aspect ratio
@@ -31,7 +32,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_wheels import ROOT, Profile, SolidCraft, cmd, read_obj, to_game, write_glb  # noqa: E402
+from make_wheels import ROOT, Profile, SolidCraft, cmd, export_obj, read_obj, to_game, write_glb  # noqa: E402
 
 PARAMS = [
     # name, expression, comment
@@ -130,6 +131,9 @@ def main():
                     help="any other parameter, e.g. grooves=5 or crown_drop='0.2 in'")
     ap.add_argument("--sc", help="design file (default resources/tires/tire-SIZE.sc)")
     ap.add_argument("--glb", help="mesh (default assets/parts/tire-SIZE.glb)")
+    ap.add_argument("--chord", type=float, metavar="MM",
+                    help="coarser mesh: how far it may stand off the true surface "
+                         "(default: SolidCraft's own fineness)")
     ap.add_argument("--solidcraft", default="solidcraft-cli",
                     help="solidcraft-cli, or the SolidCraft AppImage")
     args = ap.parse_args()
@@ -157,7 +161,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         commands = build(values)
         obj = os.path.join(tmp, "tire.obj")
-        commands.append(cmd("file.export_obj", path=obj))
+        commands.append(export_obj(obj, args.chord))
         script = os.path.join(tmp, "tire.json")
         json.dump({"commands": commands}, open(script, "w"))
         os.makedirs(os.path.dirname(sc), exist_ok=True)

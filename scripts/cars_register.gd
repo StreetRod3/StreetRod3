@@ -2,7 +2,8 @@ class_name CarsRegister
 extends RefCounted
 
 ## Catalog of cars the newspaper can sell.
-## Each entry names a `.car` file instead of copying the vehicle.
+## Each entry names a `.car` file instead of copying the vehicle. `ad`, if there, is what the
+## ad says of the car before anything else.
 
 const CARS := "cars"
 

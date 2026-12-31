@@ -3,8 +3,10 @@
 
     python3 tools/make_vw.py            # the engine in its stock dress
     python3 tools/make_vw.py --bare     # without the dress
+    python3 tools/make_vw.py pancake    # with the Type 3's flat cooling (vw_pancake.py)
     python3 tools/make_vw.py kadrons    # the dual carburetors alone
     python3 tools/make_vw.py transaxle  # the gearbox and the swing axles alone
+    python3 tools/make_vw.py transaxle-short  # the same with the axles 50 mm shorter a side
     python3 tools/make_vw.py PART       # a speed part alone: idas, covers, stinger, muffler,
                                         # distributor, bigbore88 or bigbore94
 
@@ -44,6 +46,8 @@ The speed parts bolt on in place of the stock ones:
                 between the fins
   stinger       a four-into-one header, the front ports' tubes crossing over behind the engine,
   muffler       with a megaphone or a muffler on its collector
+  flat-stinger  the same two for the flat cooling, whose housing is where those tubes cross
+  flat-muffler  (vw_pancake.py)
   distributor   centrifugal advance only: no vacuum can, the condenser on its side
   bigbore       four barrels and pistons of 88 mm (1,679 cc) or 94 mm (1,915 cc)
 
@@ -56,7 +60,9 @@ frame although it sits the other way round in its car. The GLB is in the frame o
 engine models (engine_assembly.gd): engine units of 0.22 m, the crank on its X axis at Z -0.36.
 
 Writes assets/parts/STEM.glb, and resources/engines/STEM.sc, the same meshes as a SolidCraft
-design; STEM is engine-vw-1600 for the engine, and as in STEMS for the rest.
+design; STEM is engine-vw-1600 for the engine, and as in STEMS for the rest. The GLB of a part
+in LIGHT has fewer triangles than its design (syrena_light.py, which needs Blender); --full
+writes that one with all of them too.
 """
 import argparse
 import json
@@ -77,9 +83,9 @@ from make_wheels import SolidCraft, cmd, write_glb  # noqa: E402
 import engine_meshes as em  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STEMS = {"engine": "engine-vw-1600", "kadrons": "vw-1600-intake-kadron", "transaxle": "vw-transaxle",
+STEMS = {"engine": "engine-vw-1600", "pancake": "engine-vw-1600-pancake", "kadrons": "vw-1600-intake-kadron", "transaxle": "vw-transaxle", "transaxle-short": "vw-transaxle-short",
          "idas": "vw-1600-intake-ida", "covers": "vw-1600-valve-covers-finned", "stinger": "vw-1600-header-stinger",
-         "muffler": "vw-1600-header-muffler", "distributor": "vw-1600-distributor-009",
+         "muffler": "vw-1600-header-muffler", "flat-stinger": "vw-1600-flat-header-stinger", "flat-muffler": "vw-1600-flat-header-muffler", "distributor": "vw-1600-distributor-009",
          "bigbore88": "vw-1600-big-bore-88", "bigbore94": "vw-1600-big-bore-94"}
 
 BORE = 85.5
@@ -165,10 +171,10 @@ FINISHES = [
     ("valve_cover_bail", STEEL), ("valve_cover_bolts", STEEL), ("valve_cover_gasket", CORK), ("valve_cover_recess", CRINKLE), ("valve_cover_finned", POLISHED), ("valve_cover", COVER), ("spark_plug_base", STEEL), ("spark_plug_tip", STEEL),
     ("spark_plug", PORCELAIN), ("oil_pump", CASE), ("oil_strainer_bolt", STEEL), ("oil_strainer", STEEL),
     ("crank_snout", STEEL), ("flywheel", CAST_IRON),
-    ("fan_shroud_screws", STEEL), ("fan_shroud", COVER), ("cooling_fan", SATIN_ALUMINUM), ("cooling_tin_seals", RUBBER),
+    ("fan_shroud_screws", STEEL), ("fan_shroud_bolts", STEEL), ("fan_shroud_cast", CAST_ALUMINUM), ("fan_shroud", COVER), ("cooling_fan", SATIN_ALUMINUM), ("cooling_tin_seals", RUBBER),
     ("cooling_tin_screws", STEEL), ("cooling_tin", COVER), ("oil_cooler", STEEL),
     ("generator_slots", BLACK), ("generator_bolts", STEEL), ("generator_strap", STEEL), ("generator_stand", CAST_ALUMINUM), ("generator", COVER),
-    ("oil_filler_cap", COVER), ("pulley_bolts", STEEL), ("pulley", STEEL), ("belt", RUBBER),
+    ("oil_filler_cap", COVER), ("oil_filler_box", COVER), ("pulley_bolts", STEEL), ("pulley", STEEL), ("belt", RUBBER),
     ("distributor_cap_red", RED_CAP), ("distributor_cap", CAP), ("distributor_wire", WIRE), ("distributor_condenser", STEEL), ("distributor", SATIN_ALUMINUM), ("coil_hardware", STEEL), ("coil_lead", RUBBER), ("coil", BLACK),
     ("plug_wire", RUBBER), ("fuel_pump_nuts", STEEL), ("fuel_pump", CAST_ALUMINUM), ("fuel_line", STEEL), ("fuel_hoses", RUBBER), ("fuel_tee", BRASS), ("linkage_bar", SATIN_ALUMINUM), ("linkage", STEEL),
     ("intake_manifold_nuts", STEEL), ("intake_manifold_cast", CAST_ALUMINUM), ("intake_manifold", PIPE),
@@ -1027,7 +1033,9 @@ def dist_at(h, r=0.0, t=0.0):
     return DIST_FOOT + DIST_AXIS * h + r * (math.cos(t) * X + math.sin(t) * e2)
 
 
-def distributor():
+def distributor(vacuum=(-0.75, -0.66)):
+    """Its body, cap, vacuum can, clamp and towers; `vacuum` is the way the can points, along the
+    engine and to the right."""
     a = DIST_AXIS
     body = [lathe(dist_at(38), a, [(0, 13), (14, 13), (14, 16), (24, 16), (30, 22), (42, 30), (74, 31), (76, 33), (80, 33), (80, 0)], 28)]
     cap = [lathe(dist_at(118), a, [(0, 0), (0, 33.5), (8, 33.5), (12, 31), (30, 25), (32, 23), (32, 0)], 28)]
@@ -1035,7 +1043,7 @@ def distributor():
     cap += [lathe(t, a, [(-4, 7.5), (19, 6.5), (19, 0)], 14) for t in towers]
     side = -np.cross(a, X)
     can = dist_at(92)
-    away = em.unit(-X * 0.75 + side * -0.66)
+    away = em.unit(X * vacuum[0] + side * vacuum[1])
     vac = [bar(can + away * 20, away, 6, 26, 12), lathe(can + away * 44, away, [(0, 0), (0, 20), (4, 23), (8, 23), (14, 17), (16, 5), (26, 4), (26, 0)], 24)]
     clips = []
     for e in (1, -1):
@@ -1047,15 +1055,16 @@ def distributor():
 COIL = ((-46.0, 176.0, 306.0), (0.0, 0.62, 0.785))      # its foot and its axis, on the shroud's front
 
 
-def coil():
-    foot, a = np.array(COIL[0]), em.unit(COIL[1])
+def coil(at=COIL, strap=X):
+    """The coil from its foot along its axis, its bracket on the `strap` side."""
+    foot, a = np.array(at[0]), em.unit(at[1])
     can = [lathe(foot, a, [(0, 0), (0, 26), (2, 28), (104, 28), (104, 0)], 28)]
     top = [lathe(foot + a * 104, a, [(0, 28), (3, 28), (12, 17), (14, 10), (30, 8.5), (30, 0)], 24)]
-    side = np.cross(a, X)
+    side = np.cross(a, strap)
     hard = [nut(foot + a * 110 + side * e * 18, a, 8, 4, 5) for e in (1, -1)]
     hard += [lathe(foot + a * 34, a, [(0, 28), (0, 30), (26, 30), (26, 28)], 28),
-             slab(rect(-34, 34, -13, 13, 4, 3), foot + a * 47 + X * 31, side, a, -4, 2) if np.cross(side, a) @ X > 0 else
-             slab(rect(-34, 34, -13, 13, 4, 3), foot + a * 47 + X * 31, a, side, -4, 2)]
+             slab(rect(-34, 34, -13, 13, 4, 3), foot + a * 47 + strap * 31, side, a, -4, 2) if np.cross(side, a) @ strap > 0 else
+             slab(rect(-34, 34, -13, 13, 4, 3), foot + a * 47 + strap * 31, a, side, -4, 2)]
     return em.merge(can), em.merge(top), em.merge(hard), foot + a * 130
 
 
@@ -1644,7 +1653,15 @@ def header():
         tubes.append(pipe([top - Z * 4, (top[0], top[1], EXHAUST[1])], 11, 14, False))
         neck = np.array([SHROUD_X[0] - 31, s * SPIGOT[0], SPIGOT[1]])
         caps.append(lathe(neck + X * 16, -X, [(0, 27.4), (0, 29.5), (17, 29.5), (19, 27), (19, 20), (17, 18), (17, 0)], 32))
-    # The collector: from square round the four to one round pipe.
+    body, ends, bolts, at = collector(cx, cz)
+    return ({"exhaust_header": em.merge(tubes + body), "exhaust_flanges": em.merge(flanges + ends), "exhaust_hardware": em.merge(hard + bolts), "exhaust_caps": em.merge(caps)}, at)
+
+
+def collector(cx, cz):
+    """Where four tubes meet, going back from cx at height cz, with its flange's two halves and
+    their bolts; and the point its pipe starts from."""
+    tubes, flanges, hard = [], [], []
+    # From square round the four to one round pipe.
     t = np.linspace(0, 2 * math.pi, 64, endpoint=False)
     d = np.c_[np.cos(t), np.sin(t)]
     square = polar(rect(-37.5, 37.5, -37.5, 37.5, 19, 8))[np.round(t / (2 * math.pi) * len(RAYS)).astype(int) % len(RAYS)]
@@ -1670,17 +1687,17 @@ def header():
     # plate() draws b along (-X) x Y, which is -Z.
     for a, c in bolts:
         hard += [hexagon((end, a, cz - c), X, 13, 6), nut((end - 13, a, cz - c), -X, 13, 7, 5)]
-    return ({"exhaust_header": em.merge(tubes), "exhaust_flanges": em.merge(flanges), "exhaust_hardware": em.merge(hard), "exhaust_caps": em.merge(caps)},
-            np.array([end - 13, 0.0, cz]))
+    return tubes, flanges, hard, np.array([end - 13, 0.0, cz])
 
 
 STINGER = (340.0, 49.0)         # its length and its mouth's radius
 
 
-def stinger():
+def stinger(header=header, size=STINGER, up=0.05):
+    """A header with a megaphone on its collector, that `size` and rising by `up`."""
     out, at = header()
-    long, r = STINGER
-    a = em.unit((-1.0, 0.0, 0.05))
+    long, r = size
+    a = em.unit((-1.0, 0.0, up))
     out["exhaust_stinger"] = lathe(at + X * 2, a, [(0, COLLECTOR_R), (18, COLLECTOR_R), (long, r), (long + 2, r + 1.2), (long + 4, r), (long + 3, r - 1.6), (18, COLLECTOR_R - 1.8)], 48, True)
     out["exhaust_bore"] = em.disc(at + X * 2 + a * 60, a, COLLECTOR_R + 1.2, 32)
     return out
@@ -1689,9 +1706,10 @@ def stinger():
 CANISTER = (-446.0, -186.0, -66.0, -330.0)      # x and z of its middle, y where it starts and ends
 
 
-def muffler():
+def muffler(header=header, canister=CANISTER):
+    """A header with a muffler across the car behind it."""
     out, at = header()
-    x, z, y0, y1 = CANISTER
+    x, z, y0, y1 = canister
     pipes = [pipe(fillet_path([at + X * 2, (x, 0.0, z), (x, y0 - 10, z)], 42, 10), 25.0, 24, False),
              pipe(fillet_path([(x, y1 + 8, z), (x, y1 - 48, z), (x - 66, y1 - 48, z)], 32, 8), 22.0, 22, False)]
     can = []
@@ -1771,6 +1789,7 @@ def dress():
 
 # The transaxle: the four-speed swing-axle gearbox with the clutch's housing in one with it.
 
+SHORT = 50.0                    # what a narrow car's axles lose, each side
 AXLE = (318.0, -55.0)           # x, z of the wheels' axis; the crank is above it and behind it
 BELL_X = (168.0, 181.0)         # the housing's rim, against the engine's flange
 CARRIER_X = 563.0               # the case's front end, where the gear carrier is bolted on
@@ -2030,11 +2049,13 @@ def final_drive_cover(s):
     return body, nuts
 
 
-def axle_tube(s):
-    """A swinging axle tube: its retainer on the cover, the boot, the tube, the wheel bearing's housing."""
+def axle_tube(s, short=0.0):
+    """A swinging axle tube: its retainer on the cover, the boot, the tube, the wheel bearing's
+    housing. `short` comes out of the tube and the shaft past the boot."""
     ax, az = AXLE
     c = np.array([ax, 0.0, az])
     a = s * Y
+    e = c - a * short           # what the outer end is measured from
     out = {}
     six = [(56 * math.cos(math.radians(60 * k + 30)), 56 * math.sin(math.radians(60 * k + 30)), 10) for k in range(6)]
     out["retainer"] = [plate(six, c + a * 111.8, a, X, 6, 1),
@@ -2053,25 +2074,25 @@ def axle_tube(s):
     for h, r in ((145.5, 48), (260, 31.5)):
         out["clamps"] += [bar(c + a * h + Z * (r + 3.5) - X * 9, X, 3.2, 18, 10), hexagon(c + a * h + Z * (r + 3.5) - X * 9, -X, 7, 4)]
     # The tube's inner end is a bell mouth that swings on the cover, the axle's flat end in it.
-    out["tube"] = [lathe(c, a, [(121, 35), (124, 36), (128, 33), (136, 28.5), (146, 27), (505, 27)], 32),
-                   lathe(c, -a, [(-400, 24), (-146, 24), (-136, 25.5), (-128, 30), (-121, 35)], 32), lathe(c, a, [(498, 27.5), (498, 33), (512, 35)], 32)]
+    out["tube"] = [lathe(c, a, [(121, 35), (124, 36), (128, 33), (136, 28.5), (146, 27), (505 - short, 27)], 32),
+                   lathe(c, -a, [(-400 + short, 24), (-146, 24), (-136, 25.5), (-128, 30), (-121, 35)], 32), lathe(e, a, [(498, 27.5), (498, 33), (512, 35)], 32)]
     # The bearing's housing: square in front of the wheel, a flange for the spring plate, the shock absorber's lug.
-    h = [lathe(c, a, [(500, 35), (524, 37), (536, 46), (572, 46)], 40),
-         plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], c + a * 560, a, X, 14, 1.5),
-         plate([(34, 38, 14), (34, -38, 14), (62, 34, 12), (62, -34, 12), (0, 40, 8), (0, -40, 8)], c + a * 518, a, X, 11, 1.5)]
+    h = [lathe(e, a, [(500, 35), (524, 37), (536, 46), (572, 46)], 40),
+         plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], e + a * 560, a, X, 14, 1.5),
+         plate([(34, 38, 14), (34, -38, 14), (62, 34, 12), (62, -34, 12), (0, 40, 8), (0, -40, 8)], e + a * 518, a, X, 11, 1.5)]
     for dy in (522.0, 552.0):
-        h.append(plate([(-20, 30 * s, 14), (-34, 92 * s, 13)], c + a * dy, a, X, 9, 1.5))
+        h.append(plate([(-20, 30 * s, 14), (-34, 92 * s, 13)], e + a * dy, a, X, 9, 1.5))
     out["housing"] = h
-    out["bearing_cap"] = [plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], c + a * 574.8, a, X, 6, 1),
-                          lathe(c, a, [(580, 46), (590, 45), (592, 43), (592, 27), (584, 26)], 40)]
-    out["nuts"] = [hexagon(c + a * 580.8 + np.array([p * 42, 0, q * 42]), a, 14, 6) for p in (1, -1) for q in (1, -1)]
+    out["bearing_cap"] = [plate([(p * 42, q * 42, 13) for p in (1, -1) for q in (1, -1)], e + a * 574.8, a, X, 6, 1),
+                          lathe(e, a, [(580, 46), (590, 45), (592, 43), (592, 27), (584, 26)], 40)]
+    out["nuts"] = [hexagon(e + a * 580.8 + np.array([p * 42, 0, q * 42]), a, 14, 6) for p in (1, -1) for q in (1, -1)]
     out["shaft"] = [lathe(c, a, [(128, 0), (128, 14), (300, 14)], 24),
                     slab(rounded([(118.6, -17, 3), (118.6, 17, 3), (124, 17, 4), (134, 12, 4), (134, -12, 4), (124, -17, 4)], 3), c, a, X, -5, 5, 1, 1, 2),
-                    lathe(c, a, [(560, 24), (598, 24), (600, 22), (600, 17), (640, 17), (640, 12), (662, 12), (664, 10.5), (664, 0)], 32)]
+                    lathe(e, a, [(560, 24), (598, 24), (600, 22), (600, 17), (640, 17), (640, 12), (662, 12), (664, 10.5), (664, 0)], 32)]
     for k in range(24):
         t = 2 * math.pi * k / 24
         d = np.array([math.cos(t), 0, math.sin(t)])
-        out["shaft"].append(gusset([(601, 15, 0), (601, 18.6, 0.5), (639, 18.6, 0.5), (639, 15, 0)], a, d, c, 2.2))
+        out["shaft"].append(gusset([(601, 15, 0), (601, 18.6, 0.5), (639, 18.6, 0.5), (639, 15, 0)], a, d, e, 2.2))
     return out
 
 
@@ -2161,7 +2182,7 @@ def cradle():
     return strap, rubber, bolts, ears
 
 
-def transaxle():
+def transaxle(short=0.0):
     """{name: mesh} in millimeters: the gearbox alone, in the engine's frame, bolted to its flange."""
     bosses, bell_nuts = bell_bolts()
     gears, shift, nuts = carrier()
@@ -2192,14 +2213,14 @@ def transaxle():
         out[f"transaxle_cover_{side}"] = em.merge(body)
         out[f"transaxle_cover_nuts_{side}"] = em.merge(cover_nuts)
         out[f"transaxle_cover_hole_{side}"] = em.disc((ax, s * 110.0, az), s * Y, 30.5, 32)
-        for name, parts in axle_tube(s).items():
+        for name, parts in axle_tube(s, short).items():
             out[f"axle_{name}_{side}"] = em.merge(parts)
     return out
 
 
-def build(bare=False):
-    """{name: mesh} in millimeters: the bare engine, and its stock dress unless `bare`."""
-    out = {} if bare else dress()
+def build(bare=False, dressed=dress):
+    """{name: mesh} in millimeters: the bare engine, and its dress unless `bare`."""
+    out = {} if bare else dressed()
     body, bolts = case()
     sump_body, strainer, sump_bolts = sump()
     pad_body, pad_holes, pad_studs = pads()
@@ -2228,11 +2249,47 @@ def build(bare=False):
     return out
 
 
+def pancake():
+    """The engine with the Type 3's flat cooling."""
+    import vw_pancake
+    return build(dressed=vw_pancake.dress)
+
+
+def flat_stinger():
+    import vw_pancake
+    return stinger(vw_pancake.header, vw_pancake.STINGER, 0.0)
+
+
+def flat_muffler():
+    import vw_pancake
+    return muffler(vw_pancake.header, vw_pancake.CANISTER)
+
+
 def finish_for(name):
     for prefix, material in FINISHES:
         if name.startswith(prefix):
             return material
     sys.exit(f"no finish for {name}")
+
+
+# Parts whose GLB is lightened, and how far that may move a surface, in mm: a body this size
+# or larger by all of it, a smaller one by as much less, down to a share of it.
+LIGHT = ("pancake", "transaxle-short")
+LIGHT_MM, LIGHT_SIZE, LIGHT_SHARE = 0.35, 120.0, 0.35
+
+
+def lighter(meshes):
+    """{name: mesh} the same, in fewer triangles."""
+    from syrena_light import lighten
+    pieces = [(p[i.reshape(-1, 3)] * 0.001, n[i.reshape(-1, 3)],
+               float(np.clip(np.ptp(p, axis=0).max() / LIGHT_SIZE, LIGHT_SHARE, 1.0))) for p, n, i in meshes.values()]
+    out = {}
+    for name, (tris, nrm) in zip(meshes, lighten(pieces, LIGHT_MM * 0.001, shading=True)):
+        # One vertex for the corners that share a place and a normal.
+        corners = np.c_[tris.reshape(-1, 3) * 1000, nrm.reshape(-1, 3)]
+        _, first, index = np.unique(corners.round(4), axis=0, return_index=True, return_inverse=True)
+        out[name] = (corners[first, :3], corners[first, 3:], index.reshape(-1).astype(meshes[name][2].dtype))
+    return out
 
 
 def main():
@@ -2242,15 +2299,18 @@ def main():
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc); 'none' skips it")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--bare", action="store_true", help="only the bare engine")
+    ap.add_argument("--full", action="store_true", help="every triangle in the mesh, for a part that is lightened")
     ap.add_argument("--solidcraft", default="solidcraft-cli", help="solidcraft-cli, or the SolidCraft AppImage")
     args = ap.parse_args()
     stem = STEMS[args.what]
     glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
-    alone = {"kadrons": kadrons, "transaxle": transaxle, "idas": idas, "covers": covers, "stinger": stinger, "muffler": muffler,
+    alone = {"pancake": pancake, "kadrons": kadrons, "transaxle": transaxle, "transaxle-short": lambda: transaxle(SHORT), "idas": idas, "covers": covers, "stinger": stinger, "muffler": muffler,
+             "flat-stinger": flat_stinger, "flat-muffler": flat_muffler,
              "distributor": distributor_009, "bigbore88": lambda: big_bore(88.0), "bigbore94": lambda: big_bore(94.0)}
     meshes = alone.get(args.what, lambda: build(args.bare))()
+    shown = lighter(meshes) if args.what in LIGHT and not args.full else meshes
     parts = [(name, p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36]), n, i, finish_for(name))
-             for name, (p, n, i) in meshes.items()]
+             for name, (p, n, i) in shown.items()]
     write_glb(glb, parts)
     allp = np.concatenate([p for p, *_ in meshes.values()])
     print(f"{glb}: {len(parts)} bodies, {sum(len(i) for *_, i, _ in parts) // 3} triangles, "
