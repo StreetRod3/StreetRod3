@@ -17,12 +17,16 @@ flowchart TD
   select[Drive-in]
   race[Race]
 
-  menu -->|New game| garage
+  menu -->|New game| license[Driver license]
+  license -->|Continue| garage
+  license -->|Back| menu
+  license -->|Back| garage
   menu -->|Settings| settings
   settings -->|Back| menu
   menu -->|Load| garage
   menu -->|Load| select
   menu -->|Load| race
+  garage -->|Clock: New game| license
   garage -->|Clock: quit| menu
   garage -->|Newspaper| paper
   paper -->|Back| garage
