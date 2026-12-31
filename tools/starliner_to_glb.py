@@ -50,18 +50,29 @@ MATERIALS = {
 }
 
 ## Openings, drawn in the view named; y is up in all of them.
-SCREEN = [(27.4, 40.7), (25.0, 52.6), (12, 53.7), (0, 54.0)]                    # front (x, y), right half mirrored
-SCREEN_LOW = [(0, 42.3), (10, 42.2), (19, 41.7)]
-WINDOW = [(18.0, 39.7), (12.8, 45.3), (7.0, 51.9), (0, 52.5), (-10, 52.3), (-20, 51.5), (-28, 50.5), (-33.5, 49.3),
-          (-35.4, 47.2), (-34.4, 43.6), (-31.4, 37.6), (-22, 37.8), (-10, 38.35), (6, 39.15)]  # side (z, y)
-BACK_EDGE = line((0, -46.8), (10, -46.4), (16, -45.4), (21, -43.9), (24.5, -42.5), (27, -41.4), (28.5, -40.8), (30, -40.4))
-BACK_SILL = line((0, 40.7), (10, 40.6), (18, 40.1), (23, 39.4), (26.5, 38.8), (28.5, 38.55), (30, 38.5))
-BELT = line((20, 39.2), (12, 39.0), (-5, 38.1), (-22, 37.3), (-34, 37.0))     # it falls toward the back
-DOOR = [(25.3, 12.2), (25.3, 32.0), (24.7, 34.6), (23.2, 36.6), (20.6, 38.2), (17.5, 39.6), (17.5, 46), (-21.5, 46), (-21.5, 12.2)]
-VENT = (33.3, 22.2, 4.3, 9.9)      # side: middle z, y, width, height
-FUEL = (-87.8, 25.3, 6.8, 5.9)
-GRILLE = [(30.6, 19.9), (31.9, 20.4), (32.0, 21.4), (31.2, 22.5), (27, 23.5), (20, 24.2), (13.5, 24.7), (8.3, 24.9), (6.6, 24.1), (3.6, 20.9), (3.6, 19.9), (4.8, 19.5), (18, 19.7)]
-ROCKER = 10.9
+SCREEN = [(0, 44.1), (6, 43.95), (12, 43.5), (18, 42.95), (24, 42.15), (25.9, 41.95), (26.3, 42.6), (25.8, 46.0), (24.95, 49.8), (24.35, 51.9), (23.5, 52.75),
+          (21.8, 53.15), (17, 53.7), (10, 54.15), (0, 54.4)]                    # front (x, y), right half mirrored: the outside of its rubber
+WINDOW = [(14.9, 39.3), (15.2, 40.9), (14.2, 42.5), (12.5, 44.5), (7.8, 48.8), (4.2, 51.7), (3.2, 52.15), (1.5, 52.25), (-8, 51.95), (-16, 51.35), (-25, 50.45),
+          (-30.3, 49.55), (-33.2, 48.45), (-34.8, 47.1), (-35.2, 45.8), (-34.6, 43.5), (-32.9, 39.7), (-31.7, 36.95), (-20.6, 37.3), (-3.5, 38.3), (8, 38.9)]  # side (z, y)
+GUTTER = [(4.6, 53.6), (-0.7, 53.4), (-8, 53.1), (-16, 52.5), (-25, 51.6), (-30.6, 50.7), (-34.0, 49.5), (-36.0, 48.1), (-36.7, 46.6), (-36.2, 44.3), (-34.4, 40.3), (-32.9, 36.9)]
+HEADER = [(0, 55.4, 3.9), (8.9, 55.2, 3.6), (16, 54.85, 3.2), (21.5, 54.45, 2.8), (25.0, 54.05, 2.9)]      # the gutter over the windshield (x, y, z)
+## The rear window, to the outside of its chrome: from behind (x, y) its top and bottom, and from the side (y, z) its front edge.
+BACK_TOP = line((0, 51.9), (7.5, 51.9), (14.5, 51.6), (18.9, 51.1), (22.2, 50.0), (24.4, 48.3), (26, 46.0), (29, 41.0))
+BACK_SILL = line((0, 41.6), (7, 41.5), (14, 41.1), (19, 40.4), (21.5, 39.7), (23.6, 38.7), (25.5, 38.0), (27.3, 37.75), (30, 37.7))
+BACK_EDGE = line((37, -46.0), (37.9, -44.4), (38.4, -42.4), (39.3, -41.3), (40.5, -40.75), (42, -41.0), (43.5, -41.5), (46, -42.4), (48.3, -43.4), (50, -43.9), (53, -44.6))
+BELT = line((19, 39.6), (12, 38.5), (-3.4, 37.5), (-20.5, 36.75), (-34, 36.45))     # it falls toward the back
+BAND = line((0, 26.0), (7, 25.7), (12, 25.1), (17, 23.5), (23.5, 20.8), (27.1, 18.9), (28.3, 17.0), (29, 15.0))       # from above, the front of the chrome at the windshield's foot
+DOOR = [(24.5, 12.6), (24.5, 34.0), (24.1, 35.9), (23.1, 37.1), (21.6, 38.1), (19.5, 38.9), (17.0, 39.7), (17.0, 46), (-22.3, 46), (-22.3, 12.6)]
+VENT = (31.2, 21.95, 3.95, 8.4)      # side: middle z, y, width, height
+FUEL = (-88.4, 26.45, 6.7, 5.7)
+GRILLE = [(33.15, 20.3), (33.6, 21.2), (33.75, 22.2), (33.2, 23.1), (31.9, 23.5), (28.7, 23.8), (24.8, 24.2), (20, 24.75), (15, 25.05), (11, 25.3), (8.3, 25.5), (6.9, 25.3), (5.6, 24.5),
+          (4.6, 23.2), (3.75, 21.8), (3.25, 20.95), (3.5, 20.55), (5.2, 20.4), (10.5, 20.3), (18, 20.25), (27, 20.15), (32.2, 20.1)]        # the outside of its frame
+HOOD_SIDE = line((20, 28.6), (27, 28.3), (33.6, 27.5), (42, 26.4), (52, 25.2), (63, 24.0), (71, 23.1), (77.5, 22.2), (81, 21.6), (84, 21.1))
+HOOD_BACK = line((0, 31.7), (6, 31.4), (14, 30.4), (20, 29.0), (24, 28.2), (28.5, 27.2))
+LID_SIDE = line((-65, 25.55), (-76, 24.8), (-87, 24.0), (-97, 23.5), (-102, 23.35))
+LID_FRONT = line((0, -65.9), (6, -65.8), (12, -65.6), (17, -65.1), (21, -64.8), (25.6, -65.0))
+BLADE = line((-37, 30.2), (-55, 29.8), (-75, 29.3), (-101, 29.0))
+ROCKER = 11.9
 
 
 def rounded(outline, r):
@@ -150,6 +161,7 @@ def molding(p, n, width, height, closed=False, taper=0.0, across=0.0, rows=9):
     if taper:
         w = np.sqrt(np.clip(np.minimum(s, s[-1] - s) / taper, 0.015, 1))
     a = np.linspace(-1, 1, rows) * math.pi / 2
+    width, height = (np.broadcast_to(q, k)[:, None, None] for q in (width, height))
     grid = (p[:, None] + across * out[:, None] - 0.06 * up[:, None]
             + w[:, None, None] * (np.sin(a)[None, :, None] * out[:, None] * width / 2 + (np.cos(a)[None, :, None] ** 0.8) * up[:, None] * (height + 0.06)))
     if closed:
@@ -199,8 +211,9 @@ class Car:
 
     def skin(self, key, v, t, off=0.0, both=True):
         """Part of the car's own surface, shaded by the shape itself, not its triangles."""
-        n = gradient(v)[0]
-        self.add(key, ((v + off * n)[t], n[t]), both=both)
+        # On the centerline the slope is taken just beside it, so the crease in the hood stays crisp.
+        n = gradient(np.c_[np.maximum(v[:, 0], 0.2), v[:, 1:]])[0]
+        self.add(key, ((v + off * n * np.where(v[:, :1] < 1e-4, [0, 1, 1], 1))[t], n[t]), both=both)
 
     def openings(self, v, t, test, gap=0.5, least=2.0, whole=False):
         """The mesh's open edges that pass `test`: even points and normals, closed or not."""
@@ -252,51 +265,75 @@ def panel(car, key, v, t, d_of, depth=0.7, way=None):
 
 
 def grille_shape():
-    return rounded(GRILLE, 0.9)
+    """The middle of the frame, whose outside GRILLE is."""
+    return np.array(Polygon(rounded(GRILLE, 0.7)).buffer(-0.45).exterior.coords)[:-1]
 
 
 def shell(car):
     """The skin: glass, roof, doors, hood, trunk lid and what is left."""
     v, t = shape.surface(STEP)
-    # The windshield.
-    right = rounded([(-x, y) for x, y in SCREEN] + [(x, y) for x, y in SCREEN[::-1]] + [(x, y) for x, y in SCREEN_LOW[::-1]]
-                    + [(-x, y) for x, y in SCREEN_LOW], 1.8)
-    pane, rest = split(v, t, inside(v[:, 0], v[:, 1], right), v[:, 2] - 2.0)
-    panes = {'glass': [pane]}
-    v, t = rest
-    # The rear window.
-    pane, rest = split(v, t, -smax(-(BACK_EDGE(v[:, 0]) - v[:, 2]), -(v[:, 1] - BACK_SILL(v[:, 0])), 4.0), 37 - np.abs(v[:, 1] - 50))
-    panes['glass'].append(pane)
-    v, t = rest
-    # The door and quarter windows, one opening with a bar between.
-    side_window = rounded(WINDOW, 1.0)
-    pane, rest = split(v, t, inside(v[:, 2], v[:, 1], side_window), v[:, 0] - 15)
-    panes['glass'].append(pane)
-    v, t = rest
-    for meshes in panes.values():
-        for m in meshes:
-            car.skin('glass', *m, off=-0.30)
-            for p, n, closed in car.openings(*m, lambda q: q[:, 0] > 1e-4, whole=True):
-                once = p[:, 0].min() < 0
-                car.add('chrome', molding(p, n, 1.05, 0.30, closed), both=not once)
-                car.add('rubber', molding(p - 0.34 * n, n, 1.5, 0.12, closed), both=not once)
-    # The roof, down to the belt.
-    belt = np.where(v[:, 2] > -33, BELT(v[:, 2]), np.interp(v[:, 2], [-44.0, -36.0, -33.0], [38.4, 37.9, 37.0]))
-    d = np.minimum(np.minimum(v[:, 1] - belt, 19.6 - v[:, 2]), np.maximum(v[:, 2] + 45.0, v[:, 1] - 43))
+    # The windshield, the rear window, and the door and quarter windows, one opening with a bar between.
+    screen = rounded(SCREEN + [(-x, y) for x, y in SCREEN[-2:0:-1]], 0.5)
+    windshield, (v, t) = split(v, t, inside(v[:, 0], v[:, 1], screen) - 0.2, v[:, 2] - 2.0)
+    frame = lambda q: -smax(smax(BACK_EDGE(q[:, 1]) * -1 + q[:, 2], 1.2 * (q[:, 1] - BACK_TOP(q[:, 0])), 1.2), 1.1 * (BACK_SILL(q[:, 0]) - q[:, 1]), 1.0)
+    back, (v, t) = split(v, t, frame(v) - 0.5, -36 - v[:, 2])
+    side_window = rounded(WINDOW, 0.6)
+    quarter, (v, t) = split(v, t, inside(v[:, 2], v[:, 1], side_window), v[:, 0] - 15)
+    for pane, which in ((windshield, 'front'), (back, 'back'), (quarter, 'side')):
+        car.skin('glass', *pane, off=-0.30)
+        for p, n, closed in car.openings(*pane, lambda q: q[:, 0] > 1e-4, whole=True):
+            both = p[:, 0].min() >= 0
+            if which == 'back':
+                car.add('chrome', molding(p, n, 1.0, 0.28, closed), both=both)
+                car.add('rubber', molding(p - 0.34 * n, n, 1.7, 0.14, closed), both=both)
+            else:
+                car.add('rubber', molding(p, n, 0.62, 0.13, closed), both=both)
+                car.add('rubber', molding(p - 0.34 * n, n, 1.2, 0.12, closed), both=both)
+    # The rain gutter: along the roof over the side windows and down behind them, and over the
+    # windshield. Its lip stands out, with a dark channel under it and a bright strip inside that.
+    line_ = spline(GUTTER, 110)
+    p, n = on(0, 1, line_[:, 1], line_[:, 0])
+    p, n = smoothed(p, False, 6), smoothed(n, False, 10)
+    car.add('roof', molding(p + 0.12 * n, n, 0.42, 0.42), both=True)
+    ins = spline([(z - 0.2, y - 0.45) if z > -33 else (z + 0.55, y - 0.15) for z, y in GUTTER], 110)
+    q, m = on(0, 1, ins[:, 1], ins[:, 0])
+    car.add('dark', molding(smoothed(q, False, 6), m, 0.55, 0.05), both=True)
+    ins = spline([(z - 0.3, y - 0.88) if z > -31 else (z + 0.75, y - 0.7) if z > -35 else (z + 0.95, y - 0.2) for z, y in GUTTER[1:]], 110)
+    q, m = on(0, 1, ins[:, 1], ins[:, 0])
+    car.add('chrome', molding(smoothed(q, False, 6), m, 0.36, 0.14), both=True)
+    half = spline(HEADER, 40)
+    head = np.vstack([half[::-1] * [-1, 1, 1], half[1:]])
+    h, m = on(2, 1, np.abs(head[:, 0]), head[:, 1])
+    flip = np.c_[np.where(head[:, 0] < 0, -1, 1), np.ones((len(head), 2))]
+    h, m = smoothed(h * flip, False, 6), smoothed(m * flip, False, 10)
+    m = m * [1, 0.4, 1]
+    m /= np.linalg.norm(m, axis=1, keepdims=True)
+    car.add('roof', molding(h, m, 0.40, 0.62))
+    under, m2 = on(2, 1, np.abs(head[:, 0]), head[:, 1] - 0.42)
+    car.add('dark', molding(smoothed(under * flip, False, 6), m2 * flip, 0.5, 0.06))
+    # The roof, down to the belt and to the chrome along the windshield's foot.
+    belt = np.where(v[:, 2] > -33, BELT(v[:, 2]), np.interp(v[:, 2], [-43.0, -36.0, -33.0], [37.7, 37.2, 36.5]))
+    d = np.minimum(np.minimum(v[:, 1] - belt, BAND(v[:, 0]) - 0.35 - v[:, 2]), np.maximum(v[:, 2] + 44.2, v[:, 1] - 43))
     top, rest = cut(v, t, d)
-    # The windshield pillars are bright metal, the rest is painted.
-    v, t = top
-    pillar, top = cut(v, t, np.minimum(v[:, 2] - np.interp(v[:, 1], [38.6, 52.2], [16.0, 5.6]), 52.6 - v[:, 1]))
     car.skin('roof', *top)
-    car.skin('chrome', *pillar)
     v, t = rest
     # The bottom edge, and the wheel arches.
     z, x = v[:, 2], v[:, 0]
-    low = np.where(z > 70, 8.4 + 4.4 * (x / 31) ** 2, np.where(z < -70, np.interp(z, [-101.5, -98, -93.5, -85.5, -75], [15.8, 15.3, 14.6, 13.4, 12.1]), ROCKER))
+    low = np.where(z > 70, 9.0 + 4.0 * (x / 31) ** 2, np.where(z < -70, np.interp(z, [-101.5, -98, -93.5, -85.5, -75], [17.6, 16.8, 15.7, 14.2, 12.9]), ROCKER))
     v, t = cut(v, t, v[:, 1] - low)[0]
     for arch in shape.ARCHES:
         ring = np.vstack([arch, [[arch[-1, 0], -2], [arch[0, 0], -2]]])
         _, (v, t) = split(v, t, inside(v[:, 2], v[:, 1], ring), v[:, 0] - 12)
+    # The chrome cap over each tail lamp: deep over the outer side and the top, a narrow edge inside.
+    end = line((22.6, -99.3), (24.2, -99.75), (27.2, -100.45), (30.1, -101.15), (32, -101.8))(v[:, 1])
+    edge = line((22.6, -101.4), (28, -102.0), (30, -102.2), (31, -101.9), (32, -101.8))(v[:, 1])
+    out = shape.outward(v[:, 0], v[:, 1])
+    cap, (v, t) = split(v, t, end * out + edge * (1 - out) - v[:, 2], v[:, 1] - shape.LAMP_FOOT + 0.02, v[:, 0] - 26.5)
+    w = cap[0]          # the lens fills its middle
+    _, cap = split(*cap, inside(w[:, 0], w[:, 1], rounded(shape.LENS, 0.12)) - 0.03, -100.5 - w[:, 2])
+    car.skin('chrome', *cap, off=0.05)
+    for p, n, closed in car.openings(*cap, lambda q: q[:, 1] > 0):
+        car.add('chrome', wall(p + 0.05 * n, -0.25 * n, closed), both=True)
     # The grille openings.
     _, (v, t) = split(v, t, inside(v[:, 0], v[:, 1], grille_shape()), v[:, 2] - 60)
     # A hole for each headlight.
@@ -332,53 +369,60 @@ def shell(car):
 
 def hood(q):
     x, y, z = q.T
-    back = 31.2 - 2.6 * (x / 28.0) ** 2
-    return -smax(-np.minimum(shape.SEAM_X(z) - x, y - 20.6), -(z - back), 1.2)
+    return -smax(-np.minimum(HOOD_SIDE(z) - x, y - 21.6), -(z - HOOD_BACK(x)), 0.5)
 
 
 def trunk(q):
     x, y, z = q.T
-    edge = np.interp(z, [-106, -101, -66], [23.4, 23.7, 25.4])
-    front = -66.3 + 1.2 * (x / 25.4) ** 2
-    return -smax(-(edge - x), -np.minimum(front - z, y - 21.4), 2.4)
+    return -smax(-(LID_SIDE(z) - x), -np.minimum(LID_FRONT(x) - z, y - 22.2), 0.7)
 
 
 # --------------------------------------------------------------------------- the trim
 
 def side_trim(car):
     # The bar between the door's glass and the quarter window, and the vent window's.
-    for a, b, w in (((-21.6, 37.6), (-22.4, 51.4), 0.55), ((8.6, 39.1), (0.9, 52.4), 0.8)):
+    for a, b, w in (((-22.0, 37.0), (-24.4, 50.9), 0.6), ((7.2, 38.6), (-0.8, 52.3), 0.7)):
         q = np.linspace(a, b, 24)
         p, n = on(0, 1, q[:, 1], q[:, 0])
         car.add('chrome', molding(p - 0.28 * n, n, w, 0.30), both=True)
-    # The belt molding, windshield pillar to rear pillar.
-    z = np.linspace(20.2, -30.8, 90)
+    # The bright band at the windshield's foot, which narrows into the belt molding.
+    x = np.linspace(0, 27.4, 60)
+    front, fn = on(1, 1, x, BAND(x) - 0.62)
+    z = np.linspace(14.2, -32.6, 100)
     p, n = on(0, 1, BELT(z), z)
-    car.add('chrome', molding(p, n, 0.85, 0.26, taper=0.8), both=True)
+    run = np.vstack([front, p])
+    normal = np.vstack([fn, n])
+    run, k = evenly(run, False, 0.45), np.linspace(0, 1, len(run))
+    old = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([front, p]), axis=0), axis=1))]
+    now = np.linspace(0, old[-1], len(run))
+    normal = np.stack([np.interp(now, old, normal[:, i]) for i in range(3)], 1)
+    run, normal = np.vstack([run[:0:-1] * [-1, 1, 1], run]), np.vstack([normal[:0:-1] * [-1, 1, 1], normal])
+    run, normal = smoothed(run, False, 14), smoothed(normal, False, 20)
+    normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+    along = np.abs(np.r_[-now[:0:-1], now])
+    wide = np.interp(along, [0, 27, 36, 48, 62, 84], [1.45, 1.4, 1.25, 0.95, 0.75, 0.55])
+    car.add('chrome', molding(run, normal, wide, np.interp(along, [0, 30, 45], [0.22, 0.24, 0.22])))
     # The blade along the rear fender's top.
-    z = np.linspace(-36.6, -101.4, 110)
-    p, n = on(1, 1, shape.CREST_X(z) + 0.1, z)
-    n = n + [0.55, 0.4, 0]
-    n /= np.linalg.norm(n, axis=1, keepdims=True)
-    car.add('chrome', molding(evenly(smoothed(p, False, 20), False, 0.6), np.broadcast_to(np.array([0.45, 0.89, 0.0]), (len(evenly(p, False, 0.6)), 3)),
-                              1.55, 0.36, taper=1.6), both=True)
+    z = np.linspace(-37.6, -99.2, 110)
+    p = evenly(smoothed(on(1, 1, BLADE(z), z)[0], False, 20), False, 0.6)
+    car.add('chrome', molding(p, np.broadcast_to(np.array([0.45, 0.89, 0.0]), p.shape), 1.05, 0.34, taper=1.4), both=True)
     # The door handle and its lock.
-    p, n = on(0, 1, [33.6, 33.6, 33.6], [-14.2, -17.6, -21.0])
+    p, n = on(0, 1, [33.15, 33.15, 33.15], [-14.7, -18.2, -21.8])
     ex, ey, en = basis(n[1])
     car.add('chrome', blob((3.5, 0.42, 0.30), p[1] + 1.05 * en, np.stack([ex, ey, en], 1), e=(0.7, 0.5), nu=28, nv=14), both=True)
     for i, r in ((0, 0.42), (2, 0.55)):
         car.add('chrome', revolve([(r * 1.5, -0.05), (r * 1.4, 0.12), (r, 0.3), (r, 1.1)], (p[i] * [1, 1, 1] + (0.4 if i == 0 else -0.4) * np.array([0, 0, -1.0]), en, ey), 20), both=True)
-    p, n = on(0, 1, [29.4], [-19.6])
+    p, n = on(0, 1, [28.8], [-20.0])
     car.add('chrome', revolve([(0.0, 0.16), (0.3, 0.15), (0.42, 0.08), (0.46, -0.05)], (p[0], n[0], (0, 1, 0)), 20), both=True)
     # The V-8 behind the door, all chrome, and flat faced.
-    crotch, tips = (27.8, -30.5), [(29.5, -27.5), (29.5, -33.5)]
+    crotch, tips = (28.2, -30.4), [(29.6, -27.4), (29.6, -33.3)]
     for y, z in tips:
         spike(car, 'chrome', 0, np.linspace(crotch, (y, z), 14), 1.15, 0.12, 0.42, both=True)
-    p, n = on(0, 1, [28.6], [-30.5])
+    p, n = on(0, 1, [28.9], [-30.4])
     eight(car, 'chrome', p[0] + 0.05 * n[0] + [0, 0.75, 0], basis(n[0]), 2.0, both=True, deep=0.34)
     # The name on its gold plate at the foot of the rear pillar.
     for side in (1, -1):
-        place = laid(0, side, (38.0, -38.9), 1.0)
+        place = laid(0, side, (38.05, -37.9), 1.0)
         car.add('gold', raised(Polygon([(-4.7, -0.05), (-4.3, 0.5), (4.3, 0.5), (4.7, -0.05), (4.4, -0.5), (-4.4, -0.5)]), -0.1, 0.10, place))
         for y in np.linspace(-0.36, 0.36, 7):
             car.add('gold', raised(shapely.box(-4.3, y - 0.03, 4.3, y + 0.03), 0.05, 0.13, place))
@@ -389,9 +433,9 @@ def side_trim(car):
     p, n = on(0, 1, [37.6], [15.2])
     p = p[0]
     car.add('chrome', blob((0.75, 0.25, 1.9), p + [0.0, 0.05, 0.0], e=(0.8, 0.8), nu=24, nv=12))
-    head = p + np.array([3.9, 3.0, -1.6])
-    car.add('chrome', tube(spline([p + [0, 0.1, 1.0], p + [1.9, 1.0, 0.3], p + [3.4, 2.4, -0.7], head + [0, 0, 0.6]], 14), 0.24, 10))
-    look = np.array([-0.12, 0.05, -1.0])
+    head = p + np.array([2.5, 2.55, -1.6])
+    car.add('chrome', tube(spline([p + [0, 0.1, 1.0], p + [1.2, 0.8, 0.4], p + [2.15, 1.75, -0.4], head + [0.2, -0.1, 0.6]], 14), 0.24, 10))
+    look = np.array([-0.42, 0.05, -1.0])
     look /= np.linalg.norm(look)
     car.add('chrome', revolve([(0.0, -1.0), (1.1, -0.9), (1.95, -0.45), (2.3, 0.05), (2.3, 0.22), (2.12, 0.24)], (head, look, (0, 1, 0)), 40))
     car.add('chrome', revolve([(2.14, 0.18), (0.0, 0.18)], (head, look, (0, 1, 0)), 40))
@@ -440,9 +484,10 @@ def raised(poly, low, high, place, step=0.35):
     return np.concatenate(tris)
 
 
-def laid(axis, side, at, end=1, turn=0.0):
+def laid(axis, side, at, end=1, turn=0.0, plumb=False):
     """A place() for something lying on the body and following its curve, centered `at` in the
-    two coordinates other than `axis`. It reads left to right from outside the car."""
+    two coordinates other than `axis`. It reads left to right from outside the car. With `plumb` its
+    upright strokes look upright from straight behind, however the body turns there."""
     def surface(a, b):
         a, b = np.asarray(a, float), np.asarray(b, float)
         if axis == 0:
@@ -453,12 +498,19 @@ def laid(axis, side, at, end=1, turn=0.0):
         return p * s, n * s
     p, n = surface([at[0]], [at[1]])
     ex, ey, en = basis(n[0])
+    if plumb:
+        ey = np.array([0, en[2], -en[1]]) * (1 if en[2] > 0 else -1)
+        ey /= np.linalg.norm(ey)
     ex, ey = ex * math.cos(turn) + ey * math.sin(turn), ey * math.cos(turn) - ex * math.sin(turn)
-    keep = [i for i in range(3) if i != axis]
-
     def place(u, v, h):
         q = p[0] + np.outer(u, ex) + np.outer(v, ey)
-        return surface(q[:, keep[0]], q[:, keep[1]])[0] + h * en
+        # Down on to the skin along the emblem's own normal, so that nothing is stretched.
+        for _ in range(8):
+            f, g = field(np.abs(q[:, 0]), q[:, 1], q[:, 2]), 0.05
+            r = q + g * en
+            slope = (field(np.abs(r[:, 0]), r[:, 1], r[:, 2]) - f) / g
+            q = q - np.clip(f / np.maximum(slope, 0.3), -1.5, 1.5)[:, None] * en
+        return q + h * en
     return place
 
 
@@ -532,7 +584,7 @@ def emblem(car, node, end, crotch, tip, foot, wide, tall):
     spike(car, node + 'chrome', 2, np.linspace((0, crotch[1] + 0.12), (0, foot), 16), wide * 0.86, 0.08, 0.44, side=end)
     place = laid(2, 1, (0.0, crotch[1]), end=end)
     car.add(node + 'gold', raised(shapely.affinity.scale(Polygon([(-0.78, 0.66), (-0.7, 0.34), (-0.35, 0.18), (0, 0.13), (0.35, 0.18), (0.7, 0.34), (0.78, 0.66), (0.35, 0.56), (0, 0.42), (-0.35, 0.56)]), wide / 1.3, wide / 1.3, origin=(0, 0)), 0.2, 0.52, place, step=9))
-    foot_of_8 = crotch[1] + (0.85 if end > 0 else 0.6)
+    foot_of_8 = crotch[1] + (1.3 if end > 0 else 0.6)
     p, n = on(2, end, [0.0], [foot_of_8 + 0.45 * tall * (1.0 if end > 0 else 0.8)])
     eight(car, node + 'gold', p[0] + 0.03 * n[0], basis(n[0]), tall, deep=0.16)
 
@@ -543,20 +595,21 @@ def nose(car):
     p, n = on(2, 1, ring[:, 0], ring[:, 1])
     p, n = smoothed(p, True, 4), smoothed(n, True, 8)
     middle = p.mean(0)
-    car.add('chrome', molding(p, n, 1.15, 0.42, closed=True, rows=11), both=True)
-    lip = p + 0.10 * (middle - p) * [1, 1, 0] / np.linalg.norm((middle - p)[:, :2], axis=1, keepdims=True) * 5
+    car.add('chrome', molding(p, n, 0.92, 0.42, closed=True, rows=11), both=True)
+    lip = p + 0.10 * (middle - p) * [1, 1, 0] / np.linalg.norm((middle - p)[:, :2], axis=1, keepdims=True) * 3
     car.add('chrome', grid_tris(np.stack([p + 0.1 * n, lip + [0, 0, -0.9]]), closed_u=True), both=True)
-    car.add('dark', wall(lip + [0, 0, -0.9], np.array([0, 0, -2.6]), True), both=True)
-    u, w = np.meshgrid(np.linspace(2.5, 34.5, 60), np.linspace(18.6, 25.6, 12))
+    car.add('dark', wall(lip + [0, 0, -0.9], np.array([0, 0, -3.0]), True), both=True)
+    u, w = np.meshgrid(np.linspace(2.5, 34.5, 60), np.linspace(19.4, 26.2, 12))
     g, _ = on(2, 1, u, w)
-    car.add('dark', grid_tris(g + [0, 0, -2.6]), both=True)
+    car.add('dark', grid_tris(g + [0, 0, -3.2]), both=True)
     # The bar: round nosed at its inner end, swelling at the outer one to hold the parking lamp. The
     # name stands along its top.
-    x = np.r_[6.2 + 0.5 * (1 - np.cos(np.linspace(0, math.pi / 2, 12))), np.linspace(6.9, 25.9, 80)]
-    q, _ = on(2, 1, x, np.full(92, 21.4))
-    q = np.c_[x, 21.32 + 0.012 * (x - 6), np.polyval(np.polyfit(x, q[:, 2], 3), x) - 1.15]
-    swell = np.clip((x - 23.2) / 1.3, 0, 1)
-    r = (0.47 + 0.45 * swell * swell * (3 - 2 * swell)) * np.sqrt(1 - np.clip(1 - (x - 6.2) / 0.5, 0, 0.9999) ** 2)
+    x = np.r_[6.2 + 0.5 * (1 - np.cos(np.linspace(0, math.pi / 2, 12))), np.linspace(6.9, 26.8, 80)]
+    height = 22.7 - 0.033 * (x - 6)
+    q, _ = on(2, 1, x, height)
+    q = np.c_[x, height, np.polyval(np.polyfit(x, q[:, 2], 3), x) - 1.0]
+    swell = np.clip((x - 24.3) / 1.4, 0, 1)
+    r = (0.54 + 0.51 * swell * swell * (3 - 2 * swell)) * np.sqrt(1 - np.clip(1 - (x - 6.2) / 0.5, 0, 0.9999) ** 2)
     a = np.linspace(0, 2 * math.pi, 20, endpoint=False)
     ring = lambda q, r, deep=1.15: q[:, None] + np.multiply.outer(r, np.stack([0 * a, np.sin(a), deep * np.cos(a)], 1))
     car.add('chrome', facing_out(grid_tris(ring(q, r), closed_u=True), q), both=True)
@@ -571,26 +624,36 @@ def nose(car):
             return np.stack([sign * at, y + 0.30 + v, z + 0.38 + h], 1)
         car.add('chrome', raised(name, -0.12, 0.16, place))
     # The parking lamp, a ribbed bullet in the bar's end.
-    x = 25.9 + 4.9 * (1 - np.cos(np.linspace(0, math.pi / 2, 26)) ** 1.0)
-    far, _ = on(2, 1, np.minimum(x, 31.2), np.full(26, 21.4))
-    r = 0.93 * np.sqrt(np.clip(1 - ((x - 25.9) / 4.9) ** 2.4, 0, 1)) * (1 + 0.012 * np.cos(np.arange(26) * math.pi))
-    c = np.c_[x, 21.55 - 0.03 * (x - 25.9), np.minimum(far[:, 2] - 0.95, far[0, 2] - 0.95)]
+    x = 26.8 + 5.1 * (1 - np.cos(np.linspace(0, math.pi / 2, 26)) ** 1.0)
+    far, _ = on(2, 1, np.minimum(x, 32.0), np.full(26, 21.9))
+    r = 1.06 * np.sqrt(np.clip(1 - ((x - 26.8) / 5.1) ** 2.4, 0, 1)) * (1 + 0.012 * np.cos(np.arange(26) * math.pi))
+    c = np.c_[x, 22.01 - 0.03 * (x - 26.8), np.minimum(far[:, 2] - 0.95, far[0, 2] - 0.95)]
     car.add('lens', facing_out(grid_tris(ring(c, r), closed_u=True), c), both=True)
     car.add('chrome', blob((0.9, 0.42, 0.42), c[9] * 1.0, e=(1, 1), nu=16, nv=10), both=True)
 
-    # Headlights: a deep rim that reaches further forward at its top, lens and bowl.
-    o = np.array([*shape.LAMP, shape.LAMP_Z])
-    lean = lambda m: m + (m[..., 1:2] - o[1]) * np.array([0, 0, 0.13]) * np.clip((m[..., 2:] - o[2] + 1.5) / 1.5, 0, 1)
-    rim = [(3.52, -0.6), (3.56, 0.0), (3.72, 0.55), (4.02, 0.82), (4.38, 0.74), (4.64, 0.35), (4.76, -0.3), (4.78, -1.4)]
-    car.add('chrome', lean(revolve(rim, (o, (0, 0, 1), (1, 0, 0)), 64)), both=True)
-    a = np.linspace(0, 1, 9)
-    car.add('lens', lean(revolve([(3.55 * math.sin(s * math.pi / 2), -0.35 + 0.95 * math.cos(s * math.pi / 2)) for s in a], (o, (0, 0, 1), (1, 0, 0)), 48)), both=True)
-    car.add('chrome', revolve([(3.55 * math.sin(s * math.pi / 2), -2.6 + 2.2 * (1 - math.cos(s * math.pi / 2))) for s in a], (o, (0, 0, 1), (1, 0, 0)), 48), both=True)
+    # Headlights: a deep rim from the fender out to a lip that overhangs at the top, with the lens
+    # leaning back under it.
+    o = np.array([29.95, 29.65, 84.0])
+    LEAN = 0.155
+    lean = lambda m: m + (m[..., 1:2] - o[1]) * np.array([0, 0, LEAN])
+    a = np.linspace(0, 2 * math.pi, 72, endpoint=False)
+    ring = lambda rx, ry, x, y, z: np.stack([x + rx * np.cos(a), y + ry * np.sin(a), z(y + ry * np.sin(a))], 1)
+    lip = line((24.5, 83.35), (25.5, 83.5), (27, 83.8), (29, 84.25), (32, 84.95), (35, 85.5))
+    foot = line((24.5, 82.82), (28, 82.84), (30, 82.72), (33, 82.9), (35, 83.2))
+    outer = ring(4.58, 4.97, 30.05, 29.82, foot)
+    front = ring(4.32, 4.68, 30.03, 29.77, lip)
+    rows = [outer - [0, 0, 0.9], outer, 0.55 * outer + 0.45 * front + 0.10 * (outer - outer.mean(0)) / 4.9 * [1, 1, 0], front - [0, 0, 0.35]]
+    for r, back in ((4.36, 0.0), (4.28, -0.12), (4.16, -0.16), (4.03, -0.08), (3.96, 0.15), (3.93, 0.7)):
+        rows.append(ring(r - 0.08, r + 0.16, 29.98, 29.74, lambda y, back=back: lip(y) - back))
+    rows.append(ring(3.86, 3.88, 29.95, 29.65, lambda y: o[2] + LEAN * (y - o[1]) - 0.25))
+    car.add('chrome', facing_out(grid_tris(np.array(rows), closed_u=True), np.array([o, o - [0, 0, 2.0]])), both=True)
+    k = np.linspace(0, 1, 9)
+    car.add('lens', lean(revolve([(3.86 * math.sin(s * math.pi / 2), -0.25 + 0.85 * math.cos(s * math.pi / 2)) for s in k], (o, (0, 0, 1), (1, 0, 0)), 48)), both=True)
+    car.add('chrome', lean(revolve([(3.86 * math.sin(s * math.pi / 2), -2.7 + 2.45 * (1 - math.cos(s * math.pi / 2))) for s in k], (o, (0, 0, 1), (1, 0, 0)), 48)), both=True)
     car.add('chrome', blob((0.5, 0.5, 0.6), o + [0, 0, -1.6], e=(1, 1), nu=16, nv=10), both=True)
 
     # The V-8 on the nose: a V with a long foot, a gold 8 over it and a gold inset in its crotch.
-    crotch = (0.0, 27.5)
-    emblem(car, 'hood:', 1, crotch, (4.6, 29.5), 24.8, 1.3, 2.0)
+    emblem(car, 'hood:', 1, (0.0, 28.85), (4.65, 30.45), 25.9, 1.3, 1.9)
     # The ornament on the hood: a long needle with a wing across it.
     z = np.array([79.0, 76.6, 74.0, 66.0, 58.5])
     p, n = on(1, 1, np.zeros(5), z)
@@ -616,18 +679,24 @@ def nose(car):
     car.add('hood:chrome', grid_tris(wing, closed_u=True))
     for g in (wing[0], wing[-1]):
         car.add('hood:chrome', np.array([[g[0], g[i], g[i + 1]] for i in range(1, 4)]))
-    # The wipers, parked low on the glass.
-    for x0, x1 in ((-13.5, -0.5), (11.0, 23.0)):
-        x1, x0 = (x1, x0)
-        foot = on(1, 1, [abs(x0)], [25.2 - 3.4 * (abs(x0) / 27) ** 2])[0][0] * [math.copysign(1, x0), 1, 1]
-        car.add('chrome', revolve([(0.0, 0.8), (0.3, 0.75), (0.42, 0.45), (0.5, -0.2)], (foot, (0, 0.85, 0.5), (1, 0, 0)), 16))
-        xs = np.linspace(x0 - 5, x0 + 9, 16)
-        yy = 43.6 + 0.10 * (xs - x0) - 0.7 * (np.abs(xs) / 27) ** 2
-        g, gn = on(2, 1, np.abs(xs), yy)
-        g, gn = g * np.c_[np.sign(xs), np.ones((16, 2))], gn * np.c_[np.sign(xs), np.ones((16, 2))]
-        car.add('rubber', tube(g + 0.10 * gn, 0.13, 6))
-        car.add('chrome', tube((g + 0.30 * gn)[1:-1], 0.09, 6))
-        car.add('chrome', tube([foot + [0, 0.6, 0.35], (foot + g[9]) / 2 + [0, 0.7, 0.9], g[9] + 0.42 * gn[9]], 0.12, 8))
+    # The wipers: each arm runs in from a post near the end of the cowl and holds its blade by the
+    # middle, both blades lying low and nearly level across the glass.
+    for s in (1, -1):
+        glass = lambda x, y: tuple(q * [s, 1, 1] for q in on(2, 1, np.atleast_1d(x), np.atleast_1d(y)))
+        foot = on(1, 1, [17.2], [BAND(17.2) - 0.75])[0][0] * [s, 1, 1]
+        car.add('chrome', revolve([(0.0, 1.0), (0.28, 0.96), (0.40, 0.75), (0.40, 0.45), (0.55, 0.3), (0.62, -0.2)], (foot, (0, 0.8, 0.6), (1, 0, 0)), 18))
+        x = np.linspace(0.85, 11.8, 18)
+        g, n = glass(x, 44.55 - 0.04 * (x - 0.85) - 0.002 * (x - 0.85) ** 2)
+        car.add('rubber', molding(g + 0.05 * n, n, 0.22, 0.42))
+        car.add('dark', tube(g + 0.42 * n, 0.17, 8))
+        car.add('chrome', tube((g + 0.58 * n)[4:15], 0.11, 6))
+        hold = (g + 0.75 * n)[9]
+        car.add('chrome', blob((0.42, 0.2, 0.2), hold, e=(0.8, 0.8), nu=14, nv=8))
+        top = foot + np.array([0, 0.62, 0.46])
+        path = spline([top, top + [-0.9 * s, 0.75, 0.05], top + [-3.6 * s, 1.35, -0.25], (top + [-3.6 * s, 1.35, -0.25] + hold) / 2 + [0, 0.18, 0.15], hold], 24)
+        wide = np.interp(np.linspace(0, 1, 24), [0, 0.12, 0.35, 1], [0.42, 0.50, 0.34, 0.16])
+        way = np.broadcast_to(np.array([0, 0.75, 0.66]), path.shape)
+        car.add('chrome', molding(path, way, wide, 0.12), molding(path, -way, wide, 0.05))
 
 
 def bumper_bar(path, top, low, bulge, prof):
@@ -670,14 +739,14 @@ def bolts(car, key, grid, spots):
 
 def bumpers(car):
     # Front: a bar with a V in plan to match the nose, round to the wheel arches.
-    half = spline([(0, 91.0), (5, 90.4), (12, 88.9), (20, 87.3), (27, 85.2), (31.2, 83.2), (33.7, 80.9), (34.5, 78.6), (34.8, 76.2)], 70)
+    half = spline([(0, 92.2), (7, 91.7), (14, 90.9), (22, 89.9), (28.5, 88.3), (32.4, 86.2), (34.3, 83.4), (34.9, 80.2), (34.9, 76.0)], 80)
     full = np.vstack([half[::-1] * [-1, 1], half[1:]])
     s = np.abs(np.linspace(-1, 1, len(full)))
     prof = [(-1.05, 1.0), (-0.12, 1.0), (0.34, 0.955), (0.72, 0.82), (0.93, 0.66), (1.0, 0.50), (1.0, 0.24), (0.86, 0.08), (0.42, 0.0), (-0.9, 0.0)]
-    g = bumper_bar(full, 19.1 + 0.6 * s ** 5, 13.8 + 1.0 * s ** 4, np.full(len(full), 1.3), prof)
+    g = bumper_bar(full, 19.75 - 0.25 * s - 1.5 * np.clip((s - 0.62) / 0.38, 0, 1) ** 2, 15.05 - 0.4 * s - 0.4 * np.clip((s - 0.8) / 0.2, 0, 1), np.full(len(full), 1.25), prof)
     g[..., 2] += 0.45 * np.clip((s - 0.9) / 0.1, 0, 1)[:, None] * (15.5 - g[..., 1]) * 0.5       # its ends lean
     car.add('bumper_front:chrome', facing_out(grid_tris(g), np.c_[full[:, 0], np.full(len(full), 16.4), full[:, 1] - 0.6]))
-    bolts(car, 'bumper_front:chrome', g, [(0.09, 0.62), (0.91, 0.62), (0.22, 0.62), (0.78, 0.62)])
+    bolts(car, 'bumper_front:chrome', g, [(0.07, 0.62), (0.93, 0.62), (0.21, 0.62), (0.79, 0.62)])
     # The two guards: narrow from the front, deep from the side.
     at = np.interp(10.0, half[:, 0], half[:, 1])
     rows = [(19.5, 0.05, 0.6, 0.8), (19.4, 0.40, 0.0, 1.7), (19.0, 0.72, -0.4, 2.8), (18.2, 0.95, -0.7, 3.8), (16.8, 1.08, -0.8, 4.5), (15.4, 1.10, -0.7, 4.7),
@@ -689,71 +758,69 @@ def bumpers(car):
     car.add('bumper_front:chrome', facing_out(grid_tris(guard, closed_u=True), guard.mean(1)), both=True)
 
     # Rear: a flat slanting face over a rolled lip, dipping under the lamps where it turns the corner.
-    half = spline([(0, -103.9), (8, -103.8), (16, -103.5), (23, -103.2), (27.5, -103.3), (30.4, -102.9), (32.1, -101.6), (32.7, -100.2), (32.8, -98.8)], 70)
+    half = spline([(0, -101.9), (8, -101.7), (16, -101.4), (22, -101.4), (26.5, -102.0), (29.2, -102.2), (30.45, -101.2), (30.85, -99.8), (30.95, -98.3)], 70)
     full = np.vstack([half[1:][::-1], half * [-1, 1]])
     x = np.abs(full[:, 0])
     k = np.clip((x - 24) / 6, 0, 1)
     k = k * k * (3 - 2 * k)
     prof = [(-0.9, 1.0), (0.05, 1.0), (0.34, 0.965), (0.50, 0.87), (0.70, 0.55), (0.84, 0.34), (0.98, 0.21), (1.0, 0.13), (0.84, 0.04), (0.45, 0.0), (-0.9, 0.02)]
-    g = bumper_bar(full, 21.2 + 0.6 * np.clip(x / 24, 0, 1) ** 2 - 0.5 * k, 16.5 + 0.3 * np.clip(x / 20, 0, 1) - 0.7 * k, np.full(len(full), 1.35), prof)
+    g = bumper_bar(full, 21.55 + 0.75 * np.clip(x / 26, 0, 1) ** 2 - 0.15 * k, 16.3 + 0.9 * np.clip(x / 22, 0, 1) - 0.3 * k, np.full(len(full), 1.35), prof)
+    # Round the corners the lip fades out: the ends are plain and barreled, with rounded corners.
+    barrel = [(-0.9, 1.0), (0.0, 1.0), (0.36, 0.965), (0.62, 0.87), (0.80, 0.68), (0.86, 0.50), (0.84, 0.30), (0.72, 0.13), (0.50, 0.04), (0.25, 0.0), (-0.9, 0.02)]
+    low = 16.3 + 0.9 * np.clip(x / 22, 0, 1) - 0.3 * k
+    high = 21.55 + 0.75 * np.clip(x / 26, 0, 1) ** 2 - 0.15 * k
+    plain = bumper_bar(full, high, low, np.full(len(full), 1.15), barrel)
+    run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(full, axis=0), axis=1))]
+    run = np.minimum(run, run[-1] - run)
+    m = np.clip((7.5 - run) / 5, 0, 1)
+    m = (m * m * (3 - 2 * m))[:, None, None]
+    g = g * (1 - m) + plain * m
+    corner = 0.7 * (1 - np.sqrt(1 - np.clip(1 - run / 0.7, 0, 1) ** 2))
+    g[..., 1] = np.clip(g[..., 1], (low + corner)[:, None], (high - corner)[:, None])
     car.add('bumper_rear:chrome', facing_out(grid_tris(g), np.c_[full[:, 0], np.full(len(full), 18.8), full[:, 1] + 0.6]))
-    bolts(car, 'bumper_rear:chrome', g, [(0.035, 0.68), (0.965, 0.68), (0.2, 0.68), (0.8, 0.68)])
+    bolts(car, 'bumper_rear:chrome', g, [(0.03, 0.50), (0.97, 0.50), (0.15, 0.50), (0.85, 0.50)])
     # Its guards are the ends of one bar that runs over the plate and turns down either side of it.
-    path = np.array([(0, 20.75, -105.15, 1.15, 1.7), (4.6, 20.75, -105.15, 1.2, 1.8), (6.8, 20.65, -105.2, 1.5, 2.1), (8.3, 19.9, -105.3, 2.2, 2.6), (9.0, 18.5, -105.35, 2.7, 3.0),
-                     (9.15, 16.9, -105.25, 2.85, 3.2), (9.1, 15.4, -104.9, 2.6, 3.0), (9.0, 14.3, -104.4, 1.9, 2.2), (8.95, 13.75, -104.1, 1.0, 1.2), (8.93, 13.55, -104.0, 0.1, 0.1)])
+    path = np.array([(0, 20.75, -105.15, 1.15, 1.7), (4.6, 20.75, -105.15, 1.2, 1.8), (6.8, 20.65, -105.2, 1.5, 2.1), (8.3, 19.9, -105.3, 2.5, 2.6), (9.0, 18.5, -105.35, 3.15, 3.0),
+                     (9.15, 16.9, -105.25, 3.35, 3.2), (9.1, 15.4, -104.9, 3.05, 3.0), (9.0, 14.3, -104.4, 1.9, 2.2), (8.95, 13.75, -104.1, 1.0, 1.2), (8.93, 13.55, -104.0, 0.1, 0.1)])
+    path = path + [0, 1.35, 1.35, 0, 0]
     path = shape.dense(path, 60)
     path = np.vstack([path[1:][::-1] * [-1, 1, 1, 1, 1], path])
     car.add('bumper_rear:chrome', swept(path[:, :3], path[:, 3], path[:, 4]))
     # The plate's lamps, inside the guards.
-    car.add('bumper_rear:chrome', revolve([(0.0, 1.5), (0.35, 1.42), (0.62, 1.15), (0.74, 0.7), (0.76, 0.0)], (np.array([7.9, 16.3, -105.2]), (-1, 0, 0), (0, 1, 0)), 20), both=True)
+    car.add('bumper_rear:chrome', revolve([(0.0, 1.5), (0.35, 1.42), (0.62, 1.15), (0.74, 0.7), (0.76, 0.0)], (np.array([7.9, 17.6, -103.85]), (-1, 0, 0), (0, 1, 0)), 20), both=True)
 
 
 def tail(car):
-    # The red lens in the end of each fender, in three panes, with a chrome rim and three screws.
-    lens = rounded([(28.72, 22.4), (30.65, 22.4), (31.1, 25.0), (31.12, 27.6), (30.8, 29.0), (30.15, 29.7), (29.5, 29.0), (29.0, 27.6), (28.8, 25.0)], 0.38)
-    ring = evenly(smoothed(evenly(np.c_[lens, np.zeros(len(lens))], True, 0.15), True, 12), True, 0.25)
-    flat = np.polyfit(ring[:, 1], on(2, -1, ring[:, 0], ring[:, 1])[0][:, 2], 1)      # it is flat, whatever the fender does
-    back = lambda y: np.polyval(flat, y)
-    p = np.c_[ring[:, 0], ring[:, 1], back(ring[:, 1])]
+    # The lens stands in the end of the fender, in three panes, with a thin chrome edge. The cap
+    # round it is a part of the skin itself (see `shell`).
+    lens, back = rounded(shape.LENS, 0.12), shape.LENS_Z
+    ring = evenly(smoothed(evenly(np.c_[lens, 0 * lens[:, 0]], True, 0.15), True, 3), True, 0.22)
+    p = np.c_[ring[:, :2], back(ring[:, 1])]
     c = p.mean(0)
-    rows = [p + [0, 0, 0.5], p + [0, 0, -0.12]] + [p * [1 - k, 1 - k, 1 - k] + c * k + [0, 0, h] for k, h in ((0.12, -0.20), (0.45, -0.27), (1.0, -0.30))]
+    rows = [p + [0, 0, 0.45], p + [0, 0, -0.05]] + [p * (1 - k) + c * k + [0, 0, h] for k, h in ((0.10, -0.15), (0.45, -0.22), (1.0, -0.25))]
     car.add('red', facing(grid_tris(np.array(rows), closed_u=True), (0, 0, -1)), both=True)
-    # Its housing slips over the fender's end: round the lens, then forward along the fender, furthest
-    # at its foot and hardly at all on the inner side.
     t = np.roll(p, -1, 0) - np.roll(p, 1, 0)
     way = np.c_[t[:, 1], -t[:, 0]] / np.hypot(t[:, 0], t[:, 1])[:, None]
-    way = smoothed(np.c_[way, 0 * way[:, :1]], True, 10)
+    way = smoothed(np.c_[way, 0 * way[:, :1]], True, 6)
     way /= np.linalg.norm(way, axis=1, keepdims=True)
     way = way * np.sign((way * (p - c)).sum())
-    thick = 1 + 0.75 * np.clip(way[:, 1:2], 0, 1) ** 2
-    rows = [p + way * d * thick + [0, 0, h] for d, h in ((-0.02, 0.4), (0.0, -0.10), (0.08, -0.25), (0.22, -0.32), (0.38, -0.28), (0.52, -0.12), (0.58, 0.12))]
-    front = np.interp(rows[-1][:, 1], [21.9, 26.8, 30.4], [-99.0, -100.7, -101.9])
-    side = np.clip((way[:, 0] + 0.5) / 0.7, 0, 1)
-    front = np.where(side < 1, rows[-1][:, 2] + 1.0, front) * (1 - side) + front * side
-    push = np.where(way[:, 1:2] < 0, [1.0, 0, 0], way) * np.clip((way[:, 0:1] + 0.25) / 0.5, 0, 1) * np.clip((way[:, 1:2] + 0.85) / 0.3, 0, 1)
-    for k in np.linspace(0.08, 1, 12):
-        q = rows[6].copy()
-        q[:, 2] += (front - q[:, 2]) * k
-        for _ in range(10):
-            q += push * np.clip(0.12 - field(*q.T), 0, 0.3)[:, None]
-        rows.append(q)
-    rows.append(rows[-1] - push * 0.3)
-    car.add('chrome', grid_tris(np.array(rows), closed_u=True), both=True)
-    for y, x0, x1 in ((24.8, 28.95, 30.9), (27.4, 29.1, 30.95)):
-        car.add('red', tube(np.array([[x0, y, back(y) - 0.24], [(x0 + x1) / 2, y, back(y) - 0.31], [x1, y, back(y) - 0.24]]), 0.09, 8), both=True)
-    for x, y in ((30.13, 29.1), (29.12, 22.85), (30.4, 22.85)):
-        car.add('chrome', blob((0.15, 0.15, 0.1), np.array([x, y, back(y) - 0.21]), e=(1, 1), nu=12, nv=8), both=True)
+    rim = [p + way * d + [0, 0, h] for d, h in ((-0.03, 0.35), (0.0, -0.12), (0.05, -0.24), (0.12, -0.27), (0.20, -0.22), (0.26, 0.1))]
+    car.add('chrome', facing_out(grid_tris(np.array(rim), closed_u=True), np.array([c + [0, h, z] for z in (0, 1.5) for h in (-3, -1.5, 0, 1.5, 2.8)])), both=True)
+    for y, x0, x1 in ((25.75, 28.35, 30.36), (28.35, 28.5, 30.36)):
+        car.add('red', tube(np.array([[x0, y, back(y) - 0.18], [(x0 + x1) / 2, y, back(y) - 0.25], [x1, y, back(y) - 0.18]]), 0.08, 8), both=True)
+    for x, y in ((29.4, 30.65), (28.62, 23.9), (29.98, 23.9)):
+        car.add('chrome', blob((0.14, 0.14, 0.1), np.array([x, y, back(y) - 0.17]), e=(1, 1), nu=12, nv=8), both=True)
     # The V on the trunk lid, the lock, and the names.
-    emblem(car, 'trunk:', -1, (0.0, 30.9), (3.35, 32.4), 29.3, 0.95, 1.75)
-    car.add('trunk:chrome', raised(commander(), -0.15, 0.24, laid(2, 1, (-19.1, 29.1), end=-1, turn=math.radians(-2.5))))
-    p, n = on(2, -1, [0.0], [26.4])
+    emblem(car, 'trunk:', -1, (0.0, 31.9), (3.35, 33.5), 30.45, 0.95, 1.6)
+    car.add('trunk:chrome', raised(shapely.affinity.affine_transform(commander(), [1.2, 0, -0.165, 1.12, 0, 0]), -0.15, 0.2, laid(2, 1, (-19.1, 29.3), end=-1, plumb=True)))
+    p, n = on(2, -1, [0.0], [27.4])
     car.add('trunk:chrome', revolve([(0.0, 0.62), (0.34, 0.6), (0.42, 0.5), (0.44, 0.2), (0.62, 0.16), (0.9, 0.12), (1.0, 0.02), (1.02, -0.1)], (p[0], n[0], (1, 0, 0)), 32))
     ex, ey, en = basis(n[0])
     for s in (1, -1):       # its thumb wings
         car.add('trunk:chrome', blob((0.42, 0.13, 0.16), p[0] + 0.36 * en + s * (0.78 * ex + 0.12 * ey), np.stack([ex, ey, en], 1), e=(0.8, 0.8), nu=16, nv=10))
-    place = laid(2, 1, (0.0, 23.75), end=-1)
-    frame = Polygon([(-9.75, -0.42), (-9.3, 0.42), (-9.0, 0.62), (9.0, 0.62), (9.3, 0.42), (9.75, -0.42), (9.55, -0.66), (0, -0.78), (-9.55, -0.66)])
-    field_ = Polygon([(-9.45, -0.40), (-9.08, 0.32), (9.08, 0.32), (9.45, -0.40), (0, -0.54)])
+    place = laid(2, 1, (0.0, 24.95), end=-1)
+    frame = Polygon([(-9.6, -0.42), (-9.2, 0.42), (-8.9, 0.62), (8.9, 0.62), (9.2, 0.42), (9.6, -0.42), (9.4, -0.66), (0, -0.78), (-9.4, -0.66)])
+    field_ = Polygon([(-9.3, -0.40), (-8.95, 0.32), (8.95, 0.32), (9.3, -0.40), (0, -0.54)])
     car.add('trunk:chrome', raised(frame.difference(field_), -0.2, 0.42, place), raised(frame, -0.2, 0.2, place))
     car.add('trunk:dark', raised(field_, 0.1, 0.33, place))
     car.add('trunk:chrome', raised(Polygon([(-9.1, 0.5), (-8.8, 0.95), (8.8, 0.95), (9.1, 0.5)]), -0.3, 0.34, place))
