@@ -32,6 +32,7 @@ from challenger_interior import (drop_degenerate, grid_tris, prism, revolve,  # 
                                  rounded_rect, smooth_normals, tube)
 import syrena_bay  # noqa: E402
 import syrena_interior  # noqa: E402
+import syrena_under  # noqa: E402
 
 SOURCE = os.path.join(ROOT, 'reference', 'cars', 'syrena', 'Syrena_Sport.gltf')
 
@@ -568,6 +569,7 @@ def assemble():
     nose(shell, parts)
     tail(shell, parts)
     front = syrena_bay.build(shell, parts, M, car(0, 0, syrena_bay.AXLE_PX)[2])
+    syrena_under.build(shell, parts, M, car)
     steering, dials = syrena_interior.build(car, parts, M, shell.runs[1])
     return shell, {k: v for k, v in parts.items() if v}, steering, dials
 

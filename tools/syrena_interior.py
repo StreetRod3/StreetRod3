@@ -127,12 +127,14 @@ def floor(c):
         low = FLOOR_Y if px >= 352 else 383 + (px - 319) * (FLOOR_Y - 383) / 33
         top = min(top, low - 1)
         ring = [(-19 * k, low), (-16 * k, top + 6), (-15 * k, top + 2), (-12 * k, top), (12 * k, top), (15 * k, top + 2), (16 * k, top + 6), (19 * k, low)]
-        rows.append(c.car([p[0] for p in ring], [p[1] for p in ring], px))
-    rows.append(c.car(np.array([-14.2, -14.2, -14, -9, 9, 14, 14.2, 14.2]), FLOOR_Y, 666.5))
+        # It runs into the step and no farther.
+        rows.append(c.car([p[0] for p in ring], [p[1] for p in ring], [min(px, 651.0 + (FLOOR_Y - p[1]) * 25.5 / 70) for p in ring]))
+    rows.append(c.car(np.array([-14.2, -14.2, -14, -9, 9, 14, 14.2, 14.2]), FLOOR_Y, 651.0))
     c.add('carpet', grid_tris(np.array(rows)))
     # Sill boxes, with their aluminum strips.
     line = [(134, FLOOR_Y), (134, 436), (135.5, 433), (152, 432)]
-    c.add('carpet', grid_tris(np.array([c.car([p[0] for p in line], [p[1] for p in line], px) for px in (336, 667)])), True)
+    c.add('carpet', grid_tris(np.array([c.car([p[0] for p in line], [p[1] for p in line], [a + (FLOOR_Y - p[1]) * b for p in line])
+                                         for a, b in ((352.0, -33 / 83), (651.0, 25.5 / 70))])), True)
     c.add('aluminum', grid_tris(np.array([c.car([139, 139.5, 151, 151.5], [432.6, 431.4, 430.8, 432], px) for px in (452, 622)])), True)
     # The wall ahead of the doors, down in the footwell, its front along the toe board: the wheel is
     # right ahead of it.

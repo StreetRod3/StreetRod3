@@ -27,6 +27,8 @@ SHOULDER_Y = 0.66               # above this the firewall leans forward to the l
 TUB_R = 0.375
 CABIN_HALF = 0.592              # the cabin's wall ends here; in from it the tub is round
 WELL_R, WELL_TOP, WELL_IN = 0.352, 0.398, 0.340     # the front wells: radius behind and over the tire, inner wall
+# The shock absorbers' pockets in the back tubs' walls: how deep, and from where to where (ahead of the axle, up).
+SHOCK_DEEP, SHOCK_LO, SHOCK_HI = 0.085, (-0.080, 0.410), (0.066, 0.640)
 AXLE_HOLE = 0.105               # room for the wheel bearing's housing to swing 5 cm up
 LID_THICK = 0.010               # thin: the air cleaners are close under it
 GAP = 0.004
@@ -243,8 +245,11 @@ def tubs(shell, parts, axle):
         rows.append(row(deep + k * (CABIN_HALF - deep), big + k * (TUB_R - big)))
     for x, rad in ((0.55, TUB_R), (inside + 0.024, TUB_R), (inside + 0.012, TUB_R - 0.003), (inside + 0.004, TUB_R - 0.013), (inside, TUB_R - 0.035)):
         rows.append(row(np.full(len(t), x), np.full(len(t), rad)))
-    for k in np.linspace(0, 1, 7)[1:]:
-        rows.append(row(np.full(len(t), inside), np.full(len(t), (TUB_R - 0.035) * (1 - k) + AXLE_HOLE * k)))
+    for k in np.linspace(0, 1, 16)[1:]:
+        q = row(np.full(len(t), inside), np.full(len(t), (TUB_R - 0.035) * (1 - k) + AXLE_HOLE * k))
+        # The pocket the shock absorber stands in, up from the axle.
+        q[:, 0] -= SHOCK_DEEP * pressing(q[:, 2] - axle, q[:, 1], SHOCK_LO, SHOCK_HI, 0.02, 0.012)
+        rows.append(q)
     m = grid_tris(np.array(rows))
     parts['undercoat'] += [m, (m * [-1, 1, 1])[:, ::-1]]
 

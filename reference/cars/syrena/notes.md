@@ -88,7 +88,9 @@ Measured with the VW 1600, its flat cooling, dual Kadrons and the short-axle tra
 The game's own tire is 225 mm wide and there are only about 196 mm between the tub and the fender lip, so the car needs a narrower wheel and tire of its own. 
 Front wheels (`review/wheels.png`, on the game's steel wheel and tire, narrowed): 600 mm from the middle like the back ones, in wells of their own (`front_wells()` in `tools/syrena_bay.py`). The game mounts the wheels and draws the front axle on its under-car screen, so neither is in the model. The game turns a wheel about its own middle. Turned up to 32 degrees either way, a 145 mm tire clears the car by 24 mm or more, and by 2 mm with the wheel also 5 cm up. The footwell's side trim and the parcel shelf's front end were cut back for it.
 
-Still to come: the underbody with the shock absorbers' mounts, plates, hubcaps, textures.
+Underbody (`tools/syrena_under.py`, `review/underbody.png`): the drawing shows only the floor pan's bottom line, about 2 cm under the sills, so the rest follows the Beetle, whose engine and transaxle it carries. It has a floor pan with beads and a tunnel plate, the sills' undersides, the front trunk's floor, a cover over the transaxle, splash panels behind the back wheels, and the back of the frame: the torsion bars' tube and the two horns the transaxle hangs in. The lowest point of the floor is 130 mm off the ground. The transaxle's strap and mounts touch the frame, where they bolt on; nothing else does. The back tubs have a pocket each for the shock absorbers, with 21 mm to spare round a 56 mm shock on the Beetle's mounting points. The game draws the axles, springs and shocks itself.
+
+Still to come: plates, hubcaps, textures.
 
 ## The real car
 
