@@ -117,7 +117,7 @@ Still to come: textures.
 
 - It is a kit car, a rebuilt Syrena Sport, since the one prototype was destroyed, so some liberties can be taken.
 - It gets the real car's fixed roof, in gloss black. An open version could come later.
-- It runs a VW 1600 in the back, as many kit cars did, on the Beetle's transaxle. A small-block Ford up front was tried first and its air cleaner stood 10 cm out of the hood. Only VW engines fit it. The flat twin and front-wheel drive are jobs of their own.
+- It runs a VW 1600 in the back, as many kit cars did, on the Beetle's transaxle. A small-block Ford up front was tried first and its air cleaner stood 10 cm out of the hood. Only VW engines fit it. The prototype's flat twin and front-wheel drive are not going to be made.
 - The engine has the Type 3's flat cooling, since the Beetle's shroud is 5 to 8 cm too tall for the trunk lid, and dual Kadrons (`reference/parts/vw-1600/notes.md`, "The flat cooling").
 
 ## Links
