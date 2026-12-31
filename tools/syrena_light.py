@@ -24,8 +24,9 @@ ROUNDS = 4
 
 def lighten(pieces, tolerance, shading=False):
     """[(triangles, corner normals, scale)] the same way, lighter; scale times tolerance is a
-    piece's own allowance. With shading it also keeps what shows: a dish or a step can be so
+    piece's own allowance. With shading, True or one for each piece, it also keeps what shows: a dish or a step can be so
     shallow that losing it moves nothing far."""
+    shading = np.broadcast_to(shading, len(pieces))
     order = sorted(range(len(pieces)), key=lambda i: -len(pieces[i][0]))
     share, load = [[] for _ in range(PARTS)], [0] * PARTS
     for i in order:
@@ -37,9 +38,9 @@ def lighten(pieces, tolerance, shading=False):
         jobs = []
         for k, mine in enumerate(share):
             src, dst = os.path.join(tmp, f'{k}.npz'), os.path.join(tmp, f'{k}-out.npz')
-            np.savez(src, **{f'{a}{i}': pieces[i][j] for i in mine for j, a in enumerate('tns')})
+            np.savez(src, **{f'{a}{i}': (*pieces[i], shading[i])[j] for i in mine for j, a in enumerate('tnsk')})
             jobs.append((mine, dst, subprocess.Popen(
-                ['blender', '-b', '--factory-startup', '--python-exit-code', '1', '-t', '4', '-P', os.path.abspath(__file__), '--', src, dst, str(tolerance), str(int(shading))],
+                ['blender', '-b', '--factory-startup', '--python-exit-code', '1', '-t', '4', '-P', os.path.abspath(__file__), '--', src, dst, str(tolerance)],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)))
         for mine, dst, job in jobs:
             said = job.communicate()[0]
@@ -72,7 +73,7 @@ def shared(tris, nrm):
     return flat.reshape(nrm.shape)
 
 
-def inside_blender(src, dst, tolerance, shading):
+def inside_blender(src, dst, tolerance):
     import bpy
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
@@ -154,7 +155,7 @@ def inside_blender(src, dst, tolerance, shading):
         i = key[1:]
         full, nrm = data[key].astype(float), data['n' + i].astype(float)
         best = full
-        limit = tolerance * float(data['s' + i])
+        limit, shading = tolerance * float(data['s' + i]), bool(data['k' + i])
         if len(full) > SMALL:
             mesh = weld(full)
             ob = bpy.data.objects.new('piece', mesh)
@@ -200,4 +201,4 @@ def inside_blender(src, dst, tolerance, shading):
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]
-    inside_blender(a[0], a[1], float(a[2]), a[3] == '1')
+    inside_blender(a[0], a[1], float(a[2]))

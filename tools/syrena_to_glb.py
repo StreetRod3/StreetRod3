@@ -36,6 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from challenger_interior import (drop_degenerate, grid_tris, prism, revolve,  # noqa: E402
                                  rounded_rect, smooth_normals, tube)
 import syrena_bay  # noqa: E402
+import syrena_cloth  # noqa: E402
 import syrena_interior  # noqa: E402
 import syrena_under  # noqa: E402
 
@@ -99,6 +100,7 @@ NODES = {'bumper': 'bumper_rear', 'lid:': 'engine_lid', 'tin:': 'bay_tin',
          **{f'indicator_{end}_{side}:': f'indicator_{end}_{side}' for end in ('front', 'rear') for side in ('left', 'right')}}
 CREASE = 38.0                   # degrees; sharper edges than this show
 GAME_TOLERANCE = 0.0008         # how far --game may move a surface
+KEPT = ('suede_black',)          # whose shading that must not change either
 CELL = 64                       # pixels to a color in the game's palette
 
 MATERIALS = {
@@ -629,7 +631,7 @@ def lightened(parts, steering):
             homes.append(home)
             at += len(m)
     light = ({}, {})
-    for (which, k), piece in zip(homes, lighten(pieces, GAME_TOLERANCE)):
+    for (which, k), piece in zip(homes, lighten(pieces, GAME_TOLERANCE, [k in KEPT for _, k in homes])):
         light[which].setdefault(k, []).append(piece)
     return light[0], (light[1], *steering[1:])
 
@@ -640,7 +642,7 @@ def palette(looks):
     and metal in another. Returns both as PNGs and the middle of each one's square."""
     from PIL import Image
     from studebaker_to_glb import png_bytes
-    names = [k for k, v in looks.items() if v[3] == 1]
+    names = [k for k, v in looks.items() if v[3] == 1 and k not in syrena_cloth.CLOTHS]
     across = math.ceil(math.sqrt(len(names)))
     color = Image.new('RGBA', (across * CELL, across * CELL))
     orm = Image.new('RGB', color.size)
@@ -659,7 +661,7 @@ def palette(looks):
 def write(dst, parts, steering, dials, game=False):
     from impala_dash import FACE_LIFT, NEEDLE_LIFT, face_mesh, pod_basis
     from studebaker_dash import _needle, quaternion
-    from studebaker_to_glb import Gltf, share_corners
+    from studebaker_to_glb import Gltf, png_bytes, share_corners
     out = Gltf()
     index = {}
     looks = MATERIALS | syrena_interior.MATERIALS
@@ -680,6 +682,16 @@ def write(dst, parts, steering, dials, game=False):
              'pbrMetallicRoughness': {'baseColorFactor': [*color, alpha], 'metallicFactor': metal, 'roughnessFactor': rough}}
         if alpha < 1:
             m['alphaMode'] = 'BLEND'
+        if name in syrena_cloth.CLOTHS:
+            m['alphaMode'] = 'OPAQUE'
+            m['pbrMetallicRoughness'].pop('baseColorFactor')
+            at = []
+            for png in map(png_bytes, syrena_cloth.pictures(name, color)):
+                if png not in out.images:       # the two suedes share a normal map
+                    out.images.append(png)
+                    out.textures.append(len(out.images) - 1)
+                at.append({'index': out.images.index(png)})
+            m['pbrMetallicRoughness']['baseColorTexture'], m['normalTexture'] = at
         out.materials.append(m)
     same = {'bumper': 'chrome', 'bumper_dark': 'dark'}
 
@@ -690,12 +702,15 @@ def write(dst, parts, steering, dials, game=False):
             name = key.split(':')[-1]
             name = same.get(name, name)
             p, n = shaded(tris, key, frame)
-            uv = np.tile(np.float32(middle.get(name, (0, 0))), (len(p), 1))
+            if name in syrena_cloth.CLOTHS:
+                uv = np.float32(syrena_cloth.lay(name, p.reshape(-1, 3, 3).astype(float))).round(4)
+            else:
+                uv = np.tile(np.float32(middle.get(name, (0, 0))), (len(p), 1))
             together.setdefault(index[name], []).append((p, n, uv))
         got = []
         for material, pieces in together.items():
             p, n, uv, i = share_corners(*(np.concatenate(a) for a in zip(*pieces)))
-            got.append(out.primitive(p, n, i, material, uv if game else None))
+            got.append(out.primitive(p, n, i, material, uv if game or 'normalTexture' in out.materials[material] else None))
         return got
 
     def shaded(tris, key, frame):

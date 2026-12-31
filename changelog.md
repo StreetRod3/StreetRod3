@@ -804,3 +804,5 @@ The transmission screen shows the exhaust that is on a VW, where it always showe
 A car whose tallest part was in its interior came out too small when it stood above the ground, as in a race, since its size was measured from the world's origin. It is measured from the car now. Only the Syrena was affected.
 
 The flat-cooled engine and the short transaxle are lighter in the game, 146,000 triangles together where they were 233,000, and look the same (`LIGHT` in `tools/make_vw.py`). The Syrena's own model keeps its triangles but has 39,000 vertices instead of 147,000, and its file is 2 MB instead of 5.3: `tools/syrena_light.py` gave nearly every corner a vertex of its own.
+
+The Syrena has textures: brown pile carpet, artificial suede on the seats, dash and door panels, a perforated vinyl headliner, and undercoat in the wheel wells and underneath. `tools/syrena_cloth.py` draws them from numbers. The sides of its seats are smooth again, where simplifying the model had left dark facets.

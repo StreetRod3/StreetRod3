@@ -94,19 +94,19 @@ Wheels (`review/hubcaps-plates.png`): a 15x4 steel wheel under the car's own cov
 
 Plates (`PLATES` in `tools/syrena_to_glb.py`): US ones, 12 x 6 inches, where the real car wore its W-303 PR. The back one is on the panel between the trunk lid and the bumper. The front one hangs off the lower lip of the grille opening, and covers more of the grille than the real one because US plates are taller. The model has the metal backs and mounts, and the game's own plates go on them through the car file's `plates`: front at (0, 0.361, 1.946) facing (0, 0.1, 0.995), rear at (0, 0.478, -1.8655) facing (0, 0, -1).
 
-Two versions, both from `tools/syrena_to_glb.py`: the full one is in `full/`, out of the game's sight, and the game's is `assets/cars/syrena-sport-1960.glb` (`--game`). `tools/syrena_light.py` makes the game's: each piece is collapsed until some point of it would sit 0.8 mm off the full one, and keeps the full one's shading, with one vertex for corners that are shaded alike. The wheel and tire are coarser exports of the same designs.
+Textures (`tools/syrena_cloth.py`, `review/textures.png`): carpet, artificial suede, the headliner and the undercoat are drawn from numbers, 17 to 24 cm to a repeat, in the colors of `MATERIALS`. They lie flat along the car's axes. Paint, chrome and plastic are plain. The drawing says only "ivory headliner"; the perforated vinyl was chosen, as in the Beetle. The game's import setting is `embedded_image_handling=2`, since 3 makes no mipmaps and the headliner's holes shimmer.
+
+Two versions, both from `tools/syrena_to_glb.py`: the full one is in `full/`, out of the game's sight, and the game's is `assets/cars/syrena-sport-1960.glb` (`--game`). `tools/syrena_light.py` makes the game's: each piece is collapsed until some point of it would sit 0.8 mm off the full one, and keeps the full one's shading, with one vertex for corners that are shaded alike. The black suede also keeps its points where its shading would change (`KEPT`), or the seats' sides come out in facets. The wheel and tire are coarser exports of the same designs.
 
 | Triangles | Full | Game |
 |---|---|---|
-| Car | 199,888 | 51,350 |
+| Car | 199,920 | 52,603 |
 | Wheel with its cover, each | 87,896 | 24,300 |
 | Tire, each | 73,602 | 12,524 |
 | Engine, in `resources/engines/engine-vw-1600-pancake.sc` | 141,466 | 95,434 |
 | Transaxle, in `resources/engines/vw-transaxle-short.sc` | 91,318 | 50,879 |
 
 In the game it is the "Syrena Sport replica" and the newspaper calls it VW based (`review/in-game.png`).
-
-Still to come: textures.
 
 ## The real car
 
