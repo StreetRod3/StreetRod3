@@ -212,7 +212,7 @@ class Car:
     def skin(self, key, v, t, off=0.0, both=True):
         """Part of the car's own surface, shaded by the shape itself, not its triangles."""
         # On the centerline the slope is taken just beside it, so the crease in the hood stays crisp.
-        n = gradient(np.c_[np.maximum(v[:, 0], 0.2), v[:, 1:]])[0]
+        n = gradient(np.c_[np.maximum(v[:, 0], 0.06), v[:, 1:]])[0]
         self.add(key, ((v + off * n * np.where(v[:, :1] < 1e-4, [0, 1, 1], 1))[t], n[t]), both=both)
 
     def openings(self, v, t, test, gap=0.5, least=2.0, whole=False):
@@ -458,12 +458,34 @@ def spike(car, key, axis, path, wide, tip, tall, side=1, both=False, lift=0.0):
     car.add(key, grid_tris(grid), *(grid_tris(np.stack([np.broadcast_to(g.mean(0), g.shape), g])) for g in (grid[0], grid[-1])), both=both)
 
 
-def eight(car, key, at, axes, tall, both=False, deep=0.0):
+def eight(car, key, at, axes, tall, both=False, deep=0.3):
+    """An 8 of two loops drawn to a point where they cross. Its face is flat; its walls go down to
+    the skin all the way round, however that curves away under it."""
     ex, ey, en = axes
-    for y, r in ((0.27 * tall, 0.19 * tall), (-0.19 * tall, 0.25 * tall)):
-        a = np.linspace(0, 2 * math.pi, 28, endpoint=False)
-        ring = at + r * np.cos(a)[:, None] * ex * 0.82 + (y + r * np.sin(a)[:, None]) * ey
-        car.add(key, molding(ring, np.broadcast_to(en, ring.shape), 0.12 * tall, deep or 0.10 * tall, closed=True, rows=7), both=both)
+    a = np.linspace(-1, 1, 49)
+    for way, high, wide in ((1, 0.408 * tall, 0.355 * tall), (-1, 0.514 * tall, 0.478 * tall)):
+        turn = a * math.radians(62)
+        far = high * np.cos(a * math.pi / 2).clip(0) ** 0.5
+        c = np.stack([far * np.sin(turn), way * far * np.cos(turn)], 1)
+        c[:, 0] *= wide / 2 / c[:, 0].max()
+        c = evenly(np.c_[c, 0 * a], False, tall / 40)[:, :2]
+        t = np.gradient(c, axis=0)
+        t /= np.linalg.norm(t, axis=1, keepdims=True)
+        out = np.stack([t[:, 1], -t[:, 0]], 1)
+        out *= np.sign((out * (c - [0, way * high / 2])).sum())
+        rows = []
+        for off, h in ((0.062, None), (0.058, 0.35), (0.047, 0.74), (0.023, 0.96), (0.0, 1.0), (-0.016, 0.96), (-0.034, 0.6), (-0.040, None)):
+            q = c + off * tall * out + [0, 0.0475 * tall]
+            q = at + q[:, :1] * ex + q[:, 1:] * ey + (deep * h if h else 0) * en
+            if h is None:
+                for _ in range(10):
+                    f, g = field(*q.T), 0.05
+                    slope = (field(*(q + g * en).T) - f) / g
+                    q = q - np.clip(f / np.maximum(slope, 0.3), -1.0, 1.0)[:, None] * en
+                q = q - 0.05 * en
+            rows.append(q)
+        core = at + c[:, :1] * ex + (c[:, 1:] + 0.0475 * tall) * ey - 0.1 * en
+        car.add(key, facing_out(grid_tris(np.array(rows)), core), both=both)
 
 
 def raised(poly, low, high, place, step=0.35):
@@ -577,16 +599,40 @@ def facing_out(tris, axis):
     return np.where(((c - near) * n).sum(1)[:, None, None] > 0, tris, tris[:, ::-1])
 
 
-def emblem(car, node, end, crotch, tip, foot, wide, tall):
-    """The V-8 on the hood and the trunk lid."""
-    for s in (1, -1):
-        spike(car, node + 'chrome', 2, np.linspace(crotch, (s * tip[0], tip[1]), 16), wide, 0.14, 0.42, side=end)
-    spike(car, node + 'chrome', 2, np.linspace((0, crotch[1] + 0.12), (0, foot), 16), wide * 0.86, 0.08, 0.44, side=end)
-    place = laid(2, 1, (0.0, crotch[1]), end=end)
-    car.add(node + 'gold', raised(shapely.affinity.scale(Polygon([(-0.78, 0.66), (-0.7, 0.34), (-0.35, 0.18), (0, 0.13), (0.35, 0.18), (0.7, 0.34), (0.78, 0.66), (0.35, 0.56), (0, 0.42), (-0.35, 0.56)]), wide / 1.3, wide / 1.3, origin=(0, 0)), 0.2, 0.52, place, step=9))
-    foot_of_8 = crotch[1] + (1.3 if end > 0 else 0.6)
-    p, n = on(2, end, [0.0], [foot_of_8 + 0.45 * tall * (1.0 if end > 0 else 0.8)])
-    eight(car, node + 'gold', p[0] + 0.03 * n[0], basis(n[0]), tall, deep=0.16)
+# The V's outline, read off a closeup of the one on the hood: the arm's upper and lower edges, where
+# the three ridges meet, and the foot's edge. (x, y) in inches; the trunk's is the same V, smaller.
+V_UPPER = line((0, 29.73), (0.25, 29.73), (0.66, 29.86), (1.05, 30.01), (1.64, 30.16), (2.23, 30.29), (2.84, 30.38), (3.45, 30.45), (4.08, 30.50), (4.81, 30.53))
+V_LOWER = line((0.6, 28.62), (0.72, 28.73), (1.05, 28.90), (1.63, 29.19), (2.22, 29.45), (2.82, 29.71), (3.44, 29.97), (4.06, 30.18), (4.81, 30.50))
+V_FOOT = line((25.7, 0.02), (26.0, 0.13), (26.45, 0.23), (27.34, 0.42), (28.48, 0.58), (28.62, 0.60))
+V_NODE, V_TIP, V_END = (0.0, 29.02), (4.81, 30.515), (0.0, 25.7)
+
+
+def emblem(car, node, end, tip, foot, deep, low, high, thick, drop=0.0):
+    """The V-8 on the hood and the trunk lid: its V from `foot` up to `tip`, `deep` where the ridges
+    meet, and the 8 from `low` to `high`, `thick`. `drop` lowers the V's middle."""
+    across, up = tip[0] / V_TIP[0], (tip[1] - foot) / (V_TIP[1] - V_END[1])
+    u = np.linspace(0, 1, 30)
+    k = u[:, None]
+    x = 0.6 + (V_TIP[0] - 0.6) * u
+    ridge = np.array(V_NODE) * (1 - k) + np.array(V_TIP) * k
+    top, under = np.c_[V_TIP[0] * u, V_UPPER(V_TIP[0] * u)], np.c_[x, V_LOWER(x)]
+    y = 28.62 + (V_END[1] - 28.62) * u
+    keel, side = np.array(V_NODE) * (1 - k) + np.array(V_END) * k, np.c_[V_FOOT(y), y]
+    rise = deep * (0.16 + 0.84 * (1 - u) ** 0.85)
+    for edge, crest in ((top, ridge), (under, ridge), (side, keel)):
+        edge, crest = (g - np.c_[0 * u, drop * np.clip(1 - g[:, 0] / V_TIP[0], 0, 1) * np.clip((g[:, 1] - V_END[1]) / 2.9, 0, 1)] for g in (edge, crest))
+        rows = []
+        for q, h in ((0, -0.12), (0, 0.10), (0.06, 0.38), (0.18, 0.62), (0.40, 0.83), (0.70, 0.96), (1, 1.0)):
+            at = edge * (1 - q) + crest * q
+            p, n = on(2, end, at[:, 0] * across, foot + (at[:, 1] - V_END[1]) * up)
+            rows.append(p + n * (rise * h if h > 0 else 0 * rise + h)[:, None])
+        rows = np.array(rows)
+        car.add(node + 'chrome', facing_out(grid_tris(rows), rows[-1] - on(2, end, crest[:, 0] * across, foot + (crest[:, 1] - V_END[1]) * up)[1] * 0.9), both=True)
+    a, b = on(2, end, [0.0, 0.0], [low, high])[0]
+    ey = (b - a) / np.linalg.norm(b - a)
+    ex = np.array([float(end), 0, 0])
+    middle = on(2, end, [0.0], [(low + high) / 2])[0][0]
+    eight(car, node + 'gold', middle, (ex, ey, np.cross(ex, ey)), np.linalg.norm(b - a), deep=thick)
 
 
 def nose(car):
@@ -652,8 +698,9 @@ def nose(car):
     car.add('chrome', lean(revolve([(3.86 * math.sin(s * math.pi / 2), -2.7 + 2.45 * (1 - math.cos(s * math.pi / 2))) for s in k], (o, (0, 0, 1), (1, 0, 0)), 48)), both=True)
     car.add('chrome', blob((0.5, 0.5, 0.6), o + [0, 0, -1.6], e=(1, 1), nu=16, nv=10), both=True)
 
-    # The V-8 on the nose: a V with a long foot, a gold 8 over it and a gold inset in its crotch.
-    emblem(car, 'hood:', 1, (0.0, 28.85), (4.65, 30.45), 25.9, 1.3, 1.9)
+    # The V-8 on the nose: a V with a long foot and a gold 8 over it. (The gold in its crotch in some
+    # photos is the 8's reflection.)
+    emblem(car, 'hood:', 1, (4.81, 30.51), 25.7, 0.85, 29.98, 31.83, 0.36)
     # The ornament on the hood: a long needle with a wing across it.
     z = np.array([79.0, 76.6, 74.0, 66.0, 58.5])
     p, n = on(1, 1, np.zeros(5), z)
@@ -811,7 +858,7 @@ def tail(car):
     for x, y in ((29.4, 30.65), (28.62, 23.9), (29.98, 23.9)):
         car.add('chrome', blob((0.14, 0.14, 0.1), np.array([x, y, back(y) - 0.17]), e=(1, 1), nu=12, nv=8), both=True)
     # The V on the trunk lid, the lock, and the names.
-    emblem(car, 'trunk:', -1, (0.0, 31.9), (3.35, 33.5), 30.45, 0.95, 1.6)
+    emblem(car, 'trunk:', -1, (3.35, 33.5), 30.45, 0.36, 32.64, 33.68, 0.24, drop=0.75)
     car.add('trunk:chrome', raised(shapely.affinity.affine_transform(commander(), [1.2, 0, -0.165, 1.12, 0, 0]), -0.15, 0.2, laid(2, 1, (-19.1, 29.3), end=-1, plumb=True)))
     p, n = on(2, -1, [0.0], [27.4])
     car.add('trunk:chrome', revolve([(0.0, 0.62), (0.34, 0.6), (0.42, 0.5), (0.44, 0.2), (0.62, 0.16), (0.9, 0.12), (1.0, 0.02), (1.02, -0.1)], (p[0], n[0], (1, 0, 0)), 32))
