@@ -8,7 +8,7 @@ From the back page of the 1953 brochure, for the coupes:
 
 | | Real | Model |
 | --- | --- | --- |
-| Length | 201 15/16 in | 201.6 in, over the bumper guards |
+| Length | 201 15/16 in | 202.1 in, over the bumper guards |
 | Width | 71 in | 72.5 in over everything |
 | Height | 56 1/4 in loaded | 57.5 in, standing empty as in the photos |
 | Wheelbase | 120 1/2 in | 120 1/2 in |
@@ -31,12 +31,14 @@ The brochure also gives the engine 120 hp at 4,000 rpm and 7.0 to 1 compression,
 - The hood is a broad dome over a hollow on either side, with a faint crease along the middle, rounding over into a steep face. The crest at the nose is a narrow round crown, not a fold: the bright line along it in the photos is a reflection to one side of the middle. The trunk is the other way round: low and nearly flat across, with full sides.
 - The belt line falls about 2 inches from the windshield to the rear pillar.
 - The rear fender's top ends 31 inches up, at the end of its bright blade. The fender runs back to an upright lens with a round top, in three panes. A chrome cap covers its end: deep over the outer side and the top, deepest at its foot, and only a narrow edge on the inner side.
-- The rear bumper's guards are the two ends of one bar that runs over the plate. The front ones are narrow from the front and deep from the side.
+- The rear bumper's guards are the two ends of one bar that runs over the plate. The front ones are broad blades standing along the car, about 2 in thick, 5.5 in deep and 7 in tall, with a flat top that slopes and a back edge against the bumper.
+- The front bumper has a flat upper face leaning back from a soft crease, and a lower face turning under. The bolts sit on the crease, 27.5 in out and round the corner. Its ends are cut on a slant, the bottom further forward than the top.
+- Behind the front bumper the fenders draw in, and the apron under it is set back between a lower lip and the bumper. A short seam runs from the grille frame's outer lower corner down behind the bumper.
 - The V on the hood (`photos/hood-emblem-hyman.png`) is one casting with a ridge along each arm and the foot. The 8 above it is 2.1 in tall and lies back along the hood, its walls reaching the skin all the way round. The gold in the V's crotch is the 8's reflection; it is missing in the side views.
 - The trunk lid has a V with a foot, a gold 8 above it, and a "Commander" script on the right, whose long C runs on as an underline with two barbs. The hood has a larger V of the same shape. The V-8 behind the door is all chrome, with flat faces and no foot.
 - "Studebaker" is on a ribbed gold plate at the foot of the rear pillar, and along the top of the right grille's bar; "Commander" is on the left one.
 - The windshield pillars are thick and painted the roof's color, which stops at the belt. A rain gutter runs over the windshield and the side windows.
-- The headlight rims are deep all the way round and lean forward at the top. The grille frames' lower edges are nearly level.
+- The headlight rims are deep all the way round and lean forward at the top. The grille frames' lower edges are nearly level. The frames are flat chrome bands about 0.85 in wide, not half-round, with a satin grey shelf running back inside them, deepest at the inner end.
 - Each wiper's arm runs in from a post near the end of the cowl and holds its blade by the middle, low on the glass.
 - The red and white Commander photographed by Charles from Port Chester is titled 1953 but has the 1954 grille, with upright dividers. It is good for the body, ornament and V-8 emblem, not the grille.
 
