@@ -2,7 +2,8 @@ extends Node3D
 
 ## The back of a rear-engine car on the hood screen: the car's own model with the lid over
 ## the engine open, and what that model does not have round the engine, the firewall behind
-## the back seat and the tin between the cylinders and the wheel tubs. Built to
+## the back seat and the tin between the cylinders and the wheel tubs (a model whose car file
+## names its `tin` has both). Built to
 ## stand round an engine as the hood screen has it: the crank `crank_y` up, the flywheel's
 ## flange at `_Transaxle.FACE_MM`, the car's nose to +X and its left to -Z.
 
@@ -19,6 +20,8 @@ const FIREWALL: Array[Vector2] = [
 	Vector2(0.437, 0.185), Vector2(0.441, 0.39), Vector2(0.447, 0.48), Vector2(0.47, 0.532), Vector2(0.52, 0.545),
 	Vector2(0.575, 0.56), Vector2(0.572, 0.63), Vector2(0.562, 0.685), Vector2(0.543, 0.75), Vector2(0.543, 0.775), Vector2(0.0, 0.775)]
 const TIN_Y := 0.185
+## The floor of a car with an underside of its own, where a stand goes.
+const UNDER_FLOOR := 0.13
 ## The tin beside the cylinders, back to front: Z, and its inner and outer edges, the inner
 ## one along the engine's own tin and the outer one along the wheel tub. The real car's goes
 ## on round behind the engine; that is left out, as it hides the crankcase, the bottom of the
@@ -30,6 +33,10 @@ const SIDE_TIN: Array[Vector3] = [
 var car: Node3D
 ## The tin comes off the car with the engine.
 var tin: Node3D
+var _tin_rest := Transform3D.IDENTITY
+## The back axle in the car's space.
+var _axle := Vector3.ZERO
+var _under_body: bool = false
 
 
 ## Builds the player's car, or the rival's in `peek` (GameState.hood_peek), and moves this
@@ -50,12 +57,20 @@ func build(crank_y: float, peek: Dictionary) -> void:
 	add_child(car)
 	# The nose is +Z in the car's space.
 	rotation.y = PI * 0.5
-	position = Vector3(_Transaxle.FACE_MM * 0.001, crank_y, 0.0) + _Transaxle.AXLE - basis * _back_axle(spec)
+	_axle = _back_axle(spec)
+	_under_body = bool(spec.get("under_body", false))
+	position = Vector3(_Transaxle.FACE_MM * 0.001, crank_y, 0.0) + _Transaxle.AXLE - basis * _axle
 	if not bool(car.call(&"open_engine_lid")):
 		var body := car.get_node_or_null("CarBody")
 		if body != null and body.has_signal(&"stl_loaded"):
 			body.connect(&"stl_loaded", func(_loaded: Variant) -> void: car.call(&"open_engine_lid"))
-	_build_metal()
+	var own := str((spec.get("engine_lid", {}) as Dictionary).get("tin", ""))
+	if own.is_empty():
+		_build_metal()
+	else:
+		tin = car.find_child(own, true, false) as Node3D
+	if tin != null:
+		_tin_rest = tin.transform
 
 
 ## The middle of the back axle in the car's space.
@@ -76,6 +91,10 @@ func stand_points() -> Array[Vector3]:
 	if car == null:
 		return out
 	for side: float in [-1.0, 1.0]:
+		if _under_body:
+			out.append(global_transform * Vector3(0.36 * side, _axle.y - 0.04, _axle.z + 0.406))
+			out.append(global_transform * Vector3(0.5 * side, UNDER_FLOOR, _axle.z + 1.7))
+			continue
 		out.append(global_transform * Vector3(0.43 * side, 0.3, -0.85))
 		out.append(global_transform * Vector3(0.3 * side, 0.22, 1.28))
 	return out
@@ -83,7 +102,7 @@ func stand_points() -> Array[Vector3]:
 
 ## Puts the tin `offset` meters from its place on the car, in world space.
 func place_tin(offset: Vector3) -> void:
-	tin.position = _body_origin() + global_transform.basis.inverse() * offset
+	tin.position = _tin_rest.origin + global_transform.basis.inverse() * offset
 
 
 func _body_origin() -> Vector3:
@@ -152,7 +171,7 @@ func solid_faces() -> PackedVector3Array:
 	var out := PackedVector3Array()
 	if car == null:
 		return out
-	var limit := global_transform.origin.x + FIREWALL_Z + 0.3
+	var limit := global_transform.origin.x + _axle.z + 0.2
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var m := node as MeshInstance3D
 		if m.mesh == null or not m.is_visible_in_tree():

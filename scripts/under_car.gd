@@ -10,6 +10,7 @@ extends Node3D
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
 const _Transaxle := preload("res://scripts/transaxle.gd")
+const _CarScene := preload("res://scenes/car_vehicle_visual.tscn")
 
 ## Engine models are built about four and a half times real size.
 const ENGINE_SCALE := 0.22
@@ -745,6 +746,9 @@ func _build_chassis() -> void:
 	floor.mesh = plane
 	floor.material_override = concrete
 	add_child(floor)
+	if _rear and bool(GameState.car_spec.get("under_body", false)):
+		_build_own_chassis(frame, stand)
+		return
 	if _rear:
 		_build_rear_chassis(under, frame, paint, chrome, rubber, rim, stand)
 		return
@@ -869,6 +873,36 @@ func _build_rear_chassis(under: Material, frame: Material, paint: Material, chro
 		_box(self, Vector3(0.06, 0.09, 1.4), Vector3(_front_x - 0.82, AXLE_Y + 0.02, 0.0), chrome)
 	if not GameState.bumper_stripped("rear"):
 		_box(self, Vector3(0.06, 0.09, 1.4), Vector3(_engine_rear + 0.82, AXLE_Y + 0.02, 0.0), chrome)
+
+
+## A car whose model is finished underneath: the model itself, on its wheels, less the tin
+## that goes with the engine when that is out. The front axle and the brakes are drawn here.
+func _build_own_chassis(frame: Material, stand: Material) -> void:
+	var car := _CarScene.instantiate() as Node3D
+	add_child(car)
+	var axle := Vector3.ZERO
+	for mount: Dictionary in (GameState.car_spec.get("wheels", {}) as Dictionary).get("mounts", []):
+		if str(mount.get("node", "")).begins_with("WheelBack"):
+			axle = Vector3(0.0, (mount["position"] as Vector3).y, (mount["position"] as Vector3).z)
+	# Its nose is +Z in its own space and -X here.
+	var turn := Basis(Vector3.UP, -PI * 0.5)
+	car.transform = Transform3D(turn, Vector3(_rear_x, AXLE_Y, 0.0) - turn * axle)
+	var tin := car.find_child(str((GameState.car_spec.get("engine_lid", {}) as Dictionary).get("tin", "")), true, false) as Node3D
+	if tin != null:
+		tin.visible = GameState.has_engine()
+	var tube := _on_transaxle(_Transaxle.TUBE)
+	var beam_x := _front_x - 0.13
+	var out := _Transaxle.shortened()
+	for y: float in [-0.075, 0.075]:
+		_cylinder_z(self, 0.032, 0.92 - out * 2.0, Vector3(beam_x, AXLE_Y + y, 0.0), frame)
+	for z: float in [-0.44 + out, -0.2, 0.2, 0.44 - out]:
+		_box(self, Vector3(0.05, 0.24, 0.02), Vector3(beam_x, AXLE_Y, z), frame)
+	for side: float in [-1.0, 1.0]:
+		for axle_x: float in [_front_x, _rear_x]:
+			_cylinder_z(self, 0.13, 0.05, Vector3(axle_x, AXLE_Y, (0.625 - out) * side), frame)
+		_tube(self, Vector3(beam_x + 0.17, AXLE_Y + 0.02, 0.06 * side), Vector3(_front_x + 0.1, AXLE_Y - 0.03, (0.57 - out) * side), 0.011, frame)
+		_jack_stand(Vector3(tube.x, tube.y - 0.036, (0.43 - out) * side), stand)
+		_jack_stand(Vector3(beam_x, AXLE_Y - 0.11, 0.3 * side), stand)
 
 
 ## Half a ball drawn out over a wheel, in the car's paint.
@@ -1182,13 +1216,14 @@ func _build_torsion(rig: Node3D, style: String) -> void:
 	var plates := 1 if int(_SPRING_LEAVES.get(style, 2)) < 3 else 2
 	for side: float in [-1.0, 1.0]:
 		for i in plates:
-			var z := (_Transaxle.PLATE_Z - 0.011 * float(i)) * side
+			var z := (_Transaxle.PLATE_Z - _Transaxle.shortened() - 0.011 * float(i)) * side
 			_box(rig, Vector3(axle.x - tube.x + 0.03, 0.062 - 0.012 * float(i), 0.008), Vector3((axle.x + tube.x) * 0.5 + 0.015, (axle.y + tube.y) * 0.5, z), mat)
-		_cylinder_z(rig, 0.056, 0.03, Vector3(tube.x, tube.y, 0.52 * side), mat)
+		var in_by := _Transaxle.shortened()
+		_cylinder_z(rig, 0.056, 0.03, Vector3(tube.x, tube.y, (0.52 - in_by) * side), mat)
 		for y: float in [-0.075, 0.075]:
-			var from := Vector3(_front_x - 0.13, AXLE_Y + y, 0.49 * side)
+			var from := Vector3(_front_x - 0.13, AXLE_Y + y, (0.49 - in_by) * side)
 			_cylinder_z(rig, 0.036, 0.04, from, mat)
-			_tube(rig, from, Vector3(_front_x, AXLE_Y + y * 0.86, 0.53 * side), 0.018, mat)
+			_tube(rig, from, Vector3(_front_x, AXLE_Y + y * 0.86, (0.53 - in_by) * side), 0.018, mat)
 
 
 ## A Beetle's shock absorbers: up from the lugs under the back axle's bearing housings, and
@@ -1197,10 +1232,11 @@ func _build_rear_engine_shocks(rig: Node3D, style: String) -> void:
 	var body := _mat(_SHOCK_COLORS.get(style, _SHOCK_COLORS["stock"]), 0.4, 0.45)
 	var rod := _mat(_CHROME, 0.9, 0.2)
 	for side: float in [-1.0, 1.0]:
-		var lug := _on_transaxle(Vector3(_Transaxle.SHOCK_LUG.x, _Transaxle.SHOCK_LUG.y, _Transaxle.SHOCK_LUG.z * side))
+		var in_by := _Transaxle.shortened()
+		var lug := _on_transaxle(Vector3(_Transaxle.SHOCK_LUG.x, _Transaxle.SHOCK_LUG.y, (_Transaxle.SHOCK_LUG.z - in_by) * side))
 		for ends: Array in [
 				[lug, lug + Vector3(0.05, 0.36, -0.03 * signf(lug.z))],
-				[Vector3(_front_x - 0.03, AXLE_Y - 0.06, 0.56 * side), Vector3(_front_x - 0.07, AXLE_Y + 0.28, 0.53 * side)]]:
+				[Vector3(_front_x - 0.03, AXLE_Y - 0.06, (0.56 - in_by) * side), Vector3(_front_x - 0.07, AXLE_Y + 0.28, (0.53 - in_by) * side)]]:
 			var bottom: Vector3 = ends[0]
 			var top: Vector3 = ends[1]
 			var middle := top.lerp(bottom, 0.45)
@@ -1668,7 +1704,7 @@ func _build_flat_exhaust(rig: Node3D, part: Dictionary, shroud: bool) -> void:
 	var nodes: Array[String] = ["exhaust"]
 	if shroud:
 		nodes.append("heater_hoses")
-	var model := _flat_nodes(rig, str(part.get("model", _EngineAssembly.VW_MODEL)), nodes)
+	var model := _flat_nodes(rig, str(part.get("model", _EngineAssembly.flat_model(GameState.get_equipped_engine()))), nodes)
 	if model == null or shroud:
 		return
 	for node in model.find_children("exhaust_caps*", "MeshInstance3D", true, false):

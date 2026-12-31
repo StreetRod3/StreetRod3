@@ -102,6 +102,8 @@ Two versions, both from `tools/syrena_to_glb.py`: the full one is in `full/`, ou
 | Wheel with its cover, each | 87,896 | 24,300 |
 | Tire, each | 73,602 | 12,524 |
 
+In the game it is the "Syrena Sport replica" and the newspaper calls it VW based (`review/in-game.png`).
+
 Still to come: textures.
 
 ## The real car

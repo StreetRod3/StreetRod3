@@ -258,6 +258,9 @@ func _make_car_card(car: Dictionary) -> Control:
 		box.modulate = Color(0.96, 0.84, 0.58, 1)
 	box.add_child(_heading(str(car.get("name", "Car"))))
 	var bits: Array[String] = [_car_line(car_id)]
+	# What the paper has to say of the car itself comes first.
+	if car.has("ad"):
+		bits.push_front(str(car["ad"]))
 	bits.append_array(GameState.newspaper_car_part_names(car_id))
 	box.add_child(_body(", ".join(bits)))
 	var btn := _ink_button()

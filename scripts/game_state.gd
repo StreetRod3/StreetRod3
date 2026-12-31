@@ -737,6 +737,8 @@ func engine_fit_trouble(engine: Dictionary) -> String:
 		if mounts_for(family).is_empty():
 			return "A %s only goes in a %s." % [family_name(family), family_make(family)]
 		return "A %s won't go in a %s car without engine mounts for it." % [family_name(family), make]
+	if bool(engine.get("tall", false)) and bool(car_spec.get("low_lid", false)):
+		return "It stands too tall to shut the lid over. This car takes the engine with flat cooling."
 	var box_make := str(get_equipped_gearbox().get("make", "")) if has_gearbox() else ""
 	var engine_mk := engine_make(engine)
 	if not box_make.is_empty() and not engine_mk.is_empty() and box_make != driveline_make(engine_mk):
@@ -764,7 +766,24 @@ func gearbox_fit_trouble(box: Dictionary) -> String:
 	return "A %s transmission won't fit this %s car." % [box_make, make]
 
 
-## Why `part` cannot go on the active car for its family or make, or "".
+## Whether a flat-four has the Type 3's flat fan housing on the end of its crank instead of
+## the upright one over it (`cooling` "flat" in the parts register).
+static func flat_cooled(engine: Dictionary) -> bool:
+	return str(engine.get("cooling", "")) == "flat"
+
+
+## Why there is no room for `part` on `engine` in the car of `spec`, or "": a part with
+## `cooling` "upright" runs where the flat fan housing is, and one that is `tall` does not
+## go under a `low_lid`.
+static func room_trouble(part: Dictionary, engine: Dictionary, spec: Dictionary) -> String:
+	if str(part.get("cooling", "")) == "upright" and flat_cooled(engine):
+		return "That only goes on a flat-four with the upright fan housing. This one's is flat, and in the way."
+	if bool(part.get("tall", false)) and bool(spec.get("low_lid", false)):
+		return "That stands too tall to shut this car's engine lid over."
+	return ""
+
+
+## Why `part` cannot go on the active car for its family or make, or for room, or "".
 func part_fit_trouble(part: Dictionary) -> String:
 	var kind := str(part.get("slot", ""))
 	var family := engine_family(part)
@@ -777,6 +796,9 @@ func part_fit_trouble(part: Dictionary) -> String:
 		var fitted := engine_family(get_equipped_engine())
 		if not fitted.is_empty() and fitted != family:
 			return "That part is for a %s, not the %s in the car." % [family_name(family), family_name(fitted)]
+		var room := room_trouble(part, get_equipped_engine(), car_spec)
+		if not room.is_empty():
+			return room
 	var make := str(part.get("make", ""))
 	var car_mk := car_make(current_car_id)
 	if MAKE_SLOTS.has(kind) and not make.is_empty() and not car_mk.is_empty() and make != driveline_make(car_mk):
@@ -915,6 +937,8 @@ func _refit_family_parts(slots: Dictionary, engine_id: String) -> void:
 		if not slots.has(slot) or str(slots[slot]) == NO_PART_ID:
 			continue
 		var mapped := part_for_family(str(slots[slot]), family)
+		if not mapped.is_empty() and not room_trouble(listing_by_id(PARTS, mapped), listing_by_id(ENGINES, engine_id), {}).is_empty():
+			mapped = ""
 		slots[slot] = mapped if not mapped.is_empty() else str(stock[slot])
 	_fill_family_only(slots, engine_id)
 
@@ -1991,6 +2015,8 @@ func _build_on(rec: Dictionary, part_id: String) -> bool:
 	var family := engine_family(listing_by_id(ENGINES, str(rec["engine_id"])))
 	if slot.is_empty() or (EXHAUST_SLOTS.has(slot) and _family_exhaust_in_one(family)):
 		return false
+	if not _room_on(rec, part):
+		return false
 	match slot:
 		SLOT_INTAKE:
 			slots[SLOT_INTAKE] = part_id
@@ -2027,6 +2053,11 @@ func _build_on(rec: Dictionary, part_id: String) -> bool:
 		_:
 			slots[slot] = part_id
 	return true
+
+
+## Whether there is room for `part` on the car `rec` being built.
+func _room_on(rec: Dictionary, part: Dictionary) -> bool:
+	return room_trouble(part, listing_by_id(ENGINES, str(rec["engine_id"])), _CarFile.load_path(car_file_path(str(rec["model_id"])))).is_empty()
 
 
 ## As many barrels as the pads take, on the same studs: `pattern` names a base only its own
@@ -2106,7 +2137,8 @@ func _build_better(rec: Dictionary, slot: String) -> bool:
 	for part in PARTS:
 		if str(part.get("slot", "")) == slot and int(part.get("price", 0)) > now \
 				and not part.has("shop") and str(part.get("style", "")) != "gasser" \
-				and str(part.get("family", family)) == family and str(part.get("make", make)) == make:
+				and str(part.get("family", family)) == family and str(part.get("make", make)) == make \
+				and _room_on(rec, part):
 			better.append(str(part["id"]))
 	return not better.is_empty() and _build_on(rec, better.pick_random())
 
@@ -3949,6 +3981,8 @@ func part_detail(part: Dictionary) -> String:
 	if bool(part.get("mounts", false)):
 		return "puts a %s in any front-engine car" % fits
 	var detail := _part_stats_text(part)
+	if str(part.get("cooling", "")) == "upright" and not bool(part.get("stock", false)):
+		fits += " with the upright fan housing"
 	return detail if fits.is_empty() else "%s   for %s" % [detail, fits]
 
 

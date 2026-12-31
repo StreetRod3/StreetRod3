@@ -1968,7 +1968,7 @@ class FlatLayout:
 	var nodes_distributor: Array[String] = ["distributor"]
 	var nodes_wires: Array[String] = ["plug_wire"]
 	## The shroud, the fan and generator in it, and what hangs on it.
-	var nodes_front: Array[String] = ["belt", "generator", "pulley_generator", "pulley_bolts_generator", "cooling_fan", "fan_shroud", "oil_filler_cap", "heater_hoses", "coil"]
+	var nodes_front: Array[String] = ["belt", "generator", "pulley_generator", "pulley_bolts_generator", "cooling_fan", "fan_shroud", "oil_filler_cap", "oil_filler_box", "heater_hoses", "coil"]
 	var nodes_balancer: Array[String] = ["pulley_crank", "pulley_bolts_crank"]
 	var nodes_exhaust: Array[String] = ["exhaust"]
 	## The hoses from the shroud to the stock exhaust's heater boxes, and what closes the
@@ -2010,17 +2010,36 @@ const VW_FAMILY := "vw-flat4"
 ## How far the middle of the flat-four's timing marks leans to the car's left, in degrees.
 const FLAT_MARKS_LEAN := 20.0
 const VW_MODEL := "res://assets/parts/engine-vw-1600.glb"
+## The same engine with the Type 3's flat cooling (`cooling` "flat" in the parts register):
+## the fan is on the end of the crank, so the belt and pulley are farther out.
+const VW_FLAT_MODEL := "res://assets/parts/engine-vw-1600-pancake.glb"
 
 static var _vw: FlatLayout
+static var _vw_flat: FlatLayout
 
 
 ## The layout of `engine`'s model when it is a flat-four, else null.
 static func flat_of(engine: Dictionary) -> FlatLayout:
 	if GameState.engine_family(engine) != VW_FAMILY:
 		return null
+	if GameState.flat_cooled(engine):
+		if _vw_flat == null:
+			_vw_flat = _vw_layout()
+			_vw_flat.model = VW_FLAT_MODEL
+			_vw_flat.belt_x = -262.0
+			_vw_flat.pulley_front = -274.0
+			_vw_flat.pulley_r = 84.0
+		return _vw_flat
 	if _vw == null:
 		_vw = _vw_layout()
 	return _vw
+
+
+## The model the stock pieces of a flat-four come from: `engine`'s, or the plain one's when
+## it is some other engine.
+static func flat_model(engine: Dictionary) -> String:
+	var flat := flat_of(engine)
+	return flat.model if flat != null else VW_MODEL
 
 
 static func _vw_layout() -> FlatLayout:

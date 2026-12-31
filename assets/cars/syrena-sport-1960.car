@@ -1,0 +1,92 @@
+{
+  "id": "syrena-sport-1960",
+  "name": "Syrena Sport replica",
+  "make": "VW",
+  "rear_engine": true,
+  "low_lid": true,
+  "short_axles": true,
+  "under_body": true,
+  "model": {
+    "path": "res://assets/cars/syrena-sport-1960.glb",
+    "position": [0.0, 0.0, 0.0],
+    "height": 1.1996,
+    "ground_clearance": 0.1296,
+    "paint": {"metallic": 0.1, "roughness": 0.12, "clearcoat": 1.0, "clearcoat_roughness": 0.02}
+  },
+  "register": "res://assets/parts/parts.register",
+  "wheels": {
+    "narrow": true,
+    "mounts": [
+      {
+        "node": "WheelFrontLeft",
+        "position": [-0.6, 0.3255, 1.2535],
+        "rotation": [0, 180, 90]
+      },
+      {
+        "node": "WheelFrontRight",
+        "position": [0.6, 0.3255, 1.2535],
+        "rotation": [0, 180, -90]
+      },
+      {
+        "node": "WheelBackLeft",
+        "position": [-0.6, 0.3255, -1.0494],
+        "rotation": [0, 180, 90]
+      },
+      {
+        "node": "WheelBackRight",
+        "position": [0.6, 0.3255, -1.0494],
+        "rotation": [0, 180, -90]
+      }
+    ]
+  },
+  "parts": {
+    "engine": "vw-1600-flat",
+    "transmission": "gb_vw4",
+    "wheels": "wheel-syrena"
+  },
+  "options": {
+    "hot_rod": {
+      "chance": 0.2
+    }
+  },
+  "driver": {
+    "position": [0.267, 0.98, -0.36]
+  },
+  "cameras": {
+    "far": {
+      "position": [0.0, 2.6, -9.6],
+      "pitch": -14.0,
+      "fov": 68.0
+    },
+    "close": {
+      "position": [0.0, 1.9, -5.8],
+      "pitch": -10.0,
+      "fov": 70.0
+    },
+    "cockpit": {
+      "position": [0.267, 1.02, -0.34],
+      "pitch": -2.0,
+      "fov": 72.0
+    },
+    "bumper": {
+      "position": [0.0, 0.55, 2.05],
+      "pitch": -1.0,
+      "fov": 72.0
+    }
+  },
+  "bumpers": {
+    "rear": {"node": "bumper_rear", "mass": 7.0}
+  },
+  "engine_lid": {"node": "engine_lid", "hinge": [0.0, 0.795, -1.198], "open": 62, "tin": "bay_tin"},
+  "plates": {
+    "front": {"position": [0.0, 0.361, 1.946], "normal": [0.0, 0.1, 0.995]},
+    "rear": {"position": [0.0, 0.478, -1.8655], "normal": [0.0, 0.0, -1.0]}
+  },
+  "chassis": {
+    "mass": 720,
+    "wheelbase": 2.303,
+    "cg_height": 0.46,
+    "front_axle_fraction": 0.43,
+    "max_steer_deg": 32
+  }
+}

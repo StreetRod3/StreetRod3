@@ -9,6 +9,9 @@ extends RefCounted
 
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
 const MODEL := "res://assets/parts/vw-transaxle.glb"
+## The same with SHORT out of each axle, for a car file with `short_axles`.
+const MODEL_SHORT := "res://assets/parts/vw-transaxle-short.glb"
+const SHORT := 0.05
 const MAKE := "VW"
 const ENGINE_SCALE := 0.22
 const CRANK_Z := -0.36
@@ -48,13 +51,20 @@ static func in_car() -> bool:
 	return not GameState.has_gearbox() or is_transaxle(GameState.get_equipped_gearbox())
 
 
-## The bodies whose names start with one of `keep` and with none of `drop`.
-static func build(keep: Array[String], drop: Array[String] = []) -> Node3D:
+## How much shorter than a Beetle's the active car's axles are, each side.
+static func shortened() -> float:
+	return SHORT if bool(GameState.car_spec.get("short_axles", false)) else 0.0
+
+
+## The bodies whose names start with one of `keep` and with none of `drop`. `short` is
+## whether the axles are the short ones, the active car's if not said.
+static func build(keep: Array[String], drop: Array[String] = [], short: bool = shortened() > 0.0) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Transaxle"
-	var packed := load(MODEL) as PackedScene
+	var path := MODEL_SHORT if short else MODEL
+	var packed := load(path) as PackedScene
 	if packed == null:
-		push_warning("Transaxle model missing: %s" % MODEL)
+		push_warning("Transaxle model missing: %s" % path)
 		return root
 	var model := packed.instantiate() as Node3D
 	for node in model.find_children("*", "MeshInstance3D", true, false):

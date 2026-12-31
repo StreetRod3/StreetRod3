@@ -829,8 +829,8 @@ func _build_rear_bay() -> void:
 		for i in horn.size() - 1:
 			_bar(self, horn[i], horn[i + 1], 0.02, frame)
 	# The far side's spring plate, which the bearing housing hangs on.
-	var plate_from := Vector3(TUBE_X, y + _Transaxle.TUBE.y, _Transaxle.PLATE_Z)
-	var plate_to := Vector3(_Transaxle.AXLE.x - 0.03, y + _Transaxle.AXLE.y, _Transaxle.PLATE_Z)
+	var plate_from := Vector3(TUBE_X, y + _Transaxle.TUBE.y, _Transaxle.PLATE_Z - _Transaxle.shortened())
+	var plate_to := Vector3(_Transaxle.AXLE.x - 0.03, y + _Transaxle.AXLE.y, _Transaxle.PLATE_Z - _Transaxle.shortened())
 	_box(self, Vector3(plate_from.x - plate_to.x, 0.06, 0.008), (plate_from + plate_to) * 0.5, frame)
 	# A lamp hung by the nuts, up between the axle and the cylinder head.
 	var lamp := OmniLight3D.new()

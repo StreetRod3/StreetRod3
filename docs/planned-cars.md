@@ -103,6 +103,7 @@ A car in more than one game is listed once. The 1963 Corvette is SR1's car 5, Th
 - [x] 1956 Ford F-100 Panel
 - [x] 1957 Ford Fairlane 500 police car
 - [x] 1960 Corvette
+- [x] 1960 FSO Syrena Sport (a VW based replica)
 - [x] 1963 Chevy C10
 - [x] 1965 Jeep Dispatcher
 - [x] 1965 Shelby Cobra

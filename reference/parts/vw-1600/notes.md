@@ -82,7 +82,7 @@ In the Syrena the crank is 380.5 mm up, over the drawing's back axle. The Kadron
 | Bare engine: case, cylinders, pistons, heads, rocker gear, covers, pushrod tubes, flywheel | Done, `review/bare-engine.png` |
 | Stock dress: tin, shroud, fan, oil cooler, generator, belt, distributor, coil, wires, fuel pump, intake, Solex, air cleaner, muffler, heat exchangers, hoses | Done, `review/stock-engine.png` |
 | Dual Kadrons with manifolds, linkage, fuel hoses and air cleaners (`make_vw.py kadrons`) | Done, `review/kadrons.png` |
-| Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`; `transaxle-short` has the axles 50 mm shorter a side, for the Syrena Sport, and isn't in the game yet) | Done, `review/transaxle.png` |
+| Transaxle with its axle tubes, starter and clutch release (`make_vw.py transaxle`; `transaxle-short` has the axles 50 mm shorter a side, for the Syrena Sport; in the game) | Done, `review/transaxle.png` |
 | Speed parts: dual Webers, finned covers, header with a stinger or a muffler, 009 distributor, 88 and 94 mm barrels (`make_vw.py idas`, `covers`, `stinger`, `muffler`, `distributor`, `bigbore88`, `bigbore94`) | Done, `review/speed-parts.png`; in the game |
 | In the game: the parts, the hood and timing screens | Done, `review/hood-screen.png` |
 | In the game: the under-car and transmission screens | Done, `review/under-car.png`, `review/transmission-screen.png` |

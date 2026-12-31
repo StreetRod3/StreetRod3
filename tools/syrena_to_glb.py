@@ -4,7 +4,8 @@
     python3 tools/syrena_to_glb.py reference/cars/syrena/full/syrena-sport-1960.glb
     python3 tools/syrena_to_glb.py --game assets/cars/syrena-sport-1960.glb
 
---game is the same car in a quarter of the triangles (tools/syrena_light.py); it needs Blender.
+--game is the same car in a quarter of the triangles (tools/syrena_light.py), its colors in a
+texture that marks the paint, as the game wants them; it needs Blender.
 
 Source: reference/cars/syrena/Syrena_Sport.gltf, the outer body as one untextured piece, by
 Krzysztof Gorecki. Everything it lacks is built here from numbers read off the 1961 scale
@@ -91,8 +92,14 @@ TAIL_W, TAIL_H = 23.0, 30.0
 # the metal behind them.
 PLATES = {'front': ((0.0, 0.361, 1.946), (0.0, 0.1, 0.995)), 'rear': ((0.0, 0.478, -1.8655), (0.0, 0.0, -1.0))}
 PLATE_SIZE = (0.3028, 0.1504)
+SIDES = {1: 'left', -1: 'right'}
+# The pieces of the car the game has a use for on their own, by what their parts' keys start
+# with: what strips, opens, comes off with the engine and blinks.
+NODES = {'bumper': 'bumper_rear', 'lid:': 'engine_lid', 'tin:': 'bay_tin',
+         **{f'indicator_{end}_{side}:': f'indicator_{end}_{side}' for end in ('front', 'rear') for side in ('left', 'right')}}
 CREASE = 38.0                   # degrees; sharper edges than this show
 GAME_TOLERANCE = 0.0008         # how far --game may move a surface
+CELL = 64                       # pixels to a color in the game's palette
 
 MATERIALS = {
     'paint': ((0.62, 0.075, 0.03), 0.0, 0.18, 1.0),
@@ -436,7 +443,7 @@ def nose(shell, parts):
         c[2] = depth(c[0])
         frame = (c, (0, 0, 1), (1, 0, 0))
         parts['chrome'].append(revolve([(0.030, -0.03), (0.032, 0.012), (0.030, 0.019), (0.026, 0.020), (0.024, 0.014)], frame, 28))
-        parts['lens'].append(revolve([(0.0255, 0.014), (0.022, 0.022), (0.014, 0.028), (0.0, 0.031)], frame, 28))
+        parts[f'indicator_front_{SIDES[side]}:lens'].append(revolve([(0.0255, 0.014), (0.022, 0.022), (0.014, 0.028), (0.0, 0.031)], frame, 28))
         parts['aluminum'].append(revolve([(0.025, 0.013), (0.012, 0.003), (0.0, 0.0)], frame, 28))
         # Headlights in the fenders' cups.
         ring = [r for r in shell.runs[3:] if len(r) < 60 and np.sign(r[:, 0].mean()) == side and abs(r[:, 0].mean()) > 0.4][0]
@@ -497,7 +504,8 @@ def tail(shell, parts):
                     prism([(-w, -0.002), (w, -0.002), (w, 0.002), (-w, 0.002)], 0, 0.009, (c, right, up, out))]
     for name, meshes in lamp.items():
         for m in meshes:
-            parts[name] += [m, mirrored(m)]
+            for side, own in ((1, m), (-1, mirrored(m))):
+                parts[f'indicator_rear_{SIDES[side]}:amber' if name == 'amber' else name].append(own)
 
     # The bumper: one hand-made piece, its ends kicked up and carried around the fenders.
     line = np.array(BUMPER, float)
@@ -588,7 +596,8 @@ def body(shell, parts):
 def assemble():
     """The shell, everything on it by material, the steering wheel and the gauges."""
     shell = Shell()
-    parts = {k: [] for k in (*MATERIALS, 'bumper', 'bumper_dark', 'lid:paint', 'lid:chrome', 'tin:tin', 'tin:rubber', 'tin:aluminum')}
+    parts = {k: [] for k in (*MATERIALS, 'bumper', 'bumper_dark', 'lid:paint', 'lid:chrome', 'tin:tin', 'tin:rubber', 'tin:aluminum',
+                             *(f'{k}{"lens" if "front" in k else "amber"}' for k in NODES if k.startswith('indicator')))}
     body(shell, parts)
     greenhouse(shell, parts)
     side_trim(shell, parts)
@@ -625,22 +634,71 @@ def lightened(parts, steering):
     return light[0], (light[1], *steering[1:])
 
 
-def write(dst, parts, steering, dials):
+def palette(looks):
+    """The game's paint works by texture (car_paint_mask.gdshader): a square of color for each
+    opaque material, the paint's white with alpha 1 and the rest alpha 0, and their roughness
+    and metal in another. Returns both as PNGs and the middle of each one's square."""
+    from PIL import Image
+    from studebaker_to_glb import png_bytes
+    names = [k for k, v in looks.items() if v[3] == 1]
+    across = math.ceil(math.sqrt(len(names)))
+    color = Image.new('RGBA', (across * CELL, across * CELL))
+    orm = Image.new('RGB', color.size)
+    middle = {}
+    for i, name in enumerate(names):
+        rgb, metal, rough, _ = looks[name]
+        at = (i % across * CELL, i // across * CELL)
+        box = (*at, at[0] + CELL, at[1] + CELL)
+        srgb = [round(255 * (12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055)) for c in rgb]
+        color.paste((255, 255, 255, 255) if name == 'paint' else (*srgb, 0), box)
+        orm.paste((255, round(255 * rough), round(255 * metal)), box)
+        middle[name] = ((at[0] + CELL / 2) / color.width, (at[1] + CELL / 2) / color.height)
+    return png_bytes(color), png_bytes(orm), middle
+
+
+def write(dst, parts, steering, dials, game=False):
     from impala_dash import FACE_LIFT, NEEDLE_LIFT, face_mesh, pod_basis
     from studebaker_dash import _needle, quaternion
     from studebaker_to_glb import Gltf, share_corners
     out = Gltf()
     index = {}
-    for name, (color, metal, rough, alpha) in (MATERIALS | syrena_interior.MATERIALS).items():
+    looks = MATERIALS | syrena_interior.MATERIALS
+    middle = {}
+    if game:
+        *pngs, middle = palette(looks)
+        for png in pngs:
+            out.images.append(png)
+            out.textures.append(len(out.images) - 1)
+        out.materials.append({'name': 'syrena_palette', 'doubleSided': True, 'alphaMode': 'OPAQUE',
+                              'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicRoughnessTexture': {'index': 1}}})
+    for name, (color, metal, rough, alpha) in looks.items():
+        if name in middle:
+            index[name] = 0
+            continue
         index[name] = len(out.materials)
         m = {'name': name, 'doubleSided': True,
              'pbrMetallicRoughness': {'baseColorFactor': [*color, alpha], 'metallicFactor': metal, 'roughnessFactor': rough}}
         if alpha < 1:
             m['alphaMode'] = 'BLEND'
         out.materials.append(m)
-    index['bumper'], index['bumper_dark'] = index['chrome'], index['dark']
+    same = {'bumper': 'chrome', 'bumper_dark': 'dark'}
 
-    def primitive(tris, material, frame=None):
+    def primitives(group, frame=None):
+        """One for each of the file's materials, of {material: its triangles}."""
+        together = {}
+        for key, tris in group.items():
+            name = key.split(':')[-1]
+            name = same.get(name, name)
+            p, n = shaded(tris, key, frame)
+            uv = np.tile(np.float32(middle.get(name, (0, 0))), (len(p), 1))
+            together.setdefault(index[name], []).append((p, n, uv))
+        got = []
+        for material, pieces in together.items():
+            p, n, uv, i = share_corners(*(np.concatenate(a) for a in zip(*pieces)))
+            got.append(out.primitive(p, n, i, material, uv if game else None))
+        return got
+
+    def shaded(tris, key, frame):
         if isinstance(tris[0], tuple):      # shaded already
             tris, nrm = (np.concatenate(a) for a in zip(*tris))
         else:
@@ -648,23 +706,21 @@ def write(dst, parts, steering, dials):
             nrm = smooth_normals(tris, CREASE)
         if frame is not None:
             tris, nrm = (tris - frame[0]) @ frame[1], nrm @ frame[1]
-        p, n, _, i = share_corners(tris.reshape(-1, 3).astype(np.float32), nrm.reshape(-1, 3).astype(np.float32),
-                                   np.zeros((tris.size // 3, 2), np.float32))
-        count[material] = count.get(material, 0) + len(tris)
-        return out.primitive(p, n, i, index[material.split(':')[-1]])
+        count[key] = count.get(key, 0) + len(tris)
+        return tris.reshape(-1, 3).astype(np.float32), nrm.reshape(-1, 3).astype(np.float32)
 
     count = {}
     roots = []
-    for name, own in (('syrena-sport-1960', None), ('bumper_rear', 'bumper'), ('engine_lid', 'lid:'), ('bay_tin', 'tin:')):
-        mine = [k for k in parts if (k.startswith(own) if own else not k.startswith(('bumper', 'lid:', 'tin:')))]
-        roots.append(out.node(name, mesh=out.mesh(name, [primitive(parts[k], k) for k in mine])))
+    for name, own in (('syrena-sport-1960', None), *((name, own) for own, name in NODES.items())):
+        mine = {k: v for k, v in parts.items() if (k.startswith(own) if own else not k.startswith(tuple(NODES)))}
+        roots.append(out.node(name, mesh=out.mesh(name, primitives(mine))))
 
     # The steering wheel about its hub, +Z down the column.
     meshes, hub, axis = steering
     across = np.array([1.0, 0.0, 0.0]) - axis[0] * axis
     across /= np.linalg.norm(across)
     basis = np.stack([across, np.cross(axis, across), axis], 1)
-    mesh = out.mesh('driving_wheel_mesh', [primitive(m, k, (hub, basis)) for k, m in meshes.items()])
+    mesh = out.mesh('driving_wheel_mesh', primitives(meshes, (hub, basis)))
     roots.append(out.node('driving_wheel', translation=hub, rotation=quaternion(basis),
                           children=[out.node('driving_wheel_mesh', mesh=mesh)]))
 
@@ -710,4 +766,4 @@ if __name__ == '__main__':
     print('size', (every.max(0) - every.min(0)).round(3), 'm; top', every[:, 1].max().round(3), 'm above the ground')
     if game:
         built, wheel = lightened(built, wheel)
-    write(args[0], built, wheel, faces)
+    write(args[0], built, wheel, faces, game)

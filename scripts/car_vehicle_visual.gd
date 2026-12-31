@@ -17,6 +17,9 @@ static var _white_texture: ImageTexture
 ## Wheel parts are the wheel alone; the tires are drawn on them from this model unless the
 ## tire part names its own `model`.
 const _TIRE_MODEL := "res://assets/parts/tire-225-60r15.glb"
+## How wide a car with `wheels.narrow` has the wheels and tires that are drawn for the
+## others: a 145 mm tire for a 225. A wheel that names its own tire is as wide as it should be.
+const _NARROW := 145.0 / 225.0
 
 const TURN_SIGNAL_OFF_COLOR := Color(0.25, 0.15, 0.02, 1.0)
 const TURN_SIGNAL_ON_COLOR := Color(1.0, 0.7, 0.05, 1.0)
@@ -336,7 +339,7 @@ func _apply_car_file() -> void:
 		var mount: Dictionary = item
 		var wheel := get_node_or_null(str(mount.get("node", ""))) as Node3D
 		_apply_mount(wheel, wheel_path, mount, wheel_height)
-		_fit_tire(wheel, str(tires["model"]), bool(tires["shown"]))
+		_fit_tire(wheel, tires)
 
 
 func _set_overlay_wheels_visible(show: bool) -> void:
@@ -426,42 +429,44 @@ func apply_wheel_to_mount(mount: Node3D, wheel: Dictionary) -> void:
 	if mount is MeshInstance3D:
 		(mount as MeshInstance3D).scale = Vector3.ONE * wheel_scale
 	var tires := _tire_state(str(wheel.get("id", "")))
-	_fit_tire(mount, str(tires["model"]), bool(tires["shown"]))
+	_fit_tire(mount, tires)
 
 
 ## The tire model for a set of wheels and whether it has tires on: a catalog car always
 ## does; the player's fitted set when the tire slot is filled; a set off the car when tires
 ## are shelved with it.
 func _tire_state(wheel_id: String) -> Dictionary:
+	var own := str(GameState.listing_by_id(GameState.WHEELS, wheel_id).get("tire_model", ""))
+	var width := _NARROW if own.is_empty() and _narrow_wheels() else 1.0
 	if _previewing:
-		return {"model": _TIRE_MODEL, "shown": true}
+		return {"model": own if not own.is_empty() else _TIRE_MODEL, "shown": true, "width": width}
 	var tires: Dictionary
 	if wheel_id == GameState.equipped_wheel_id:
 		tires = GameState.slot_part(GameState.SLOT_TIRES)
 	else:
 		tires = GameState.listing_by_id(GameState.PARTS, GameState.shelved_wheel_tires_id(wheel_id))
-	return {"model": str(tires.get("model", _TIRE_MODEL)), "shown": not tires.is_empty()}
+	return {"model": own if not own.is_empty() else str(tires.get("model", _TIRE_MODEL)), "shown": not tires.is_empty(), "width": width}
 
 
 ## Puts a tire on a wheel node's model, shown or hidden. A hidden tire stays on, so the car
 ## sits at the same height and its wheels turn about the same axle with tires or without.
-## A wheel model loaded later gets the tire when it arrives.
-func _fit_tire(mount: Node3D, model_path: String, shown: bool) -> void:
+## A wheel model loaded later gets the tire when it arrives. `tires` is from `_tire_state()`,
+## and its `width` goes on wheel and tire alike.
+func _fit_tire(mount: Node3D, tires: Dictionary) -> void:
 	if mount == null:
 		return
-	mount.set_meta(&"tire_model", model_path)
-	mount.set_meta(&"tire_shown", shown)
+	mount.set_meta(&"tires", tires)
 	if not mount.has_meta(&"tire_watch") and mount.has_signal(&"stl_loaded"):
 		mount.set_meta(&"tire_watch", true)
 		mount.connect(&"stl_loaded", _on_wheel_model_loaded.bind(mount))
 	var model := _wheel_model(mount)
 	if model != null:
-		_place_tire(model, model_path, shown)
+		_place_tire(model, tires)
 
 
 func _on_wheel_model_loaded(model: Object, mount: Node3D) -> void:
-	if model is Node3D and mount.has_meta(&"tire_model"):
-		_place_tire(model as Node3D, str(mount.get_meta(&"tire_model")), bool(mount.get_meta(&"tire_shown", true)))
+	if model is Node3D and mount.has_meta(&"tires"):
+		_place_tire(model as Node3D, mount.get_meta(&"tires"))
 
 
 ## The wheel model a wheel node loaded, or null before it has.
@@ -474,7 +479,12 @@ func _wheel_model(mount: Node3D) -> Node3D:
 
 ## The tire goes under the wheel model, so it takes the model's turn onto the axle; both
 ## are real size and centered on the rim.
-func _place_tire(model: Node3D, model_path: String, shown: bool) -> void:
+func _place_tire(model: Node3D, tires: Dictionary) -> void:
+	var model_path := str(tires["model"])
+	if not model.has_meta(&"full_width"):
+		model.set_meta(&"full_width", model.basis)
+	# The axle is the model's X.
+	model.basis = (model.get_meta(&"full_width") as Basis) * Basis.from_scale(Vector3(float(tires["width"]), 1.0, 1.0))
 	var tire := model.get_node_or_null(^"Tire") as Node3D
 	if tire != null and str(tire.get_meta(&"model", "")) != model_path:
 		model.remove_child(tire)
@@ -489,7 +499,7 @@ func _place_tire(model: Node3D, model_path: String, shown: bool) -> void:
 		tire.name = "Tire"
 		tire.set_meta(&"model", model_path)
 		model.add_child(tire)
-	tire.visible = shown
+	tire.visible = bool(tires["shown"])
 
 
 ## The car file's `wheels.size`: how much bigger than the part this car's wheels are drawn.
@@ -498,6 +508,12 @@ func _wheel_size() -> float:
 	if typeof(wheels) != TYPE_DICTIONARY:
 		return 1.0
 	return float((wheels as Dictionary).get("size", 1.0))
+
+
+## Whether the car has no room for tires as wide as the others' (car file `wheels.narrow`).
+func _narrow_wheels() -> bool:
+	var wheels: Variant = _active_spec().get("wheels", {})
+	return typeof(wheels) == TYPE_DICTIONARY and bool((wheels as Dictionary).get("narrow", false))
 
 
 func _apply_wheel_scale() -> void:

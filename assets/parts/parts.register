@@ -425,10 +425,31 @@
       "cid": 97,
       "heads": 2,
       "badge": "1600",
+      "tall": true,
       "model": "res://assets/parts/engine-vw-1600.glb",
       "charger": "generator",
       "stock": {
         "carb": "carb-solex"
+      }
+    },
+    {
+      "id": "vw-1600-flat",
+      "make": "VW",
+      "family": "vw-flat4",
+      "name": "1600 flat-four with flat cooling",
+      "price": 340,
+      "hp": 55,
+      "vmax": 140,
+      "cid": 97,
+      "heads": 2,
+      "badge": "1600",
+      "cooling": "flat",
+      "model": "res://assets/parts/engine-vw-1600-pancake.glb",
+      "charger": "generator",
+      "stock": {
+        "intake": "intake-vw-kadron",
+        "carb": "carb-solex",
+        "carb_2": "carb-solex"
       }
     }
   ],
@@ -539,6 +560,16 @@
       "scale": 1.0,
       "height": 0,
       "mass": 28
+    },
+    {
+      "id": "wheel-syrena",
+      "name": "Narrow steel wheels with full covers",
+      "price": 110,
+      "path": "res://assets/parts/wheel-syrena-15x4.glb",
+      "tire_model": "res://assets/parts/tire-145-93r15.glb",
+      "scale": 1.0,
+      "height": 0,
+      "mass": 32
     }
   ],
   "cylinders": [
@@ -1519,6 +1550,7 @@
       "name": "VW single-port intake",
       "price": 60,
       "stock": true,
+      "cooling": "upright",
       "style": "vw",
       "carbs": 1,
       "barrels": 1,
@@ -1545,6 +1577,7 @@
       "name": "VW dual Weber intakes",
       "price": 160,
       "style": "vw-ida",
+      "tall": true,
       "carbs": 2,
       "barrels": 2,
       "pattern": "ida",
@@ -2042,6 +2075,7 @@
       "name": "VW header and muffler",
       "price": 130,
       "style": "header",
+      "cooling": "upright",
       "model": "res://assets/parts/vw-1600-header-muffler.glb",
       "loud_db": 2,
       "hp": 8,
@@ -2054,6 +2088,7 @@
       "name": "VW header with a stinger",
       "price": 140,
       "style": "header",
+      "cooling": "upright",
       "model": "res://assets/parts/vw-1600-header-stinger.glb",
       "loud_db": 6,
       "hp": 10,
