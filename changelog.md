@@ -836,3 +836,7 @@ The flat-cooled engine and the short transaxle are lighter in the game, 146,000 
 The Syrena has textures: brown pile carpet, artificial suede on the seats, dash and door panels, a perforated vinyl headliner, and undercoat in the wheel wells and underneath. `tools/syrena_cloth.py` draws them from numbers. The sides of its seats are smooth again, where simplifying the model had left dark facets.
 
 The Syrena's black roof is a hardtop that comes off. A click on the roof in the garage takes it off for $15, the rear window with it and the door windows rolled down, and a click on the open cabin puts it back. The windshield stays, with a chrome top rail of its own. The hardtop weighs 25 kg, which the car is without while it is off, each car keeps its own in saved games and on pink slips, and a rival drives with it off one time in three. A car file's new `hardtop` block says what comes off.
+
+## 2026-12-31
+
+When you take a plate away from House of Pleasure, the server says the dish in lowercase, as in the middle of a sentence. If your name is on the driving license, she puts a comma after the dish before your name.
