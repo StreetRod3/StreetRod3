@@ -51,7 +51,7 @@ The gauges: the speedometer is on the right and reads to 140 km/h, as on the pro
 
 What the drawing doesn't settle, and was chosen:
 
-- The back seat's cushion. The drawing has only a carpeted ledge there, but its plan leaves out the front seats too and the car was a 2+2. It is flat on top, 953 mm wide and 283 mm deep, trimmed like the front seats, with 53 to 65 cm of headroom from back to front.
+- The back seat's cushion. The drawing has only a carpeted ledge there, but its plan leaves out the front seats too and the car was a 2+2. It is flat on top, 953 mm wide and about 290 mm deep, trimmed like the front seats but with its light grey running back to the backrest, with 53 to 65 cm of headroom from back to front.
 - The orange on the seats is drawn as piping around the light grey insert; the drawing's labels point at that edge.
 - The turn signal stalk, the door pulls and the pedals' exact shapes.
 

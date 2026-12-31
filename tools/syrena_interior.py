@@ -414,9 +414,10 @@ def seats(c):
 
 def bench(c):
     """The back seat between the wheel housings, trimmed like the front ones: a flat top in the
-    back panel's pleats, piping round them and black edges. Its underside is hollow over the
+    back panel's pleats all the way back to it, piping down their sides and along the front, and
+    black edges. Its underside is hollow over the
     transaxle, and its front hangs down over the step."""
-    corners = [(731, 390, 2), (677, 390, 1), (676, 398, 2), (BENCH_FRONT + 1, 398, 4), (BENCH_FRONT, BENCH_TOP, 7), (731, BENCH_TOP, 5)]
+    corners = [(732.5, 390, 2), (677, 390, 1), (676, 398, 2), (BENCH_FRONT + 1, 398, 4), (BENCH_FRONT, BENCH_TOP, 7), (732.5, BENCH_TOP, 2)]
     line = []
     for i, (x, y, r) in enumerate(corners):     # each corner a curve between points r away from it
         p = np.array([x, y], float)
@@ -431,7 +432,7 @@ def bench(c):
     outn /= np.linalg.norm(outn, axis=1, keepdims=True)
     if ((line - line.mean(0)) * outn).sum() < 0:
         outn = -outn
-    i0, i1 = 33, 34 + len(top)      # the insert: from the front's round edge to near the back's
+    i0, i1 = 33, n - 1              # the insert: from the front's round edge to the backrest
     cut = 6.5 * PLEAT
     edge = BENCH_HALF - 7.0 * (1 - np.sin(np.linspace(0, math.pi / 2, 7)))
     across = np.r_[-edge[::-1], np.linspace(-cut, cut, 13 * 8 + 1), edge]
@@ -449,7 +450,7 @@ def bench(c):
     c.add('suede_grey', tri[grey].reshape(-1, 3, 3))
     c.add('suede_black', tri[~grey].reshape(-1, 3, 3))
     j0, j1 = int(np.argmin(np.abs(across + cut))), int(np.argmin(np.abs(across - cut)))
-    seam = np.concatenate([pts[j0:j1 + 1, i0], pts[j1, i0 + 1:i1 + 1], pts[j1 - 1:j0 - 1:-1, i1], pts[j0, i1 - 1:i0 - 1:-1]])
+    seam = np.concatenate([pts[j0, i1:i0:-1], pts[j0:j1 + 1, i0], pts[j1, i0 + 1:i1 + 1]])
     c.add('piping', tube(seam, 0.0032, 5, cap=False))
 
 
