@@ -21,7 +21,8 @@ wheel is its own `driving_wheel` node, its +Z down the column, the gauges are po
 needles as the game turns them, and the rear bumper is `bumper_rear`. The engine bay behind
 the back axle is in tools/syrena_bay.py; its lid is `engine_lid` and the tin that comes off with
 the engine `bay_tin`. The license plates' holders are here and the plates
-are the game's (PLATES). Textures are still to come.
+are the game's (PLATES). The roof is `hardtop`, a piece that comes off with its headliner, its
+chrome, and the rear window, and the door windows are `glass_left` and `glass_right`.
 """
 import json
 import math
@@ -33,7 +34,7 @@ from scipy.interpolate import CubicSpline, PchipInterpolator
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from challenger_interior import (drop_degenerate, grid_tris, prism, revolve,  # noqa: E402
+from challenger_interior import (blob, drop_degenerate, grid_tris, prism, revolve,  # noqa: E402
                                  rounded_rect, smooth_normals, tube)
 import syrena_bay  # noqa: E402
 import syrena_cloth  # noqa: E402
@@ -66,6 +67,7 @@ ROOF = [
     [(0, 249, 731), (40, 250, 730.5), (79, 255, 727), (99, 262, 722), (119, 275, 713), (131, 291, 701.5), (141, 318, 681)],
 ]
 ROOF_THICK = 0.014
+RAIL_R = 0.0062        # the windshield frame's top rail
 
 ## The windshield pillar, foot and head (half, y, px).
 PILLAR = ((139.6, 310.5, 503.0), (122.0, 239.5, 560.0))
@@ -96,7 +98,8 @@ PLATE_SIZE = (0.3028, 0.1504)
 SIDES = {1: 'left', -1: 'right'}
 # The pieces of the car the game has a use for on their own, by what their parts' keys start
 # with: what strips, opens, comes off with the engine and blinks.
-NODES = {'bumper': 'bumper_rear', 'lid:': 'engine_lid', 'tin:': 'bay_tin',
+NODES = {'bumper': 'bumper_rear', 'lid:': 'engine_lid', 'tin:': 'bay_tin', 'top:': 'hardtop',
+         'glass_left:': 'glass_left', 'glass_right:': 'glass_right',
          **{f'indicator_{end}_{side}:': f'indicator_{end}_{side}' for end in ('front', 'rear') for side in ('left', 'right')}}
 CREASE = 38.0                   # degrees; sharper edges than this show
 GAME_TOLERANCE = 0.0008         # how far --game may move a surface
@@ -289,13 +292,15 @@ def facing(tris, way):
 # -------------------------------------------------------------------------------- parts
 
 def greenhouse(shell, parts):
+    """The windshield, the door glass, and the hardtop with its rear window (`top:`). What
+    is left with that off and the glass down has its own finished edges."""
     grid = roof_grid()
     n = grid_normals(grid)
     inner = grid - n * ROOF_THICK
-    parts['roof'].append(facing(grid_tris(grid), (0, 1, 0)))
-    parts['headliner'].append(facing(grid_tris(inner), (0, -1, 0)))
+    parts['top:roof'].append(facing(grid_tris(grid), (0, 1, 0)))
+    parts['top:headliner'].append(facing(grid_tris(inner), (0, -1, 0)))
     rim = [np.concatenate([a[0], a[1:, -1], a[-1, -2::-1], a[-2:0:-1, 0]]) for a in (grid, inner)]
-    parts['rubber'].append(grid_tris(np.array(rim), closed_u=True))
+    parts['top:rubber'].append(grid_tris(np.array(rim), closed_u=True))
 
     cowl = shell.runs[1]
     half, px = cowl[:, 0] / M, MID_PX - cowl[:, 2] / M
@@ -312,6 +317,8 @@ def greenhouse(shell, parts):
     parts['glass'].append(facing(grid_tris(between(base, header, 13, out * 0.012)), (0, 0.3, 1)))
     parts['rubber'] += [tube(base + [0, 0.003, 0], 0.008, 8), tube(header, 0.008, 8)]
     parts['chrome'].append(tube(resample(grid[0], 61) + [0, -0.004, 0.002], 0.0055, 8))
+    # The frame's top rail, inside the roof's front edge while that is on.
+    parts['chrome'].append(tube(resample((grid[0] + inner[0]) / 2, 61) + [0, -0.001, -0.005], RAIL_R, 12))
 
     # The wipers, parked: both lie toward the driver's side, one pivot either side of the middle.
     pane = between(base, header, 13, out * 0.012)
@@ -339,8 +346,12 @@ def greenhouse(shell, parts):
     arch = resample(inner[-1], 61)
     out = np.stack([low[:, 0] * 0.6, np.full(61, 0.25), np.full(61, -0.3)], 1)
     out /= np.linalg.norm(out, axis=1, keepdims=True)
-    parts['glass'].append(facing(grid_tris(between(low, arch, 13, out * 0.014)), (0, 0.5, -1)))
-    parts['rubber'] += [tube(low, 0.009, 8), tube(resample(grid[-1], 61), 0.006, 8)]
+    parts['top:glass'].append(facing(grid_tris(between(low, arch, 13, out * 0.014)), (0, 0.5, -1)))
+    parts['top:rubber'] += [tube(low, 0.009, 8), tube(resample(grid[-1], 61), 0.006, 8)]
+    # The molding round the opening that the hardtop sits on.
+    seat = cowl[px > 662]
+    seat = resample(seat[np.argsort(np.arctan2(seat[:, 0], -seat[:, 2] - 0.4))], 90)
+    parts['chrome'].append(tube(seat + [0, 0.001, 0], 0.0055, 8))
 
     # The door glass and its frame, one side and its mirror image.
     edge = grid[:, -1]
@@ -353,13 +364,19 @@ def greenhouse(shell, parts):
     middle = np.array([0.0, (GROUND - 278) * M, (MID_PX - 600) * M])
     middle[0] = 131.5 * M
     pane = np.stack([np.broadcast_to(middle, (len(outline), 3)), outline, np.roll(outline, -1, 0)], 1)
-    door = {'glass': [facing(pane, (1, 0, 0))]}
-    door['chrome'] = [tube(rail, 0.0065, 8), tube(resample(np.stack([foot, head]), 12) + [0.002, 0, 0.004], 0.009, 8)]
+    for side in SIDES:
+        parts[f'glass_{SIDES[side]}:glass'].append(facing(pane, (1, 0, 0)) if side > 0 else mirrored(facing(pane, (1, 0, 0))))
+    door = {'top:chrome': [tube(rail, 0.0065, 8)]}
+    door['chrome'] = [tube(resample(np.stack([foot, head]), 12) + [0.002, 0, 0.004], 0.009, 8)]
+    # The cap on the corner, where the top rail, the pillar, and its seal all end.
+    door['chrome'].append(blob((0.0125, 0.0095, 0.0185), head + [-0.002, -0.003, -0.006], e=(0.6, 0.7), nu=20, nv=12))
     inset = np.array([-0.004, -0.013, 0.0])
     gasket = np.concatenate([resample(np.stack([foot, head]), 12)[:-1] + [-0.004, 0, -0.016], rail[1:-1] + inset])
     aft = rail[1:-1, 2] < (MID_PX - 655) * M
     gasket[11:][aft] += [0, 0.008, 0.012]
-    door['rubber'] = [tube(gasket, 0.009, 8), tube(resample(np.concatenate([foot[None], sill, rail[-1:]]), 30), 0.006, 8)]
+    # The seal up the pillar stays with it, and the one along the roof goes with that.
+    door['rubber'] = [tube(gasket[:12], 0.009, 8), tube(resample(np.concatenate([foot[None], sill]), 30), 0.006, 8)]
+    door['top:rubber'] = [tube(gasket[11:], 0.009, 8)]
     for name, meshes in door.items():
         for m in meshes:
             parts[name] += [m, mirrored(m)]
@@ -599,6 +616,7 @@ def assemble():
     """The shell, everything on it by material, the steering wheel and the gauges."""
     shell = Shell()
     parts = {k: [] for k in (*MATERIALS, 'bumper', 'bumper_dark', 'lid:paint', 'lid:chrome', 'tin:tin', 'tin:rubber', 'tin:aluminum',
+                             'top:roof', 'top:headliner', 'top:rubber', 'top:glass', 'top:chrome', 'glass_left:glass', 'glass_right:glass',
                              *(f'{k}{"lens" if "front" in k else "amber"}' for k in NODES if k.startswith('indicator')))}
     body(shell, parts)
     greenhouse(shell, parts)

@@ -160,7 +160,7 @@ def doors(c):
     bottom = ends([447, 451, 458, 600, 608, 612], [385, 408, 411.5, 411.5, 407, 396], px)
     c.panel('suede_black', px, split, bottom, 1.6, rows=14)
     # A black seal down the door's edge.
-    y = np.linspace(321, 432, 14)
+    y = np.linspace(328, 432, 14)
     c.add('rubber', tube(c.car(wall(y) - 1.0, y, post(y) + 1.5), 0.011, 8), True)
     # Window crank and the door's pull.
     for pivot, tip, knob in (((513, 375), (519, 353), True), ((597, 366), (618, 368), False)):
@@ -221,6 +221,10 @@ def back(c, cowl):
         c.add(name, grid_tris(np.array([c.car(eh[s] - 0.3, ey[s] + 0.6, along[s]), c.car(eh[s] - 4, ey[s] + 0.6, along[s]),
                                         c.car(np.full_like(eh[s], WALL + 0.6), np.maximum(ey[s] + 2, 319.0), along[s]),
                                         c.car(np.full_like(eh[s], WALL), np.full_like(eh[s], 322.0), along[s])])), True)
+    # The door's seal goes on up and over it, on the line between the two.
+    h, y = eh[39], ey[39]
+    c.add('rubber', tube(c.car(np.array([wall(330.0) - 1.0, WALL - 1.0, WALL - 0.4, h - 4.5, h - 1.5]), np.array([330.0, 323.0, max(y + 1.0, 318.0), y - 0.4, y - 0.4]),
+                               np.array([653.5, 656.5, 657.5, 657.5, 657.5])), 0.007, 8), True)
 
 
 def dash(c, cowl):

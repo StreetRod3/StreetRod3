@@ -118,7 +118,7 @@ In the game it is the "Syrena Sport replica" and the newspaper calls it VW based
 ## Decisions (2026-12-30)
 
 - It is a kit car, a rebuilt Syrena Sport, since the one prototype was destroyed, so some liberties can be taken.
-- It gets the real car's fixed roof, in gloss black. An open version could come later.
+- The real car's roof was fixed. Here it is a hardtop in gloss black that comes off, and the rear window goes with it. The windshield stays, with a chrome top rail and corner caps, a chrome molding runs round the edge the hardtop sits on, and the door windows roll down. The model has all of this (`review/open.png`); taking it off in the game is still to come.
 - It runs a VW 1600 in the back, as many kit cars did, on the Beetle's transaxle. A small-block Ford up front was tried first and its air cleaner stood 10 cm out of the hood. Only VW engines fit it. The prototype's flat twin and front-wheel drive are not going to be made.
 - The engine has the Type 3's flat cooling, since the Beetle's shroud is 5 to 8 cm too tall for the trunk lid, and dual Kadrons (`reference/parts/vw-1600/notes.md`, "The flat cooling").
 
