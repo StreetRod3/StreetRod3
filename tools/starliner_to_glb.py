@@ -272,12 +272,13 @@ def panel(car, key, v, t, d_of, depth=0.7, way=None):
 
 
 def grille_shape(more=0.0):
-    """The hole in the skin for a grille. Along the top and the inner end a dark gap shows round the
-    frame; elsewhere the hole's edge is under it."""
-    o, under = (grille.on_car(grille.across(t))[:, :2] for t in (0.0, 0.3))
+    """The hole in the skin for a grille. Along the top and the inner end the hood's edge leaves a
+    dark gap round the frame. The fender sits tight against it, with the hole's edge underneath."""
+    edge, under = (grille.on_car(grille.across(t)) for t in (0.0, 0.3))
+    o, under = edge[:, :2], under[:, :2]
     way = o - under
     way /= np.linalg.norm(way, axis=1, keepdims=True)
-    show = np.clip(1.4 * way[:, 1] - 0.9 * way[:, 0], 0, 1) * np.clip((31.0 - o[:, 0]) / 7, 0, 1)
+    show = np.clip(1.4 * way[:, 1] - 0.9 * way[:, 0], 0, 1) * np.clip(hood(edge) / 0.12 + 0.5, 0, 1)
     return under + (o + (0.17 + more) * way - under) * show[:, None]
 
 
