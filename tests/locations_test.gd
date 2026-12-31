@@ -1,6 +1,6 @@
 extends SceneTree
 
-## California keeps Royal Rods. St. Louis is the same town without it. California's
+## California keeps Royal Rods. St. Louis has House of Pleasure instead. California's
 ## highway leaves from the east edge and St. Louis's from the west. Old scene paths
 ## follow the loaded town.
 
@@ -18,7 +18,9 @@ func _run() -> void:
 	state.set("location", "st-louis")
 	assert(str(state.call("_migrate_scene_path", "res://scenes/gas_station.tscn")) == "res://scenes/st-louis/gas_station.tscn")
 	assert(str(state.call("_migrate_scene_path", "res://scenes/royal_rods.tscn")) == "res://scenes/california/royal_rods.tscn")
+	assert(str(state.call("_migrate_scene_path", "res://scenes/house_of_pleasure.tscn")) == "res://scenes/st-louis/house_of_pleasure.tscn")
 	assert(str(state.call("scene_garage")) == "res://scenes/st-louis/garage.tscn")
+	assert(str(state.call("scene_house_of_pleasure")) == "res://scenes/st-louis/house_of_pleasure.tscn")
 	state.set("location", "california")
 
 	var california: Dictionary = TrackFile.load_path("res://assets/maps/california.trk")
@@ -30,6 +32,9 @@ func _run() -> void:
 		assert(st_louis["pois"].has(pid), "St. Louis has %s" % pid)
 	assert(california["pois"].has("royal-rods"), "Royal Rods stays in California")
 	assert(not st_louis["pois"].has("royal-rods"), "St. Louis has no Royal Rods")
+	assert(st_louis["pois"].has("house-of-pleasure"), "House of Pleasure is in St. Louis")
+	assert(not california["pois"].has("house-of-pleasure"), "California has no House of Pleasure")
+	assert(str(st_louis["pois"]["house-of-pleasure"]["name"]) == "House of Pleasure")
 	assert(float(california["pois"]["highway"]["x"]) > 232.0, "California's highway is off the east edge")
 	assert(float(st_louis["pois"]["highway"]["x"]) < -108.0, "St. Louis's highway is off the west edge")
 	assert(_highway_width(california) >= 24.0, "California's highway is wider than the streets")

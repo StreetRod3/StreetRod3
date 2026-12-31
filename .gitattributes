@@ -309,6 +309,10 @@ assets/parts/fe-headers-long.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/fe-headers-long.sc filter=lfs diff=lfs merge=lfs -text
 assets/parts/carb-weber-48ida.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/carb-weber-48ida.sc filter=lfs diff=lfs merge=lfs -text
+assets/locations/st-louis/house-of-pleasure/counter.glb filter=lfs diff=lfs merge=lfs -text
+assets/locations/st-louis/house-of-pleasure/counter-corner.glb filter=lfs diff=lfs merge=lfs -text
+assets/locations/st-louis/house-of-pleasure/table.glb filter=lfs diff=lfs merge=lfs -text
+assets/locations/st-louis/house-of-pleasure/table2.glb filter=lfs diff=lfs merge=lfs -text
 assets/parts/engine-studebaker.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/engine-studebaker.sc filter=lfs diff=lfs merge=lfs -text
 assets/parts/engine-studebaker-289.glb filter=lfs diff=lfs merge=lfs -text
@@ -329,3 +333,4 @@ assets/parts/vw-1600-flat-header-stinger.glb filter=lfs diff=lfs merge=lfs -text
 assets/parts/vw-1600-flat-header-muffler.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/vw-1600-flat-header-stinger.sc filter=lfs diff=lfs merge=lfs -text
 resources/engines/vw-1600-flat-header-muffler.sc filter=lfs diff=lfs merge=lfs -text
+**/*.import -filter text

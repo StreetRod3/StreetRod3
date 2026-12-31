@@ -239,6 +239,8 @@ var _box_read: bool = false
 var _mouse_drive := _MouseDrive.new()
 var _mouse_driving := true
 var _mouse_captured := false
+## Grip rating last given to the drive, so concentration decay can retune it.
+var _drive_grip: float = 0.0
 
 func _ready() -> void:
 	_road_base_y = global_position.y
@@ -657,7 +659,8 @@ func _cache_axles() -> void:
 
 func _apply_car_spec() -> void:
 	var chassis := GameState.race_chassis()
-	var grip_rating := GameState.tire_grip()
+	var grip_rating := GameState.drive_grip()
+	_drive_grip = grip_rating
 	_dynamics.apply_setup(chassis, grip_rating)
 	_arcade.apply_spec(chassis, grip_rating)
 
@@ -1028,6 +1031,8 @@ func _halt_step(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not is_equal_approx(_drive_grip, GameState.drive_grip()):
+		_apply_car_spec()
 	_damage.tick(delta)
 	_poll_camera()
 	_head_look.update(delta)
