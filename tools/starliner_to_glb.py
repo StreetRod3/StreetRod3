@@ -51,7 +51,8 @@ MATERIALS = {
     'glass': ((0.80, 0.90, 0.88), 0.0, 0.03, 0.16),
     'lens': ((0.93, 0.95, 0.97), 0.0, 0.08, 0.35),
     'lamp': ((0.72, 0.69, 0.58), 0.0, 0.02, 0.18),
-    'rib': ((0.93, 0.90, 0.80), 0.0, 0.04, 0.50),
+    'reflector': ((0.62, 0.57, 0.47), 1.0, 0.25, 1.0),
+    'rib': ((0.93, 0.90, 0.80), 0.0, 0.04, 0.40),
     'white': ((0.86, 0.86, 0.83), 0.0, 0.4, 1.0),
     'red': ((0.42, 0.006, 0.010), 0.0, 0.12, 1.0),
 }
@@ -719,7 +720,7 @@ def nose(car):
     # lamp in the bar's end. The driver's side and both names are drawn in SolidCraft.
     for name, mesh in solidcraft_shapes(*car.grille).items():
         kind = name.split()[0]
-        key = {'Shelf': 'silver', 'Dark': 'dark', 'Well': 'dark', 'Lens': 'lamp', 'Rib': 'rib', 'Block': 'rib'}.get(kind, 'chrome')
+        key = {'Shelf': 'silver', 'Dark': 'dark', 'Well': 'dark', 'Lens': 'lamp', 'Rib': 'rib', 'Block': 'rib', 'Step': 'rib', 'Reflector': 'reflector', 'Screw': 'silver'}.get(kind, 'chrome')
         if kind in ('Lens', 'Rib'):         # clear, so the flat faces inside it are left out
             keep = np.abs(mesh[1][..., 0]).min(1) < 0.98
             mesh = mesh[0][keep], mesh[1][keep]

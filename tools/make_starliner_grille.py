@@ -128,8 +128,11 @@ BAR = dict(top=line((6.5, 23.18), (7.9, 23.15), (16, 22.98), (25.3, 22.78), (26.
            mid=line((6.5, 88.62), (12, 87.85), (18, 86.85), (25, 85.55), (27.75, 85.05)),
            half=line((6.5, 0.76), (24.6, 0.76), (26.6, 0.92), (27.75, 0.96)))
 # The lamp's lens in the same way, on to its tip.
-LENS = dict(top=line((27.75, 23.52), (30, 23.12), (32, 22.72), (33.3, 22.45)), foot=line((27.75, 21.34), (30, 21.24), (32.4, 21.10), (33.3, 21.08)),
+LENS = dict(top=line((27.75, 23.52), (30, 23.23), (32, 22.81), (33.3, 22.50)), foot=line((27.75, 21.34), (30, 21.24), (32.4, 21.10), (33.3, 21.08)),
             mid=line((27.75, 84.75), (30, 84.0), (32, 83.1), (33.3, 82.5)), half=line((27.75, 1.05), (30, 1.0), (32, 0.88), (33.3, 0.75)))
+
+# Where the lens ends, and how much of it is the rounded end.
+TIP, ROUND = 33.3, 1.1
 
 
 def ring(shape, x, grow=1.0, square=2.5, n=24):
@@ -267,14 +270,11 @@ class Design:
     def solid(self, name, rings):
         self.do('solid.loft', sections=[self.section(p) for p in rings], operation='new', body_name=name, name=name)
 
-    def strip(self, name, xs, foot, top, lift, n=9):
-        """A raised piece on the front of the lens, from x to x and from foot to top (functions of x)."""
+    def loft(self, name, outlines):
+        """A solid through straight-edged outlines across the car."""
         sections = []
-        for x in xs:
-            t, b = LENS['top'](x), LENS['foot'](x)
-            y = np.linspace(foot(x), top(x), n)
-            z = LENS['mid'](x) + LENS['half'](x) * (1 - np.abs((2 * y - t - b) / (t - b)) ** 2.8) ** (1 / 2.8)
-            q = mm(np.stack([np.full(2 * n, x), np.r_[y, y[::-1]], np.r_[z + lift, z[::-1] - 0.1]], 1))
+        for p in outlines:
+            q = mm(p)
             self.count += 1
             outline = f'section {self.count}'
             self.do('sketch.create', plane={'origin': [float(q[0, 0]), 0, 0], 'x_dir': [0, 1, 0], 'y_dir': [0, 0, 1]}, name=outline)
@@ -282,6 +282,41 @@ class Design:
             self.do('sketch.finish')
             sections.append({'sketch': outline})
         self.do('solid.loft', sections=sections, operation='new', body_name=name, name=name)
+
+    def shell(self, name, way, thick, grow=1.0, n=17):
+        """Half of the lamp's shape as a thin shell with a rounded outer end: the front (way 1) or the back (-1)."""
+        def arc(x, less):
+            t, b, half = LENS['top'](x), LENS['foot'](x), LENS['half'](x)
+            end = max(0.0, (x - TIP + ROUND) / ROUND)
+            size = (1 - end ** 2.2) ** (1 / 2.2) * grow
+            a = np.linspace(-np.pi / 2, np.pi / 2, n)
+            c, s = np.abs(np.cos(a)) ** (2 / 2.8), np.sign(np.sin(a)) * np.abs(np.sin(a)) ** (2 / 2.8)
+            return np.stack([np.full(n, x), (t + b) / 2 + ((t - b) / 2 * size - less) * s, LENS['mid'](x) + way * (half * size - less) * c], 1)
+        stations = np.r_[27.77, 28.6, 29.6, 30.6, TIP - ROUND, TIP - ROUND * (1 - np.array([0.3, 0.5, 0.68, 0.82, 0.92, 0.975]))]
+        self.loft(name, [np.vstack([arc(x, 0), arc(x, thick)[::-1]]) for x in stations])
+
+    def screw(self, name, at, r, up=False):
+        """A cross-head screw whose face is at a point, pointing forward or up."""
+        a = np.linspace(0, 2 * np.pi, 21)[:-1]
+        k, w = 0.6 * r, 0.13 * r
+        cross = [(k, w), (w, w), (w, k), (-w, k), (-w, w), (-k, w), (-k, -w), (-w, -w), (-w, -k), (w, -k), (w, -w), (k, -w)]
+        way = np.array([0, 1, 0] if up else [0, 0, 1])
+        for body, shape, back, front in ((name, np.stack([np.cos(a), np.sin(a)], 1) * r, 0.12, 0), (f'Well {name}', np.array(cross), 0.02, 0.006)):
+            self.count += 1
+            self.do('sketch.create', plane={'origin': mm(np.array(at) - way * back).tolist(), 'x_dir': [1, 0, 0], 'y_dir': [0, 1, 0] if up else [0, 0, 1]}, name=f'{body} outline {self.count}')
+            self.do('sketch.line', points=(shape * 25.4).round(3).tolist(), closed=True)
+            self.do('sketch.finish')
+            self.do('solid.extrude', distance=(back + front) * 25.4, direction='positive', operation='new', body_name=body, name=body)
+
+    def strip(self, name, xs, foot, top, lift, n=9):
+        """A raised piece on the front of the lens, from x to x and from foot to top (functions of x)."""
+        outlines = []
+        for x in xs:
+            t, b = LENS['top'](x), LENS['foot'](x)
+            y = np.linspace(foot(x), top(x), n)
+            z = LENS['mid'](x) + LENS['half'](x) * (1 - np.abs((2 * y - t - b) / (t - b)) ** 2.8) ** (1 / 2.8)
+            outlines.append(np.stack([np.full(2 * n, x), np.r_[y, y[::-1]], np.r_[z + lift, z[::-1] - 0.05]], 1))
+        self.loft(name, outlines)
 
 
 def build():
@@ -295,17 +330,26 @@ def build():
     d.skin('Dark', b, b - [0, 0, 2.2])
     d.solid('Bar', [ring(BAR, x) for x in (7.1, 9, 12, 15, 18, 21, 23.5, 24.8, 25.4, 25.9, 26.4, 26.9, 27.35, 27.75)])
     d.cap('Bar end', BAR, 6.45, ring(BAR, 7.1))
-    d.solid('Lens', [ring(LENS, x, 1.0, 2.8) for x in (27.77, 28.6, 29.6, 30.6, 31.5, 32.3)])
-    d.cap('Lens end', LENS, 33.3, ring(LENS, 32.3, 1.0, 2.8))
-    # Molded into its front: a band of fine ribs, and a square frame round a small window.
-    low, high = line((28, 21.74), (31.7, 21.42)), line((28, 22.68), (31.7, 22.40))
-    for k, x in enumerate(np.r_[np.arange(27.98, 29.42, 0.125), np.arange(30.58, 31.72, 0.125)]):
+    # The lamp: a clear lens over the front only, with a reflector behind it that closes its inner end.
+    d.shell('Lens', 1, 0.05)
+    d.shell('Reflector', -1, 0.06, 1.01)
+    d.solid('Reflector end', [ring(LENS, x, 1.0, 2.8) for x in (27.70, 27.76)])
+    # Molded into the lens: a band of fine ribs, a clear pad with raised edges, and curved steps from the
+    # pad up over the top.
+    low, high = line((28, 21.99), (28.88, 21.99), (28.98, 21.70), (32.2, 21.44), (32.3, 21.82), (32.5, 21.82)), line((28, 22.66), (32.5, 22.32))
+    for k, x in enumerate(np.r_[np.arange(28.10, 29.62, 0.125), np.arange(30.90, 32.42, 0.15)]):
         d.strip(f'Rib {k + 1}', (x, x + 0.06), low, high, 0.04)
     flat = lambda y: lambda x: y
-    d.strip('Block inner side', (29.50, 29.70), flat(21.50), flat(22.64), 0.11)
-    d.strip('Block outer side', (30.12, 30.45), flat(21.50), flat(22.64), 0.11)
-    d.strip('Block foot', (29.70, 30.12), flat(21.50), flat(21.77), 0.11)
-    d.strip('Block top', (29.70, 30.12), flat(22.45), flat(22.64), 0.11)
+    d.strip('Block inner side', (29.76, 29.87), flat(21.44), flat(22.58), 0.11)
+    d.strip('Block outer side', (30.63, 30.76), flat(21.44), flat(22.58), 0.11)
+    d.strip('Block foot', (29.87, 30.63), flat(21.44), flat(21.54), 0.11)
+    d.strip('Block top', (29.87, 30.63), flat(22.47), flat(22.58), 0.11)
+    for k, y in enumerate((22.66, 22.78, 22.88, 22.97, 23.05)):
+        d.strip(f'Step {k + 1}', (29.85, 30.62), flat(y), flat(y + 0.05), 0.08)
+    # Its two screws, and the one through the shelf.
+    d.screw('Screw 1', (28.68, 21.82, 85.49), 0.13)
+    d.screw('Screw 2', (32.5, 21.66, 83.80), 0.13)
+    d.screw('Screw 3', (32.1, 21.02, 85.3), 0.19, up=True)
     for name in NAMES:
         d.name(name)
     return d.commands

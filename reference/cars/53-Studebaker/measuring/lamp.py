@@ -1,17 +1,25 @@
 import json,sys,numpy as np
 sys.path.insert(0,'../../../../tools'); import make_starliner_grille as g
+from scipy.optimize import least_squares
 F=json.load(open('frcam.json')); L=g.LENS
-def inside(X):
-    x=np.abs(X[:,0]); t,f,m,h=(np.asarray(L[k](x)) for k in ('top','foot','mid','half'))
-    a=np.abs((X[:,1]-(t+f)/2)/((t-f)/2)); b=np.abs((X[:,2]-m)/h); return (a**2.8+b**2.8<1)&(x>27.7)&(x<33.3)
-Q={'23':dict(frame=[(671,703),(690,703),(690,726),(671,718)],window=[(676,704),(683,705),(683,719),(675,718)],ribsL=[(646,698),(669,700),(648,713),(669,718)],ribsR=[(692,708),(716,711),(692,724),(716,729)]),
-'21':dict(frame=[(993,681),(978,682),(979,703),(993,698)],window=[(991,684),(986,684),(986,697),(991,696)],ribsL=[(1016,677),(996,681),(1016,690),(996,697)],ribsR=[(976,685),(953,690),(976,701),(955,705)])}
-for n,q in Q.items():
-    c=F[n]; o=c.get('o') or (0,0)
-    for k,ps in q.items():
-        r=[]
-        for u,v in ps:
-            d=np.array([(u-800-o[0])/c['f'],(v-533.5-o[1])/c['f'],1])@np.array(c['R']); X=np.array(c['c'])+np.linspace(60,460,40000)[:,None]*d
-            w=np.where(inside(X))[0]; r.append(tuple(np.abs(X[w[0]]).round(2).tolist()) if len(w) else None)
-        print(n,k,r)
-for x in (28,29,30,31,32): print(x,[round(float(L[k](x)),2) for k in ('top','foot','mid','half')])
+def pr(c,X,side):
+    o=c.get('o') or (0,0); q=(g.on_car(np.atleast_2d(X))*[side,1,1]-np.array(c['c']))@np.array(c['R']).T; return np.c_[q[:,0]/q[:,2]*c['f']+800+o[0],q[:,1]/q[:,2]*c['f']+533.5+o[1]]
+S={'23':1,'21':-1,'22':1,'34':1}
+def front(x,y):
+    t,b=L['top'](x),L['foot'](x); return L['mid'](x)+L['half'](x)*max(0,1-abs((2*y-t-b)/(t-b))**2.8)**(1/2.8)
+# pixels (1600 wide) read from the sheet of close-ups
+k=1.0957; B={'23':(600,640,0,5.625),'21':(920,640,623,7.5),'22':(1450,490,1247,6),'34':(1130,690,1802,900/130)}
+px=lambda n,x,y:(B[n][0]+x*k/B[n][3],B[n][1]+(y-B[n][2])*k/B[n][3])
+Q={'inner screw':{'23':(290,370),'21':(600,985),'22':(180,1613),'34':(203,2088)},'outer screw':{'23':(640,455),'21':(205,1050),'34':(518,2086)},'shelf screw':{'23':(525,555),'22':(598,1717),'21':(370,1160)}}
+print('free points')
+for m,q in Q.items():
+    f=lambda X:np.concatenate([(pr(F[n],X,S[n])[0]-px(n,*p)) for n,p in q.items()])
+    r=least_squares(f,(30,21.6,84.5)); print(m,r.x.round(2),'px off',dict(zip(q,np.linalg.norm(r.fun.reshape(-1,2),axis=1).round(1))),'lens front there',round(front(*r.x[:2]),2))
+print('on the lens front')
+Q={'ribs in, start':{'23':(240,330),'21':(660,920),'22':(110,1560),'34':(155,2060)},'ribs in, end':{'23':(370,360),'21':(520,950),'22':(310,1560)},'pad inner foot':{'23':(385,410),'21':(490,1030),'22':(330,1620),'34':(298,2105)},'pad inner top':{'23':(385,320),'21':(492,905),'22':(322,1495),'34':(298,2025)},
+ 'pad outer foot':{'23':(462,430),'21':(400,1052),'22':(465,1600),'34':(372,2105)},'pad outer top':{'23':(462,335),'21':(395,920),'22':(455,1490),'34':(372,2025)},'ribs out, start':{'23':(480,390),'21':(385,980),'22':(490,1540),'34':(385,2065)},'ribs out, end':{'23':(612,420),'21':(225,1000),'22':(670,1535),'34':(530,2060)},'steps top':{'22':(355,1385),'34':(345,1975),'23':(440,240),'21':(365,830)}}
+for m,q in Q.items():
+    r={}
+    for n,p in q.items():
+        s=least_squares(lambda X:pr(F[n],[X[0],X[1],front(*X)],S[n])[0]-px(n,*p),(30,22.1)); r[n]=tuple(s.x.round(2).tolist())
+    print(m,np.mean(list(r.values()),0).round(2),r)
