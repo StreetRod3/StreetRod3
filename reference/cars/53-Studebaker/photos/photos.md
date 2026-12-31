@@ -40,3 +40,5 @@
 | `hyman-front.png` | Whole car from the front | [Hyman Ltd., 1953 Commander coupe](https://hymanltd.com/vehicles/6424-1953-studebaker-commander-coupe/); their copyright, for measuring only |
 | `hyman-rear.png` | Whole car from behind | [Hyman Ltd., 1953 Commander coupe](https://hymanltd.com/vehicles/6424-1953-studebaker-commander-coupe/); their copyright, for measuring only |
 | `trim-parts.png` | Reproduction trim: both grille names and the trunk and pillar scripts flat on, headlight rims, V-8 emblems, bumper guard, wipers | Pasted in, a parts seller's photo, source not recorded; for measuring only |
+| `loewy-front.jpg` | Red and white Commander from the front, plate "LOEWY": pillars, roof, hood seams and grille square on | Pasted in; Copley Motorcars, by the plate frame; for measuring only |
+| `red-front-1954-grille.png` | Red and white car from the front. It has the 1954 grille with upright dividers, so it is good for the roof and pillars, not the grille | Pasted in, source not recorded; for measuring only |
