@@ -613,6 +613,8 @@ var _music_entry_start: float = -1.0
 ## The name signed on the license at the start of a new game. Print it with to_upper()
 ## for the typed line, because McGee can be made from this and not from MCGEE.
 var driver_name: String = ""
+## Where Back on the Driver's Name screen returns. Not saved: a new visit sets it.
+var driver_license_back: String = SCENE_MAIN_MENU
 ## What the license says about the driver, as printed on it and clicked through there.
 const DRIVER_TRAITS_DEFAULT := {"sex": "M", "hair": "BRN", "eyes": "BRN", "height": "5-08", "weight": "165", "skin": "LGT", "glasses": false}
 var driver_traits: Dictionary = DRIVER_TRAITS_DEFAULT.duplicate()

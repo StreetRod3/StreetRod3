@@ -4116,9 +4116,9 @@ func _on_clock_load_pressed() -> void:
 
 
 func _on_clock_new_pressed() -> void:
-	GameState.new_game()
-	GameState.current_scene_path = GameState.scene_garage()
-	get_tree().change_scene_to_file(GameState.scene_garage())
+	GameState.driver_license_back = GameState.scene_garage()
+	GameState.select_radio_preset(1)
+	get_tree().change_scene_to_file(GameState.SCENE_DRIVER_LICENSE)
 
 
 ## Puts the clock away and brings up the slot list for saving or loading.

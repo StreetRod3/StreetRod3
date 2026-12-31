@@ -840,3 +840,5 @@ The Syrena's black roof is a hardtop that comes off. A click on the roof in the 
 ## 2026-12-31
 
 When you take a plate away from House of Pleasure, the server says the dish in lowercase, as in the middle of a sentence. If your name is on the driving license, she puts a comma after the dish before your name.
+
+New game on the garage clock now opens the Driver's Name screen, the same as New Game on the main menu, instead of starting in the garage with a blank name and the default driver. Back or Escape returns to the garage and leaves the game in progress as it was. Continue starts over with the name and traits from the license.
