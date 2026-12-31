@@ -50,6 +50,10 @@ if __import__('os').environ.get('CABIN'):      # inside: no glass in the way, an
             b.inputs['Alpha'].default_value=.02
     for loc,sz,en in (((-1.3,.5,1.6),1.0,6),((1.6,.4,1.7),1.0,5),((0,.1,1.33),.7,2.5),((0,-1.2,1.75),1.2,6)):
         l=bpy.data.lights.new('i','AREA'); l.energy=en; l.size=sz; o=bpy.data.objects.new('i',l); s.collection.objects.link(o); o.location=loc; o.rotation_euler=(Vector((0,0,.75))-Vector(loc)).to_track_quat('-Z','Y').to_euler()
+if __import__('os').environ.get('CLAY'):      # leather in plain matte grey, lit hard from one side
+    for m in bpy.data.materials:
+        if m.name.split('.')[0]=='trim_main':
+            b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value=(.35,.35,.35,1); b.inputs['Roughness'].default_value=.45
 if __import__('os').environ.get('STUDIO'):      # a white room like the photos' own, for side by sides
     for k in [k for k in nt.links if k.to_node.name=='Background']: nt.links.remove(k)
     bg.inputs[0].default_value=(1,1,1,1); bg.inputs[1].default_value=.85; fl.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.8,.8,.8,1)
@@ -62,7 +66,7 @@ V={'t1':((-1.1,4.6,.95),(-.74,2.58,.66),150),'t2':((-2.3,3.9,1.0),(-.76,2.5,.62)
 import json
 from mathutils import Matrix
 g=lambda v:tuple(q*I for q in (v[0],-v[2],v[1]))
-for k,(p_,t_,L_) in {'gg':((13.2,42.0,8.0),(11.2,36.6,20),20),'gr':((2.5,42.5,6),(0.5,36.5,20.5),30),'bs':((22,46.5,-9),(-3,27,-41),24),'ds':((11.5,47.5,-9),(4,38.5,20),20),'dl':((-20,43,2),(27,29,1),24),'up':((0,38,14),(0,47,-40),18)}.items(): V[k]=(g(p_),g(t_),L_)
+for k,(p_,t_,L_) in {'sf':((4,49,17),(1,30,-12),17),'sr':((14,47,-42),(3,33,-14),20),'gg':((13.2,42.0,8.0),(11.2,36.6,20),20),'gr':((2.5,42.5,6),(0.5,36.5,20.5),30),'bs':((22,46.5,-9),(-3,27,-41),24),'ds':((11.5,47.5,-9),(4,38.5,20),20),'dl':((-20,43,2),(27,29,1),24),'up':((0,38,14),(0,47,-40),18)}.items(): V[k]=(g(p_),g(t_),L_)
 PO=json.load(open('pose.json')); PO.update(json.load(open('cabcam.json'))); PO.update({} if __import__('os').environ.get('POSE') else json.load(open('frcam.json')))
 for n in views.split(','):
     if n[0]=='p':

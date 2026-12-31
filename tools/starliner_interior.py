@@ -81,10 +81,10 @@ def wall(y):
     return 26.9 + 0.045 * (37.6 - np.asarray(y, float))
 
 
-def pleats(s, pitch, high):
+def pleats(s, pitch, high, thin=0.10):
     """Padded leather between seams: nearly flat, and drawn down sharply to each line of stitches."""
     t = np.abs((np.asarray(s) / pitch) % 1 - 0.5) * 2
-    return -high * (0.32 * t ** 3 + 0.68 * np.exp(-((1 - t) * pitch / 2 / 0.10) ** 2))
+    return -high * (0.32 * t ** 3 + 0.68 * np.exp(-((1 - t) * pitch / 2 / thin) ** 2))
 
 
 def steps(a, b, pitch):
@@ -370,23 +370,54 @@ def swelled(x, y, x0, x1, front, side, full=2.6):
     return front(y) + (side(y) - front(y)) * u ** full
 
 
-def backrest(car, x0, x1, top, front, side, rear, corner, insert=None, plain=0.4, foot=17.2, r=0.5, welt=None, over=2.2, full=2.6, dip=0.0):
+def rolled(x, y, top, lip, x0, x1, front, side, inner, roll):
+    """A seat back's face that goes round into its sides without an edge, the stitching sitting part
+    way round the curve, and rolls back over the top. side(y) and inner(y) are the z of the stitching
+    at the door and at the end nearer the car's middle; `top` is the top's y at each x and `lip` the z
+    its roll reaches there. `roll`: how tight the swell is, how far in the sides' roll reaches and how
+    deep it is, and how far down the top's reaches in the middle and at the ends."""
+    full, wide, deep, middle, ends = roll
+    w = np.clip((x - (x0 + x1) / 2) / ((x1 - x0) / 2), -1, 1)
+    door = (1 + w * np.sign(x0 + x1)) / 2
+    deep = deep * (0.2 + 0.8 * door)        # the inboard edge is flatter
+    k = 1 - 0.18                    # the roll stops short of square, and the side goes on with it
+    q = 1 - np.clip(np.minimum(x - x0, x1 - x) / wide, 0, 1)
+    turn = 1 - (1 - np.sqrt(1 - (k * q) ** 2)) / (1 - math.sqrt(1 - k * k))
+
+    def plain(y):
+        s = side(y) * door + inner(y) * (1 - door)
+        more = front(y) - s - deep
+        up, down = 0.5 * (more + np.sqrt(more ** 2 + 0.2)), 0.5 * (more - np.sqrt(more ** 2 + 0.2))
+        return s + deep * turn + up * (1 - np.abs(w) ** full) + down * (1 - np.abs(w) ** 2.4) ** 2
+    reach = middle + (ends - middle) * w ** 4
+    return plain(y) - (plain(top) - lip) * edge_round(np.maximum(top - y, 0) / reach, 1.0)
+
+
+def backrest(car, x0, x1, top, front, side, rear, corner, insert=None, plain=0.4, foot=17.2, r=0.5, welt=None, over=2.2, full=2.6, dip=0.0, roll=None, inner=None, seams=(0.0, PITCH)):
     """A seat back, boxed: front(y), side(y) and rear(y) are the z of its face's middle, of the
     stitching down its sides and of its back; `corner` the radii of its upper corners. The pleats
     fill `insert`, an outline in (x, y), or run over the top but for a `plain` border inboard. The top is `dip`
-    lower at the middle of the car."""
-    xs = columns(x0, x1, PITCH, 1.4)
+    lower at the middle of the car. With `roll`, as in rolled(), the face goes round into
+    the sides without an edge, and the stitching sits on the curve. `seams` are where a pleat's seam
+    is and how far apart they are."""
+    first, pitch = seams
+    xs = columns(x0 - first, x1 - first, pitch, 1.4) + first
+    if roll is not None:
+        turn = 4.0 * (1 - np.cos(np.linspace(0, math.pi / 2, 26)))
+        xs = np.unique(np.round(np.r_[xs, x0 + turn, x1 - turn], 4))
     if insert is not None:
-        xs = np.unique(np.round(np.r_[xs, np.arange(x0 + 1.5, x1 - 1.5, 0.14)], 4))
+        xs = np.unique(np.round(np.r_[xs, np.arange(x0 + 1.5, x1 - 1.5, 0.11)], 4))
+    far = max(abs(x0), abs(x1))
+    bowl = lambda x: dip * ((1 - np.clip(np.abs(x) / 11, 0, 1)) ** 2 if roll else 1 - np.abs(x) / far)
 
-    def crest(x):
+    def skyline(x):
         y = np.full_like(x, top)
         for a, sign, c in ((x0, 1, corner[0]), (x1, -1, corner[1])):
             d = np.clip(sign * (x - a), 0, c)
             y = np.minimum(y, top - (c - np.sqrt(np.clip(c * c - (c - d) ** 2, 0, None))))
-        return y - dip * (1 - np.abs(x) / max(abs(x0), abs(x1)))
-    high = crest(xs)
-    k = np.r_[np.linspace(0, 0.9, 110 if insert is not None else 60), 0.9 + 0.1 * np.sin(np.linspace(0, math.pi / 2, 14))[1:]]
+        return y - bowl(x)
+    high = skyline(xs)
+    k = np.r_[np.linspace(0, 0.9, 230 if insert is not None else 60), 0.9 + 0.1 * np.sin(np.linspace(0, math.pi / 2, 14))[1:]]
     # Its foot is rounded too.
     low = foot + 1.3 * (1 - np.sqrt(np.clip(1 - np.clip(1 - np.minimum(xs - x0, x1 - xs) / 1.3, 0, 1) ** 2, 0, 1)))
     y = low[None] + (high - low)[None] * k[:, None]
@@ -395,43 +426,73 @@ def backrest(car, x0, x1, top, front, side, rear, corner, insert=None, plain=0.4
     d = np.maximum(inside(x, y, outline), 0)
     d[-1] = 0
     d[:, [0, -1]] = 0
-    crown = np.maximum(top - dip * (1 - np.abs(x) / max(abs(x0), abs(x1))) - y, 0)
-    soft = pleats(x, PITCH, 0.40)
+    crown = np.maximum(top - bowl(x) - y, 0)
+    soft = pleats(x - first, pitch, 0.40)
     if insert is None:
-        inner = np.where(np.abs(x) < 12.5, np.minimum(np.abs(x - x0), np.abs(x - x1)) - plain, 9.0) if x0 * x1 > 0 else d
-        soft = soft * np.clip(np.minimum(x - x0, x1 - x) / 0.7, 0, 1) * np.clip(inner / 0.8, 0, 1)
+        clear = np.where(np.abs(x) < 12.5, np.minimum(np.abs(x - x0), np.abs(x - x1)) - plain, 9.0) if x0 * x1 > 0 else d
+        soft = soft * np.clip(np.minimum(x - x0, x1 - x) / 0.7, 0, 1) * np.clip(clear / 0.8, 0, 1)
     else:
         e = inside(x, y, insert)
         ease = lambda q: q * q * (3 - 2 * q)
-        soft = pleats(x, PITCH * 0.8, 0.30) * ease(np.clip(e / 1.2, 0, 1)) + 0.16 * ease(np.clip(0.5 - e / 0.5, 0, 1)) - 0.14 * np.exp(-(e / 0.16) ** 2)
-        soft = soft * np.clip(d / 1.0, 0, 1)
+        puff = lambda q: 1 - (1 - np.clip(q, 0, 1)) ** 2
+        # Worn flat lower down. The panel and the leather round it both puff up from the seam between.
+        worn = 0.35 + 0.65 * ease(np.clip((y - 20) / 11, 0, 1))
+        soft = pleats(x - first, pitch, 0.24, 0.07) * ease(np.clip(e / 0.25, 0, 1)) + 0.17 * puff(e / 0.8) + 0.24 * puff(-e / 1.7)
+        soft = soft * worn * ease(np.clip(np.minimum(np.minimum(x - x0, x1 - x) / 2.5, crown / 3.0), 0, 1))
     droop = lambda reach: 0.9 * soft * np.clip(1 - crown / reach, 0, 1)
-    face = np.stack([x, y + droop(4.0), swelled(x, y, x0, x1, front, side, full) + r - edge_round(d, r) - over / 3.6 * edge_round(crown, 3.6) + soft], 2)
-    tail = np.stack([x, y + droop(1.5), rear(y) + edge_round(d, r) + 0.4 * edge_round(crown, 2.4)], 2)
+    if roll is None:
+        at = swelled(x, y, x0, x1, front, side, full) + r - edge_round(d, r) - over / 3.6 * edge_round(crown, 3.6)
+        behind = rear(y) + edge_round(d, r)
+    else:
+        peak = top - bowl(x)
+        at = rolled(x, y, peak, rear(peak) + 1.7, x0, x1, front, side, inner, roll)
+        behind = rear(y) + edge_round(d, 0.5)
+    face = np.stack([x, y + droop(4.0), at + soft], 2)
+    low_top = 0.0 if roll is None else 0.55 * np.clip(1 - crown / 2.5, 0, 1)      # the top falls away to the rear
+    tail = np.stack([x, y + droop(1.5) - low_top, behind + 0.4 * edge_round(crown, 2.4)], 2)
     car.add('interior:trim_main', tiles(face), tiles(tail))
     rim = lambda g: np.concatenate([g[:, 0], g[-1, 1:], g[::-1, -1][1:]])
     a, b = rim(face), rim(tail)
     bulge = np.zeros_like(a)
     bulge[:, 0] = np.clip(1 - (x1 - a[:, 0]) / 3, 0, 1) ** 2 - np.clip(1 - (a[:, 0] - x0) / 3, 0, 1) ** 2
-    car.add('interior:trim_main', tiles([a * (1 - q) + b * q + 0.18 * math.sin(math.pi * q) * bulge for q in np.linspace(0, 1, 7)]))
-    # The side meets the shell behind it in a welt, and the face in a line of stitches that runs up
-    # over the shoulder.
+    if roll is None:
+        strip = lambda q: a * (1 - q) + b * q + 0.18 * np.sin(math.pi * q) * bulge
+    else:                           # the sides go on round from the face; the top falls away to the rear
+        full = 0.5 + 0.3 * np.clip((a[:, 1] - 28) / 4, 0, 1)        # and above the frame are fuller
+        fall = np.zeros_like(a)
+        fall[:, 1] = 0.55 * np.clip(1 - np.maximum(top - bowl(a[:, 0]) - a[:, 1], 0) / 2.5, 0, 1)
+        bulge[np.abs(a[:, 0]) < 4] *= 0.3         # the two backs all but touch
+        strip = lambda q: a * (1 - q) + b * q + full[:, None] * np.sin(math.pi * q) ** 0.9 * bulge + q * (1 - q) * fall
+    car.add('interior:trim_main', tiles([strip(q) for q in np.linspace(0, 1, 7 if roll is None else 17)]))
+    # The side meets the shell behind it in a welt, and the face in two lines of stitches that run up
+    # the side and turn back over the shoulder to the welt.
     if welt is None:
         return
     q = (welt(a[:, 1]) + 0.18 * (1 - np.abs(bulge[:, 0])) * (a[:, 1] > top - 3))[:, None]
-    car.add('interior:trim_main', tube((a * (1 - q) + b * q + 0.18 * np.sin(math.pi * q) * bulge)[::2], 0.13, 8))
+    car.add('interior:trim_main', tube(strip(q)[::2], 0.13, 8))
     for x, sign, c in ((x0, 1, corner[0]), (x1, -1, corner[1])):
-        run = a[sign * (a[:, 0] - x) < c + 0.5]
-        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(run, axis=0), axis=1))]
-        at = lambda k: np.stack([np.interp(k, s, run[:, i]) for i in range(3)], -1)
-        for k in np.arange(0.2, s[-1] - 0.3, 0.42):
-            car.add('interior:thread', tube(at(np.array([k, k + 0.13, k + 0.26])), 0.045, 5))
+        near = sign * (a[:, 0] - x) < c - 0.3
+        for gap, key, size, dash in ((0.0, 'interior:trim_main', 0.035, 0.24), (0.035, 'interior:thread', 0.022, 0.13)):
+            over_top = np.clip(1 - (top - bowl(a[:, 0]) - a[:, 1]) / 0.8, 0, 1)
+            k = np.clip(gap + (q[:, 0] - gap) * over_top ** 2, 0, 1)[:, None]
+            run = strip(k)[near]
+            s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(run, axis=0), axis=1))]
+            put = lambda k: np.stack([np.interp(k, s, run[:, i]) for i in range(3)], -1)
+            for k in np.arange(0.2, s[-1] - 0.3, 0.24):
+                car.add(key, tube(put(np.linspace(k, k + dash, 3)), size, 5))
 
 
 # The driver's insert, where the photo has it on the seat's own face.
-ARCH = [(5.5, 8), (5.5, 30), (8.5, 33.9), (13.5, 35.9), (18.5, 36.3), (21.8, 35.2), (23.3, 33.0), (23.7, 29), (23.4, 24), (22.8, 8)]
+ARCH = [(6.8, 8), (7.4, 20), (7.7, 25), (7.9, 28.5), (8.2, 31.2), (8.6, 32.8), (9.3, 34.4), (10.3, 35.2), (11.7, 35.5), (13.4, 35.6), (15.5, 35.6), (17.3, 35.55), (19.2, 35.2), (20.3, 34.6), (20.8, 33.8),
+        (21.1, 32.4), (21.35, 30.5), (21.6, 28), (21.75, 26), (21.9, 24.6), (22.3, 22.6), (22.9, 18), (23.6, 8)]
+DRIVER_BEHIND = 0.4             # its inboard seam, behind the passenger's, which shows past it
+ROLL = (3.05, 3.2, 1.0, 3.0, 1.4)
+DRIVER_SEAMS = (11.25, 2.03)
 BACK_FRONT = line((14, -7.6), (18, -6.0), (22, -5.4), (26, -5.8), (30, -6.8), (34, -8.4), (37, -10.2), (40.3, -12.6))
-BACK_SIDE = line((14, -9.4), (18, -9.5), (22, -9.7), (27.7, -10.2), (32.7, -11.0), (36.1, -12.0), (38.3, -12.7), (40.3, -13.1))
+# The driver's own, more sat in, solved from the photo's pleats and the seat's outline.
+DRIVER_FRONT = line((17, -6.9), (21, -6.9), (25, -7.8), (29, -9.5), (33, -11.1), (36.5, -13.1), (39.8, -15.3))
+BACK_INNER = line((14, -6.0), (21.5, -8.1), (26.2, -9.8), (29.4, -11.1), (31.9, -12.1), (34.4, -13.3), (36.2, -14.1), (37.6, -14.6), (38.8, -15.1), (39.8, -15.6))   # and inboard
+BACK_SIDE = line((14, -9.4), (18, -9.5), (22, -9.8), (25.2, -10.25), (28.9, -10.85), (30.6, -11.25), (32.5, -11.6), (34.3, -12.05), (36, -12.6), (37.7, -13.1), (39, -13.3), (41, -13.4))
 BACK_REAR = line((14, -13.4), (22.3, -15.0), (28.8, -16.1), (32.2, -16.7), (36, -16.95), (38.3, -17.0), (40.3, -16.6))
 BACK_WELT = line((17, 0.42), (19.7, 0.45), (23.9, 0.58), (28, 0.67), (34, 0.74), (40.3, 0.76))
 BACK_TOP = 40.3
@@ -442,12 +503,11 @@ def seats(car):
     cushion(car, -25.2, 25.2, [(-10, 16), (0, 15.6), (9.0, 15.4), (10.4, 16.4), (11.0, 20), (11.4, 23.6), (11.0, 25.3), (9.4, 26.35), (6.5, 26.6), (2, 25.9), (-3, 24.3), (-8, 22.4), (-10, 21)],
             (11.3, 24.2), (-9, 22), [(8.9, 22.3), (8.0, 20.7), (5.7, 19.2), (0.4, 17.9), (-6, 17.0), (-9.9, 17.2)], sweep=1.1)
     # The driver's is pleated under an arch, with plain leather round it; the passenger's right over the top.
-    arch = shape_round(ARCH, 3.0)
-    for _ in range(12):
+    arch = shape_round(ARCH, 1.0)
+    for _ in range(6):
         arch = (np.roll(arch, 1, 0) + 2 * arch + np.roll(arch, -1, 0)) / 4
-    worn = lambda y: BACK_FRONT(y) - 2.3 * np.clip((40.3 - y) / 5, 0, 1)
-    backrest(car, 0.25, 24.9, BACK_TOP, worn, BACK_SIDE, BACK_REAR, (2.6, 3.0), arch, welt=BACK_WELT, full=2.0, dip=1.0)
-    backrest(car, -24.9, -0.25, BACK_TOP - 0.7, BACK_FRONT, BACK_SIDE, BACK_REAR, (3.0, 2.6), plain=1.8, welt=BACK_WELT, dip=1.0)
+    backrest(car, 0.25, 24.7, BACK_TOP + 0.4, DRIVER_FRONT, BACK_SIDE, BACK_REAR, (3.4, 1.3), arch, welt=BACK_WELT, dip=1.9, roll=ROLL, inner=lambda y: BACK_INNER(y) - DRIVER_BEHIND, seams=DRIVER_SEAMS)
+    backrest(car, -24.7, -0.25, BACK_TOP - 0.4, BACK_FRONT, BACK_SIDE, BACK_REAR, (2.6, 1.5), plain=0.9, welt=BACK_WELT, dip=0.3, roll=ROLL, inner=BACK_INNER)
     # The frame's side, painted to match, runs along under the cushion and up behind the back.
     flap = shape_round([(8.0, 12.6), (8.3, 20.2), (5.5, 18.8), (0.4, 17.7), (-6, 16.8), (-9.9, 17.6), (-11.5, 19.5), (-13.2, 24.7), (-14.2, 27.4), (-15.7, 28.9), (-16.1, 28.9), (-15.3, 26.6), (-14.5, 22.3), (-13.0, 13.6), (-12.5, 12.6)], 0.1)
     slab(car, 'interior:trim_main', flap, 24.8, 25.26, both=True)
