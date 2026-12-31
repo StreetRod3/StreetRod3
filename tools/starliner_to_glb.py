@@ -50,7 +50,8 @@ MATERIALS = {
     'rubber': ((0.018, 0.018, 0.018), 0.0, 0.7, 1.0),
     'glass': ((0.80, 0.90, 0.88), 0.0, 0.03, 0.16),
     'lens': ((0.93, 0.95, 0.97), 0.0, 0.08, 0.35),
-    'lamp': ((0.90, 0.86, 0.72), 0.0, 0.06, 0.22),
+    'lamp': ((0.72, 0.69, 0.58), 0.0, 0.02, 0.18),
+    'rib': ((0.93, 0.90, 0.80), 0.0, 0.04, 0.50),
     'white': ((0.86, 0.86, 0.83), 0.0, 0.4, 1.0),
     'red': ((0.42, 0.006, 0.010), 0.0, 0.12, 1.0),
 }
@@ -71,7 +72,7 @@ BAND = line((0, 26.0), (7, 25.7), (12, 25.1), (17, 23.5), (23.5, 20.8), (27.1, 1
 DOOR = [(24.5, 12.6), (24.5, 34.0), (24.1, 35.9), (23.1, 37.1), (21.6, 38.1), (19.5, 38.9), (17.0, 39.7), (17.0, 46), (-22.3, 46), (-22.3, 12.6)]
 VENT = (31.2, 21.95, 3.95, 8.4)      # side: middle z, y, width, height
 FUEL = (-88.4, 26.45, 6.7, 5.7)
-HOOD_SIDE = line((20, 28.6), (27, 28.3), (33.6, 27.5), (42, 26.4), (52, 25.2), (63, 24.0), (71, 23.1), (77.5, 22.2), (81, 21.6), (84, 21.1))
+HOOD_SIDE = line((20, 28.6), (27, 28.3), (33.6, 27.5), (42, 26.4), (52, 25.2), (63, 24.0), (71, 23.1), (75, 22.65), (77.4, 22.32), (79, 22.07), (80.2, 21.88), (81.6, 21.72), (83.4, 21.54), (84.6, 21.45))
 HOOD_BACK = line((0, 31.7), (6, 31.4), (14, 30.4), (20, 29.0), (24, 28.2), (28.5, 27.2))
 LID_SIDE = line((-65, 25.55), (-76, 24.8), (-87, 24.0), (-97, 23.5), (-102, 23.35))
 LID_FRONT = line((0, -65.9), (6, -65.8), (12, -65.6), (17, -65.1), (21, -64.8), (25.6, -65.0))
@@ -257,15 +258,15 @@ def split(v, t, *values):
     return cut(v, t, d)
 
 
-def panel(car, key, v, t, d_of, depth=0.7, way=None):
+def panel(car, key, v, t, d_of, depth=0.7, way=None, gap=GAP):
     """Takes a panel out of a mesh, a gap all round it, and gives both sides an edge that
     turns in. d_of(points) is positive inside the panel. Returns what is left."""
     d = d_of(v)
-    piece, _ = cut(v, t, d - GAP)
-    _, rest = cut(v, t, d + GAP)
+    piece, _ = cut(v, t, d - gap)
+    _, rest = cut(v, t, d + gap)
     car.skin(key, *piece)
     for mesh, name in ((piece, key), (rest, 'paint')):
-        for p, n, closed in car.openings(*mesh, lambda q: np.abs(d_of(q)) < GAP * 1.6):
+        for p, n, closed in car.openings(*mesh, lambda q: np.abs(d_of(q)) < gap * 1.6):
             car.add(name, wall(p, -depth * n, closed), both=True)
             car.add('dark', wall(p - depth * n, -0.5 * n, closed), both=True)
     return rest
@@ -372,7 +373,7 @@ def shell(car):
     _, (v, t) = split(v, t, shape.LAMP_R - 0.35 - np.hypot(v[:, 0] - shape.LAMP[0], v[:, 1] - shape.LAMP[1]), v[:, 2] - 78)
     door = rounded(DOOR, 0.5)
     rest = panel(car, 'door:paint', v, t, lambda q: np.minimum(inside(q[:, 2], q[:, 1], door), q[:, 0] - 18))
-    rest = panel(car, 'hood:paint', *rest, hood)
+    rest = panel(car, 'hood:paint', *rest, hood, depth=0.2, gap=0.14)
     rest = panel(car, 'trunk:paint', *rest, trunk)
     vent = rounded_rect(VENT[2], VENT[3], 1.0) + VENT[:2]
     rest = panel(car, 'paint', *rest, lambda q: np.minimum(inside(q[:, 2], q[:, 1], vent), q[:, 0] - 25))
@@ -718,7 +719,7 @@ def nose(car):
     # lamp in the bar's end. The driver's side and both names are drawn in SolidCraft.
     for name, mesh in solidcraft_shapes(*car.grille).items():
         kind = name.split()[0]
-        key = {'Shelf': 'silver', 'Dark': 'dark', 'Well': 'dark', 'Lens': 'lamp', 'Rib': 'lamp', 'Block': 'lamp'}.get(kind, 'chrome')
+        key = {'Shelf': 'silver', 'Dark': 'dark', 'Well': 'dark', 'Lens': 'lamp', 'Rib': 'rib', 'Block': 'rib'}.get(kind, 'chrome')
         if kind in ('Lens', 'Rib'):         # clear, so the flat faces inside it are left out
             keep = np.abs(mesh[1][..., 0]).min(1) < 0.98
             mesh = mesh[0][keep], mesh[1][keep]

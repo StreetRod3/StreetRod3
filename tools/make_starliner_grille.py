@@ -267,6 +267,22 @@ class Design:
     def solid(self, name, rings):
         self.do('solid.loft', sections=[self.section(p) for p in rings], operation='new', body_name=name, name=name)
 
+    def strip(self, name, xs, foot, top, lift, n=9):
+        """A raised piece on the front of the lens, from x to x and from foot to top (functions of x)."""
+        sections = []
+        for x in xs:
+            t, b = LENS['top'](x), LENS['foot'](x)
+            y = np.linspace(foot(x), top(x), n)
+            z = LENS['mid'](x) + LENS['half'](x) * (1 - np.abs((2 * y - t - b) / (t - b)) ** 2.8) ** (1 / 2.8)
+            q = mm(np.stack([np.full(2 * n, x), np.r_[y, y[::-1]], np.r_[z + lift, z[::-1] - 0.1]], 1))
+            self.count += 1
+            outline = f'section {self.count}'
+            self.do('sketch.create', plane={'origin': [float(q[0, 0]), 0, 0], 'x_dir': [0, 1, 0], 'y_dir': [0, 0, 1]}, name=outline)
+            self.do('sketch.line', points=q[:, 1:].tolist(), closed=True)
+            self.do('sketch.finish')
+            sections.append({'sketch': outline})
+        self.do('solid.loft', sections=sections, operation='new', body_name=name, name=name)
+
 
 def build():
     d = Design()
@@ -281,9 +297,15 @@ def build():
     d.cap('Bar end', BAR, 6.45, ring(BAR, 7.1))
     d.solid('Lens', [ring(LENS, x, 1.0, 2.8) for x in (27.77, 28.6, 29.6, 30.6, 31.5, 32.3)])
     d.cap('Lens end', LENS, 33.3, ring(LENS, 32.3, 1.0, 2.8))
-    for k, x in enumerate(np.r_[np.arange(28.05, 29.75, 0.19), np.arange(30.95, 32.25, 0.19)]):
-        d.solid(f'Rib {k + 1}', [ring(LENS, x, 1.035, 2.8), ring(LENS, x + 0.08, 1.035, 2.8)])
-    d.solid('Block', [ring(LENS, 29.9, 0.62, 6), ring(LENS, 29.9 + 0.75, 0.62, 6)])
+    # Molded into its front: a band of fine ribs, and a square frame round a small window.
+    low, high = line((28, 21.74), (31.7, 21.42)), line((28, 22.68), (31.7, 22.40))
+    for k, x in enumerate(np.r_[np.arange(27.98, 29.42, 0.125), np.arange(30.58, 31.72, 0.125)]):
+        d.strip(f'Rib {k + 1}', (x, x + 0.06), low, high, 0.04)
+    flat = lambda y: lambda x: y
+    d.strip('Block inner side', (29.50, 29.70), flat(21.50), flat(22.64), 0.11)
+    d.strip('Block outer side', (30.12, 30.45), flat(21.50), flat(22.64), 0.11)
+    d.strip('Block foot', (29.70, 30.12), flat(21.50), flat(21.77), 0.11)
+    d.strip('Block top', (29.70, 30.12), flat(22.45), flat(22.64), 0.11)
     for name in NAMES:
         d.name(name)
     return d.commands

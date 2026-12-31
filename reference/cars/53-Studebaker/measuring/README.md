@@ -11,4 +11,6 @@ The scripts that worked out where each photo was taken from, and checked the mod
 | `lampfit.py`, `let.py` | Where the headlights and each letter on the bar stand |
 | `side.py`, `side2.py` | The roof's sides and pillars, from their edges in photos 34 and 35; `go` writes them into `tools/starliner_shape.py` |
 | `nose11.py` | Fits the nose panel to the grille frame, the apron and the bumper's back; `go` writes it into `tools/starliner_shape.py` |
+| `nose12.py` | The same fit with the hood's seam added, so the skin has the right depth beside the headlight |
+| `seam.py`, `lamp.py` | Where the hood's seam and the parking lamp's ribs and window fall on the model, from their pixels in the photos |
 | `ren.py`, `crop.sh`, `idr.py`, `ov.py` | Blender renders from a photo's camera (`STUDIO=1` for a white room, `POSE=1` for the whole-car cameras in 21, 22 and 34), side by sides, flat color renders to tell a reflection from paint, and outlines laid over a photo |
