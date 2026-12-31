@@ -8,8 +8,8 @@ From the back page of the 1953 brochure, for the coupes:
 
 | | Real | Model |
 | --- | --- | --- |
-| Length | 201 15/16 in | 202.8 in, with the accessory guards |
-| Width | 71 in | 70.9 in at the body; 75.4 in with the mirror and wing guards |
+| Length | 201 15/16 in | 200.9 in, over the bumper guards |
+| Width | 71 in | 70.9 in at the body; 72.2 in over the door handles and mirror |
 | Height, loaded | 56 1/4 in | 56.2 in |
 | Wheelbase | 120 1/2 in | 120 1/2 in |
 | Tires | 7.10 x 15 | not made yet |
@@ -28,14 +28,19 @@ The brochure also gives the engine 120 hp at 4,000 rpm and 7.0 to 1 compression,
 - The panel under the line along the door is pressed in, deepest at the line, and comes out level again toward the wheel arch and the sill.
 - The fuel door is on the driver's side only; the vent door ahead of each front door is on both.
 - The roof doesn't break at the rear window: one curve runs down through the glass to the trunk. The side drawing has it 2 to 3 inches too low halfway down. The curve is traced from a level side photo with the camera's position worked out from the wheels and door gaps.
-- The hood has a sharp ridge from the point between the grilles back past the ornament, with a hollow on either side.
-- The trunk lid has a V with a foot, a gold 8 above it, and a "Commander" script on the right.
+- The hood is one broad dome over a hollow on either side, highest at the nose and gone by the cowl, with only a faint crease along the middle. It is flat toward the back and falls away faster and faster to the nose.
+- The belt line falls about 2 inches from the windshield to the rear pillar.
+- The rear fender's top ends 31 inches up, at the end of its bright blade. The tail lamp's housing slips over the fender below that: an upright lens with a round top, in three panes, with the housing running further forward at its foot.
+- The rear bumper's guards are the two ends of one bar that runs over the plate. The front ones are narrow from the front and deep from the side.
+- The trunk lid has a V with a foot, a gold 8 above it, and a "Commander" script on the right, whose long C runs on as an underline with two barbs. The hood has a larger V of the same shape. The V-8 behind the door is all chrome, with flat faces and no foot.
+- "Studebaker" is on a ribbed gold plate at the foot of the rear pillar, and along the top of the right grille's bar; "Commander" is on the left one.
 - The windshield pillars are bright metal, and a contrasting roof color stops at the belt.
 - The red and white Commander photographed by Charles from Port Chester is titled 1953 but has the 1954 grille, with upright dividers. It is good for the body, ornament and V-8 emblem, not the grille.
 
 ## Decisions (2026-12-30)
 
-- Commander V8, with the full wheel discs, wide whitewalls, hood ornament and accessory wing guards.
+- Commander V8, with the full wheel discs, wide whitewalls and hood ornament.
+- The plain bumpers and standard guards, as on the Hyman car, instead of the accessory wing guards and round-faced front guards (plate 18-6) tried first. The round inserts of those (1807-35) are rubber, if they are ever wanted as an option.
 - The roof is its own paint, so some cars can be one color and others two-tone.
 
 ## Links
@@ -63,6 +68,7 @@ Photos on Wikimedia Commons, used to check the shape:
 | [Studebaker National Museum May 2014 093 (1953 Studebaker Champion Starliner Hardtop)](https://commons.wikimedia.org/wiki/File:Studebaker_National_Museum_May_2014_093_(1953_Studebaker_Champion_Starliner_Hardtop).jpg) | Michael Barera | CC BY-SA 4.0 |
 | [Studebaker-commander-starliner-1953](https://commons.wikimedia.org/wiki/File:Studebaker-commander-starliner-1953.jpg) | Tysto | Public domain |
 
+- [1953 Studebaker Commander coupe at Hyman Ltd.](https://hymanltd.com/vehicles/6424-1953-studebaker-commander-coupe/): the best set, outside, inside, trunk and engine bay. The cameras of nine of its photos were worked out together from points they share, to within a few pixels, and most of the trim, the hood, the rear fenders and the lamps are measured from them. Its wire wheel covers and antenna are left off. Used for measuring, not kept here.
 - Parts catalog, in sections: `shopmanual.md`
 - Ads and diecast photos: joesherlock.com
 - Level side view of a red and white Commander Starliner: thumbnail of Charles Phoenix's "Joyride" video, "1953 Commander Starliner" (used for measuring, not kept here)
