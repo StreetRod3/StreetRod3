@@ -123,16 +123,33 @@ def back_edge():
 
 
 # The bar, by how far out: its top, foot, middle (forward) and half its depth.
-BAR = dict(top=line((6.5, 23.18), (7.9, 23.15), (16, 22.98), (25.3, 22.78), (26.0, 22.84), (26.6, 23.05), (27.05, 23.14), (27.75, 23.14)),
-           foot=line((6.5, 22.06), (7.8, 22.00), (16, 21.74), (24.6, 21.46), (26.4, 21.40), (27.75, 21.38)),
-           mid=line((6.5, 88.62), (12, 87.85), (18, 86.85), (25, 85.55), (27.75, 85.05)),
-           half=line((6.5, 0.76), (24.6, 0.76), (26.6, 0.92), (27.75, 0.96)))
-# The lamp's lens in the same way, on to its tip.
-LENS = dict(top=line((27.75, 23.52), (30, 23.23), (32, 22.81), (33.3, 22.50)), foot=line((27.75, 21.34), (30, 21.24), (32.4, 21.10), (33.3, 21.08)),
-            mid=line((27.75, 84.75), (30, 84.0), (32, 83.1), (33.3, 82.5)), half=line((27.75, 1.05), (30, 1.0), (32, 0.88), (33.3, 0.75)))
-
+BAR = dict(top=line((6.5, 23.18), (7.9, 23.15), (16, 22.98), (25.3, 22.78), (26.0, 22.84), (26.6, 22.97), (27.05, 23.02), (27.75, 23.02)),
+           foot=line((6.5, 22.06), (7.8, 22.00), (16, 21.74), (24.6, 21.46), (26.4, 21.39), (27.75, 21.35)),
+           mid=line((6.5, 88.62), (12, 87.85), (18, 86.85), (25, 85.55), (26.4, 85.25), (27.75, 84.90)),
+           half=line((6.5, 0.76), (24.6, 0.76), (26.6, 0.88), (27.75, 0.87)))
+# The lamp, on to its tip: its top (at the back), its foot, the height at which it stands furthest forward,
+# how far forward that is, and how far back from there its top lies.
+LAMP = dict(top=line((27.75, 23.17), (30, 22.97), (32, 22.66), (33.3, 22.35)), foot=line((27.75, 21.34), (30, 21.24), (32.4, 21.10), (33.3, 21.08)),
+            nose=line((27.75, 22.03), (30, 21.92), (33.3, 21.72)), front=line((27.75, 85.78), (30, 85.0), (32, 83.98), (33.3, 83.25)),
+            deep=line((27.75, 1.92), (30, 1.80), (32, 1.55), (33.3, 1.30)))
+UNDER = 1.1         # the front's curve below the nose is part of an oval this tall, cut off at the foot
 # Where the lens ends, and how much of it is the rounded end.
 TIP, ROUND = 33.3, 1.1
+# How deep the edges of its raised shapes start in it.
+SUNK = -0.008
+# How far the pad in the middle stands out.
+PAD = 0.26
+
+
+
+def lamp_front(x, y):
+    """Points on the front of the lens at x and the heights y, and the way it faces there."""
+    y = np.asarray(y, float)
+    q = (y - LAMP['nose'](x)) / np.where(y > LAMP['nose'](x), LAMP['top'](x) - LAMP['nose'](x), UNDER)
+    c = np.sqrt(1 - q ** 2)
+    z = LAMP['front'](x) - LAMP['deep'](x) * (1 - c)
+    n = np.stack([np.zeros(len(y)), q / np.where(y > LAMP['nose'](x), LAMP['top'](x) - LAMP['nose'](x), UNDER), c / LAMP['deep'](x)], 1)
+    return np.stack([np.full(len(y), x), y, z], 1), n / np.linalg.norm(n, axis=1, keepdims=True)
 
 
 def ring(shape, x, grow=1.0, square=2.5, n=24):
@@ -144,6 +161,36 @@ def ring(shape, x, grow=1.0, square=2.5, n=24):
     far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
     at = np.linspace(0, far[-1], n + 1)[:-1]
     return np.stack([np.full(n, x), (t + b) / 2 + np.interp(at, far, p[:, 1]), shape['mid'](x) + np.interp(at, far, p[:, 0])], 1)
+
+
+def bar_ring(x, n=40):
+    """The bar's section at x. Toward its outer end it takes the shape of the lens, so the two meet flush;
+    only the top of the lens, at the back, stands above it."""
+    end = 27.75
+    own = ring(BAR, x, n=n)
+    w = np.clip((x - 24.4) / (27.4 - 24.4), 0, 1)
+    w = w * w * (3 - 2 * w)
+    if w == 0:
+        return own
+    foot = LAMP['foot'](end) + 0.01
+    p, out = lamp_front(end, np.linspace(foot, 23.02, 40))
+    front = (p - out * 0.012)[:, 1:]
+    back = front[:, 1].max() - 1.75
+    loop = np.vstack([[foot, (front[0, 1] + back) / 2], front, [23.0, front[-1, 1] - 0.15], [22.7, back + 0.08], [22.2, back], [21.7, back + 0.05], [foot, back + 0.3], [foot, (front[0, 1] + back) / 2]])
+    def round_the_middle(p):
+        """The outline's points at even angles about its middle, from straight down and round by the front."""
+        middle = (p.min(0) + p.max(0)) / 2
+        q = np.vstack([a + (b - a) * np.linspace(0, 1, 20)[:-1, None] for a, b in zip(p, np.roll(p, -1, axis=0))]) - middle
+        angle, size = np.arctan2(q[:, 1], -q[:, 0]), np.linalg.norm(q, axis=1)
+        a = np.linspace(0, 2 * np.pi, n + 1)[:-1]
+        d = np.interp(a, *(v[np.argsort(angle)] for v in (angle, size)), period=2 * np.pi)
+        return middle, np.stack([-np.cos(a), np.sin(a)], 1), d[:, None]
+    m0, way, d0 = round_the_middle(own[:, 1:])
+    # As tall and as far forward as the bar is here.
+    low, high = own[:, 1].min(), own[:, 1].max()
+    loop = np.stack([low + (loop[:, 0] - foot) * (high - low) / (23.02 - foot), loop[:, 1] + own[:, 2].max() - loop[:, 1].max()], 1)
+    m1, way, d1 = round_the_middle(loop[:-1])
+    return np.c_[np.full(n, x), m0 + (m1 - m0) * w + way * (d0 + (d1 - d0) * w)]
 
 
 # The names, traced from a photo of the two castings laid flat (photos/trim-parts.png), in tenths of
@@ -271,29 +318,56 @@ class Design:
         self.do('solid.loft', sections=[self.section(p) for p in rings], operation='new', body_name=name, name=name)
 
     def loft(self, name, outlines):
-        """A solid through straight-edged outlines across the car."""
+        """A solid through closed outlines across the car. Each is a list of runs of points, joined up by
+        straight lines: two points make a line, more a smooth curve."""
         sections = []
-        for p in outlines:
-            q = mm(p)
+        for edges in outlines:
+            runs = [mm(p)[:, 1:].tolist() for p in edges]
             self.count += 1
             outline = f'section {self.count}'
-            self.do('sketch.create', plane={'origin': [float(q[0, 0]), 0, 0], 'x_dir': [0, 1, 0], 'y_dir': [0, 0, 1]}, name=outline)
-            self.do('sketch.line', points=q[:, 1:].tolist(), closed=True)
+            self.do('sketch.create', plane={'origin': [float(mm(edges[0])[0, 0]), 0, 0], 'x_dir': [0, 1, 0], 'y_dir': [0, 0, 1]}, name=outline)
+            for a, b in zip(runs, runs[1:] + runs[:1]):
+                self.do('sketch.line' if len(a) == 2 else 'sketch.spline.fit_point', points=a)
+                if a[-1] != b[0]:
+                    self.do('sketch.line', points=[a[-1], b[0]])
             self.do('sketch.finish')
             sections.append({'sketch': outline})
         self.do('solid.loft', sections=sections, operation='new', body_name=name, name=name)
 
-    def shell(self, name, way, thick, grow=1.0, n=17):
-        """Half of the lamp's shape as a thin shell with a rounded outer end: the front (way 1) or the back (-1)."""
-        def arc(x, less):
-            t, b, half = LENS['top'](x), LENS['foot'](x), LENS['half'](x)
+    def lamp(self):
+        """The lens, a thin shell over the front from the foot to the top, and the reflector that closes
+        it behind, both with a rounded outer end."""
+        def half(x, less, back):
+            """The outline at x, shrunk toward its middle near the tip, and in by `less`."""
             end = max(0.0, (x - TIP + ROUND) / ROUND)
-            size = (1 - end ** 2.2) ** (1 / 2.2) * grow
-            a = np.linspace(-np.pi / 2, np.pi / 2, n)
-            c, s = np.abs(np.cos(a)) ** (2 / 2.8), np.sign(np.sin(a)) * np.abs(np.sin(a)) ** (2 / 2.8)
-            return np.stack([np.full(n, x), (t + b) / 2 + ((t - b) / 2 * size - less) * s, LENS['mid'](x) + way * (half * size - less) * c], 1)
+            size = (1 - end ** 2.2) ** (1 / 2.2)
+            foot, top = LAMP['foot'](x), LAMP['top'](x)
+            nose, z0 = LAMP['nose'](x), LAMP['front'](x) - LAMP['deep'](x)
+            if back:        # one smooth bowl, from the top round to the foot of the glass
+                lip = z0 + LAMP['deep'](x) * np.sqrt(1 - ((nose - foot) / UNDER) ** 2)
+                mid, far, a = (top + foot) / 2, z0 - 0.22 + less, np.linspace(0, np.pi / 2, 10)
+                p = np.vstack([np.stack([mid + (top - mid - less) * np.cos(a), z0 - (z0 - far) * np.sin(a)], 1),
+                               np.stack([mid - (mid - foot - less) * np.sin(a), far + (lip - far) * (1 - np.cos(a))], 1)[1:]])
+            else:
+                # The inside of the glass runs down to the same foot as the outside.
+                low = -np.arcsin((nose - foot) / UNDER)
+                for _ in range(8):
+                    n = np.array([np.sin(low) / UNDER, np.cos(low) / LAMP['deep'](x)])
+                    low = -np.arcsin((nose - foot - less * n[0] / np.linalg.norm(n)) / UNDER)
+                a = np.r_[np.linspace(low, 0, 7)[:-1], np.linspace(0, np.pi / 2, 15)]
+                up = np.where(a > 0, top - nose, UNDER)
+                p = np.stack([nose + up * np.sin(a), z0 + LAMP['deep'](x) * np.cos(a)], 1)
+                n = np.stack([np.sin(a) / up, np.cos(a) / LAMP['deep'](x)], 1)
+                p = p - less * n / np.linalg.norm(n, axis=1, keepdims=True)
+            middle = np.array([nose, LAMP['front'](x) - 0.85])
+            return np.c_[np.full(len(p), x), middle + (p - middle) * size]
         stations = np.r_[27.77, 28.6, 29.6, 30.6, TIP - ROUND, TIP - ROUND * (1 - np.array([0.3, 0.5, 0.68, 0.82, 0.92, 0.975]))]
-        self.loft(name, [np.vstack([arc(x, 0), arc(x, thick)[::-1]]) for x in stations])
+        self.loft('Lens', [[half(x, 0, False), half(x, 0.08, False)[::-1]] for x in stations])
+        shell = []
+        for x in stations:
+            shell.append([half(x, 0, True), half(x, 0.06, True)[::-1]])
+        self.loft('Reflector', shell)
+        self.loft('Reflector end', [[half(x, 0, False) + [d, 0, 0], half(x, 0, True) + [d, 0, 0]] for x in (27.77,) for d in (-0.07, -0.01)])
 
     def screw(self, name, at, r, up=False):
         """A cross-head screw whose face is at a point, pointing forward or up."""
@@ -308,15 +382,22 @@ class Design:
             self.do('sketch.finish')
             self.do('solid.extrude', distance=(back + front) * 25.4, direction='positive', operation='new', body_name=body, name=body)
 
-    def strip(self, name, xs, foot, top, lift, n=9):
-        """A raised piece on the front of the lens, from x to x and from foot to top (functions of x)."""
+    def relief(self, name, xs, foot, top, height, bevel=0.0, n=9):
+        """A raised shape on the front of the lens, over the x stations and from foot to top (functions
+        of x). It stands height(along, up) off the surface, both 0 to 1 across it, with its foot and top
+        beveled over that share of it. Joined to the lens later."""
         outlines = []
         for x in xs:
-            t, b = LENS['top'](x), LENS['foot'](x)
-            y = np.linspace(foot(x), top(x), n)
-            z = LENS['mid'](x) + LENS['half'](x) * (1 - np.abs((2 * y - t - b) / (t - b)) ** 2.8) ** (1 / 2.8)
-            outlines.append(np.stack([np.full(2 * n, x), np.r_[y, y[::-1]], np.r_[z + lift, z[::-1] - 0.05]], 1))
+            up = np.linspace(bevel, 1 - bevel, n)
+            up = np.r_[0, up, 1] if bevel else up
+            p, out = lamp_front(x, foot(x) + (top(x) - foot(x)) * up)
+            h = height((x - xs[0]) / (xs[-1] - xs[0]), up) * np.ones(len(up))
+            if bevel:
+                h[[0, -1]] = SUNK
+            front, back = p + out * h[:, None], (p - out * 0.04)[::-1]
+            outlines.append([front[:2], front[1:-1], front[-2:], back] if bevel else [front, back])
         self.loft(name, outlines)
+        self.raised = getattr(self, 'raised', []) + [name]
 
 
 def build():
@@ -328,28 +409,32 @@ def build():
     b = back_edge()
     d.skin('Shelf', I - [0, 0, 0.16], (I + b) / 2 - [0, 0, 0.08], b)
     d.skin('Dark', b, b - [0, 0, 2.2])
-    d.solid('Bar', [ring(BAR, x) for x in (7.1, 9, 12, 15, 18, 21, 23.5, 24.8, 25.4, 25.9, 26.4, 26.9, 27.35, 27.75)])
-    d.cap('Bar end', BAR, 6.45, ring(BAR, 7.1))
+    d.solid('Bar', [bar_ring(x) for x in (7.1, 9, 12, 15, 18, 21, 23.5, 24.8, 25.4, 25.9, 26.3, 26.6, 26.9, 27.2, 27.5, 27.75)])
+    d.cap('Bar end', BAR, 6.45, bar_ring(7.1))
     # The lamp: a clear lens over the front only, with a reflector behind it that closes its inner end.
-    d.shell('Lens', 1, 0.05)
-    d.shell('Reflector', -1, 0.06, 1.01)
-    d.solid('Reflector end', [ring(LENS, x, 1.0, 2.8) for x in (27.70, 27.76)])
-    # Molded into the lens: a band of fine ribs, a clear pad with raised edges, and curved steps from the
-    # pad up over the top.
+    d.lamp()
+    # The front of the glass itself is shaped: a band of upright flutes, a pad with beveled edges, and
+    # ridges from the pad up over the top. All one piece with the lens.
     low, high = line((28, 21.99), (28.88, 21.99), (28.98, 21.70), (32.2, 21.44), (32.3, 21.82), (32.5, 21.82)), line((28, 22.66), (32.5, 22.32))
-    for k, x in enumerate(np.r_[np.arange(28.10, 29.62, 0.125), np.arange(30.90, 32.42, 0.15)]):
-        d.strip(f'Rib {k + 1}', (x, x + 0.06), low, high, 0.04)
+    round_ = lambda q: np.sin(np.pi * q)
+    for k, x in enumerate(np.r_[np.arange(28.10, 29.62, 0.125), np.arange(30.88, 32.40, 0.15)]):
+        wide = 0.112 if x < 30 else 0.136
+        d.relief(f'Flute {k + 1}', x + wide * np.linspace(0, 1, 5), lambda _, x=x: low(x), lambda _, x=x: high(x), lambda along, up: SUNK + 0.053 * round_(along) * np.clip(np.minimum(up, 1 - up) / 0.1, 0, 1))
     flat = lambda y: lambda x: y
-    d.strip('Block inner side', (29.76, 29.87), flat(21.44), flat(22.58), 0.11)
-    d.strip('Block outer side', (30.63, 30.76), flat(21.44), flat(22.58), 0.11)
-    d.strip('Block foot', (29.87, 30.63), flat(21.44), flat(21.54), 0.11)
-    d.strip('Block top', (29.87, 30.63), flat(22.47), flat(22.58), 0.11)
-    for k, y in enumerate((22.66, 22.78, 22.88, 22.97, 23.05)):
-        d.strip(f'Step {k + 1}', (29.85, 30.62), flat(y), flat(y + 0.05), 0.08)
+    for part, xs, height in (('inner edge', (29.72, 29.95), lambda along, up: SUNK + PAD * along), ('face', (29.95, 30.62), lambda along, up: SUNK + PAD),
+                             ('outer edge', (30.62, 30.86), lambda along, up: SUNK + PAD * (1 - along))):
+        d.relief(f'Pad {part}', xs, flat(21.42), flat(22.60), height, bevel=0.15)
+    # The ridges climb from the pad's edge and sink into the lens near its top.
+    at = lambda a: lambda x: LAMP['nose'](x) + (LAMP['top'](x) - LAMP['nose'](x)) * np.sin(np.radians(a))
+    for k in range(5):
+        for part, xs, size in (('inner end', (29.84, 29.98), lambda along: along), ('', (29.98, 30.58), lambda along: 1), ('outer end', (30.58, 30.72), lambda along: 1 - along)):
+            d.relief(f'Ridge {k + 1} {part}'.strip(), xs, at(37 + 5 * k), at(42 + 5 * k),
+                     lambda along, up, k=k, size=size: SUNK + size(along) * (0.16 * (1 - (k + up) / 5) + 0.06 * round_(up)))
+    d.do('solid.combine', target='Lens', tools=d.raised, operation='join', touching='one_body', name='Lens glass')
     # Its two screws, and the one through the shelf.
-    d.screw('Screw 1', (28.68, 21.82, 85.49), 0.13)
-    d.screw('Screw 2', (32.5, 21.66, 83.80), 0.13)
-    d.screw('Screw 3', (32.1, 21.02, 85.3), 0.19, up=True)
+    for k, (x, y) in enumerate(((28.68, 21.82), (32.5, 21.66))):
+        d.screw(f'Screw {k + 1}', lamp_front(x, [y])[0][0] + [0, 0, 0.05], 0.13)
+    d.screw('Shelf screw', (32.1, 21.02, 85.3), 0.19, up=True)
     for name in NAMES:
         d.name(name)
     return d.commands

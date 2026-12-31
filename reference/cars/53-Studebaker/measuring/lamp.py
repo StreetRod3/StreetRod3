@@ -1,12 +1,12 @@
 import json,sys,numpy as np
 sys.path.insert(0,'../../../../tools'); import make_starliner_grille as g
 from scipy.optimize import least_squares
-F=json.load(open('frcam.json')); L=g.LENS
+F=json.load(open('frcam.json')); L=g.LAMP
 def pr(c,X,side):
     o=c.get('o') or (0,0); q=(g.on_car(np.atleast_2d(X))*[side,1,1]-np.array(c['c']))@np.array(c['R']).T; return np.c_[q[:,0]/q[:,2]*c['f']+800+o[0],q[:,1]/q[:,2]*c['f']+533.5+o[1]]
 S={'23':1,'21':-1,'22':1,'34':1}
 def front(x,y):
-    t,b=L['top'](x),L['foot'](x); return L['mid'](x)+L['half'](x)*max(0,1-abs((2*y-t-b)/(t-b))**2.8)**(1/2.8)
+    return float(g.lamp_front(x,[np.clip(y,L['foot'](x),L['top'](x))])[0][0,2])
 # pixels (1600 wide) read from the sheet of close-ups
 k=1.0957; B={'23':(600,640,0,5.625),'21':(920,640,623,7.5),'22':(1450,490,1247,6),'34':(1130,690,1802,900/130)}
 px=lambda n,x,y:(B[n][0]+x*k/B[n][3],B[n][1]+(y-B[n][2])*k/B[n][3])

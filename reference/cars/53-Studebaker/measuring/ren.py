@@ -2,6 +2,13 @@ import bpy,sys,math
 from mathutils import Vector
 src,out,views,res=sys.argv[sys.argv.index('--')+1:][:4]
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src)
+if not __import__('os').environ.get('PLAIN'):      # the lamp's lens as real glass, which bends what is behind it
+    for m in bpy.data.materials:
+        if m.name.split('.')[0].endswith('lamp'):
+            b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); print('glass:',m.name)
+            for k in ('Alpha',):
+                for l in list(b.inputs[k].links): m.node_tree.links.remove(l)
+            b.inputs['Alpha'].default_value=1; b.inputs['Transmission Weight'].default_value=.95; b.inputs['IOR'].default_value=1.5; b.inputs['Roughness'].default_value=.02
 s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=int(__import__("os").environ.get("SPP","32")); s.cycles.use_denoising=True
 s.render.threads_mode='FIXED'; s.render.threads=12
 s.render.resolution_x=int(res); s.render.resolution_y=int(int(res)*.56); s.view_settings.view_transform='Standard'
