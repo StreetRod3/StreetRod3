@@ -134,8 +134,9 @@ def floor(c):
     line = [(134, FLOOR_Y), (134, 436), (135.5, 433), (152, 432)]
     c.add('carpet', grid_tris(np.array([c.car([p[0] for p in line], [p[1] for p in line], px) for px in (336, 667)])), True)
     c.add('aluminum', grid_tris(np.array([c.car([139, 139.5, 151, 151.5], [432.6, 431.4, 430.8, 432], px) for px in (452, 622)])), True)
-    # The wall ahead of the doors, down in the footwell.
-    c.add('carpet', grid_tris(np.array([c.car(wall(y), y, [319, 452]) for y in (343.0, 400.0, 433.0)])), True)
+    # The wall ahead of the doors, down in the footwell, its front along the toe board: the wheel is
+    # right ahead of it.
+    c.add('carpet', grid_tris(np.array([c.car(wall(y), y, [319 + max(0.0, y - 383) * 33 / (FLOOR_Y - 383), 452]) for y in (343.0, 383.0, 408.0, 433.0)])), True)
 
 
 def doors(c):
@@ -241,8 +242,8 @@ def dash(c, cowl):
     face = [(lip - 13, lip_y + 9), (lip - 13.5, lip_y + 11), (lip - 18, 333), (lip - 19.5, 339), (lip - 22, 341.5), (lip - 36, 342)]
     c.add('paint', grid_tris(np.array([c.car(np.clip(hs, -134, 134), b, a) for a, b in face])))
     # The parcel shelf under the dash, with its black padded edge.
-    c.across('suede_black', [(322, 399), (439, 381.5)], 133.5)
-    c.across('suede_black', [(322, 400), (439, 384)], 133.5)
+    c.across('suede_black', [(326, 398.4), (439, 381.5)], 133.5)
+    c.across('suede_black', [(326, 399.5), (439, 384)], 133.5)
     c.add('plastic', tube(c.car(np.array([-134.0, 0, 134]), 382.5, 439.0), 0.010, 12))
 
     # The gauge housing: a hooded box growing out of the pad.

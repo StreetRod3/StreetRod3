@@ -85,9 +85,10 @@ Measured with the VW 1600, its flat cooling, dual Kadrons and the short-axle tra
 | Lowest part, the exhaust, to the ground | 170 mm |
 | Tailpipe's end to the back of the bumper | 81 mm ahead of it |
 
-The game's own tire is 225 mm wide and there are only about 196 mm between the tub and the fender lip, so the car needs a narrower wheel and tire of its own. The front wheels need the same 600 mm, and their room to steer is not checked yet.
+The game's own tire is 225 mm wide and there are only about 196 mm between the tub and the fender lip, so the car needs a narrower wheel and tire of its own. 
+Front wheels (`review/wheels.png`, on the game's steel wheel and tire, narrowed): 600 mm from the middle like the back ones, in wells of their own (`front_wells()` in `tools/syrena_bay.py`). The game mounts the wheels and draws the front axle on its under-car screen, so neither is in the model. The game turns a wheel about its own middle. Turned up to 32 degrees either way, a 145 mm tire clears the car by 24 mm or more, and by 2 mm with the wheel also 5 cm up. The footwell's side trim and the parcel shelf's front end were cut back for it.
 
-Still to come: the front axle and wheel wells, underbody with the shock absorbers' mounts, plates, hubcaps, textures.
+Still to come: the underbody with the shock absorbers' mounts, plates, hubcaps, textures.
 
 ## The real car
 

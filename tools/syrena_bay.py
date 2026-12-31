@@ -1,5 +1,5 @@
 """The Syrena Sport's engine bay: the lid cut free of the shell, the firewall, the inner fenders,
-the wheel tubs behind them and the tin beside the engine. For tools/syrena_to_glb.py.
+the wheel tubs behind them and the tin beside the engine; and the front wheels' wells. For tools/syrena_to_glb.py.
 
 The engine is a VW 1600 with the flat cooling, on the Beetle's transaxle (tools/vw_pancake.py), so
 the bay is behind the back axle. None of this is on the 1961 drawing: the real car's engine was in
@@ -13,6 +13,7 @@ import numpy as np
 from challenger_interior import grid_tris
 
 AXLE_PX = 774.0                 # the back axle in the drawing's side view
+FRONT_PX = 247.3                # the front axle
 WHEEL_Y = 0.3255                # and how high it is, on the game's tire; the drawing has 0.335
 CRANK_Y = WHEEL_Y + 0.055       # the crank over it, as on the transaxle
 SIDE = 0.485                    # the inner fenders, either side of the middle
@@ -25,6 +26,7 @@ STARTER, STARTER_R = (-0.137, CRANK_Y + 0.098), 0.082     # and round the starte
 SHOULDER_Y = 0.66               # above this the firewall leans forward to the lid's edge
 TUB_R = 0.375
 CABIN_HALF = 0.592              # the cabin's wall ends here; in from it the tub is round
+WELL_R, WELL_TOP, WELL_IN = 0.352, 0.398, 0.340     # the front wells: radius behind and over the tire, inner wall
 AXLE_HOLE = 0.105               # room for the wheel bearing's housing to swing 5 cm up
 LID_THICK = 0.010               # thin: the air cleaners are close under it
 GAP = 0.004
@@ -179,7 +181,7 @@ def inner_fenders(shell, parts, axle, front):
 
 
 def arch_line(shell, axle):
-    """The edge of the back wheel's arch, as distance from the axle by angle from straight back,
+    """The edge of a wheel's arch, as distance from the axle by angle from straight back,
     over the top, to straight ahead."""
     e = np.concatenate(shell.runs[:1])
     e = e[(e[:, 0] > 0.5) & (np.abs(e[:, 2] - axle) < 0.52)]
@@ -188,6 +190,30 @@ def arch_line(shell, axle):
     ok = (d[:, 1] > -0.06) & (r < 0.52)
     o = np.argsort(a[ok])
     return a[ok][o], r[ok][o], e[ok][o][:, 0]
+
+
+def front_wells(shell, parts, axle):
+    """Round each front wheel, from the arch's edge in to a wall that a tire turned 32 degrees
+    clears. The footwell is close behind, so there is more room over the tire than behind it."""
+    a, r, half = arch_line(shell, axle)
+    t = np.linspace(a[0], a[-1], 61)
+    edge, edge_x = np.interp(t, a, r), np.interp(t, a, half)
+    c, s = np.cos(t), np.sin(t)
+    round_ = WELL_R + (WELL_TOP - WELL_R) * np.maximum(0, s) ** 3
+    rows = []
+    for x, rad in ([(edge_x - 0.002, edge + 0.002), (edge_x - 0.005, edge + 0.002)]
+                   # Over the tire it opens out right behind the lip; behind it, by the footwell.
+                   + [(edge_x - 0.005 - k * 0.012, np.where(s > 0.7, edge + 0.002 + k * (round_ - edge - 0.002), edge + 0.002)) for k in (0.5, 1.0)]
+                   + [(0.62, np.where(s > 0.7, round_, (edge + round_) / 2)), (0.59, round_), (0.50, round_), (0.42, round_), (WELL_IN + 0.024, round_), (WELL_IN + 0.012, round_ - 0.003), (WELL_IN + 0.004, round_ - 0.013)]
+                   + [(WELL_IN, (round_ - 0.035) * k) for k in (1.0, 0.8, 0.6, 0.4, 0.2, 0.0)]):
+        q = np.stack(np.broadcast_arrays(x, WHEEL_Y + rad * s, axle - rad * c), -1).copy()
+        for p in q:         # under the skin all the way
+            y = skin_y(shell, p[0], p[2])
+            if y is not None:
+                p[1] = min(p[1], y - 0.004)
+        rows.append(q)
+    m = grid_tris(np.array(rows))
+    parts['undercoat'] += [m, (m * [-1, 1, 1])[:, ::-1]]
 
 
 def tubs(shell, parts, axle):
@@ -261,5 +287,6 @@ def build(shell, parts, scale, axle):
     firewall(shell, parts, axle, front)
     inner_fenders(shell, parts, axle, front)
     tubs(shell, parts, axle)
+    front_wells(shell, parts, axle + (AXLE_PX - FRONT_PX) * scale)
     tin(parts, axle)
     return front
