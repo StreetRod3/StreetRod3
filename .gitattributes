@@ -333,4 +333,5 @@ assets/parts/vw-1600-flat-header-stinger.glb filter=lfs diff=lfs merge=lfs -text
 assets/parts/vw-1600-flat-header-muffler.glb filter=lfs diff=lfs merge=lfs -text
 resources/engines/vw-1600-flat-header-stinger.sc filter=lfs diff=lfs merge=lfs -text
 resources/engines/vw-1600-flat-header-muffler.sc filter=lfs diff=lfs merge=lfs -text
+resources/cars/starliner-grille.sc filter=lfs diff=lfs merge=lfs -text
 **/*.import -filter text

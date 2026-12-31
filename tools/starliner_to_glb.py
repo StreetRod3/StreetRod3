@@ -15,7 +15,9 @@ import json
 import math
 import os
 import struct
+import subprocess
 import sys
+import tempfile
 
 import numpy as np
 import shapely
@@ -26,6 +28,7 @@ from scipy.interpolate import CubicSpline, PchipInterpolator
 from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_starliner_grille as grille  # noqa: E402
 import starliner_shape as shape  # noqa: E402
 from challenger_interior import blob, grid_tris, prism, revolve, rounded_rect, tube  # noqa: E402
 from starliner_shape import cut, edges, field, gradient, inside, line, smax  # noqa: E402
@@ -43,9 +46,11 @@ MATERIALS = {
     'gold': ((0.83, 0.58, 0.20), 1.0, 0.18, 1.0),
     'silver': ((0.42, 0.42, 0.42), 0.35, 0.45, 1.0),
     'dark': ((0.012, 0.012, 0.012), 0.0, 0.85, 1.0),
+    'fins': ((0.030, 0.030, 0.030), 0.4, 0.55, 1.0),
     'rubber': ((0.018, 0.018, 0.018), 0.0, 0.7, 1.0),
     'glass': ((0.80, 0.90, 0.88), 0.0, 0.03, 0.16),
     'lens': ((0.93, 0.95, 0.97), 0.0, 0.08, 0.35),
+    'lamp': ((0.90, 0.86, 0.72), 0.0, 0.06, 0.22),
     'white': ((0.86, 0.86, 0.83), 0.0, 0.4, 1.0),
     'red': ((0.42, 0.006, 0.010), 0.0, 0.12, 1.0),
 }
@@ -66,8 +71,6 @@ BAND = line((0, 26.0), (7, 25.7), (12, 25.1), (17, 23.5), (23.5, 20.8), (27.1, 1
 DOOR = [(24.5, 12.6), (24.5, 34.0), (24.1, 35.9), (23.1, 37.1), (21.6, 38.1), (19.5, 38.9), (17.0, 39.7), (17.0, 46), (-22.3, 46), (-22.3, 12.6)]
 VENT = (31.2, 21.95, 3.95, 8.4)      # side: middle z, y, width, height
 FUEL = (-88.4, 26.45, 6.7, 5.7)
-GRILLE = [(3.35, 21.1), (3.9, 20.8), (7.7, 20.6), (14.5, 20.55), (21.8, 20.35), (28, 20.1), (31.4, 19.9), (32.9, 19.95), (33.6, 20.8), (33.8, 22.3), (33.3, 23.35), (28.8, 24.2),
-          (21.6, 25.15), (14.5, 25.6), (8.7, 25.8), (6.4, 25.2), (4.65, 23.5), (3.5, 21.9)]        # the outside of its frame
 HOOD_SIDE = line((20, 28.6), (27, 28.3), (33.6, 27.5), (42, 26.4), (52, 25.2), (63, 24.0), (71, 23.1), (77.5, 22.2), (81, 21.6), (84, 21.1))
 HOOD_BACK = line((0, 31.7), (6, 31.4), (14, 30.4), (20, 29.0), (24, 28.2), (28.5, 27.2))
 LID_SIDE = line((-65, 25.55), (-76, 24.8), (-87, 24.0), (-97, 23.5), (-102, 23.35))
@@ -224,6 +227,8 @@ class Car:
             ok = test(p)
             if not ok.any():
                 continue
+            if whole:           # the ends on the centerline belong to it, so nothing is missing there
+                ok |= (p[:, 0] < 1e-4) & (np.roll(ok, 1) | np.roll(ok, -1))
             if not ok.all():
                 k = int(np.argmin(ok)) if closed else 0
                 p, ok, closed = np.roll(p, -k, 0), np.roll(ok, -k), False
@@ -266,9 +271,14 @@ def panel(car, key, v, t, d_of, depth=0.7, way=None):
     return rest
 
 
-def grille_shape():
-    """The middle of the frame, whose outside GRILLE is."""
-    return np.array(Polygon(rounded(GRILLE, 0.75)).buffer(-0.41).exterior.coords)[:-1]
+def grille_shape(more=0.0):
+    """The hole in the skin for a grille. Along the top and the inner end a dark gap shows round the
+    frame; elsewhere the hole's edge is under it."""
+    o, under = (grille.on_car(grille.across(t))[:, :2] for t in (0.0, 0.3))
+    way = o - under
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    show = np.clip(1.4 * way[:, 1] - 0.9 * way[:, 0], 0, 1) * np.clip((31.0 - o[:, 0]) / 7, 0, 1)
+    return under + (o + (0.17 + more) * way - under) * show[:, None]
 
 
 def shell(car):
@@ -291,28 +301,33 @@ def shell(car):
             else:
                 car.add('rubber', molding(p, n, 0.62, 0.13, closed), both=both)
                 car.add('rubber', molding(p - 0.34 * n, n, 1.2, 0.12, closed), both=both)
-    # The rain gutter: along the roof over the side windows and down behind them, and over the
-    # windshield. Its lip stands out, with a dark channel under it and a bright strip inside that.
-    line_ = spline(GUTTER, 110)
-    p, n = on(0, 1, line_[:, 1], line_[:, 0])
-    p, n = smoothed(p, False, 6), smoothed(n, False, 10)
-    car.add('roof', molding(p + 0.12 * n, n, 0.42, 0.42), both=True)
-    ins = spline([(z - 0.2, y - 0.45) if z > -33 else (z + 0.55, y - 0.15) for z, y in GUTTER], 110)
-    q, m = on(0, 1, ins[:, 1], ins[:, 0])
-    car.add('dark', molding(smoothed(q, False, 6), m, 0.55, 0.05), both=True)
+    # The rain gutter is one lip, from the foot of one side window over the windshield to the other,
+    # with a tight corner over each pillar. A dark channel runs under it, and over the side windows
+    # a bright strip below that.
+    def lip(drop, side_drop):
+        over = spline([(x, y - drop) for x, y, _ in HEADER], 60)
+        a, m = on(2, 1, over[:, 0], over[:, 1])
+        m = m * [1, 0.4, 1]
+        side = spline(side_drop, 160)
+        b, n = on(0, 1, side[:, 1], side[:, 0])
+        a, m, b, n = a[a[:, 0] < 24.4], m[a[:, 0] < 24.4], b[b[:, 2] < 1.4], n[b[:, 2] < 1.4]
+        k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([a, b]), axis=0), axis=1))]
+        far = np.linspace(0, k[-1], int(k[-1] / 0.4))
+        p, q = (np.stack([PchipInterpolator(k, c[:, i])(far) for i in range(3)], 1) for c in (np.vstack([a, b]), np.vstack([m, n])))
+        # Carried round the corner on the skin itself.
+        g = gradient(p)[0]
+        p = p - field(*p.T)[:, None] * g
+        p, q = (np.vstack([c[::-1] * [-1, 1, 1], c[1:]]) for c in (p, q))
+        q = smoothed(q, False, 10)
+        return smoothed(p, False, 4), q / np.linalg.norm(q, axis=1, keepdims=True)
+    p, n = lip(0.0, GUTTER)
+    front = np.clip((p[:, 2] - 0.5) / 4.0, 0, 1)
+    car.add('roof', molding(p + (0.12 * (1 - front))[:, None] * n, n, 0.42, 0.42 + 0.20 * front, rows=11))
+    p, n = lip(0.42, [(z - 0.2, y - 0.45) if z > -33 else (z + 0.55, y - 0.15) for z, y in GUTTER])
+    car.add('dark', molding(p, n, 0.52, 0.055))
     ins = spline([(z - 0.3, y - 0.88) if z > -31 else (z + 0.75, y - 0.7) if z > -35 else (z + 0.95, y - 0.2) for z, y in GUTTER[1:]], 110)
     q, m = on(0, 1, ins[:, 1], ins[:, 0])
     car.add('chrome', molding(smoothed(q, False, 6), m, 0.36, 0.14), both=True)
-    half = spline(HEADER, 40)
-    head = np.vstack([half[::-1] * [-1, 1, 1], half[1:]])
-    h, m = on(2, 1, np.abs(head[:, 0]), head[:, 1])
-    flip = np.c_[np.where(head[:, 0] < 0, -1, 1), np.ones((len(head), 2))]
-    h, m = smoothed(h * flip, False, 6), smoothed(m * flip, False, 10)
-    m = m * [1, 0.4, 1]
-    m /= np.linalg.norm(m, axis=1, keepdims=True)
-    car.add('roof', molding(h, m, 0.40, 0.62))
-    under, m2 = on(2, 1, np.abs(head[:, 0]), head[:, 1] - 0.42)
-    car.add('dark', molding(smoothed(under * flip, False, 6), m2 * flip, 0.5, 0.06))
     # The roof, down to the belt and to the chrome along the windshield's foot.
     belt = np.where(v[:, 2] > -33, BELT(v[:, 2]), np.interp(v[:, 2], [-43.0, -36.0, -33.0], [37.7, 37.2, 36.5]))
     d = np.minimum(np.minimum(v[:, 1] - belt, BAND(v[:, 0]) - 0.35 - v[:, 2]), np.maximum(v[:, 2] + 44.2, v[:, 1] - 43))
@@ -651,70 +666,75 @@ def emblem(car, node, end, tip, foot, deep, low, high, thick, drop=0.0):
     eight(car, node + 'gold', middle, (ex, ey, np.cross(ex, ey)), np.linalg.norm(b - a), deep=thick)
 
 
-def nose(car):
-    # A grille opening: its frame, the well behind it, the bar with the name, the parking lamp.
-    ring = evenly(np.c_[grille_shape(), np.zeros(len(grille_shape()))], True, 0.35)
-    p, n = on(2, 1, ring[:, 0], ring[:, 1])
-    p, n = smoothed(p, True, 4), smoothed(n, True, 8)
-    t = np.roll(p, -1, 0) - np.roll(p, 1, 0)
-    into = np.cross(n, t)
-    into /= np.linalg.norm(into, axis=1, keepdims=True)
-    into *= np.sign((into * (p.mean(0) - p)).sum())
-    rows = [p + a * into + h * n for a, h in ((-0.43, -0.2), (-0.43, 0.38), (-0.42, 0.45), (-0.38, 0.51), (-0.32, 0.54), (0.0, 0.57), (0.32, 0.54), (0.38, 0.51), (0.42, 0.45), (0.43, 0.38), (0.43, -0.25))]
-    car.add('chrome', facing_out(grid_tris(np.array(rows), closed_u=True), p - 0.3 * n), both=True)
-    # Behind it a satin funnel runs back to the dark, its floor a nearly level shelf.
-    floor = np.clip(into[:, 1:2], 0, 1)
-    mouth = p + 0.41 * into - 0.2 * n
-    deep = np.interp(p[:, :1], [4, 12, 32], [2.2, 1.6, 0.8]) * [0, 0, 1]
-    car.add('silver', grid_tris(np.stack([mouth, mouth + (0.12 + 0.03 * floor) * into - 0.5 * deep, mouth + (0.25 + 0.03 * floor) * into - deep]), closed_u=True), both=True)
-    car.add('dark', wall(mouth + (0.25 + 0.03 * floor) * into - deep, np.array([0, 0, -2.6]), True), both=True)
-    u, w = np.meshgrid(np.linspace(2.5, 34.0, 60), np.linspace(19.8, 26.2, 12))
-    g, _ = on(2, 1, u, w)
-    car.add('dark', grid_tris(g + [0, 0, -4.6]), both=True)
-    # The bar: round nosed at its inner end, swelling at the outer one to hold the parking lamp. The
-    # name stands along its top.
-    x = np.r_[6.2 + 0.5 * (1 - np.cos(np.linspace(0, math.pi / 2, 12))), np.linspace(6.9, 26.8, 80)]
-    height = 22.7 - 0.033 * (x - 6)
-    q, _ = on(2, 1, x, height)
-    q = np.c_[x, height, np.polyval(np.polyfit(x, q[:, 2], 3), x) - 1.3]
-    swell = np.clip((x - 24.3) / 1.4, 0, 1)
-    r = (0.60 + 0.45 * swell * swell * (3 - 2 * swell)) * np.sqrt(1 - np.clip(1 - (x - 6.2) / 0.5, 0, 0.9999) ** 2)
-    a = np.linspace(0, 2 * math.pi, 20, endpoint=False)
-    ring = lambda q, r, deep=1.15: q[:, None] + np.multiply.outer(r, np.stack([0 * a, np.sin(a), deep * np.cos(a)], 1))
-    car.add('chrome', facing_out(grid_tris(ring(q, r), closed_u=True), q), both=True)
-    for sign, word in ((-1, 'Studebaker'), (1, 'Commander')):
-        name = script(word, 0.46, 15.2, 0.125, slant=0.35, wide=1.5, tail=1.2)
-        ex = np.array([1.0, 0, 0])
-        mid = 15.4
+def start_grille():
+    """Has SolidCraft write out the grille's shapes, while the rest is made."""
+    out = tempfile.NamedTemporaryFile(suffix='.obj')
+    return out, subprocess.Popen(['solidcraft-cli', 'run', '--in', grille.DESIGN, '--out', out.name, '--chord', '0.15', '--flat-faces', 'compact', '--curved-faces', 'chord', '--quiet'], stdout=subprocess.DEVNULL)
 
-        def place(u, v, h, sign=sign, mid=mid):
-            at = mid + sign * u
-            y, z = np.interp(at, x, q[:, 1]), np.interp(at, x, q[:, 2])
-            return np.stack([sign * at, y + 0.30 + v, z + 0.38 + h], 1)
-        car.add('chrome', raised(name, -0.12, 0.16, place))
-    # The parking lamp, a ribbed bullet in the bar's end.
-    x = 26.8 + 5.1 * (1 - np.cos(np.linspace(0, math.pi / 2, 26)) ** 1.0)
-    far, _ = on(2, 1, np.minimum(x, 32.0), np.full(26, 21.9))
-    r = 1.06 * np.sqrt(np.clip(1 - ((x - 26.8) / 5.1) ** 2.4, 0, 1)) * (1 + 0.012 * np.cos(np.arange(26) * math.pi))
-    c = np.c_[x, 22.01 - 0.03 * (x - 26.8), np.minimum(far[:, 2] - 1.25, far[0, 2] - 1.25)]
-    car.add('lens', facing_out(grid_tris(ring(c, r), closed_u=True), c), both=True)
-    car.add('chrome', blob((0.9, 0.42, 0.42), c[9] * 1.0, e=(1, 1), nu=16, nv=10), both=True)
+
+def solidcraft_shapes(out, job):
+    """Its bodies by name: triangles and their normals, in the car's inches."""
+    if job.wait():
+        sys.exit('SolidCraft could not write the grille out')
+    v, n, faces = [], [], {}
+    for row in open(out.name):
+        kind, _, rest = row.partition(' ')
+        if kind == 'v':
+            v.append(rest.split()[:3])
+        elif kind == 'vn':
+            n.append(rest.split())
+        elif kind == 'o':
+            body = faces.setdefault(rest.strip(), [])
+        elif kind == 'f':
+            body.append([q.split('//') for q in rest.split()])
+    turn = lambda q: np.array(q, float)[:, [0, 2, 1]] * [1, 1, -1]
+    v, n = turn(v) / 25.4, turn(n)
+    made = {}
+    for name, f in faces.items():
+        f = np.array(f, int) - 1
+        made[name] = (v[f[..., 0]], n[f[..., 1]])
+    return made
+
+
+def nose(car):
+    # The grilles: each opening's frame, the shelf inside it, the bar with its name and the parking
+    # lamp in the bar's end. The driver's side and both names are drawn in SolidCraft.
+    for name, mesh in solidcraft_shapes(*car.grille).items():
+        kind = name.split()[0]
+        key = {'Shelf': 'silver', 'Dark': 'dark', 'Well': 'dark', 'Lens': 'lamp', 'Rib': 'lamp', 'Block': 'lamp'}.get(kind, 'chrome')
+        if kind in ('Lens', 'Rib'):         # clear, so the flat faces inside it are left out
+            keep = np.abs(mesh[1][..., 0]).min(1) < 0.98
+            mesh = mesh[0][keep], mesh[1][keep]
+        car.add(key, mesh, both=not any(q in name for q in grille.NAMES))
+    hole = evenly(np.c_[grille_shape(-0.25), np.zeros(len(grille.O))], True, 0.3)
+    wide = evenly(np.c_[grille_shape(0.25), np.zeros(len(grille.O))], True, 0.3)
+    ring = [on(2, 1, q[np.linspace(0, len(q) - 1, 260).astype(int), 0], q[np.linspace(0, len(q) - 1, 260).astype(int), 1])[0] - [0, 0, 0.45] for q in (hole, wide)]
+    car.add('dark', grid_tris(np.stack(ring), closed_u=True), both=True)
+    # Behind it all, the radiator's fins.
+    x = np.linspace(2.5, 33.6, 1400)
+    fin = 0.11 * (np.arange(1400) % 14 < 5)
+    back = line((2.5, 85.3), (12, 83.9), (22, 81.9), (33.6, 79.0))(x) + fin
+    g = np.stack([np.stack([x, np.full(1400, y), back], 1) for y in (19.6, 26.4)])
+    car.add('fins', facing(grid_tris(g), (0, 0, 1)), both=True)
 
     # Headlights: a deep rim from the fender out to a lip that overhangs at the top, with the lens
     # leaning back under it.
-    o = np.array([29.95, 29.65, 84.0])
-    LEAN = 0.155
+    o = np.array([30.6, 29.68, 84.35])
+    LEAN = 0.20
     lean = lambda m: m + (m[..., 1:2] - o[1]) * np.array([0, 0, LEAN])
     a = np.linspace(0, 2 * math.pi, 72, endpoint=False)
     ring = lambda rx, ry, x, y, z: np.stack([x + rx * np.cos(a), y + ry * np.sin(a), z(y + ry * np.sin(a))], 1)
-    lip = line((24.5, 83.35), (25.5, 83.5), (27, 83.8), (29, 84.25), (32, 84.95), (35, 85.5))
+    lip = line((24.5, 83.55), (25.5, 83.7), (27, 84.02), (29, 84.5), (32, 85.25), (35, 85.85))
     foot = line((24.5, 82.82), (28, 82.84), (30, 82.72), (33, 82.9), (35, 83.2))
-    outer = ring(4.58, 4.97, 30.05, 29.82, foot)
-    front = ring(4.32, 4.68, 30.03, 29.77, lip)
+    outer = ring(4.62, 4.88, 30.74, 29.78, foot)
+    skin = on(2, 1, 30.6 + 1.02 * (outer[:, 0] - 30.6), 29.7 + 1.02 * (outer[:, 1] - 29.7))[0][:, 2]
+    outer[:, 2] = np.maximum(outer[:, 2], np.where(skin > 80, skin + 0.12, 0))           # nowhere under the paint
+    front = ring(4.30, 4.62, 30.68, 29.75, lip)
+    front[:, 2] = np.maximum(front[:, 2], outer[:, 2] + 0.35)
     rows = [outer - [0, 0, 0.9], outer, 0.55 * outer + 0.45 * front + 0.10 * (outer - outer.mean(0)) / 4.9 * [1, 1, 0], front - [0, 0, 0.35]]
     for r, back in ((4.36, 0.0), (4.28, -0.12), (4.16, -0.16), (4.03, -0.08), (3.96, 0.15), (3.93, 0.7)):
-        rows.append(ring(r - 0.08, r + 0.16, 29.98, 29.74, lambda y, back=back: lip(y) - back))
-    rows.append(ring(3.86, 3.88, 29.95, 29.65, lambda y: o[2] + LEAN * (y - o[1]) - 0.25))
+        rows.append(ring(r - 0.08, r + 0.14, 30.63, 29.73, lambda y, back=back: np.maximum(lip(y) - back, o[2] + LEAN * (y - o[1]) - 0.22)))
+    rows.append(ring(3.86, 3.88, 30.6, 29.68, lambda y: o[2] + LEAN * (y - o[1]) - 0.25))
     car.add('chrome', facing_out(grid_tris(np.array(rows), closed_u=True), np.array([o, o - [0, 0, 2.0]])), both=True)
     k = np.linspace(0, 1, 9)
     car.add('lens', lean(revolve([(3.86 * math.sin(s * math.pi / 2), -0.25 + 0.85 * math.cos(s * math.pi / 2)) for s in k], (o, (0, 0, 1), (1, 0, 0)), 48)), both=True)
@@ -933,6 +953,7 @@ def tail(car):
 
 def assemble():
     car = Car()
+    car.grille = start_grille()
     shell(car)
     side_trim(car)
     nose(car)

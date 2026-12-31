@@ -1,6 +1,6 @@
 # 1953 Studebaker Commander Starliner
 
-The hardtop coupe, Studebaker's body symbol K, as a Commander (model 4H) with the 232 V8. There is no downloaded model behind this one: `tools/starliner_shape.py` holds the shape of the outside and `tools/starliner_to_glb.py` cuts the openings and adds the trim.
+The hardtop coupe, Studebaker's body symbol K, as a Commander (model 4H) with the 232 V8. There is no downloaded model behind this one: `tools/starliner_shape.py` holds the shape of the outside and `tools/starliner_to_glb.py` cuts the openings and adds the trim. The grille is drawn in SolidCraft by `tools/make_starliner_grille.py`, into `resources/cars/starliner-grille.sc`, and the car takes it from there. `review/` has renders, and `measuring/` the scripts and camera positions behind the numbers here.
 
 ## Dimensions
 
@@ -10,7 +10,7 @@ From the back page of the 1953 brochure, for the coupes:
 | --- | --- | --- |
 | Length | 201 15/16 in | 202.1 in, over the bumper guards |
 | Width | 71 in | 72.5 in over everything |
-| Height | 56 1/4 in loaded | 57.5 in, standing empty as in the photos |
+| Height | 56 1/4 in loaded | 57.4 in, standing empty as in the photos |
 | Wheelbase | 120 1/2 in | 120 1/2 in |
 | Tires | 7.10 x 15 | not made yet |
 
@@ -38,7 +38,11 @@ The brochure also gives the engine 120 hp at 4,000 rpm and 7.0 to 1 compression,
 - The trunk lid has a V with a foot, a gold 8 above it, and a "Commander" script on the right, whose long C runs on as an underline with two barbs. The hood has a larger V of the same shape. The V-8 behind the door is all chrome, with flat faces and no foot.
 - "Studebaker" is on a ribbed gold plate at the foot of the rear pillar, and along the top of the right grille's bar; "Commander" is on the left one.
 - The windshield pillars are thick and painted the roof's color, which stops at the belt. A rain gutter runs over the windshield and the side windows.
-- The headlight rims are deep all the way round and lean forward at the top. The grille frames' lower edges are nearly level. The frames are flat chrome bands about 0.85 in wide, not half-round, with a satin grey shelf running back inside them, deepest at the inner end.
+- The headlight rims are deep all the way round and lean forward at the top. Their middles are 30.6 in out and 29.7 in up. The grille frames' lower edges are nearly level. The frames are flat chrome bands about 0.85 in wide, not half-round, with a satin grey shelf running back inside them, deepest at the inner end.
+- Each grille frame is four slightly bowed runs with a rounded corner between each pair. Its chrome peaks at the same fraction of the way across the band all the way round, and a dark gap shows between it and the paint along the top and the inner end.
+- The bar across each grille is a rounded square in section, about 1.1 in tall, with a round inner end. Near the outer end its top steps up into a short neck, and the parking lamp's lens is taller again than the neck. The lens has fine upright ribs either side of a plain block.
+- The names stand on top of the bar and lean back about 45 degrees. The foot of the first letter runs on as a strip under the others, broken where the legs of an m, n, k or r come down to the bar. The strokes are beveled, and the closed letters have black wells (`photos/trim-parts.png` has both castings flat on).
+- The rain gutter is one lip, over the windshield and round a tight corner on to the side windows, with a dark channel under it. The roof is highest on the centerline.
 - Each wiper's arm runs in from a post near the end of the cowl and holds its blade by the middle, low on the glass.
 - The red and white Commander photographed by Charles from Port Chester is titled 1953 but has the 1954 grille, with upright dividers. It is good for the body, ornament and V-8 emblem, not the grille.
 

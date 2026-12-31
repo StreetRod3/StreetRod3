@@ -39,3 +39,4 @@
 | `hyman-engine-right-close.png` | Engine, passenger's side | [Hyman Ltd., 1953 Commander coupe](https://hymanltd.com/vehicles/6424-1953-studebaker-commander-coupe/); their copyright, for measuring only |
 | `hyman-front.png` | Whole car from the front | [Hyman Ltd., 1953 Commander coupe](https://hymanltd.com/vehicles/6424-1953-studebaker-commander-coupe/); their copyright, for measuring only |
 | `hyman-rear.png` | Whole car from behind | [Hyman Ltd., 1953 Commander coupe](https://hymanltd.com/vehicles/6424-1953-studebaker-commander-coupe/); their copyright, for measuring only |
+| `trim-parts.png` | Reproduction trim: both grille names and the trunk and pillar scripts flat on, headlight rims, V-8 emblems, bumper guard, wipers | Pasted in, a parts seller's photo, source not recorded; for measuring only |

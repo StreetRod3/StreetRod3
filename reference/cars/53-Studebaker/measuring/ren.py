@@ -1,0 +1,58 @@
+import bpy,sys,math
+from mathutils import Vector
+src,out,views,res=sys.argv[sys.argv.index('--')+1:][:4]
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src)
+s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=int(__import__("os").environ.get("SPP","32")); s.cycles.use_denoising=True
+s.render.threads_mode='FIXED'; s.render.threads=12
+s.render.resolution_x=int(res); s.render.resolution_y=int(int(res)*.56); s.view_settings.view_transform='Standard'
+w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True; nt=w.node_tree
+tc=nt.nodes.new('ShaderNodeTexCoord'); sp=nt.nodes.new('ShaderNodeSeparateXYZ'); r=nt.nodes.new('ShaderNodeValToRGB'); bg=nt.nodes['Background']
+nt.links.new(tc.outputs['Generated'],sp.inputs[0]); nt.links.new(sp.outputs[2],r.inputs[0]); nt.links.new(r.outputs[0],bg.inputs[0])
+e=r.color_ramp.elements; e[0].position=.0; e[0].color=(.02,.022,.028,1); e[1].position=1; e[1].color=(.7,.75,.85,1); m=e.new(.3); m.color=(.10,.12,.16,1)
+bg.inputs[1].default_value=.9
+def mat(n,c,me,ro):
+    m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*c,1); b.inputs['Metallic'].default_value=me; b.inputs['Roughness'].default_value=ro; return m
+rub=mat('t',(.015,.015,.015),0,.8); ww=mat('w',(.8,.79,.75),0,.6); ch=mat('h',(.8,.8,.82),1,.1); au=mat('g',(.8,.55,.2),1,.2); fl=mat('f',(.03,.034,.042),0,.6); dk=mat('d',(.006,.006,.006),0,1); red=mat('r',(.18,.02,.015),0,.6)
+bpy.ops.mesh.primitive_plane_add(size=80); bpy.context.object.data.materials.append(fl)
+I=.0254
+def rev(prof,at,sgn,material,n=72):   # stand-in wheels: profile (radius, outward)
+    vs=[(at[0]+sgn*h*I,at[1]+r*I*math.cos(a*2*math.pi/n),at[2]+r*I*math.sin(a*2*math.pi/n)) for r,h in prof for a in range(n)]
+    fs=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(prof)-1) for i in range(n)]
+    me=bpy.data.meshes.new('w'); me.from_pydata(vs,[],fs); o=bpy.data.objects.new('w',me); s.collection.objects.link(o); me.materials.append(material); me.shade_smooth()
+for x in (1,-1):
+    for z,t in ((60.25,28.3),(-60.25,27.8)):
+        at=(x*t*I,-z*I,14.1*I)
+        rev([(7.4,-3.3),(10,-3.6),(12.6,-3.4),(13.8,-2.7),(14.1,-1.5),(14.1,1.5),(13.8,2.7),(13.2,3.2)],at,x,rub); rev([(13.2,3.2),(12.4,3.5),(10.5,3.65),(8.8,3.3),(7.9,2.7)],at,x,ww); rev([(7.9,2.9),(7.6,3.0),(7.3,2.6)],at,x,ch)
+        rev([(7.5,2.5),(7.2,2.9),(6.6,2.7),(6.2,2.5),(4.0,3.3),(1.9,4.1)],at,x,ch); rev([(1.9,4.1),(1.7,4.5),(1.0,4.7),(0.01,4.75)],at,x,au); rev([(7.4,2.4),(0.01,0)],at,x,dk)
+def box(loc,sz,m): bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.scale=sz; o.data.materials.append(m)
+box((0,0,.30),(1.25,1.9,.06),dk); box((0,-.95,.5),(1.35,1.75,.5),dk) if False else None
+box((0,-1.3,.38),(1.0,1.3,.4),dk); box((0,1.75,.45),(1.0,1.2,.4),dk); box((0,.35,.55),(1.35,.5,.5),red); box((0,.60,.86),(1.3,.16,.32),red); box((0,1.15,.70),(1.3,.5,.30),red); box((0,-.62,.80),(1.36,.14,.22),dk)
+for loc,sz,en in (((3,-5,5),3.5,330),((-5,-1,4),3.5,190),((2,6,4),3.5,260)):
+    l=bpy.data.lights.new('a','AREA'); l.energy=en; l.size=sz; o=bpy.data.objects.new('a',l); s.collection.objects.link(o); o.location=loc; o.rotation_euler=(Vector((0,0,.5))-Vector(loc)).to_track_quat('-Z','Y').to_euler()
+if __import__('os').environ.get('STUDIO'):      # a white room like the photos' own, for side by sides
+    for k in [k for k in nt.links if k.to_node.name=='Background']: nt.links.remove(k)
+    bg.inputs[0].default_value=(1,1,1,1); bg.inputs[1].default_value=.85; fl.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.8,.8,.8,1)
+    def slab(loc,sz):
+        bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.scale=sz; o.data.materials.append(dk); o.visible_camera=False
+    slab((0,-9,.12),(9,.05,.22)); slab((-9,-2,.12),(.05,6,.22)); slab((9,-2,.12),(.05,6,.22))
+cd=bpy.data.cameras.new('c'); c=bpy.data.objects.new('c',cd); s.collection.objects.link(c); s.camera=c
+V={'t1':((-1.1,4.6,.95),(-.74,2.58,.66),150),'t2':((-2.3,3.9,1.0),(-.76,2.5,.62),120),'c1':((-1.75,3.95,.95),(-.72,2.55,.62),88),'c2':((.55,3.9,1.15),(-.0,2.5,.70),62),'c3':((.55,-3.7,.95),(.35,-2.2,.56),75),'c4':((2.6,1.4,1.15),(.75,.95,.95),95),'c5':((-.60,3.6,1.75),(-.485,2.47,.755),150),'c6':((0,-3.8,1.2),(0,-2.1,.68),95),'f34':((4.0,-6.6,1.75),(0.05,-.15,.60),56),'r34':((-4.2,6.6,2.3),(0,.15,.55),56),'side':((12,.1,.7),(0,.1,.7),0),'front':((0,-12,.7),(0,0,.7),0),'back':((0,12,.7),(0,0,.7),0),'top':((0,.001,12),(0,0,0),0),
+'nose':((1.5,-4.4,1.25),(.25,-2.1,.62),62),'tail':((-1.7,4.7,1.35),(-.25,2.4,.62),62),'high':((3.4,-5.0,3.6),(0,-.2,.6),52),'lamp':((1.5,-3.6,.95),(.62,-2.1,.62),85),'lampr':((-1.7,3.7,1.1),(-.72,2.55,.66),80),'scr':((-.75,4.1,1.15),(-.25,2.5,.68),80),'u4':((1.35,5.3,1.42),(0,1.0,.86),58),'u1':((5.0,4.6,1.35),(-.1,.25,.65),58),'hf':((-.25,-5.2,1.62),(0,-1.2,.72),52),'hq':((1.55,-3.9,1.62),(.18,-1.75,.78),50),'emb':((.9,-3.4,1.5),(0,-1.95,.85),75),'door':((3.6,.8,1.2),(.8,.35,.8),60),'rq':((3.2,3.6,1.7),(.4,1.3,.85),55),'ph1':((2.55,-4.9,1.45),(.15,-.9,.62),40)}
+import json
+from mathutils import Matrix
+PO=json.load(open('pose.json')); PO.update(json.load(open('frcam.json')))
+for n in views.split(','):
+    if n[0]=='p':
+        q=PO[n[1:]]; s.render.resolution_x=int(res); s.render.resolution_y=int(int(res)*1067/1600); G=lambda v:Vector((v[0],-v[2],v[1]))
+        x,y,z=[G(r) for r in q['R']]; M=Matrix((x,-y,-z)).transposed().to_4x4(); M.translation=G(q['c'])*I; c.matrix_world=M
+        cd.type='PERSP'; cd.sensor_width=36; cd.lens=q['f']/1600*36; cd.clip_end=500; O_=q.get('o') or (0,0); cd.shift_x=-O_[0]/1600; cd.shift_y=O_[1]/1600; s.render.filepath=f'{out}/{n}.png'
+        C=__import__('os').environ.get('CROP')
+        if C:
+            a,b,e,g=[float(v) for v in C.split(',')]; s.render.use_border=True; s.render.use_crop_to_border=True
+            s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=a/1600,e/1600,1-g/1067,1-b/1067
+            s.render.filepath=f'{out}/{n}_{C.replace(",","_")}.png'
+        bpy.ops.render.render(write_still=True); continue
+    p,t,L=V[n]; c.location=p; c.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()
+    if n=='top': c.rotation_euler=(0,0,math.pi/2)
+    cd.type='PERSP' if L else 'ORTHO'; cd.lens=L or 50; cd.ortho_scale=5.8 if n in('side','top') else 2.8
+    s.render.filepath=f'{out}/{n}.png'; bpy.ops.render.render(write_still=True)
