@@ -802,3 +802,5 @@ The flat-cooled 1600 has headers of its own, modeled after EMPI's for the Type 3
 The transmission screen shows the exhaust that is on a VW, where it always showed the stock one. The frame's arms round the transaxle, on the Beetle and the Syrena, ran into the front exhaust pipes; they end at the strap the transaxle hangs in now.
 
 A car whose tallest part was in its interior came out too small when it stood above the ground, as in a race, since its size was measured from the world's origin. It is measured from the car now. Only the Syrena was affected.
+
+The flat-cooled engine and the short transaxle are lighter in the game, 146,000 triangles together where they were 233,000, and look the same (`LIGHT` in `tools/make_vw.py`). The Syrena's own model keeps its triangles but has 39,000 vertices instead of 147,000, and its file is 2 MB instead of 5.3: `tools/syrena_light.py` gave nearly every corner a vertex of its own.

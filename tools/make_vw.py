@@ -60,7 +60,9 @@ frame although it sits the other way round in its car. The GLB is in the frame o
 engine models (engine_assembly.gd): engine units of 0.22 m, the crank on its X axis at Z -0.36.
 
 Writes assets/parts/STEM.glb, and resources/engines/STEM.sc, the same meshes as a SolidCraft
-design; STEM is engine-vw-1600 for the engine, and as in STEMS for the rest.
+design; STEM is engine-vw-1600 for the engine, and as in STEMS for the rest. The GLB of a part
+in LIGHT has fewer triangles than its design (syrena_light.py, which needs Blender); --full
+writes that one with all of them too.
 """
 import argparse
 import json
@@ -2270,6 +2272,26 @@ def finish_for(name):
     sys.exit(f"no finish for {name}")
 
 
+# Parts whose GLB is lightened, and how far that may move a surface, in mm: a body this size
+# or larger by all of it, a smaller one by as much less, down to a share of it.
+LIGHT = ("pancake", "transaxle-short")
+LIGHT_MM, LIGHT_SIZE, LIGHT_SHARE = 0.35, 120.0, 0.35
+
+
+def lighter(meshes):
+    """{name: mesh} the same, in fewer triangles."""
+    from syrena_light import lighten
+    pieces = [(p[i.reshape(-1, 3)] * 0.001, n[i.reshape(-1, 3)],
+               float(np.clip(np.ptp(p, axis=0).max() / LIGHT_SIZE, LIGHT_SHARE, 1.0))) for p, n, i in meshes.values()]
+    out = {}
+    for name, (tris, nrm) in zip(meshes, lighten(pieces, LIGHT_MM * 0.001, shading=True)):
+        # One vertex for the corners that share a place and a normal.
+        corners = np.c_[tris.reshape(-1, 3) * 1000, nrm.reshape(-1, 3)]
+        _, first, index = np.unique(corners.round(4), axis=0, return_index=True, return_inverse=True)
+        out[name] = (corners[first, :3], corners[first, 3:], index.reshape(-1).astype(meshes[name][2].dtype))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", nargs="?", default="engine", choices=tuple(STEMS),
@@ -2277,6 +2299,7 @@ def main():
     ap.add_argument("--sc", help="design file (default resources/engines/STEM.sc); 'none' skips it")
     ap.add_argument("--glb", help="mesh (default assets/parts/STEM.glb)")
     ap.add_argument("--bare", action="store_true", help="only the bare engine")
+    ap.add_argument("--full", action="store_true", help="every triangle in the mesh, for a part that is lightened")
     ap.add_argument("--solidcraft", default="solidcraft-cli", help="solidcraft-cli, or the SolidCraft AppImage")
     args = ap.parse_args()
     stem = STEMS[args.what]
@@ -2285,8 +2308,9 @@ def main():
              "flat-stinger": flat_stinger, "flat-muffler": flat_muffler,
              "distributor": distributor_009, "bigbore88": lambda: big_bore(88.0), "bigbore94": lambda: big_bore(94.0)}
     meshes = alone.get(args.what, lambda: build(args.bare))()
+    shown = lighter(meshes) if args.what in LIGHT and not args.full else meshes
     parts = [(name, p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36]), n, i, finish_for(name))
-             for name, (p, n, i) in meshes.items()]
+             for name, (p, n, i) in shown.items()]
     write_glb(glb, parts)
     allp = np.concatenate([p for p, *_ in meshes.values()])
     print(f"{glb}: {len(parts)} bodies, {sum(len(i) for *_, i, _ in parts) // 3} triangles, "

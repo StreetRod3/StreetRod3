@@ -91,6 +91,8 @@ In the Syrena the crank is 380.5 mm up, over the drawing's back axle. The Kadron
 
 The SolidCraft designs in `resources/engines/` (`engine-vw-1600.sc`, `vw-transaxle.sc` and a `vw-1600-*.sc` for each speed part) hold the finished meshes as mesh bodies. They have no sketches or features to edit: to change a shape, change the script and run it again.
 
+The game's meshes of the flat-cooled engine and the short transaxle have fewer triangles than their designs (`LIGHT` in `tools/make_vw.py`): each body is simplified by `tools/syrena_light.py` until it would move 0.35 mm, less for small ones, and is left alone where that would change how it catches the light. `--full` writes the mesh with every triangle.
+
 | Choice | Why |
 | --- | --- |
 | Bores 112 mm apart | Volkswagen's spacing (https://en.wikipedia.org/wiki/Volkswagen_air-cooled_engine) |

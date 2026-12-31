@@ -94,13 +94,15 @@ Wheels (`review/hubcaps-plates.png`): a 15x4 steel wheel under the car's own cov
 
 Plates (`PLATES` in `tools/syrena_to_glb.py`): US ones, 12 x 6 inches, where the real car wore its W-303 PR. The back one is on the panel between the trunk lid and the bumper. The front one hangs off the lower lip of the grille opening, and covers more of the grille than the real one because US plates are taller. The model has the metal backs and mounts, and the game's own plates go on them through the car file's `plates`: front at (0, 0.361, 1.946) facing (0, 0.1, 0.995), rear at (0, 0.478, -1.8655) facing (0, 0, -1).
 
-Two versions, both from `tools/syrena_to_glb.py`: the full one is in `full/`, out of the game's sight, and the game's is `assets/cars/syrena-sport-1960.glb` (`--game`). `tools/syrena_light.py` makes the game's: each piece is collapsed until some point of it would sit 0.8 mm off the full one, and keeps the full one's shading. The wheel and tire are coarser exports of the same designs.
+Two versions, both from `tools/syrena_to_glb.py`: the full one is in `full/`, out of the game's sight, and the game's is `assets/cars/syrena-sport-1960.glb` (`--game`). `tools/syrena_light.py` makes the game's: each piece is collapsed until some point of it would sit 0.8 mm off the full one, and keeps the full one's shading, with one vertex for corners that are shaded alike. The wheel and tire are coarser exports of the same designs.
 
 | Triangles | Full | Game |
 |---|---|---|
 | Car | 199,888 | 51,350 |
 | Wheel with its cover, each | 87,896 | 24,300 |
 | Tire, each | 73,602 | 12,524 |
+| Engine, in `resources/engines/engine-vw-1600-pancake.sc` | 141,466 | 95,434 |
+| Transaxle, in `resources/engines/vw-transaxle-short.sc` | 91,318 | 50,879 |
 
 In the game it is the "Syrena Sport replica" and the newspaper calls it VW based (`review/in-game.png`).
 
