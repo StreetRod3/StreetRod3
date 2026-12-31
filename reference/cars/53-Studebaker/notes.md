@@ -46,6 +46,17 @@ The brochure also gives the engine 120 hp at 4,000 rpm and 7.0 to 1 compression,
 - Each wiper's arm runs in from a post near the end of the cowl and holds its blade by the middle, low on the glass.
 - The red and white Commander photographed by Charles from Port Chester is titled 1953 but has the 1954 grille, with upright dividers. It is good for the body, ornament and V-8 emblem, not the grille.
 
+## What the interior photos settle
+
+The interior is in `tools/starliner_interior.py`. Its measurements come from two photos of the Hyman car solved as cameras together with the body, good to about a quarter inch over most of the dash, wheel and door controls, with up to an inch in doubt along the line of sight across the seats.
+
+- The dash bows forward a little in the middle, about an inch over its width. Its bright strip runs from 37.5 to 39.4 in up and leans back, in lengths: the switches and script, the lock, the radio, a plain one, and the glove box. The painted top bulges out over it.
+- Four gauges in deep hoods stand on a ribbed panel, centered on the steering column at 11.5 in from the middle: ammeter and gasoline, speedometer (0 to 110), clock, oil pressure and temperature. Each hood's upper part stands ahead of the rest, with amber lining at the side away from the wheel.
+- The wheel is about 17 in across, leans 19 degrees, and is dished so that the hub sits an inch ahead of the rim. It has three spokes and a half horn ring. The Hyman car is an automatic; the model has the manual's lever on the same column, without the P N D L R window.
+- The seats' pleats are nearly flat, 2.05 in apart, with narrow seams. The front seat has two backs, about 6 in thick at the door with a stitched seam round the face and a welt behind it. They are not alike: the driver's has a pleated panel under an arch with plain leather round it, and the passenger's is pleated right over the top.
+- The cushion's welt runs along its front and dips down round the ends. The seat's frame shows below it and comes up behind the back in a painted flap.
+- The door panels are pleated on a slant, with a light panel let in at the upper rear, edged in chrome.
+
 ## Decisions (2026-12-30)
 
 - Commander V8, with the full wheel discs, wide whitewalls and hood ornament.

@@ -29,9 +29,12 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_starliner_grille as grille  # noqa: E402
+import starliner_interior as interior  # noqa: E402
 import starliner_shape as shape  # noqa: E402
 from challenger_interior import blob, grid_tris, prism, revolve, rounded_rect, tube  # noqa: E402
+from impala_dash import FACE_LIFT, NEEDLE_LIFT, face_mesh, pod_basis  # noqa: E402
 from starliner_shape import cut, edges, field, gradient, inside, line, smax  # noqa: E402
+from studebaker_dash import _needle, quaternion  # noqa: E402
 
 INCH = 0.0254
 STEP = 0.6                      # the surface mesh's size
@@ -54,7 +57,7 @@ MATERIALS = {
     'reflector': ((0.74, 0.69, 0.59), 1.0, 0.35, 1.0),
     'white': ((0.86, 0.86, 0.83), 0.0, 0.4, 1.0),
     'red': ((0.42, 0.006, 0.010), 0.0, 0.12, 1.0),
-}
+} | interior.MATERIALS
 
 ## Openings, drawn in the view named; y is up in all of them.
 SCREEN = [(0, 44.1), (6, 43.95), (12, 43.5), (18, 42.95), (24, 42.15), (25.9, 41.95), (26.3, 42.6), (25.8, 46.0), (24.95, 49.8), (24.35, 51.9), (23.5, 52.75),
@@ -208,6 +211,9 @@ def basis(n, up=(0, 1, 0)):
 class Car:
     def __init__(self):
         self.parts = {}
+        self.frames = {}        # a node that turns: its origin and axes
+        self.pods = []
+        self.raised, self.script = raised, script
 
     def add(self, key, *meshes, both=False):
         for m in meshes:
@@ -289,8 +295,7 @@ def shell(car):
     # The windshield, the rear window, and the door and quarter windows, one opening with a bar between.
     screen = rounded(SCREEN + [(-x, y) for x, y in SCREEN[-2:0:-1]], 0.5)
     windshield, (v, t) = split(v, t, inside(v[:, 0], v[:, 1], screen) - 0.2, v[:, 2] - 2.0)
-    frame = lambda q: -smax(smax(BACK_EDGE(q[:, 1]) * -1 + q[:, 2], 1.2 * (q[:, 1] - BACK_TOP(q[:, 0])), 1.2), 1.1 * (BACK_SILL(q[:, 0]) - q[:, 1]), 1.0)
-    back, (v, t) = split(v, t, frame(v) - 0.5, -36 - v[:, 2])
+    back, (v, t) = split(v, t, rear_glass(v) - 0.5, -36 - v[:, 2])
     side_window = rounded(WINDOW, 0.6)
     quarter, (v, t) = split(v, t, inside(v[:, 2], v[:, 1], side_window), v[:, 0] - 15)
     for pane, which in ((windshield, 'front'), (back, 'back'), (quarter, 'side')):
@@ -966,6 +971,17 @@ def tail(car):
         car.add('trunk:white', raised(letter, 0.25, 0.37, place, step=9))
 
 
+def rear_glass(q):
+    """Positive inside the rear window's opening."""
+    return -smax(smax(BACK_EDGE(q[:, 1]) * -1 + q[:, 2], 1.2 * (q[:, 1] - BACK_TOP(q[:, 0])), 1.2), 1.1 * (BACK_SILL(q[:, 0]) - q[:, 1]), 1.0)
+
+
+def cabin(car):
+    front = line(*SCREEN[:6])
+    screen = rounded(SCREEN + [(-x, y) for x, y in SCREEN[-2:0:-1]], 0.5)
+    interior.build(car, screen, rounded(WINDOW, 0.6), lambda q: rear_glass(q) - 0.5, lambda x: on(2, 1, x, front(x))[0], lambda x: on(2, -1, x, BACK_SILL(x))[0])
+
+
 def assemble():
     car = Car()
     car.grille = start_grille()
@@ -974,21 +990,25 @@ def assemble():
     nose(car)
     bumpers(car)
     tail(car)
-    return car.parts
+    cabin(car)
+    return car
 
 
 # --------------------------------------------------------------------------- the file
 
-def write(dst, parts):
-    """A plain GLB: a node for each 'node', a primitive for each material in it."""
-    blobs, views, access, meshes, nodes = [], [], [], [], []
+def write(dst, car):
+    """A plain GLB: a node for each 'node', a primitive for each material in it, and the gauges."""
+    parts = car.parts
+    blobs, views, access, meshes, nodes, roots, images, extra = [], [], [], [], [], [], [], []
     names = list(MATERIALS)
 
-    def put(data, kind, comp, target):
-        raw = data.tobytes()
-        views.append({'buffer': 0, 'byteOffset': sum(map(len, blobs)), 'byteLength': len(raw), 'target': target})
+    def raw_view(raw, target=None):
+        views.append({'buffer': 0, 'byteOffset': sum(map(len, blobs)), 'byteLength': len(raw)} | ({'target': target} if target else {}))
         blobs.append(raw + b'\0' * (-len(raw) % 4))
-        a = {'bufferView': len(views) - 1, 'componentType': comp, 'count': len(data), 'type': kind}
+        return len(views) - 1
+
+    def put(data, kind, comp, target):
+        a = {'bufferView': raw_view(data.tobytes(), target), 'componentType': comp, 'count': len(data), 'type': kind}
         if kind == 'VEC3':
             a |= {'min': data.min(0).tolist(), 'max': data.max(0).tolist()}
         access.append(a)
@@ -1010,6 +1030,9 @@ def write(dst, parts):
                 shaded.append((tris, corner_normals(tris)))
             p = (np.concatenate([m[0] for m in shaded]).reshape(-1, 3) * INCH).astype(np.float32)
             n = np.concatenate([m[1] for m in shaded]).reshape(-1, 3).astype(np.float32)
+            if node in car.frames:
+                o, axes = car.frames[node]
+                p, n = ((p - np.asarray(o) * INCH) @ axes).astype(np.float32), (n @ axes).astype(np.float32)
             both, back = np.unique(np.round(np.c_[p * 1e5, n * 1e3]).astype(np.int64), axis=0, return_index=True, return_inverse=True)[1:]
             p, n = p[both], n[both]
             n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
@@ -1017,15 +1040,45 @@ def write(dst, parts):
             prims.append({'attributes': {'POSITION': put(p, 'VEC3', 5126, 34962), 'NORMAL': put(n, 'VEC3', 5126, 34962)},
                           'indices': put(back.reshape(-1, 1).astype(np.uint32), 'SCALAR', 5125, 34963), 'material': names.index(mat)})
         meshes.append({'name': node, 'primitives': prims})
-        nodes.append({'name': node, 'mesh': len(meshes) - 1})
+        if node in car.frames:
+            o, axes = car.frames[node]
+            nodes.append({'name': node + '_mesh', 'mesh': len(meshes) - 1})
+            nodes.append({'name': node, 'translation': (np.asarray(o) * INCH).tolist(), 'rotation': list(map(float, quaternion(axes))), 'children': [len(nodes) - 1]})
+        else:
+            nodes.append({'name': node, 'mesh': len(meshes) - 1})
+        roots.append(len(nodes) - 1)
+    # The gauges: a lit face, and its needles, in each pod.
+    def flat(name, tris, nrm, uv, material):
+        p, n, u = (np.asarray(q, np.float32).reshape(-1, k) for q, k in ((tris, 3), (nrm, 3), (uv, 2)))
+        meshes.append({'name': name, 'primitives': [{'attributes': {'POSITION': put(p, 'VEC3', 5126, 34962), 'NORMAL': put(n, 'VEC3', 5126, 34962), 'TEXCOORD_0': put(u, 'VEC2', 5126, 34962)},
+                                                     'indices': put(np.arange(len(p), dtype=np.uint32)[:, None], 'SCALAR', 5125, 34963), 'material': material}]})
+        nodes.append({'name': name, 'mesh': len(meshes) - 1})
+        return len(nodes) - 1
+    needle = len(names)
+    extra.append({'name': 'needle', 'doubleSided': True, 'emissiveFactor': [0.22, 0.17, 0.08], 'pbrMetallicRoughness': {'baseColorFactor': [0.83, 0.72, 0.42, 1.0], 'metallicFactor': 0.0, 'roughnessFactor': 0.4}})
+    turned = quaternion(pod_basis(np.array([0.0, 0.0, 1.0])))
+    for pod, center, radius, picture, hands in car.pods:
+        kids = []
+        if picture:
+            images.append({'bufferView': raw_view(picture), 'mimeType': 'image/png', 'name': pod})
+            look = {'index': len(images) - 1}
+            extra.append({'name': pod.split('_pod')[0] + '_mat', 'doubleSided': True, 'emissiveFactor': [0.2, 0.2, 0.2], 'emissiveTexture': look,
+                          'pbrMetallicRoughness': {'baseColorTexture': look, 'metallicFactor': 0.0, 'roughnessFactor': 0.5}})
+            kids.append(flat(pod + '_face', *face_mesh(radius * INCH), needle + len(extra) - 1))
+        for i, (hand, rest, reach, start, wide) in enumerate(hands):
+            tris, nrm = _needle(reach * INCH, -start * INCH, wide * INCH, rest, -FACE_LIFT - NEEDLE_LIFT * (1 + 0.4 * i))
+            kids.append(flat(hand, tris, nrm, np.zeros((len(tris), 3, 2)), needle))
+        nodes.append({'name': pod, 'translation': (np.asarray(center) * INCH).tolist(), 'rotation': list(map(float, turned)), 'children': kids})
+        roots.append(len(nodes) - 1)
     materials = []
     for name, (color, metal, rough, alpha) in MATERIALS.items():
         materials.append({'name': name, 'doubleSided': True, 'alphaMode': 'BLEND' if alpha < 1 else 'OPAQUE',
                           'pbrMetallicRoughness': {'baseColorFactor': [*color, alpha], 'metallicFactor': metal, 'roughnessFactor': rough}})
+    materials += extra
     data = b''.join(blobs)
-    head = json.dumps({'asset': {'version': '2.0', 'generator': 'starliner_to_glb.py'}, 'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}],
+    head = json.dumps({'asset': {'version': '2.0', 'generator': 'starliner_to_glb.py'}, 'scene': 0, 'scenes': [{'nodes': roots}],
                        'nodes': nodes, 'meshes': meshes, 'materials': materials, 'accessors': access, 'bufferViews': views,
-                       'buffers': [{'byteLength': len(data)}]}).encode()
+                       'images': images, 'textures': [{'source': i} for i in range(len(images))], 'buffers': [{'byteLength': len(data)}]}).encode()
     head += b' ' * (-len(head) % 4)
     with open(dst, 'wb') as f:
         f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(head) + len(data)) + struct.pack('<II', len(head), 0x4E4F534A) + head
@@ -1037,7 +1090,7 @@ if __name__ == '__main__':
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     built = assemble()
-    every = np.concatenate([(m[0] if isinstance(m, tuple) else m).reshape(-1, 3) for ms in built.values() for m in ms])
+    every = np.concatenate([(m[0] if isinstance(m, tuple) else m).reshape(-1, 3) for ms in built.parts.values() for m in ms])
     size = every.max(0) - every.min(0)
     print('length %.1f, width %.1f, height %.1f inches' % (size[2], size[0], every[:, 1].max()), '| z', every[:, 2].min().round(1), every[:, 2].max().round(1))
     print(write(sys.argv[1], built), 'triangles')

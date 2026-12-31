@@ -32,10 +32,24 @@ for x in (1,-1):
         rev([(7.4,-3.3),(10,-3.6),(12.6,-3.4),(13.8,-2.7),(14.1,-1.5),(14.1,1.5),(13.8,2.7),(13.2,3.2)],at,x,rub); rev([(13.2,3.2),(12.4,3.5),(10.5,3.65),(8.8,3.3),(7.9,2.7)],at,x,ww); rev([(7.9,2.9),(7.6,3.0),(7.3,2.6)],at,x,ch)
         rev([(7.5,2.5),(7.2,2.9),(6.6,2.7),(6.2,2.5),(4.0,3.3),(1.9,4.1)],at,x,ch); rev([(1.9,4.1),(1.7,4.5),(1.0,4.7),(0.01,4.75)],at,x,au); rev([(7.4,2.4),(0.01,0)],at,x,dk)
 def box(loc,sz,m): bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.scale=sz; o.data.materials.append(m)
-box((0,0,.30),(1.25,1.9,.06),dk); box((0,-.95,.5),(1.35,1.75,.5),dk) if False else None
-box((0,-1.3,.38),(1.0,1.3,.4),dk); box((0,1.75,.45),(1.0,1.2,.4),dk); box((0,.35,.55),(1.35,.5,.5),red); box((0,.60,.86),(1.3,.16,.32),red); box((0,1.15,.70),(1.3,.5,.30),red); box((0,-.62,.80),(1.36,.14,.22),dk)
 for loc,sz,en in (((3,-5,5),3.5,330),((-5,-1,4),3.5,190),((2,6,4),3.5,260)):
     l=bpy.data.lights.new('a','AREA'); l.energy=en; l.size=sz; o=bpy.data.objects.new('a',l); s.collection.objects.link(o); o.location=loc; o.rotation_euler=(Vector((0,0,.5))-Vector(loc)).to_track_quat('-Z','Y').to_euler()
+if __import__('os').environ.get('CUT'):      # the near door was open in the photo
+    import bmesh
+    lo,hi=[float(v)*I for v in __import__('os').environ['CUT'].split(',')]
+    for o in list(s.objects):
+        kind=next((k for k in ('body','door','interior') if o.type=='MESH' and o.name.startswith(k)),None)
+        if not kind: continue
+        L,H={'body':(lo,hi),'door':(lo if lo>-1 else -9,.5 if hi<1 else 9),'interior':(-27.3*I if lo>-1 else -9,26.35*I if hi<1 else 9)}[kind]
+        bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[f for f in bm.faces if not all(L<(o.matrix_world@v.co).x<H for v in f.verts)],context='FACES'); bm.to_mesh(o.data); bm.free()
+if __import__('os').environ.get('CABIN'):      # inside: no glass in the way, and light through the roof as from a flash
+    for m in bpy.data.materials:
+        if m.name.split('.')[0]=='glass':
+            b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+            for l in list(b.inputs['Alpha'].links): m.node_tree.links.remove(l)
+            b.inputs['Alpha'].default_value=.02
+    for loc,sz,en in (((-1.3,.5,1.6),1.0,6),((1.6,.4,1.7),1.0,5),((0,.1,1.33),.7,2.5),((0,-1.2,1.75),1.2,6)):
+        l=bpy.data.lights.new('i','AREA'); l.energy=en; l.size=sz; o=bpy.data.objects.new('i',l); s.collection.objects.link(o); o.location=loc; o.rotation_euler=(Vector((0,0,.75))-Vector(loc)).to_track_quat('-Z','Y').to_euler()
 if __import__('os').environ.get('STUDIO'):      # a white room like the photos' own, for side by sides
     for k in [k for k in nt.links if k.to_node.name=='Background']: nt.links.remove(k)
     bg.inputs[0].default_value=(1,1,1,1); bg.inputs[1].default_value=.85; fl.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.8,.8,.8,1)
@@ -47,12 +61,14 @@ V={'t1':((-1.1,4.6,.95),(-.74,2.58,.66),150),'t2':((-2.3,3.9,1.0),(-.76,2.5,.62)
 'nose':((1.5,-4.4,1.25),(.25,-2.1,.62),62),'tail':((-1.7,4.7,1.35),(-.25,2.4,.62),62),'high':((3.4,-5.0,3.6),(0,-.2,.6),52),'lamp':((1.5,-3.6,.95),(.62,-2.1,.62),85),'lampr':((-1.7,3.7,1.1),(-.72,2.55,.66),80),'scr':((-.75,4.1,1.15),(-.25,2.5,.68),80),'u4':((1.35,5.3,1.42),(0,1.0,.86),58),'u1':((5.0,4.6,1.35),(-.1,.25,.65),58),'hf':((-.25,-5.2,1.62),(0,-1.2,.72),52),'hq':((1.55,-3.9,1.62),(.18,-1.75,.78),50),'emb':((.9,-3.4,1.5),(0,-1.95,.85),75),'door':((3.6,.8,1.2),(.8,.35,.8),60),'rq':((3.2,3.6,1.7),(.4,1.3,.85),55),'ph1':((2.55,-4.9,1.45),(.15,-.9,.62),40)}
 import json
 from mathutils import Matrix
-PO=json.load(open('pose.json')); PO.update({} if __import__('os').environ.get('POSE') else json.load(open('frcam.json')))
+g=lambda v:tuple(q*I for q in (v[0],-v[2],v[1]))
+for k,(p_,t_,L_) in {'gg':((13.2,42.0,8.0),(11.2,36.6,20),20),'gr':((2.5,42.5,6),(0.5,36.5,20.5),30),'bs':((22,46.5,-9),(-3,27,-41),24),'ds':((11.5,47.5,-9),(4,38.5,20),20),'dl':((-20,43,2),(27,29,1),24),'up':((0,38,14),(0,47,-40),18)}.items(): V[k]=(g(p_),g(t_),L_)
+PO=json.load(open('pose.json')); PO.update(json.load(open('cabcam.json'))); PO.update({} if __import__('os').environ.get('POSE') else json.load(open('frcam.json')))
 for n in views.split(','):
     if n[0]=='p':
         q=PO[n[1:]]; s.render.resolution_x=int(res); s.render.resolution_y=int(int(res)*1067/1600); G=lambda v:Vector((v[0],-v[2],v[1]))
         x,y,z=[G(r) for r in q['R']]; M=Matrix((x,-y,-z)).transposed().to_4x4(); M.translation=G(q['c'])*I; c.matrix_world=M
-        cd.type='PERSP'; cd.sensor_width=36; cd.lens=q['f']/1600*36; cd.clip_end=500; O_=q.get('o') or (0,0); cd.shift_x=-O_[0]/1600; cd.shift_y=O_[1]/1600; s.render.filepath=f'{out}/{n}.png'
+        cd.type='PERSP'; cd.sensor_width=36; cd.lens=q['f']/1600*36; cd.clip_end=500; cd.clip_start=q.get('clip',.05); O_=q.get('o') or (0,0); cd.shift_x=-O_[0]/1600; cd.shift_y=O_[1]/1600; s.render.filepath=f'{out}/{n}.png'
         C=__import__('os').environ.get('CROP')
         if C:
             a,b,e,g=[float(v) for v in C.split(',')]; s.render.use_border=True; s.render.use_crop_to_border=True
