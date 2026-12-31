@@ -24,6 +24,7 @@ Its carburetors are Keihins from a Harley, and it has no exhaust.
 ## Stock parts
 
 - Intake manifold 113129701K: single port, one flange per head, for the 1965-70 Beetle 1300 to 1600 with the Solex 30 PICT-1. The thin pipe behind it is the exhaust-heated riser. Photo: https://www.autohausaz.com/pn/JP-113129701K, listing: https://www.heritagepartscentre.com/us/113129701k-inlet-manifold-for-single-port-1300-1600cc.html
+- The manifold's photo is `intake-manifold-113129701K.png`. The finned aftermarket valve covers are in `empi-valve-covers.png`; both are product photos, for measuring only.
 - Muffler and heat exchanger stubs 113251053AK: the four `113251053AK-*.jpg` photos, https://www.jbugs.com/product/113251053AK.html. The heat riser's pipe runs up the side of one end.
 - Carburetor: a Solex PICT on the manifold, drawn after `beetle-carburetor.zip`. The game's "One-barrel carburetor" part gets this shape on the VW.
 - Air cleaner: a plain round one. The stock oil-bath cleaner is for later.
