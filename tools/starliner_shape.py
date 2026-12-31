@@ -68,8 +68,8 @@ def ROOF_FALL(x):
     return 0.0020 * x ** 2 + 2.9e-9 * x ** 6
 
 
-GLASS_SIDE = line((36, 29.49), (39, 28.82), (44, 27.87), (49, 26.74), (53, 27.39), (57, 27.82))
-PILLAR_IN = line((-64, 6.24), (-57, 4.37), (-48, 2.31), (-40, 1.01), (-32, 0.83), (-10, 0.99), (8, 0.12), (20, 0.3))
+GLASS_SIDE = line((36, 29.75), (40, 28.82), (44, 27.89), (49, 26.73), (53, 25.80), (57, 24.87))      # one even lean from the belt to the gutter
+PILLAR_IN = line((-64, 6.24), (-57, 4.37), (-48, 2.31), (-40, 1.00), (-32, 0.88), (-10, 0.88), (8, 0.22), (20, 0.27))
 SCREEN_FOOT = (44.09, 24.38)      # the windshield's middle: y, z,
 SCREEN_RAKE = 1.19              # how far it leans back an inch of height, and
 SCREEN_WRAP = 10.30               # how far back its sides are

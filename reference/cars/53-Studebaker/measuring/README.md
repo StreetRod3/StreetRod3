@@ -9,5 +9,6 @@ The scripts that worked out where each photo was taken from, and checked the mod
 | `fr.py`, `fr2.py`, `frv.py`, `tri.py`, `ms.py` | Trace the grille frame's edges, solve its outline and the cameras together, draw the result over the photos, and measure the bar and lamp |
 | `gb2.py` | The front bumper, guards and apron |
 | `lampfit.py`, `let.py` | Where the headlights and each letter on the bar stand |
+| `side.py`, `side2.py` | The roof's sides and pillars, from their edges in photos 34 and 35; `go` writes them into `tools/starliner_shape.py` |
 | `nose11.py` | Fits the nose panel to the grille frame, the apron and the bumper's back; `go` writes it into `tools/starliner_shape.py` |
-| `ren.py`, `crop.sh`, `idr.py`, `ov.py` | Blender renders from a photo's camera (`STUDIO=1` for a white room), side by sides, flat color renders to tell a reflection from paint, and outlines laid over a photo |
+| `ren.py`, `crop.sh`, `idr.py`, `ov.py` | Blender renders from a photo's camera (`STUDIO=1` for a white room, `POSE=1` for the whole-car cameras in 21, 22 and 34), side by sides, flat color renders to tell a reflection from paint, and outlines laid over a photo |

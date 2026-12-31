@@ -60,7 +60,7 @@ SCREEN = [(0, 44.1), (6, 43.95), (12, 43.5), (18, 42.95), (24, 42.15), (25.9, 41
           (21.8, 53.15), (17, 53.7), (10, 54.15), (0, 54.4)]                    # front (x, y), right half mirrored: the outside of its rubber
 WINDOW = [(14.9, 39.3), (15.2, 40.9), (14.2, 42.5), (12.5, 44.5), (7.8, 48.8), (4.2, 51.7), (3.2, 52.15), (1.5, 52.25), (-8, 51.95), (-16, 51.35), (-25, 50.45),
           (-30.3, 49.55), (-33.2, 48.45), (-34.8, 47.1), (-35.2, 45.8), (-34.6, 43.5), (-32.9, 39.7), (-31.7, 36.95), (-20.6, 37.3), (-3.5, 38.3), (8, 38.9)]  # side (z, y)
-GUTTER = [(4.6, 53.6), (-0.7, 53.4), (-8, 53.1), (-16, 52.5), (-25, 51.6), (-30.6, 50.7), (-34.0, 49.5), (-36.0, 48.1), (-36.7, 46.6), (-36.2, 44.3), (-34.4, 40.3), (-32.9, 36.9)]
+GUTTER = [(4.6, 54.0), (-0.7, 53.75), (-8, 53.27), (-16, 52.55), (-25, 51.6), (-30.6, 50.7), (-34.0, 49.5), (-36.0, 48.1), (-36.7, 46.6), (-36.2, 44.3), (-34.4, 40.3), (-32.9, 36.9)]
 HEADER = [(0, 55.4, 3.9), (8.9, 55.2, 3.6), (16, 54.85, 3.2), (21.5, 54.45, 2.8), (25.0, 54.05, 2.9)]      # the gutter over the windshield (x, y, z)
 ## The rear window, to the outside of its chrome: from behind (x, y) its top and bottom, and from the side (y, z) its front edge.
 BACK_TOP = line((0, 51.9), (7.5, 51.9), (14.5, 51.6), (18.9, 51.1), (22.2, 50.0), (24.4, 48.3), (26, 46.0), (29, 41.0))
@@ -431,9 +431,25 @@ def side_trim(car):
     run, normal = np.vstack([run[:0:-1] * [-1, 1, 1], run]), np.vstack([normal[:0:-1] * [-1, 1, 1], normal])
     run, normal = smoothed(run, False, 14), smoothed(normal, False, 20)
     normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+    # Smoothing cuts the corner at the pillar's foot, so the run is brought back out on to the skin.
+    for _ in range(8):
+        half = np.c_[np.abs(run[:, 0]), run[:, 1:]]
+        g, size = gradient(half)
+        run = run - (field(*half.T) / np.maximum(size, 0.4)).clip(-0.4, 0.4)[:, None] * g * np.c_[np.where(run[:, 0] < 0, -1, 1), np.ones((len(run), 2))]
+    run = smoothed(run, False, 2)
     along = np.abs(np.r_[-now[:0:-1], now])
     wide = np.interp(along, [0, 27, 36, 48, 62, 84], [1.45, 1.4, 1.25, 0.95, 0.75, 0.55])
-    car.add('chrome', molding(run, normal, wide, np.interp(along, [0, 30, 45], [0.22, 0.24, 0.22])))
+    tall = np.interp(along, [0, 30, 45], [0.22, 0.24, 0.22])
+    # The door's gap goes through it.
+    door = np.flatnonzero(run[:, 2] > 17.0)
+    a, b = door[0], door[-1]
+    for part in (slice(0, a), slice(a, b + 1), slice(b + 1, None)):
+        q, m, w, t = run[part].copy(), normal[part], wide[part], tall[part]
+        for end, step in ((0, 1), (-1, -2)):
+            if abs(q[end, 2] - 17.0) < 0.6:      # up to the gap, whichever side it is on
+                k = q[end] - q[step]
+                q[end] = q[step] + k * ((17.0 + (0.09 if q[step, 2] > 17 else -0.09) - q[step, 2]) / k[2])
+        car.add('chrome', molding(q, m, w, t))
     # The blade along the rear fender's top.
     z = np.linspace(-37.6, -99.2, 110)
     p = evenly(smoothed(on(1, 1, BLADE(z), z)[0], False, 20), False, 0.6)
