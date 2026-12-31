@@ -181,10 +181,12 @@ func drive_grip() -> float:
 func house_takeaway_line(item_id: String) -> String:
 	var item := house_menu_item(item_id)
 	var plate := str(item.get("name", "order"))
+	if not plate.is_empty():
+		plate = plate.substr(0, 1).to_lower() + plate.substr(1)
 	var who := driver_name.strip_edges()
 	if who.is_empty():
 		return "Here's your %s" % plate
-	return "Here's your %s %s" % [plate, who]
+	return "Here's your %s, %s" % [plate, who]
 
 
 const MUSIC_GARAGE := "res://assets/music/garage.mp3"

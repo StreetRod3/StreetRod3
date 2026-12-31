@@ -52,7 +52,10 @@ func _run() -> void:
 	assert(packed.contains("to go") or packed.contains("Takeaway") or packed.contains("bag"), "Takeaway flavor mentions going")
 	assert(state.money == 13)
 	assert((state.get("equipment") as Array) == ["chicken"], "Takeaway puts the plate in the equipment")
-	assert(str(state.call("house_takeaway_line", "chicken")) == "Here's your Fried chicken dinner Chris")
+	assert(str(state.call("house_takeaway_line", "chicken")) == "Here's your fried chicken dinner, Chris")
+	state.driver_name = ""
+	assert(str(state.call("house_takeaway_line", "chicken")) == "Here's your fried chicken dinner", "With no license name the takeaway line has no comma")
+	state.driver_name = "Chris"
 	state.money = 0
 	var broke := str(state.call("buy_house_food", "coffee", true))
 	assert(broke == "Not enough cash.")
@@ -97,7 +100,7 @@ func _run() -> void:
 	place.call("_order_from_board", "pie", true)
 	assert(state.money == 8, "Takeaway from the menu takes the pie's price")
 	assert((state.get("equipment") as Array) == ["pie"], "Takeaway from the menu packs the pie")
-	assert(str(place.get("_board_note")) == "Here's your Slice of pie Chris")
+	assert(str(place.get("_board_note")) == "Here's your slice of pie, Chris")
 	assert(bubble.visible, "The server's takeaway line is in the speech bubble")
 	state.money = 1
 	place.call("_order_from_board", "chicken")
@@ -170,7 +173,7 @@ func _run() -> void:
 	place.call("_order", "burger", true)
 	assert(state.money == 4)
 	assert((state.get("equipment") as Array) == ["burger"], "Takeaway from the server packs the burger")
-	assert(str(place.get("_board_note")) == "Here's your Cheeseburger Chris")
+	assert(str(place.get("_board_note")) == "Here's your cheeseburger, Chris")
 	place.free()
 
 	print("House of Pleasure checks passed.")
