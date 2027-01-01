@@ -16,6 +16,7 @@ on 1960s tires).
 
 7.10-15 is a bias-ply whitewall for a 15x5 rim, drawn in Python (tools/bias_tire.py) and put
 into its design as exact meshes: its gashed shoulders are more than SolidCraft can cut.
+Its GLB goes to reference/cars/53-Studebaker/full/; tools/starliner_wheel_light.py makes the game's.
 
 Writes resources/tires/tire-WIDTH-ASPECTrDIA.sc, the SolidCraft design (change a
 parameter and it rebuilds), and assets/parts/tire-WIDTH-ASPECTrDIA.glb, both LFS
@@ -164,7 +165,7 @@ def main():
         if not os.path.exists(tool):
             sys.exit(f"no SolidCraft command line at {args.solidcraft}")
         return bias_tire(SolidCraft(tool), os.path.abspath(args.sc or os.path.join(ROOT, "resources", "tires", "tire-710-15.sc")),
-                         os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", "tire-710-15.glb")))
+                         os.path.abspath(args.glb or os.path.join(ROOT, "reference", "cars", "53-Studebaker", "full", "tire-710-15.glb")))
     m = re.fullmatch(r"(\d+)/(\d+)R(\d+(?:\.\d+)?)", args.size.upper())
     if not m:
         sys.exit(f"{args.size}: expected a size like 235/75R15")

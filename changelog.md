@@ -862,3 +862,5 @@ The Starliner has holders for its license plates, still outside the game: the fr
 The Starliner has a SolidCraft design of the whole car, `resources/cars/studebaker-starliner-1953.sc`, written by `tools/starliner_design.py`.
 
 The Starliner has a lighter model for the game, 135,000 triangles instead of 2.1 million (`tools/starliner_light.py`), with the full one kept in `reference/cars/53-Studebaker/full/`. It cannot be bought yet. `tools/syrena_light.py`, which does the simplifying, no longer hangs on a triangle with no size.
+
+The Starliner's wheel and tire have lighter models for the game, 25,000 triangles a corner instead of 118,000 (`tools/starliner_wheel_light.py`), with the full ones kept beside the full car.

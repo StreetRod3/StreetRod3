@@ -181,6 +181,16 @@ The two-tone pairs:
 - How far a surface may come from the full one: 0.8 mm for paint, roof, and small badges, 1.2 mm for the larger trim, 0.5 mm for the dash and steering wheel, 2.2 mm for the rest of the cabin, 5 mm underneath, and 6 mm in the engine bay.
 - The seats' 418 stitches are flat dashes.
 
+The wheel and tire have light copies too, 25,054 triangles together instead of 118,454, turned from the same outlines in fewer steps by `tools/starliner_wheel_light.py` (`review/wheel-game-version.png`, full above). The full ones are in `full/`, where `tools/make_wheels.py starliner` and `tools/make_tires.py 7.10-15` write them.
+
+| | Full | Game |
+|---|---|---|
+| Wheel, disc, center, and valve | 60,086 | 10,430 |
+| Tire and whitewall | 58,368 | 14,624 |
+
+- Left out: the steel's front under the disc, the lug holes, which the hub covers, and the rubber under the whitewall and inside the flanges. The rim under the tire is plainer, and shows only on a car with no tires.
+- Seen from outside, half of the surface is within 0.12 mm of the full one and 95 percent within 0.9 mm. On the side toward the car it is 0.46 mm and 3.4 mm.
+
 ## The SolidCraft design
 
 `resources/cars/studebaker-starliner-1953.sc` is the whole car at full detail, 114 mesh bodies named for their part and material, written from the GLB by `tools/starliner_design.py`. Exported again, it has every point of the GLB. SolidCraft leaves out the faces that two parts share inside a joint, 19 sq in of the grille's chrome. The grille, wheel, and tire have designs of their own (`resources/cars/starliner-grille.sc`, `resources/wheels/wheel-starliner-15x5.sc`, `resources/tires/tire-710-15.sc`).

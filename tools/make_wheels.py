@@ -697,7 +697,9 @@ def main():
         values[name] = expr
     stem = f"wheel-{args.design}-{args.size.lower()}"
     sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "wheels", stem + ".sc"))
-    glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
+    # The Starliner's goes to the reference folder: tools/starliner_wheel_light.py makes the game's.
+    place = ("reference", "cars", "53-Studebaker", "full") if args.design == "starliner" else ("assets", "parts")
+    glb = os.path.abspath(args.glb or os.path.join(ROOT, *place, stem + ".glb"))
     tool = shutil.which(args.solidcraft) or args.solidcraft
     if not os.path.exists(tool):
         sys.exit(f"no SolidCraft command line at {args.solidcraft}")

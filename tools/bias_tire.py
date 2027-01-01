@@ -40,6 +40,24 @@ def around(rows, turn):
     return np.concatenate([np.stack([a, b, c], 2).reshape(-1, 3, 3), np.stack([a, c, d], 2).reshape(-1, 3, 3)])
 
 
+def between(a, b):
+    """Triangles, and their normals, from one ring of (angles, points, normals) to another that need not have as many."""
+    (ta, pa, na), (tb, pb, nb) = a, b
+    i = j = 0
+    out = []
+    while i < len(ta) or j < len(tb):
+        x = ta[i + 1] if i + 1 < len(ta) else ta[0] + 2 * math.pi
+        y = tb[j + 1] if j + 1 < len(tb) else tb[0] + 2 * math.pi
+        if j >= len(tb) or (i < len(ta) and x <= y + 1e-9):
+            out.append(((0, i), (0, i + 1), (1, j)))
+            i += 1
+        else:
+            out.append(((0, i), (1, j + 1), (1, j)))
+            j += 1
+    pick = lambda u, v: np.array([[(u, v)[s][k % len((u, v)[s])] for s, k in t] for t in out])
+    return pick(pa, pb), pick(na, nb)
+
+
 def outward(tris):
     """Turned to face away from the middle of the rubber."""
     m = tris.mean(1)
@@ -59,8 +77,66 @@ def tread_r(z):
     return OUTSIDE - CROWN * (np.abs(z) / EDGE) ** 2.2
 
 
-def build():
+def indexed(tris, whole=False):
+    """whole: each of the pieces is already turned one way throughout, so it is turned as one."""
+    if whole:
+        tris = np.concatenate([t if (outward(t) == t).all((1, 2)).mean() > 0.5 else t[:, ::-1] for t in tris])
+    else:
+        tris = outward(np.concatenate(tris))
+    tris = tris[np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1) > 1e-7] if whole else tris
+    nrm = corner_normals(tris, 32.0).reshape(-1, 3)
+    corners = np.round(np.concatenate([tris.reshape(-1, 3), nrm], 1), 5)
+    unique, index = np.unique(corners, axis=0, return_inverse=True)
+    return unique[:, :3], unique[:, 3:], index.reshape(-1).astype(np.uint32)
+
+
+def light_build():
+    """build() for the game: each gash in three points round, its shape's corners (two on the side toward the
+    car), grooves cut to a line, and nothing under the whitewall or down inside the rim's flanges."""
+    def ring(r, z, turn):
+        r, z = np.broadcast_to(r, turn.shape), np.broadcast_to(z, turn.shape)
+        p = np.stack([r * np.cos(turn), r * np.sin(turn), z], -1)
+        return turn, p, p
+
+    def skin(rings):
+        return np.concatenate([between(a, b)[0] for a, b in zip(rings[:-1], rings[1:])])
+    whole = lambda n: np.arange(n) * 2 * math.pi / n
+    black = []
+    saw = np.tile([ZIGZAG, -ZIGZAG], GASHES)
+    ribs = (np.arange(2 * GASHES) + 0.5) * math.pi / GASHES
+    for s, steps, n in ((1, np.array([0.0, 0.15, 0.985]), 96), (-1, np.array([0.0, 0.9]), 64)):
+        turn = ((np.arange(GASHES)[:, None] + steps) * 2 * math.pi / GASHES).ravel()
+        u = np.tile(steps, GASHES)
+        pleat = np.where(u < 0.15, 1 - 0.68 * u / 0.15, 0.32 * (1 - u) / 0.85)
+        low = [ring(q, s * side_z(q), whole(n)) for q in ((7.9, 8.24) if s > 0 else (7.9, 8.4, 9.2, 10.2, 11.1, CUT))]
+        if s > 0:
+            black.append(skin(low))
+            low = [ring(q, side_z(q), whole(n)) for q in (WHITE[1] - 0.02, CUT)]
+        for q in (11.93, 12.45, 13.05, 13.55) if s > 0 else (11.93, 12.7, 13.45):
+            depth = 0.22 * np.interp(q, (CUT, 11.93, 13.0), (0.0, 0.5, 1.0))
+            lean = math.atan2(-(side_z(min(q + 0.05, 13.7)) - side_z(q - 0.05)), 0.10)
+            low.append(ring(q - depth * pleat * math.sin(lean), s * (side_z(q) - depth * pleat * math.cos(lean)), turn))
+        z = EDGE - 0.12
+        low.append(ring(tread_r(z) - 0.11 * pleat, s * (z - 0.19 * pleat), turn))
+        z = EDGE - 0.45
+        low.append(ring(tread_r(z), s * z, ribs))
+        black.append(skin(low))
+    z = EDGE - 0.45
+    rows = [ring(tread_r(z), z, ribs)]
+    for g in (GROOVES[0], GROOVES[1], -GROOVES[1], -GROOVES[0]):
+        rows += [ring(tread_r(g), g + GROOVE_W / 2 + saw, ribs), ring(tread_r(g) - GROOVE_D, g, whole(64)), ring(tread_r(g), g - GROOVE_W / 2 + saw, ribs)]
+    rows.append(ring(tread_r(z), -z, ribs))
+    black.append(skin(rows))
+    r = [WHITE[0], WHITE[0] + 0.02, 8.7, 9.3, 10.1, 11.02, 11.05, 11.09, 11.12, WHITE[1] - 0.02, WHITE[1]]
+    lift = [-0.02, *[RAISED] * 5, RAISED + 0.018, RAISED + 0.018, RAISED, RAISED, -0.02]
+    white = [skin([ring(q, side_z(q) + h, whole(96)) for q, h in zip(r, lift)])]
+    return {"Tire": indexed(black, True), "Whitewall": indexed(white, True)}
+
+
+def build(light=False):
     """{body: (positions, normals, indices)} in inches."""
+    if light:
+        return light_build()
     whole = lambda n: np.arange(n) * 2 * math.pi / n
     ring = lambda r, z, n: (np.full(n, float(r)), np.full(n, float(z)))
     black, white = [], []
@@ -105,11 +181,4 @@ def build():
     r = np.r_[WHITE[0], WHITE[0] + 0.02, np.linspace(8.5, 10.9, 12), 11.02, 11.05, 11.09, 11.12, 11.25, WHITE[1] - 0.02, WHITE[1]]
     lift = np.r_[-0.02, RAISED, np.full(12, RAISED), RAISED, RAISED + 0.018, RAISED + 0.018, RAISED, RAISED, RAISED, -0.02]
     white.append(around([ring(q, side_z(q) + h, n) for q, h in zip(r, lift)], whole(n)))
-
-    def indexed(tris):
-        tris = outward(np.concatenate(tris))
-        nrm = corner_normals(tris, 32.0).reshape(-1, 3)
-        corners = np.round(np.concatenate([tris.reshape(-1, 3), nrm], 1), 5)
-        unique, index = np.unique(corners, axis=0, return_inverse=True)
-        return unique[:, :3], unique[:, 3:], index.reshape(-1).astype(np.uint32)
     return {"Tire": indexed(black), "Whitewall": indexed(white)}
