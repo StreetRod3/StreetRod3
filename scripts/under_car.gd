@@ -10,6 +10,7 @@ extends Node3D
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
 const _Transaxle := preload("res://scripts/transaxle.gd")
+const _GearboxModel := preload("res://scripts/gearbox_model.gd")
 const _OwnUnderside := preload("res://scripts/own_underside.gd")
 const _CarScene := preload("res://scenes/car_vehicle_visual.tscn")
 
@@ -1200,9 +1201,14 @@ func _build_driveline() -> void:
 	var steel := _mat(_STEEL, 0.7, 0.35)
 	var iron := _mat(_IRON, 0.5, 0.6)
 	if _own != null:
-		# Its back axle and the back length of its shaft are its own. The front length goes
-		# to wherever the gearbox ends, or hangs where the car's own ends.
-		if not GameState.has_gearbox():
+		# Its back axle and the back length of its shaft are its own, and so is the front one
+		# with its own make's gearbox or none. Another gearbox ends somewhere else.
+		var own_box := GameState.has_gearbox() and _GearboxModel.has_model(GameState.get_equipped_gearbox())
+		if own_box:
+			var box := _GearboxModel.build(GameState.get_equipped_gearbox(), [], false)
+			add_child(box)
+			box.transform = _own_flange()
+		if own_box or not GameState.has_gearbox():
 			_own.take(self, "driveshaft")
 			return
 		var line := Node3D.new()
@@ -1225,6 +1231,12 @@ func _build_driveline() -> void:
 ## where it ends.
 func _build_gearbox(parent: Node3D, from: float, y: float) -> float:
 	var box := GameState.get_equipped_gearbox()
+	if _GearboxModel.has_model(box):
+		# Its mount stands on a crossmember only its own car has.
+		var drawn := _GearboxModel.build(box, _GearboxModel.MOUNT)
+		parent.add_child(drawn)
+		drawn.position = Vector3(from, y, 0.0)
+		return from + _GearboxModel.JOINT.x
 	var case_color := _IRON if bool(box.get("automatic", false)) else Color(0.62, 0.62, 0.6)
 	var case_mat := _mat(case_color, 0.55, 0.45)
 	_cylinder_x(parent, 0.17, 0.12, 0.24, from, case_mat, y, 0.0, 24)

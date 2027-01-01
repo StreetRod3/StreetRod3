@@ -19,6 +19,8 @@ the case from above, to scale. It has:
                     with a lever each (the gearshift is on the steering column), the plugs
   rear              the flange with the rear bearing and seal, the speedometer's take-off at the right
   output_yoke       the yoke the driveshaft's joint bolts to
+  mount             the rubber under the back of the housing, in its cage, which stands level on the
+                    Starliner's frame member (starliner_under.py) though the engine leans
 
 Writes resources/engines/transmission-studebaker-3speed.sc and
 assets/parts/transmission-studebaker-3speed.glb. Needs SolidCraft's command line and Blender.
@@ -79,6 +81,12 @@ TAIL_BOLTS = [(1.95, 1.15), (-1.95, 1.15), (1.8, -2.7), (-1.8, -2.7)]
 TAIL_END = TAIL + 2.15
 YOKE = TAIL_END + 0.1
 JOINT = YOKE + 2.35             # the joint's middle
+
+# The mount: where its middle is under the housing's pad, how far down the frame is from there, and
+# how far the engine leans back in the car.
+PAD = (BACK - 1.37, FACE[2] - 0.75)
+DROP, LEAN = 3.62, np.radians(8.846)
+MOUNT_BOLTS = 2.3
 
 
 
@@ -147,7 +155,7 @@ def housing_field(p):
     corners = np.min([ca.post(p, (BACK - 0.75, s * ey, ez), (1, 0, 0), 0.6, 0.75, 0.05) for ey, ez in EAR_BOLTS for s in (1, -1)], axis=0)
     solid = ca.smin(solid, corners, 0.3)
     # The pad for the rear mount under it.
-    pad = ca.box(p, (BACK - 2.5, -3.1, FACE[2] - 0.35), (BACK - 0.25, 3.1, FACE[2] + 0.5), 0.12)
+    pad = ca.box(p, (BACK - 2.5, -3.1, PAD[1]), (BACK - 0.25, 3.1, FACE[2] + 0.5), 0.12)
     solid = ca.smin(solid, pad, 0.3)
     hollow = np.maximum(funnel(p, WALL), x - BACK + 0.55)
     bore = ca.post(p, (FRONT - 0.5, sy, sz), (1, 0, 0), 1.63, 3.25, 0.6)
@@ -259,6 +267,34 @@ def fork_field(p):
     return solid
 
 
+def mount_frame(p):
+    """Points as the mount has them: to the back, across, and up from the frame."""
+    up = np.array([-np.sin(LEAN), 0, np.cos(LEAN)])
+    q = p - (np.array([PAD[0], 0, PAD[1]]) - DROP * up)
+    return np.column_stack([q @ [np.cos(LEAN), 0, np.sin(LEAN)], q[:, 1], q @ up])
+
+
+def cage_field(p):
+    q = mount_frame(p)
+    lean = np.column_stack([q[:, 0] * (1 + 0.05 * q[:, 2]), q[:, 1] * (1 + 0.035 * q[:, 2]), q[:, 2]])
+    hat = ca.box(lean, (-1.5, -4.1, -1), (1.5, 4.1, 2.95), 0.35)
+    hat = ca.smax(hat, -ca.box(lean, (-1.36, -3.96, -2), (1.36, 3.96, 2.81), 0.25), 0.03)
+    hat = ca.smax(hat, -ca.box(q, (-3, -2.6, -1), (3, 2.6, 0.95), 0.5), 0.05)       # arched over the member
+    for s in (1, -1):
+        hat = ca.smax(hat, -ca.box(q, (-0.62, s * MOUNT_BOLTS - 0.62, 2), (0.62, s * MOUNT_BOLTS + 0.62, 4), 0.08), 0.03)
+    feet = np.min([ca.box(q, (-1.5, min(s * 3.9, s * 5.1), 0), (1.5, max(s * 3.9, s * 5.1), 0.15), 0.06) for s in (1, -1)], axis=0)
+    return np.maximum(ca.smin(hat, feet, 0.12), -q[:, 2])
+
+
+def rubber_field(p):
+    q = mount_frame(p)
+    solid = ca.box(q, (-1.2, -3.7, 0.75), (1.2, 3.7, 2.6), 0.2)
+    solid = ca.smax(solid, -np.hypot(np.abs(q[:, 0]) - 1.35, q[:, 2] - 1.65) + 0.42, 0.1)       # waisted
+    for s in (1, -1):
+        solid = ca.smin(solid, ca.box(q, (-0.5, s * MOUNT_BOLTS - 0.5, 2.4), (0.5, s * MOUNT_BOLTS + 0.5, 3.45), 0.1), 0.15)
+    return solid
+
+
 def meshes():
     jobs = {
         "clutch_housing": lambda: ca.skin(housing_field, (FRONT - 0.2, -9.9, -8.9), (BACK + 0.2, 8.4, 8.4), 0.09, 11000),
@@ -270,6 +306,9 @@ def meshes():
         "release_lever": lambda: ca.skin(release_lever_field, (SHAFT_X - 1.0, -6.5, -6.3), (SHAFT_X + 1.0, -5.2, -1.5), 0.06, 700),
         "release_fork": lambda: ca.skin(fork_field, (SHAFT_X - 1.1, -1.6, SHAFT_Z - 0.6), (SHAFT_X + 0.6, 1.6, 0.4), 0.06, 400),
     }
+    foot = np.array([PAD[0] + DROP * np.sin(LEAN), 0, PAD[1] - DROP * np.cos(LEAN)])
+    jobs["mount_cage"] = lambda: ca.skin(cage_field, foot - [2.4, 5.3, 0.6], foot + [1.9, 5.3, 3.5], 0.07, 2200)
+    jobs["mount_rubber"] = lambda: ca.skin(rubber_field, foot - [2.4, 4.0, 0.3], foot + [1.7, 4.0, 4.0], 0.07, 900)
     with ThreadPoolExecutor(3) as pool:
         out = dict(zip(jobs, pool.map(lambda f: f(), jobs.values())))
     holes = [em.disc((SHAFT_X, 5.354, SHAFT_Z), (0, 1, 0), 0.42, 16)]
@@ -298,7 +337,16 @@ def design():
     d.extrude(sk, "housing_cover", 0.08)
     d.box("housing_cover_lip", (FRONT - 0.5, -6.2, RAIL_Z - 0.28), (FRONT - 0.02, 6.2, RAIL_Z - 0.2))
     bolts(d, "housing_cover_bolts", [(s * y, z) for y, z in COVER_BOLTS for s in (1, -1)], FRONT - 0.05, 0.5, 0.22, -1)
-    bolts(d, "clutch_housing_bolts", [(s * y, z) for y, z in RIM_BOLTS for s in (1, -1) if s > 0 or np.hypot(-y - sy, z - sz) > 1.7], FRONT + FLANGE + 0.1, 0.56, 0.28)
+    bolts(d, "clutch_housing_bolts", [(s * y, z) for y, z in RIM_BOLTS for s in (1, -1) if s > 0 or z > 7], FRONT + FLANGE + 0.1, 0.56, 0.28)
+    # The two the game's transmission screen turns (scripts/gearbox_model.gd).
+    bolts(d, "clutch_housing_turned_bolts", [(-y, z) for y, z in RIM_BOLTS[1:3]], FRONT + FLANGE + 0.1, 0.56, 0.28)
+    # The mount's: up into the housing's pad, and its cage down to the member.
+    up = np.array([-np.sin(LEAN), 0, np.cos(LEAN)])
+    foot = np.array([PAD[0], 0, PAD[1]]) - DROP * up
+    for k, s in enumerate((1, -1)):
+        d.cylinder(f"mount_washers ({10 + k})", foot + [0, s * MOUNT_BOLTS, 0] + 3.42 * up, up, 1.15, 0.22)
+        d.cylinder(f"mount_bolts ({10 + k})", foot + [0, s * MOUNT_BOLTS, 0] + 0.45 * up, up, 0.75, 0.32)
+        d.cylinder(f"mount_feet_bolts ({10 + k})", foot + [0, s * 4.65, 0] + 0.14 * up, up, 0.56, 0.24)
 
     # The release: the shaft across, the bearing on the sleeve round the input shaft.
     d.cylinder("release_shaft", (SHAFT_X, -6.35, SHAFT_Z), (0, 1, 0), 0.8, 11.5)
@@ -380,6 +428,7 @@ REDUCE = [("gearbox_cover", "n500"), ("gearbox_sleeve", "n240"), ("gearbox_retai
           ("housing_cover_lip", 0), ("housing_cover", "n200"), ("shift_grommets", "n70"), ("output_nut", 0)]
 FINISHES = [
     ("clutch_housing_plug", STEEL), ("clutch_housing_bolts", STEEL), ("clutch_housing", OLIVE), ("housing_cover_bolts", STEEL), ("housing_cover", BLACK),
+    ("mount_rubber", RUBBER), ("mount_cage", BLACK), ("mount", STEEL),
     ("release_bearing", MACHINED), ("release_lever", BLACK), ("release", STEEL), ("input_shaft", MACHINED),
     ("gearbox_sleeve", MACHINED), ("gearbox_retainer_bolts", STEEL), ("gearbox_retainer", IRON), ("gearbox_bolts", STEEL), ("gearbox_washers", STEEL),
     ("gearbox_cover_gasket", mat("gasket", (0.32, 0.25, 0.15), 0.0, 0.95)), ("gearbox_cover_bolts", STEEL), ("gearbox_cover", mat("gearbox_cover", (0.06, 0.06, 0.06), 0.4, 0.4)),

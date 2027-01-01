@@ -817,6 +817,11 @@ func driveline_make(make: String) -> String:
 	return _PartsRegister.driveline_make({"makes": MAKES}, make)
 
 
+## The makes of transmission that bolt to a `make` engine: a Studebaker takes its own or GM's.
+func gearbox_makes(make: String) -> Array[String]:
+	return _PartsRegister.gearbox_makes({"makes": MAKES}, make)
+
+
 static func engine_family(engine: Dictionary) -> String:
 	return str(engine.get("family", ""))
 
@@ -900,7 +905,7 @@ func engine_fit_trouble(engine: Dictionary) -> String:
 		return "It stands too tall to shut the lid over. This car takes the engine with flat cooling."
 	var box_make := str(get_equipped_gearbox().get("make", "")) if has_gearbox() else ""
 	var engine_mk := engine_make(engine)
-	if not box_make.is_empty() and not engine_mk.is_empty() and box_make != driveline_make(engine_mk):
+	if not box_make.is_empty() and not engine_mk.is_empty() and not gearbox_makes(engine_mk).has(box_make):
 		return "The %s transmission in the car won't bolt to a %s engine." % [box_make, engine_mk]
 	return ""
 
@@ -913,14 +918,14 @@ func gearbox_fit_trouble(box: Dictionary) -> String:
 		return ""
 	if has_engine():
 		var engine_mk := engine_make(get_equipped_engine())
-		if not engine_mk.is_empty() and driveline_make(engine_mk) != box_make:
-			return "You need a %s transmission for that %s engine." % [driveline_make(engine_mk), engine_mk]
+		if not engine_mk.is_empty() and not gearbox_makes(engine_mk).has(box_make):
+			return "You need a %s transmission for that %s engine." % [" or ".join(gearbox_makes(engine_mk)), engine_mk]
 		return ""
 	var make := car_make(current_car_id)
-	if make.is_empty() or driveline_make(make) == box_make:
+	if make.is_empty() or gearbox_makes(make).has(box_make):
 		return ""
 	for family in mounted_families(equipped_part_ids):
-		if driveline_make(family_make(family)) == box_make:
+		if gearbox_makes(family_make(family)).has(box_make):
 			return ""
 	return "A %s transmission won't fit this %s car." % [box_make, make]
 

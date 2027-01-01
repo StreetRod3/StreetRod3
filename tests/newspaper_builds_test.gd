@@ -94,7 +94,8 @@ func _check_build(id: String, rec: Dictionary, hot_rod: bool) -> bool:
 	var stock: Dictionary = _state.call("stock_slot_parts", str(rec["engine_id"]), make)
 	var label := "%s %s" % [id, slots]
 	var driveline: String = _state.call("driveline_make", make)
-	assert(engine["make"] == make and _state.call("listing_for", "transmission", str(rec["gearbox_id"]))["make"] == driveline, label)
+	var box_makes: Array = _state.call("gearbox_makes", make)
+	assert(engine["make"] == make and box_makes.has(_state.call("listing_for", "transmission", str(rec["gearbox_id"]))["make"]), label)
 	var special := 0
 	for slot: String in slots:
 		var part := _part(str(slots[slot]))

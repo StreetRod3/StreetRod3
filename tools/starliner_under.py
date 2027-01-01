@@ -44,6 +44,10 @@ RAIL_DEEP = line((74.4, 4.1), (56, 4.3), (36, 4.4), (0, 4.7), (-34, 4.7), (-60, 
 ## the photos no rail shows under the sills, and the member behind the tank ends just below the bumper.
 RAKE = line((77.8, 1.3), (60, 1.7), (45, 2.0), (30, 2.3), (0, 2.9), (-30, 3.5), (-45, 3.8), (-59, 4.35), (-70, 4.6), (-98, 5.5))
 LIP, THICK = 1.0, 0.15
+# The top of the member under the clutch housing, and the joint at the gearbox's yoke, from
+# make_stude_trans.py on the engine where the car has it (starliner_complete.py).
+MOUNT_Y, MOUNT_Z = 7.37, 41.8
+GEARBOX_JOINT = (0, 12.77, 27.52)
 LET_IN = True
 
 
@@ -140,8 +144,11 @@ def frame(car):
         web = [[(x, y, 60.0 + side * w / 2) for x, y, w in tower], [(x, up + (15.0 if x < 14.5 else 15.8 if x < 19 else 18.0), 60.0 + side * w / 2) for x, y, w in tower]]
         add(tiles(rows), tiles(web), both=True)
     add(tiles([[(x, y, 60.0 - w / 2), (x, y, 60.0 + w / 2)] for x, y, w in tower]), both=True)
-    # Under the back of the engine: dropped in the middle, with a raised pad each side.
-    add(bar(rounded_path(both_ways([(0, 6.1, 32.6, 1.9, 3.0), (4.6, 6.3, 32.6, 1.9, 3.0), (6.6, 7.7, 32.6, 2.2, 3.4), (9.4, 8.2, 32.6, 2.4, 3.6), (11.4, 8.7, 32.6, 3.0, 3.2), (13.2, 10.0, 32.6, 4.0, 2.8), (16.6, 10.3, 32.6, 4.0, 2.8)])), 0.35))
+    # Under the back of the clutch housing, whose mount stands on it (make_stude_trans.py):
+    # dropped in the middle, with a raised pad each side.
+    at = MOUNT_Z
+    top = MOUNT_Y - float(RAKE(at))
+    add(bar(rounded_path(both_ways([(0, top, at, 1.9, 3.3), (5.3, top, at, 1.9, 3.3), (7.2, top + 0.9, at, 2.2, 3.5), (9.4, top + 1.6, at, 2.4, 3.6), (11.4, top + 2.6, at, 3.0, 3.3), (13.2, top + 4.9, at, 3.6, 2.9), (16.4, top + 6.5, at, 3.5, 2.9)])), 0.35))
     # The one that holds the propeller shaft's bearing, humped over it.
     add(bar(rounded_path(both_ways([(0, 14.0, -8.4, 7.4, 2.0), (2.0, 13.6, -8.4, 7.1, 2.0), (4.2, 11.5, -8.4, 5.2, 2.0), (7, 11.0, -8.4, 4.8, 2.0), (19.4, 10.3, -8.4, 4.5, 2.0)])), 0.45))
     # Over the axle, for the shock absorbers, and behind the tank.
@@ -396,8 +403,8 @@ def rear_axle(car):
         add(rod(at(0.06), at(0.55), 1.0, 20), rod(at(0.5), at(0.93), 1.22, 20), both=True)
         add(rod(at(-0.02), at(1.02), 0.3, 10), rod(at(0.0) - [0, 0, 0.6], at(0.0) + [0, 0, 0.6], 0.6), rod(at(1.0) - [0, 0, 0.6], at(1.0) + [0, 0, 0.6], 0.6), key='steel', both=True)
     # The propeller shaft, in two lengths with a bearing between.
-    pinion, bearing, slip = np.array([0, 14.0, -50.4]), np.array([0, 12.6, -8.4]), np.array([0, 13.3, 14.0])
-    for name, a, b in (('driveshaft_rear', pinion, bearing), ('driveshaft_front', bearing, slip)):
+    pinion, bearing, joint = np.array([0, 14.0, -50.4]), np.array([0, 12.6, -8.4]), np.array(GEARBOX_JOINT)
+    for name, a, b in (('driveshaft_rear', pinion, bearing), ('driveshaft_front', bearing, joint)):
         with part(car, name):
             d = (b - a) / np.linalg.norm(b - a)
             add(rod(a + 2.2 * d, b - 2.4 * d, 1.45, 24))
@@ -407,8 +414,6 @@ def rear_axle(car):
                 add(rod(p + w * 1.0 * d, p + w * 2.6 * d, 1.1, 20), blob((1.25, 1.25, 1.0), p + w * 0.6 * d, e=(0.7, 0.7), nu=16, nv=10))
                 add(rod(p - [1.5, 0, 0], p + [1.5, 0, 0], 0.55), rod(p - [0, 1.5, 0], p + [0, 1.5, 0], 0.55), key='steel')
     add(rod(bearing - [0, 0, 1.5], bearing + [0, 0, 1.5], 2.1, 28))
-    with part(car, 'driveshaft_front'):
-        add(rod(slip, slip + [0, 0.03, 5.0], 1.05, 20), key='steel')
 
 
 def front_end(car):

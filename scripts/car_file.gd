@@ -482,8 +482,12 @@ static func _option_part(register: Dictionary, category: String, id: String, mak
 		result.errors.append("Car option '%s' was not found in the parts register's %s." % [id, category])
 		return {}
 	var part_make := str(part.get("make", ""))
-	var wanted := make if category == _PartsRegister.ENGINES else _PartsRegister.driveline_make(register, make)
-	if not make.is_empty() and not part_make.is_empty() and part_make != wanted:
+	var wanted: Array[String] = [make]
+	if category == _PartsRegister.TRANSMISSIONS:
+		wanted = _PartsRegister.gearbox_makes(register, make)
+	elif category != _PartsRegister.ENGINES:
+		wanted = [_PartsRegister.driveline_make(register, make)]
+	if not make.is_empty() and not part_make.is_empty() and not wanted.has(part_make):
 		result.errors.append("Car option '%s' is for a %s, not a %s." % [id, part_make, make])
 		return {}
 	return part

@@ -9,6 +9,7 @@ extends RefCounted
 ## and a make). Parts that bolt to an engine have the `family` they fit; transmissions and
 ## rear ends have a `make`. Anything with neither fits every car. A make with no
 ## transmissions or rear ends of its own borrows another's: `driveline` in its row of `makes`.
+## One with some of its own takes those as well as the other's (`gearbox_makes()`).
 ##
 ## One entry can stand for a part made for several families or makes: `families` or
 ## `makes` as a list expands it into a copy for each. The first copy keeps the entry's
@@ -67,6 +68,15 @@ static func driveline_make(register: Dictionary, make: String) -> String:
 		return make
 	var row: Variant = (makes as Dictionary).get(make, {})
 	return str((row as Dictionary).get("driveline", make)) if typeof(row) == TYPE_DICTIONARY else make
+
+
+## The makes of transmission that bolt to a `make` engine: its own, and any it borrows.
+static func gearbox_makes(register: Dictionary, make: String) -> Array[String]:
+	var out: Array[String] = [make]
+	var borrowed := driveline_make(register, make)
+	if borrowed != make:
+		out.append(borrowed)
+	return out
 
 
 static func _read(path: String) -> Dictionary:

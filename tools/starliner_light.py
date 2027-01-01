@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import zlib
 
 import numpy as np
 
@@ -97,18 +98,19 @@ def inside_blender(src, dst):
     eyes += [(x, y, z) for x in (-45, -20, 0, 20, 45) for z in range(-110, 111, 22) for y in (-25, 3)]
     cabin = [(14.8, 47, -8), (14.8, 45, 0), (14.8, 49, -14), (-14.8, 46, -8), (0, 48, -20), (0, 50, 5), (14, 45, -38), (-14, 45, -38), (20, 42, 2), (0, 44, -28)]
     eyes, cabin = np.array(eyes, np.float32), np.array(cabin, np.float32)
-    rng = np.random.default_rng(1)
     first = np.r_[0, np.cumsum(np.bincount(own, minlength=len(clear)))]
     seen = np.zeros(len(clear), int)
     for i in range(len(clear)):
         mine = tris[first[i]:first[i + 1]]
         if not len(mine):
             continue
+        # Dice of its own, so that a change to one piece does not change what is seen of another.
+        rng = np.random.default_rng(zlib.crc32(np.round(mine, 2).tobytes()))
         area = np.linalg.norm(np.cross(mine[:, 1] - mine[:, 0], mine[:, 2] - mine[:, 0]), axis=1) + 1e-9
         some = min(60, max(12, len(mine) // 4))
         spots = (mine[rng.choice(len(mine), some, p=area / area.sum())] * rng.dirichlet((1, 1, 1), some)[..., None]).sum(1)
         for p in spots:
-            for eye in np.r_[eyes[rng.permutation(len(eyes))[:110]], cabin]:
+            for eye in np.r_[eyes[rng.permutation(len(eyes))], cabin]:
                 way = eye - p
                 far = float(np.linalg.norm(way))
                 way /= far

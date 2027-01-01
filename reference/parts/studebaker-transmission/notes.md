@@ -24,7 +24,11 @@ The housing is painted with the engine, as the 1955 advertisements have it. The 
 
 ## The mount, and the frame
 
-The catalog bolts the rear mount, a rubber in a cage, to the clutch housing, and a frame member holds it. The factory photo of a V8 has its rear mounts where the housing meets the gearbox, about 15 in behind the front ones. The Starliner's frame was drawn off plate 15-2, which puts the member 27 in behind the front one, under the back of the gearbox, where the rear shift lever runs into it. The engine's place is from photos, so the plate's spacing must be the artist's. With the member moved ahead to z 41 there is 4 to 5 in between it and the housing, which is what the rubber and its cage need.
+The catalog bolts the rear mount, a rubber in a cage, to the clutch housing, and a frame member holds it. The factory photo of a V8 has its rear mounts where the housing meets the gearbox, about 15 in behind the front ones. The Starliner's frame was drawn off plate 15-2, which puts the member 27 in behind the front one, under the back of the gearbox, where the rear shift lever runs into it. The engine's place is from photos, so the plate's spacing must be the artist's, and the car's member is at z 41.8 now, under the housing's pad. The mount is catalog parts 0101-35 and 0101-47: the rubber is held up to the pad by two screws, and its cage, arched over the member with two square holes on top for them, is bolted to the member by its feet. No size is given for either. It is as tall as the room there is, 3.6 in, and it stands level though the engine leans 8.8 degrees.
+
+The front length of the driveshaft was drawn to a slip joint 28 in behind the engine, before there was a gearbox. It ends at the gearbox's yoke now.
+
+The ratios in the game, 2.80 and 1.69, are those of the T-86 that Jeep used. Studebaker's own were not found.
 
 ## The Automatic Drive
 

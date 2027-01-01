@@ -475,6 +475,17 @@
       "ratios": [2.98, 1.58, 1.0]
     },
     {
+      "id": "gb_stude3",
+      "make": "Studebaker",
+      "name": "Studebaker 3-speed",
+      "price": 400,
+      "automatic": false,
+      "shift_time": 0.21,
+      "top_speed": 0.88,
+      "ratios": [2.8, 1.69, 1.0],
+      "model": "res://assets/parts/transmission-studebaker-3speed.glb"
+    },
+    {
       "id": "gb_man4",
       "makes": ["GM", "Ford", "Chrysler"],
       "name": "4-speed manual",

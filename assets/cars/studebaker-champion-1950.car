@@ -36,15 +36,15 @@
   },
   "parts": {
     "engine": "stude-232",
-    "transmission": "gb_man3",
+    "transmission": "gb_stude3",
     "wheels": "wheel-c1"
   },
   "options": {
-    "transmissions": ["gb_man3", "gb_auto3"],
+    "transmissions": ["gb_stude3", "gb_auto3"],
     "hot_rod": {
       "chance": 0.2,
       "engines": ["stude-289", "stude-289", "stude-r4"],
-      "transmissions": ["gb_man3", "gb_man4"]
+      "transmissions": ["gb_stude3", "gb_man4"]
     }
   },
   "driver": {

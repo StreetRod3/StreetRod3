@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""The 1953 Starliner whole, at full detail: the car on its wheels with the 232 in it.
+"""The 1953 Starliner whole, at full detail: the car on its wheels with the 232 and the three-speed in it.
 
     python3 tools/starliner_complete.py
     python3 tools/starliner_design.py reference/cars/53-Studebaker/full/studebaker-starliner-1953-complete.glb
 
 Joins the full car, wheel, and tire (reference/cars/53-Studebaker/full/) with the 232, its
-Stromberg, and the car's low air cleaner (assets/parts/), and writes the -complete.glb beside them.
+Stromberg, the car's low air cleaner, and the three-speed gearbox (assets/parts/), and writes the
+-complete.glb beside them.
 The second command puts it all in the SolidCraft design. The game uses none of this: it has its
 light copies, and puts in whichever engine the car has.
 """
@@ -114,11 +115,13 @@ def main():
               **car.add(os.path.join(PARTS, "carb-stromberg-ww.glb"), (), place(CARB)),
               **car.add(os.path.join(PARTS, "air-cleaner-starliner.glb"), (), place((0, 0, 0)))}
     top.append(car.node(name="engine", children=[car.node(name=f"engine_{k}", mesh=m) for k, m in engine.items()]))
+    gearbox = car.add(os.path.join(PARTS, "transmission-studebaker-3speed.glb"), (), place((0, 0, 0)))
+    top.append(car.node(name="transmission", children=[car.node(name=f"transmission_{k}", mesh=m) for k, m in gearbox.items()]))
     out = os.path.join(FULL, "studebaker-starliner-1953-complete.glb")
     car.write(out)
     count = lambda i: sum(car.head["accessors"][p["indices"]]["count"] // 3 for p in car.head["meshes"][i]["primitives"])
     total = sum(count(n["mesh"]) for n in car.head["nodes"] if "mesh" in n)
-    print(os.path.relpath(out, ROOT), total, "triangles, the engine", sum(count(m) for m in engine.values()), "and each corner", sum(count(m) for m in corner.values()))
+    print(os.path.relpath(out, ROOT), total, "triangles, the engine", sum(count(m) for m in engine.values()), "the gearbox", sum(count(m) for m in gearbox.values()), "and each corner", sum(count(m) for m in corner.values()))
 
 
 if __name__ == "__main__":
