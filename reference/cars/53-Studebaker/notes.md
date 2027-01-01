@@ -173,6 +173,10 @@ The two-tone pairs:
 | Monterey Beige | Coral Red | 1114 | 2474 |
 | Salem White | Bombay Red | 1115 | 2501 |
 
+## The SolidCraft design
+
+`resources/cars/studebaker-starliner-1953.sc` is the whole car at full detail, 114 mesh bodies named for their part and material, written from the GLB by `tools/starliner_design.py`. Exported again, it has every point of the GLB. SolidCraft leaves out the faces that two parts share inside a joint, 19 sq in of the grille's chrome. The grille, wheel, and tire have designs of their own (`resources/cars/starliner-grille.sc`, `resources/wheels/wheel-starliner-15x5.sc`, `resources/tires/tire-710-15.sc`).
+
 ## Links
 
 Photos on Wikimedia Commons, used to check the shape:

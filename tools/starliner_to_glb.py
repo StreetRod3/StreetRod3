@@ -944,14 +944,13 @@ def bumpers(car):
     rows = np.array(rows)
     car.add('bumper_rear:chrome', facing_out(grid_tris(rows, closed_u=True), rows.mean(1)))
     # The plate's lamps, in the guards' inner sides: a dome of glass, its back half hooded in chrome.
-    for side in (1, -1):
-        o = np.array([side * 7.98, 17.85, -104.6])
-        car.add('bumper_rear:chrome', revolve([(0.72, 0.04), (0.74, 0.09), (0.79, 0.10), (0.83, 0.07), (0.85, 0.0), (0.85, -0.3)], (o, (-side, 0, 0), (0, 1, 0)), 36), both=True)
-        dome = revolve([(0.0, 0.80), (0.16, 0.785), (0.32, 0.73), (0.47, 0.64), (0.59, 0.52), (0.68, 0.37), (0.73, 0.2), (0.74, 0.0)], (o, (-side, 0, 0), (0, 1, 0)), 40)
-        hood = dome[:, :, 2].mean(1) < o[2]
-        car.add('bumper_rear:chrome', dome[hood], both=True)
-        car.add('bumper_rear:lens', dome[~hood], both=True)
-        car.add('bumper_rear:white', revolve([(0.0, 0.3), (0.12, 0.27), (0.19, 0.15), (0.19, -0.1)], (o, (-side, 0, 0), (0, 1, 0)), 16), both=True)
+    o = np.array([7.98, 17.85, -104.6])
+    car.add('bumper_rear:chrome', revolve([(0.72, 0.04), (0.74, 0.09), (0.79, 0.10), (0.83, 0.07), (0.85, 0.0), (0.85, -0.3)], (o, (-1, 0, 0), (0, 1, 0)), 36), both=True)
+    dome = revolve([(0.0, 0.80), (0.16, 0.785), (0.32, 0.73), (0.47, 0.64), (0.59, 0.52), (0.68, 0.37), (0.73, 0.2), (0.74, 0.0)], (o, (-1, 0, 0), (0, 1, 0)), 40)
+    hood = dome[:, :, 2].mean(1) < o[2]
+    car.add('bumper_rear:chrome', dome[hood], both=True)
+    car.add('bumper_rear:lens', dome[~hood], both=True)
+    car.add('bumper_rear:white', revolve([(0.0, 0.3), (0.12, 0.27), (0.19, 0.15), (0.19, -0.1)], (o, (-1, 0, 0), (0, 1, 0)), 16), both=True)
 
 
 # The license plates: the middle of each one's face, in inches, and the way it faces, for the car's
