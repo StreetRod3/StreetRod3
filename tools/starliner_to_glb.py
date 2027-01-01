@@ -369,6 +369,15 @@ def shell(car):
     u, w = np.meshgrid(np.linspace(0, 28.2, 50), np.linspace(0, 1, 6))
     g, m = on(2, 1, u, APRON(u) + 0.3 + (16.4 - APRON(u)) * w)
     car.add('paint', (grid_tris(g - [0, 0, 2.3]), grid_tris(m)), both=True)
+    # A strip pressed out of it down the middle, with a rounded foot.
+    k = np.linspace(0, 1, 24)
+    y = 10.75 + 5.65 * k ** 1.6
+    half = 0.54 * np.sqrt(1 - np.clip(1 - (y - 10.75) / 0.4, 0, 1) ** 2)
+    rows = []
+    for f, out in ((1, -0.02), (1, 0.16), (0.9, 0.25), (0, 0.27), (-0.9, 0.25), (-1, 0.16), (-1, -0.02)):
+        g, _ = on(2, 1, half * f, y)
+        rows.append(g + np.c_[0 * y, 0 * y, out - 2.3 + 0 * y])
+    car.add('paint', grid_tris(np.array(rows)), both=True)
     # The chrome cap over each tail lamp: deep over the outer side and the top, a narrow edge inside.
     end = line((22.6, -99.3), (24.2, -99.75), (27.2, -100.45), (30.1, -101.15), (32, -101.8))(v[:, 1])
     edge = line((22.6, -101.4), (28, -102.0), (30, -102.2), (31, -101.9), (32, -101.8))(v[:, 1])
@@ -829,19 +838,6 @@ def bumper_bar(path, top, low, bulge, prof):
     return np.array(rows).transpose(1, 0, 2)
 
 
-def swept(path, wide, deep, power=2.4, n=24):
-    """A bar of rounded-square section along a path in a plane of constant z: `wide` in that plane,
-    `deep` along z."""
-    t = np.gradient(path, axis=0)
-    t[:, 2] = 0
-    t /= np.linalg.norm(t, axis=1, keepdims=True)
-    side = np.stack([-t[:, 1], t[:, 0], 0 * t[:, 0]], 1)
-    a = np.linspace(0, 2 * math.pi, n, endpoint=False)
-    c, s = (np.sign(f(a)) * np.abs(f(a)) ** (2 / power) for f in (np.cos, np.sin))
-    grid = path[:, None] + c[None, :, None] * side[:, None] * wide[:, None, None] / 2 + s[None, :, None] * np.array([0, 0, 1.0]) * deep[:, None, None] / 2
-    return facing_out(grid_tris(grid, closed_u=True), path)
-
-
 def bolts(car, key, grid, spots):
     """Oval bolt heads on a bumper's face, each at (how far along, how far up its section)."""
     n = np.cross(np.gradient(grid, axis=0), np.gradient(grid, axis=1))
@@ -927,15 +923,35 @@ def bumpers(car):
     g[..., 2] = np.where(g[..., 2] < -101.85, g[..., 2] * (1 - way) - 101.85 * way, g[..., 2])
     car.add('bumper_rear:chrome', facing_out(grid_tris(g), np.c_[full[:, 0], np.full(len(full), 18.8), full[:, 1] + 0.6]))
     bolts(car, 'bumper_rear:chrome', g, [(0.03, 0.50), (0.97, 0.50), (0.15, 0.50), (0.85, 0.50)])
-    # Its guards are the ends of one bar that runs over the plate and turns down either side of it.
-    path = np.array([(0, 20.75, -105.15, 1.15, 1.7), (4.6, 20.75, -105.15, 1.2, 1.8), (6.8, 20.65, -105.2, 1.5, 2.1), (8.3, 19.9, -105.3, 2.5, 2.6), (9.0, 18.5, -105.35, 3.15, 3.0),
-                     (9.15, 16.9, -105.25, 3.35, 3.2), (9.1, 15.4, -104.9, 3.05, 3.0), (9.0, 14.3, -104.4, 1.9, 2.2), (8.95, 13.75, -104.1, 1.0, 1.2), (8.93, 13.55, -104.0, 0.1, 0.1)])
-    path = path + [0, 1.35, 1.35, 0, 0]
-    path = shape.dense(path, 60)
-    path = np.vstack([path[1:][::-1] * [-1, 1, 1, 1, 1], path])
-    car.add('bumper_rear:chrome', swept(path[:, :3], path[:, 3], path[:, 4]))
-    # The plate's lamps, inside the guards.
-    car.add('bumper_rear:chrome', revolve([(0.0, 1.5), (0.35, 1.42), (0.62, 1.15), (0.74, 0.7), (0.76, 0.0)], (np.array([7.9, 17.6, -103.85]), (-1, 0, 0), (0, 1, 0)), 20), both=True)
+    # Its guards are the ends of one bar that runs over the plate and turns down either side of it. They
+    # are blades standing along the car: flat sided, round behind, and hooked forward under the bumper,
+    # where the tail is cut off square. Each row is (x, y, how wide, its back, its front, how much of
+    # each end is rounded), from photos 29 (the sides) and 35 (from behind).
+    path = np.array([(0, 21.72, 1.12, -104.65, -102.95, 0.85, 0.85), (4.8, 21.72, 1.15, -104.68, -102.93, 0.87, 0.87), (6.6, 21.60, 1.50, -105.0, -102.7, 1.1, 0.8),
+                     (7.75, 21.45, 2.15, -105.45, -102.55, 1.4, 0.5), (8.60, 21.02, 2.72, -105.85, -102.45, 1.7, 0.3), (8.90, 20.2, 2.35, -106.12, -102.1, 1.8, 0.2), (9.05, 19.25, 2.00, -106.15, -101.7, 1.8, 0.15),
+                     (9.05, 18.3, 2.10, -105.95, -101.6, 1.8, 0.15), (9.08, 17.4, 2.30, -105.65, -101.5, 1.8, 0.15), (9.03, 16.6, 2.42, -105.3, -101.5, 1.7, 0.15), (9.0, 15.6, 2.02, -104.75, -101.75, 1.4, 0.15),
+                     (9.0, 15.05, 1.45, -104.35, -101.9, 1.1, 0.15), (9.0, 14.78, 0.85, -104.05, -102.0, 0.9, 0.12), (9.0, 14.68, 0.10, -103.7, -102.1, 0.7, 0.1)])
+    path = shape.dense(path, 90)
+    path = np.vstack([path[1:][::-1] * [-1, 1, 1, 1, 1, 1, 1], path])
+    way = np.gradient(path[:, :2], axis=0)
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    a = np.linspace(0, math.pi / 2, 9)
+    c, d = np.cos(a) ** (2 / 2.3), np.sin(a) ** (2 / 2.3)
+    rows = []
+    for (x, y, wide, back, front, r0, r1), (u, v) in zip(path, way):
+        q = np.r_[np.c_[c, back + r0 - r0 * d], np.c_[-c[::-1], back + r0 - r0 * d[::-1]], np.c_[-c, front - r1 + r1 * d], np.c_[c[::-1], front - r1 + r1 * d[::-1]]]
+        rows.append(np.c_[x - v * q[:, 0] * wide / 2, y + u * q[:, 0] * wide / 2, q[:, 1]])
+    rows = np.array(rows)
+    car.add('bumper_rear:chrome', facing_out(grid_tris(rows, closed_u=True), rows.mean(1)))
+    # The plate's lamps, in the guards' inner sides: a dome of glass, its back half hooded in chrome.
+    for side in (1, -1):
+        o = np.array([side * 7.98, 17.85, -104.6])
+        car.add('bumper_rear:chrome', revolve([(0.72, 0.04), (0.74, 0.09), (0.79, 0.10), (0.83, 0.07), (0.85, 0.0), (0.85, -0.3)], (o, (-side, 0, 0), (0, 1, 0)), 36), both=True)
+        dome = revolve([(0.0, 0.80), (0.16, 0.785), (0.32, 0.73), (0.47, 0.64), (0.59, 0.52), (0.68, 0.37), (0.73, 0.2), (0.74, 0.0)], (o, (-side, 0, 0), (0, 1, 0)), 40)
+        hood = dome[:, :, 2].mean(1) < o[2]
+        car.add('bumper_rear:chrome', dome[hood], both=True)
+        car.add('bumper_rear:lens', dome[~hood], both=True)
+        car.add('bumper_rear:white', revolve([(0.0, 0.3), (0.12, 0.27), (0.19, 0.15), (0.19, -0.1)], (o, (-side, 0, 0), (0, 1, 0)), 16), both=True)
 
 
 # The license plates: the middle of each one's face, in inches, and the way it faces, for the car's

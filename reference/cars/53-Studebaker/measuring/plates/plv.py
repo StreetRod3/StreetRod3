@@ -14,7 +14,10 @@ for k,(c,n) in P.items():
     N.links.new(im.outputs[0],b.inputs['Base Color']); N.links.new(im.outputs[1],b.inputs['Alpha']); m.materials.append(t); bpy.context.scene.collection.objects.link(bpy.data.objects.new(k,m))
 s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=int(E('SPP','24')); s.cycles.use_denoising=True
 w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True; nt=w.node_tree; bg=nt.nodes['Background']; g=nt.nodes.new('ShaderNodeTexCoord'); sp=nt.nodes.new('ShaderNodeSeparateXYZ'); cr=nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(g.outputs['Generated'],sp.inputs[0]); nt.links.new(sp.outputs[2],cr.inputs[0]); nt.links.new(cr.outputs[0],bg.inputs[0])
-cr.color_ramp.elements[0].color=(.42,.42,.43,1); cr.color_ramp.elements[0].position=.40; cr.color_ramp.elements[1].color=(.95,.95,.97,1); cr.color_ramp.elements[1].position=.60
+e=cr.color_ramp.elements; e[0].position=0; e[0].color=(.62,.62,.64,1); e[1].position=1; e[1].color=(1.2,1.2,1.22,1)
+for q,c in((.40,.55),(.455,.30),(.475,.02),(.53,.02),(.55,.55),(.66,.95),(.80,.35),(.9,1.1)): k=e.new(q); k.color=(c,c,c*1.02,1)
+lp=nt.nodes.new('ShaderNodeLightPath'); mx=nt.nodes.new('ShaderNodeMixShader'); b2=nt.nodes.new('ShaderNodeBackground'); b2.inputs[0].default_value=(.045,.047,.055,1)
+nt.links.new(lp.outputs['Is Camera Ray'],mx.inputs[0]); nt.links.new(bg.outputs[0],mx.inputs[1]); nt.links.new(b2.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],nt.nodes['World Output'].inputs[0]); bg.inputs[1].default_value=1.15
 cam=bpy.data.cameras.new('c'); cam.sensor_width=36; cam.clip_start=.01; o=bpy.data.objects.new('c',cam); s.collection.objects.link(o); s.camera=o
 J=json.load(open(os.path.expanduser('~/.cache/sr3-starliner/pose.json')))
 for n in a[2:]:

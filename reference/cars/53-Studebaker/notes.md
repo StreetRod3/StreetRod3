@@ -112,7 +112,13 @@ The trunk is in `tools/starliner_trunk.py`, and `review/trunk.png` has it beside
 - Rear: its middle 17.9 in up, under the guards' bar, top edge tipped out 7 degrees, on two plated bolts and two rubber buttons (0622-11).
 - Between its guards the rear bumper's rolled face steps in to a flat upright panel for the plate. Plate 18-4 draws it, and the photos from either side put the plate about an inch further in than the bumper's face. The panel's two pairs of pressed slots are left off; the plate hides them.
 - The view from behind also shows the fuel tank under the bumper. Its ends and lower edge were already within a few pixels. The member behind it came 0.75 in too low and is trimmed, and the tank's straps are silver and tight against it.
-- Not drawn: a small body-color tab under the middle of the front bumper, seen in `photos/hyman-front.png`.
+- Under the front bumper a strip an inch wide with a rounded foot is pressed out of the apron, down its middle (`photos/hyman-front.png`, `photos/hyman-front-left.png`).
+
+## The rear guards
+
+- They are blades standing along the car, 2 to 2.4 in wide, flat sided and round behind, from 1.7 in below the top of the bar down to 14.7 in off the ground. Their tails hook about an inch and a half forward under the bumper and are cut off square. `photos/hyman-rear-corner.png` has their sides and `photos/hyman-rear.png` their width; plate 18-4 draws the hook. They used to be drawn as a bent tube, over 3 in wide, with the bar 0.4 in too high.
+- The plate's lamps are glass domes 1.5 in across in the guards' inner sides, their back halves hooded in chrome. The dark shape beside the lamp in the corner photo is the license plate's reflection, not a part.
+- The sides are drawn flat; the real ones swell a little, here and on the front guards.
 
 ## Wheels and tires
 
