@@ -191,9 +191,20 @@ The wheel and tire have light copies too, 25,054 triangles together instead of 1
 - Left out: the steel's front under the disc, the lug holes, which the hub covers, and the rubber under the whitewall and inside the flanges. The rim under the tire is plainer, and shows only on a car with no tires.
 - Seen from outside, half of the surface is within 0.12 mm of the full one and 95 percent within 0.9 mm. On the side toward the car it is 0.46 mm and 3.4 mm.
 
+## The complete car
+
+`full/studebaker-starliner-1953-complete.glb` is the full car on its four full wheels and tires, with the 232, its Stromberg, and the air cleaner below in place, 2.82 million triangles (`tools/starliner_complete.py`, `review/complete.png`). It has no transmission or exhaust yet.
+
+The low air cleaner is `tools/make_starliner_cleaner.py`, in `assets/parts/air-cleaner-starliner.glb` and `resources/engines/air-cleaner-starliner.sc`. The 232's own is the tall one of 1951, which stands out through the closed hood.
+
+- The drum and duct were solved from the three engine bay photos. The drum is 11.4 in across with an 11.9 in lip, its lid 15.2 in to the passenger's side and 36.3 in off the ground. The duct is 1.8 in wide and 2.8 in high.
+- The Hyman car's carburetor has its air horn turned to the firewall. The game's Stromberg has it upright, so the duct ends in a round hat over the horn, and runs a little farther forward than in the photos.
+- It clears the closed hood by 0.38 in and the nearest valve cover bolt by 0.2 in.
+- The yellow label with the maker's name is left off.
+
 ## The SolidCraft design
 
-`resources/cars/studebaker-starliner-1953.sc` is the whole car at full detail, 114 mesh bodies named for their part and material, written from the GLB by `tools/starliner_design.py`. Exported again, it has every point of the GLB. SolidCraft leaves out the faces that two parts share inside a joint, 19 sq in of the grille's chrome. The grille, wheel, and tire have designs of their own (`resources/cars/starliner-grille.sc`, `resources/wheels/wheel-starliner-15x5.sc`, `resources/tires/tire-710-15.sc`).
+`resources/cars/studebaker-starliner-1953.sc` is the complete car at full detail, a mesh body for each part and material and named for them, written from the complete GLB by `tools/starliner_design.py`. The bodies whose names start with `engine_` and `wheel_` are the 232 and the wheels, to hide or show. Exported again, it has every point of the GLB. SolidCraft leaves out the faces that two parts share inside a joint, 19 sq in of the grille's chrome. The grille, wheel, and tire have designs of their own (`resources/cars/starliner-grille.sc`, `resources/wheels/wheel-starliner-15x5.sc`, `resources/tires/tire-710-15.sc`).
 
 ## Links
 

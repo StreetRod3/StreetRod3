@@ -4,6 +4,8 @@
     python3 tools/starliner_to_glb.py CAR.glb
     python3 tools/starliner_design.py CAR.glb [OUT.sc] [--only NODE ...]
 
+The design in the repository is of the complete car, the -complete.glb tools/starliner_complete.py writes.
+
 Writes resources/cars/studebaker-starliner-1953.sc unless told otherwise: a mesh body for each part
 and material in the GLB, named for both and in its color. The design is in millimeters, as the
 grille's is: X out to the driver's side, Z up from the ground, -Y forward from the middle of the

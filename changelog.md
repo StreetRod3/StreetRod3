@@ -864,3 +864,5 @@ The Starliner has a SolidCraft design of the whole car, `resources/cars/studebak
 The Starliner has a lighter model for the game, 135,000 triangles instead of 2.1 million (`tools/starliner_light.py`), with the full one kept in `reference/cars/53-Studebaker/full/`. It cannot be bought yet. `tools/syrena_light.py`, which does the simplifying, no longer hangs on a triangle with no size.
 
 The Starliner's wheel and tire have lighter models for the game, 25,000 triangles a corner instead of 118,000 (`tools/starliner_wheel_light.py`), with the full ones kept beside the full car.
+
+The Starliner can be had whole at full detail, on its wheels with the 232 in it (`tools/starliner_complete.py`), in `reference/cars/53-Studebaker/full/` and in its SolidCraft design. The 232 has the low air cleaner of the 1953 cars for it, drawn from photos (`tools/make_starliner_cleaner.py`), since the tall one of 1951 comes through the hood.
