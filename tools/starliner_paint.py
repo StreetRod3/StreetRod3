@@ -8,7 +8,8 @@ palette picture (shaders/car_paint_mask.gdshader), so the car is a few pieces to
 for each material. The palette's alpha marks what takes the car's paint: the body in white, the
 roof, which is the car file's accent, in yellow, and the upholstery in magenta, darker where the
 leather or carpet is darker than the paint. The body becomes one mesh, apart from what moves, comes
-off, or lights: bumpers, steering wheel, gauges, and the four lamps that are the turn signals.
+off, or lights: bumpers, steering wheel, gauges, the four lamps that are the turn signals, and the hood
+and engine bay, which the hood screen swaps for starliner_bay_game.py's.
 """
 import io
 import json
@@ -23,7 +24,7 @@ CELL = 64                       # pixels to a color
 # What takes the car's paint: how, and how light beside it.
 PAINT = {'paint': ((1, 1, 1), 1.0), 'roof': ((1, 1, 0), 1.0), 'trim_main': ((1, 0, 1), 0.80), 'thread': ((1, 0, 1), 1.0),
          'groove': ((1, 0, 1), 0.06), 'carpet': ((1, 0, 1), 0.15)}
-APART = ('bumper_front', 'bumper_rear', 'driving_wheel_mesh')
+APART = ('bumper_front', 'bumper_rear', 'driving_wheel_mesh', 'hood', 'engine_bay')
 LAMPS = {'front': 'lamp', 'rear': 'red'}
 
 
@@ -38,7 +39,7 @@ def png(a):
     return f.getvalue()
 
 
-def main(path):
+def main(path, apart=APART, lamps=LAMPS):
     raw = open(path, 'rb').read()
     size = struct.unpack('<I', raw[12:16])[0]
     head, data = json.loads(raw[20:20 + size]), raw[28 + size:]
@@ -86,7 +87,7 @@ def main(path):
         if 'mesh' not in node:
             continue
         name = node['name']
-        ours = name if name in APART or name.startswith('dash_') or 'needle' in name or name.startswith('clock_') else NAME
+        ours = name if name in apart or name.startswith('dash_') or 'needle' in name or name.startswith('clock_') else NAME
         if ours == NAME and node.keys() & {'translation', 'rotation'}:
             sys.exit(f'{name} is not where its points are')
         # The lid hangs on a hinge, which the game has no use for.
@@ -102,7 +103,7 @@ def main(path):
             idx = read(p['indices']).reshape(-1, 3)
             uv = read(p['attributes']['TEXCOORD_0']) if 'TEXCOORD_0' in p['attributes'] else None
             groups = [(ours, idx)]
-            for end, lamp in LAMPS.items():
+            for end, lamp in lamps.items():
                 if ours == NAME and mats[i]['name'] == lamp:
                     x = pos[idx][:, :, 0].mean(1)
                     groups = [(f'indicator_{end}_left', idx[x > 0]), (f'indicator_{end}_right', idx[x <= 0])]

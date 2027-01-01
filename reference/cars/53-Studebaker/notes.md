@@ -86,7 +86,12 @@ The engine bay is in `tools/starliner_bay.py`, and `review/engine-bay.png` has i
 - Everything in the bay clears the closed hood and the nose, and the 232's fan clears the shroud by 1 in.
 - The photos make the engine about 5% larger than the game's 232. The engine keeps the game's size in the review sheet, so it looks a little small there.
 - The game's 232 has the tall oil bath air cleaner of the 1951 cars, whose lid stands 1.2 in above this car's closed hood. The Hyman car has a low one.
-- Nobody photographed the underside of the hood, so it is plain. The hinge arms and springs are drawn as they stand with the hood up.
+- Nobody photographed the underside of the hood, so it is plain, which is also how parts catalog plate 16-4 lists it: one stamped top with no inner panel. In the closed car the hinge arms are folded back under it.
+- `tools/starliner_bay_game.py` makes the bay for the hood screen (`assets/cars/studebaker-starliner-1953-bay.glb`), with the hood up. Plate 16-4 shows two links on each hinge, a tie rod across under the back of the hood, the springs' wires, and the prop.
+- How far the hood opens, 45.5 degrees, is worked out and not measured. The lower ends and slopes of the links are from the Hyman photos, which cut off their tops, and the rest is the linkage that fits those and lays the hood shut. The prop agrees: scaled against the grille panel beside it in the plate it is about 36 in long, and at that angle a 36 in prop reaches. Which side the prop hinges on is a reading of the plate.
+- `review/hood-screen.png` has it in the game: four views with the 232 in, the bay with the engine out and the hood off, and a rival's car. `full/studebaker-starliner-1953-bay.glb` is the bay as drawn, 309,000 triangles to the game's 64,000.
+- The coil on the cowl is triangulated from the three photos: 9.5 in to the driver's side, tower down, at 45 degrees.
+- The flange from the cowl out to the fenders and back under the windshield panel is not in any photo. It closes what would be a view into the cabin.
 - The pressings in the firewall and the bulges in the passenger's apron are simplified.
 - The engine, coil, hoses and battery cables are left out, because they come with whichever engine the car has, and so are the battery's brand name and the Hyman car's later alternator.
 - The radiator with its shroud and the battery are nodes of their own.
@@ -194,9 +199,9 @@ The two-tone pairs:
 
 ## The game's version
 
-`assets/cars/studebaker-starliner-1953.glb` has 135,000 triangles to the full car's 2.1 million, which is kept in `full/`. `tools/starliner_light.py` makes both, in about four minutes (`review/game-version.png`, full on the left).
+`assets/cars/studebaker-starliner-1953.glb` has 134,000 triangles to the full car's 2.1 million, which is kept in `full/`. `tools/starliner_light.py` makes both, in about four minutes (`review/game-version.png`, full on the left).
 
-- Left out: the trunk's inside with the spare, and every piece no camera around, under, or in the closed car can see. The game has no open trunk, and its hood screen draws a bay of its own.
+- Left out: the trunk's inside with the spare, and every piece no camera around, under, or in the closed car can see. The game has no open trunk, and on the hood screen the `hood` and `engine_bay` nodes make way for the finished bay (see "The engine bay").
 - How far a surface may come from the full one: 0.8 mm for paint, roof, and small badges, 1.2 mm for the larger trim, 0.5 mm for the dash and steering wheel, 2.2 mm for the rest of the cabin, 5 mm underneath, and 6 mm in the engine bay.
 - The seats' 418 stitches are flat dashes.
 - `tools/starliner_paint.py`, which it ends with, puts the plain colors in one palette picture that marks the paint, the roof, and the upholstery, and sets the four turn signal lamps apart.

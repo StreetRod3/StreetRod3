@@ -38,6 +38,15 @@ extends RefCounted
 ## `tin` is the node of the tin round the engine, which comes out with it, on a model that has
 ## its own; with one, the model has its own firewall too.
 ##
+## `engine_bay` gives the hood screen the car's own engine bay, for an engine in the front.
+## `model` is the finished bay with the hood up, in the body's space, and `hide` the body's
+## nodes it takes the place of. `hood` and `coil` are nodes of the bay's: the open hood, and
+## the coil that is only there with an engine that has its coil on the firewall. `coil_lead`
+## is the end of that coil's tower and `coil_out` which way its lead leaves it. `engine` is
+## where the engine's middle goes and `lean` how many degrees it leans back. `hood_plane` is
+## two points, [height, z], on the line the open hood's underside follows from its back up to
+## its front.
+##
 ## `low_lid` is true when only the flat-cooled flat-four fits under that lid, and nothing
 ## marked `tall` in the parts register does.
 ##
@@ -204,6 +213,7 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	_parse_bumpers(root, result)
 	_parse_hardtop(root, result)
 	_parse_engine_lid(root, result)
+	_parse_engine_bay(root, result)
 	_parse_plates(root, result)
 	_parse_turn_signals(root, result)
 	_parse_air_cleaners(root, result)
@@ -576,6 +586,50 @@ static func _parse_engine_lid(root: Dictionary, result: Dictionary) -> void:
 	result.engine_lid = {"node": str(lid["node"]), "hinge": _vec3(lid.get("hinge", [0.0, 0.0, 0.0])), "open": float(lid.get("open", 90.0)), "hide": hide, "tin": str(lid.get("tin", ""))}
 
 
+static func _parse_engine_bay(root: Dictionary, result: Dictionary) -> void:
+	var block: Variant = root.get("engine_bay", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		result.errors.append("Car engine_bay must be an object.")
+		return
+	var bay: Dictionary = block
+	if bay.is_empty():
+		return
+	for key: String in ["model", "engine", "hood_plane"]:
+		if not bay.has(key):
+			result.errors.append("Car engine_bay needs its %s." % key)
+			return
+	var line: Variant = bay["hood_plane"]
+	if not line is Array or (line as Array).size() != 2:
+		result.errors.append("Car engine_bay hood_plane must be two points.")
+		return
+	var ends: Array[Vector3] = []
+	for point: Variant in line as Array:
+		if not point is Array or (point as Array).size() != 2:
+			result.errors.append("Car engine_bay hood_plane must be two points.")
+			return
+		ends.append(Vector3(0.0, float((point as Array)[0]), float((point as Array)[1])))
+	var hide: Array[String] = []
+	var names: Variant = bay.get("hide", [])
+	if names is Array:
+		for name: Variant in names as Array:
+			hide.append(str(name))
+	# Its over side is the engine's.
+	var down := Vector3.RIGHT.cross(ends[1] - ends[0]).normalized()
+	if down.y > 0.0:
+		down = -down
+	result.engine_bay = {
+		"model": str(bay["model"]),
+		"hide": hide,
+		"hood": str(bay.get("hood", "")),
+		"coil": str(bay.get("coil", "")),
+		"coil_lead": _vec3(bay.get("coil_lead", [0.0, 0.0, 0.0])),
+		"coil_out": _vec3(bay.get("coil_out", [0.0, 1.0, 0.0])),
+		"engine": _vec3(bay["engine"]),
+		"lean": float(bay.get("lean", 0.0)),
+		"hood_plane": Plane(down, ends[0]),
+	}
+
+
 static func _parse_plates(root: Dictionary, result: Dictionary) -> void:
 	var plates: Variant = root.get("plates", {})
 	if typeof(plates) != TYPE_DICTIONARY:
@@ -735,6 +789,7 @@ static func _empty_result() -> Dictionary:
 		"bumpers": {},
 		"hardtop": {},
 		"engine_lid": {},
+		"engine_bay": {},
 		"plates": {},
 		"turn_signals": {},
 		"air_cleaners": {},

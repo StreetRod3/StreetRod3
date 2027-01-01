@@ -188,6 +188,16 @@ A car file's `bumpers` block names the bumpers that can be stripped, as in Stree
 
 ### Factory paint
 
+A `.car` file with an `engine_bay` shows the car itself on the hood screen and not the plain bay `hood.gd` builds. `scripts/front_bay.gd` puts the car's model round the engine and `open_engine_bay()` in `car_vehicle_visual.gd` swaps the nodes in `hide` for the bay's own model, whose hood is up. What changes with it:
+
+- The engine leans back by the car's `lean`. Bolts and parts follow, since everything is placed from the engine's own transform.
+- The open hood is drawn only while the camera is under it (`hood_plane`), and is off the car while the engine is out. Parts come off forward, out from under it.
+- An engine that has its coil on the firewall (`has_wall_coil()`) uses the car's coil, and its lead runs there.
+- The car's sheet metal stops clicks on parts behind it, but not on bolts, which show through it when lit.
+- A rival's car shows its own bay, from its own car file, in its own paint.
+
+Only the Starliner has one so far. `tools/starliner_bay_game.py` makes its model.
+
 An accent (`model.accent`) with `factory` true makes its `presets` the paint the car came in. `GameState.random_scheme()` picks one of them, body and accent together, for the car in the paper, a rival's, and one parked at the drive-in; a car without the key gets any color and an unpainted accent, as before. The accent goes with the car through the ad (`newspaper_accent()`), the sale, a rival's save (`accent`), and a pink slip either way.
 
 - **Upholstery.** `model.upholstery` true is for a texture that marks leather and carpet in the body's color: of the paint's texels, the ones with no green. They take the color with the texture's own shine, whatever finish the paint has.

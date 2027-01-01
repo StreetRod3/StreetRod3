@@ -256,6 +256,33 @@ func open_engine_lid() -> bool:
 	return true
 
 
+## Puts the finished engine bay with the hood up (car file `engine_bay`) in place of the
+## closed one, for the hood screen. False when the car has none or its model is not loaded yet.
+func open_engine_bay() -> bool:
+	var body := get_node_or_null("CarBody")
+	var bay: Dictionary = _active_spec().get("engine_bay", {})
+	if body == null or bay.is_empty():
+		return false
+	var home: Node = null
+	for name: String in bay["hide"]:
+		var shut := body.find_child(name, true, false) as Node3D
+		if shut == null:
+			return false
+		shut.visible = false
+		home = shut.get_parent()
+	if home == null:
+		return false
+	if home.get_node_or_null("EngineBay") == null:
+		var packed := load(str(bay["model"])) as PackedScene
+		if packed == null:
+			return false
+		var model := packed.instantiate()
+		model.name = "EngineBay"
+		home.add_child(model)
+		set_car_body_color(_active_paint_color())
+	return true
+
+
 func _enter_tree() -> void:
 	_apply_car_file()
 

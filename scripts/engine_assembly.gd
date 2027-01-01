@@ -2134,6 +2134,10 @@ var _spec_engine: Dictionary = {}
 var _spec_slots: Dictionary = {}
 ## The rival's car's own stock air cleaners (car file `air_cleaners`).
 var _spec_cleaners: Dictionary = {}
+## The end of the tower of the car's own firewall coil and which way its lead leaves it, in
+## this node's space, on a car whose bay has one (`set_wall_coil`).
+var _own_coil := Vector3.ZERO
+var _own_coil_out := Vector3.ZERO
 
 
 func _init() -> void:
@@ -2151,6 +2155,18 @@ func show_spec(engine: Dictionary, slots: Dictionary) -> void:
 	_spec_slots = slots
 	var path := str(GameState.hood_peek.get("car_file", ""))
 	_spec_cleaners = CarFile.load_path(path).get("air_cleaners", {}) if not path.is_empty() else {}
+
+
+## Runs the coil's lead to the car's own coil on its firewall, on an engine that has its coil
+## there. Before `build`; both in this node's space.
+func set_wall_coil(lead: Vector3, out: Vector3) -> void:
+	_own_coil = lead
+	_own_coil_out = out
+
+
+## Whether the engine has its coil on the firewall and not on itself.
+func has_wall_coil() -> bool:
+	return is_sbc() and not is_six() and not is_flat() and not is_flathead() and _sb().wall_coil != Vector3.ZERO
 
 
 ## A point of the flathead in inches as engine units.
@@ -3800,11 +3816,18 @@ func _build_wires(rig: Node3D) -> void:
 		var lead := PackedVector3Array()
 		for p in _sb().coil_lead:
 			lead.append(fh(p))
+		if has_wall_coil() and _own_coil != Vector3.ZERO:
+			var place := frame.transform.affine_inverse()
+			var tip := place * _own_coil
+			var cap := lead.slice(lead.size() - 2)
+			var out := (place.basis * _own_coil_out).normalized()
+			lead = PackedVector3Array([tip, tip + out * 1.2 * FH_IN, (tip + cap[0]) * 0.5 + (out + Vector3.BACK * 1.5) * FH_IN])
+			lead.append_array(cap)
 		var coil_wire := MeshInstance3D.new()
 		coil_wire.mesh = sweep_mesh(_smooth_path(lead, 8), 0.025, 8, false)
 		coil_wire.material_override = rubber
 		rig.add_child(coil_wire)
-		if _sb().wall_coil != Vector3.ZERO:
+		if has_wall_coil() and _own_coil == Vector3.ZERO:
 			_build_wall_coil(rig, fh(_sb().wall_coil))
 	var plugs := plug_spots()
 	var free := plugs.duplicate()

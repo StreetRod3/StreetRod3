@@ -45,6 +45,17 @@
       ]
     }
   },
+  "engine_bay": {
+    "model": "res://assets/cars/studebaker-starliner-1953-bay.glb",
+    "hide": ["hood", "engine_bay"],
+    "hood": "hood_open",
+    "coil": "coil",
+    "coil_lead": [0.2438, 0.8585, 1.143],
+    "coil_out": [0.0, -0.69, 0.72],
+    "engine": [0.0, 0.51938, 1.43772],
+    "lean": 8.846,
+    "hood_plane": [[1.25, 1.2], [1.84, 2.275]]
+  },
   "register": "res://assets/parts/parts.register",
   "wheels": {
     "mounts": [

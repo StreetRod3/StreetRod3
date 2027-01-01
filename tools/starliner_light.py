@@ -45,6 +45,11 @@ def drawn():
     return full, full.assemble(), who
 
 
+def ahead(m):
+    """Whether a piece of the running gear is all in front of the firewall, so it is seen with the hood up."""
+    return np.asarray(m[0] if isinstance(m, tuple) else m)[..., 2].min() > 36
+
+
 def looks(pieces, clear):
     """How many of a few points on each piece a camera can see, up to two."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -129,7 +134,9 @@ def main(out, whole=None):
             area = np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1) > 1e-7
             if area.any() and who.get((key, i)) != 'trunk':
                 tris = np.asarray(tris, float)[area]
-                pieces.append((key, who.get((key, i), 'body'), tris, full.corner_normals(tris) if nrm is None else np.asarray(nrm, float)[area]))
+                # What makes way on the hood screen for starliner_bay_game.py's has a node of its own.
+                moves = who.get((key, i)) == 'bay' or who.get((key, i)) == 'under' and ahead(tris)
+                pieces.append(('engine_bay:' + key.rpartition(':')[2] if moves else key, who.get((key, i), 'body'), tris, full.corner_normals(tris) if nrm is None else np.asarray(nrm, float)[area]))
     hidden = [np.concatenate([m[0] if isinstance(m, tuple) else m for m in several]) for key, several in car.parts.items() for several in [[q for i, q in enumerate(several) if who.get((key, i)) == 'trunk']] if several]
     seen = looks([p[2] for p in pieces] + hidden, [p[0].rpartition(':')[2] in CLEAR for p in pieces] + [False] * len(hidden))
     car.parts, car.prints, jobs, homes = {}, [], [], []
