@@ -230,6 +230,14 @@ The low air cleaner is `tools/make_starliner_cleaner.py`, in `assets/parts/air-c
 - It clears the closed hood by 0.38 in and the nearest valve cover bolt by 0.2 in.
 - The yellow label with the maker's name is left off.
 
+## Under the car in the game
+
+`tools/starliner_under_game.py` writes the underside for the screen under the car, `assets/cars/studebaker-starliner-1953-under.glb`: 23,000 triangles to 1 mm, where the car's own is coarser. The springs, shock absorbers, rear end, its cover, and the driveshaft are nodes of their own. At full detail it is `full/studebaker-starliner-1953-under.glb` and `resources/cars/studebaker-starliner-1953-under.sc`. See `review/under-car-screen.png`.
+
+- The exhaust is the game's own: plain bent pipe, along a way through this frame. Plate 04-2 of the parts catalog has the factory's, clamped and not welded, with a crossover pipe to a single muffler 27 1/2 in long on the V8.
+- The mufflers are four fifths of the usual height, to fit between the floor and the ground.
+- The 426 Hemi's left outlet is tight against the steering gear, so its pipe touches there.
+
 ## The SolidCraft design
 
 `resources/cars/studebaker-starliner-1953.sc` is the complete car at full detail, a mesh body for each part and material and named for them, written from the complete GLB by `tools/starliner_design.py`. The bodies whose names start with `engine_` and `wheel_` are the 232 and the wheels, to hide or show. Exported again, it has every point of the GLB. SolidCraft leaves out the faces that two parts share inside a joint, 19 sq in of the grille's chrome. The grille, wheel, and tire have designs of their own (`resources/cars/starliner-grille.sc`, `resources/wheels/wheel-starliner-15x5.sc`, `resources/tires/tire-710-15.sc`).

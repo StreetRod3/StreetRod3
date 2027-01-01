@@ -8,8 +8,9 @@ palette picture (shaders/car_paint_mask.gdshader), so the car is a few pieces to
 for each material. The palette's alpha marks what takes the car's paint: the body in white, the
 roof, which is the car file's accent, in yellow, and the upholstery in magenta, darker where the
 leather or carpet is darker than the paint. The body becomes one mesh, apart from what moves, comes
-off, or lights: bumpers, steering wheel, gauges, the four lamps that are the turn signals, and the hood
-and engine bay, which the hood screen swaps for starliner_bay_game.py's.
+off, or lights: bumpers, steering wheel, gauges, the four lamps that are the turn signals, and what the
+garage's screens swap for finer: the hood and engine bay (starliner_bay_game.py) and the underside
+(starliner_under_game.py).
 """
 import io
 import json
@@ -24,7 +25,7 @@ CELL = 64                       # pixels to a color
 # What takes the car's paint: how, and how light beside it.
 PAINT = {'paint': ((1, 1, 1), 1.0), 'roof': ((1, 1, 0), 1.0), 'trim_main': ((1, 0, 1), 0.80), 'thread': ((1, 0, 1), 1.0),
          'groove': ((1, 0, 1), 0.06), 'carpet': ((1, 0, 1), 0.15)}
-APART = ('bumper_front', 'bumper_rear', 'driving_wheel_mesh', 'hood', 'engine_bay')
+APART = ('bumper_front', 'bumper_rear', 'driving_wheel_mesh', 'hood', 'engine_bay', 'underside')
 LAMPS = {'front': 'lamp', 'rear': 'red'}
 
 

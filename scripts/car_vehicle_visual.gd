@@ -259,12 +259,23 @@ func open_engine_lid() -> bool:
 ## Puts the finished engine bay with the hood up (car file `engine_bay`) in place of the
 ## closed one, for the hood screen. False when the car has none or its model is not loaded yet.
 func open_engine_bay() -> bool:
+	return _swap_in(_active_spec().get("engine_bay", {}), "EngineBay")
+
+
+## Puts the finer underside (car file `underside`) in place of the body's, for the screen
+## under the car. False when the car has none or its model is not loaded yet.
+func open_underside() -> bool:
+	return _swap_in(_active_spec().get("underside", {}), "Underside")
+
+
+## Adds the `model` of a block of the car file's beside the nodes in its `hide`, as `title`,
+## and hides those.
+func _swap_in(block: Dictionary, title: String) -> bool:
 	var body := get_node_or_null("CarBody")
-	var bay: Dictionary = _active_spec().get("engine_bay", {})
-	if body == null or bay.is_empty():
+	if body == null or block.is_empty():
 		return false
 	var home: Node = null
-	for name: String in bay["hide"]:
+	for name: String in block["hide"]:
 		var shut := body.find_child(name, true, false) as Node3D
 		if shut == null:
 			return false
@@ -272,12 +283,12 @@ func open_engine_bay() -> bool:
 		home = shut.get_parent()
 	if home == null:
 		return false
-	if home.get_node_or_null("EngineBay") == null:
-		var packed := load(str(bay["model"])) as PackedScene
+	if home.get_node_or_null(title) == null:
+		var packed := load(str(block["model"])) as PackedScene
 		if packed == null:
 			return false
 		var model := packed.instantiate()
-		model.name = "EngineBay"
+		model.name = title
 		home.add_child(model)
 		set_car_body_color(_active_paint_color())
 	return true

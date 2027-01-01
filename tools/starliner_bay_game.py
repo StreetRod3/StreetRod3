@@ -6,8 +6,9 @@
 The light car (starliner_light.py) leaves out whatever nobody sees with the hood shut. This is the
 rest of it: all that starliner_bay.py draws, the hood opened on its hinges, and the running gear that
 shows round the engine. The game puts it in the car's own model in place of the `hood` and
-`engine_bay` there. The hood, with the ironwork that comes
-off with it, is a node of its own, and so is the coil, for the engines that have none of their own.
+`engine_bay` there. The hood, with the ironwork that comes off with it, is a node of its own, and so
+are the coil, for the engines that have none of their own, and the front springs and shock absorbers,
+which are changed on the screen under the car (starliner_under_game.py).
 FULL.glb is the same as drawn. Needs Blender and takes about a minute and a half.
 """
 import os
@@ -18,7 +19,7 @@ import numpy as np
 INCH = 0.0254
 # How far a piece may come from the full one, in meters.
 ALLOWED = {'hood': 0.5e-3, 'bay': 0.5e-3, 'under': 1.5e-3}
-NODES = ('hood_open', 'engine_bay_open', 'coil')
+NODES = ('hood_open', 'engine_bay_open', 'coil', *(f'{part}_{side}' for part in ('springs_front', 'shocks_front') for side in ('left', 'right')))
 
 
 def bare(m, full):
@@ -47,7 +48,8 @@ def main(out, whole=None):
             tris, nrm = bare(m, full)
             if kind == 'hood':
                 tris, nrm = bay.up(tris), bay.swung(nrm)
-            pieces.append((('hood_open' if kind == 'hood' else 'engine_bay_open') + ':' + mat, kind, tris, nrm))
+            home = 'hood_open' if kind == 'hood' else light.part_of(full, (key, i), tris) or 'engine_bay_open'
+            pieces.append((home + ':' + mat, kind, tris, nrm))
     car.parts, car.prints, car.pods = {}, [], []
     bay.opened(car)
     bay.coil(car)

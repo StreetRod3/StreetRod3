@@ -50,6 +50,19 @@ def ahead(m):
     return np.asarray(m[0] if isinstance(m, tuple) else m)[..., 2].min() > 36
 
 
+def part_of(full, which, tris):
+    """The node of a piece of the running gear the game can take off, by the car's side for a pair."""
+    name = full.under.PARTS.get(which, '')
+    if name.startswith(('springs', 'shocks')):
+        name += '_left' if tris[..., 0].mean() > 0 else '_right'
+    return name
+
+
+def beneath(key, drew):
+    """Whether a piece is the car's underside. The bumpers' arms go with the bumpers."""
+    return drew == 'under' and not key.startswith('bumper_')
+
+
 def looks(pieces, clear):
     """How many of a few points on each piece a camera can see, up to two."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -134,9 +147,11 @@ def main(out, whole=None):
             area = np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1) > 1e-7
             if area.any() and who.get((key, i)) != 'trunk':
                 tris = np.asarray(tris, float)[area]
-                # What makes way on the hood screen for starliner_bay_game.py's has a node of its own.
+                # What makes way for starliner_bay_game.py's on the hood screen, and for
+                # starliner_under_game.py's under the car, has a node of its own.
                 moves = who.get((key, i)) == 'bay' or who.get((key, i)) == 'under' and ahead(tris)
-                pieces.append(('engine_bay:' + key.rpartition(':')[2] if moves else key, who.get((key, i), 'body'), tris, full.corner_normals(tris) if nrm is None else np.asarray(nrm, float)[area]))
+                home = 'engine_bay:' if moves else 'underside:' if beneath(key, who.get((key, i))) else ''
+                pieces.append((home + key.rpartition(':')[2] if home else key, who.get((key, i), 'body'), tris, full.corner_normals(tris) if nrm is None else np.asarray(nrm, float)[area]))
     hidden = [np.concatenate([m[0] if isinstance(m, tuple) else m for m in several]) for key, several in car.parts.items() for several in [[q for i, q in enumerate(several) if who.get((key, i)) == 'trunk']] if several]
     seen = looks([p[2] for p in pieces] + hidden, [p[0].rpartition(':')[2] in CLEAR for p in pieces] + [False] * len(hidden))
     car.parts, car.prints, jobs, homes = {}, [], [], []

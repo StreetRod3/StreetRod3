@@ -48,6 +48,7 @@
   "engine_bay": {
     "model": "res://assets/cars/studebaker-starliner-1953-bay.glb",
     "hide": ["hood", "engine_bay"],
+    "shut": ["hood"],
     "hood": "hood_open",
     "coil": "coil",
     "coil_lead": [0.2438, 0.8585, 1.143],
@@ -55,6 +56,21 @@
     "engine": [0.0, 0.51938, 1.43772],
     "lean": 8.846,
     "hood_plane": [[1.25, 1.2], [1.84, 2.275]]
+  },
+  "underside": {
+    "model": "res://assets/cars/studebaker-starliner-1953-under.glb",
+    "hide": ["underside"],
+    "springs": ["springs_front_left", "springs_front_right", "springs_rear_left", "springs_rear_right"],
+    "shocks": ["shocks_front_left", "shocks_front_right", "shocks_rear_left", "shocks_rear_right"],
+    "rear_end": ["rear_end"],
+    "rear_cover": ["rear_cover"],
+    "driveshaft": ["driveshaft_front"],
+    "bearing": [0, 0.32, -0.2134],
+    "pipes": [[0.2743, 0.4826, 1.4478], [0.2845, 0.3454, 1.1557], [0.2235, 0.3023, 0.8382], [0.2438, 0.1956, 0.3302], [0.2794, 0.1854, -0.127]],
+    "muffler": [0.2794, 0.1867, -0.6223],
+    "muffler_climb": 1.0,
+    "tailpipe": [[0.2743, 0.2184, -1.1049], [0.2235, 0.4775, -1.4605], [0.2388, 0.4724, -1.6256], [0.4445, 0.3302, -1.8288], [0.4445, 0.32, -2.286], [0.4445, 0.3048, -2.6162]],
+    "stands": [[0.4572, 0.2083, 0.3048], [0.5131, 0.2362, -0.7366]]
   },
   "register": "res://assets/parts/parts.register",
   "wheels": {

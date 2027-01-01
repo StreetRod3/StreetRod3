@@ -40,12 +40,23 @@ extends RefCounted
 ##
 ## `engine_bay` gives the hood screen the car's own engine bay, for an engine in the front.
 ## `model` is the finished bay with the hood up, in the body's space, and `hide` the body's
-## nodes it takes the place of. `hood` and `coil` are nodes of the bay's: the open hood, and
+## nodes it takes the place of, `shut` those of them that are the closed hood. `hood` and
+## `coil` are nodes of the bay's: the open hood, and
 ## the coil that is only there with an engine that has its coil on the firewall. `coil_lead`
 ## is the end of that coil's tower and `coil_out` which way its lead leaves it. `engine` is
 ## where the engine's middle goes and `lean` how many degrees it leans back. `hood_plane` is
 ## two points, [height, z], on the line the open hood's underside follows from its back up to
 ## its front.
+##
+## `underside` shows the car itself on the screen under the car, for one with its engine in
+## the front and an `engine_bay`. `model` is its underside drawn finer, in the body's space,
+## and `hide` the body's nodes it takes the place of. `springs`, `shocks`, `rear_end`,
+## `rear_cover` and `driveshaft` (its front length) list the nodes, there or in the bay's
+## model, that are changed or drawn anew. The rest is where the pieces the game draws go, as
+## [x, y, z] with x how far out on either side: `pipes` the way a pipe runs from behind the
+## engine to the muffler, `muffler` the muffler's middle and `muffler_climb` how many degrees
+## it climbs to the back, `tailpipe` the way out from there, `stands` the tops of the jack
+## stands, and `bearing` the back end of the driveshaft's front length.
 ##
 ## `low_lid` is true when only the flat-cooled flat-four fits under that lid, and nothing
 ## marked `tall` in the parts register does.
@@ -214,6 +225,7 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	_parse_hardtop(root, result)
 	_parse_engine_lid(root, result)
 	_parse_engine_bay(root, result)
+	_parse_underside(root, result)
 	_parse_plates(root, result)
 	_parse_turn_signals(root, result)
 	_parse_air_cleaners(root, result)
@@ -608,11 +620,7 @@ static func _parse_engine_bay(root: Dictionary, result: Dictionary) -> void:
 			result.errors.append("Car engine_bay hood_plane must be two points.")
 			return
 		ends.append(Vector3(0.0, float((point as Array)[0]), float((point as Array)[1])))
-	var hide: Array[String] = []
-	var names: Variant = bay.get("hide", [])
-	if names is Array:
-		for name: Variant in names as Array:
-			hide.append(str(name))
+	var hide := _strings(bay.get("hide", []))
 	# Its over side is the engine's.
 	var down := Vector3.RIGHT.cross(ends[1] - ends[0]).normalized()
 	if down.y > 0.0:
@@ -621,6 +629,7 @@ static func _parse_engine_bay(root: Dictionary, result: Dictionary) -> void:
 		"model": str(bay["model"]),
 		"hide": hide,
 		"hood": str(bay.get("hood", "")),
+		"shut": _strings(bay.get("shut", [])),
 		"coil": str(bay.get("coil", "")),
 		"coil_lead": _vec3(bay.get("coil_lead", [0.0, 0.0, 0.0])),
 		"coil_out": _vec3(bay.get("coil_out", [0.0, 1.0, 0.0])),
@@ -628,6 +637,47 @@ static func _parse_engine_bay(root: Dictionary, result: Dictionary) -> void:
 		"lean": float(bay.get("lean", 0.0)),
 		"hood_plane": Plane(down, ends[0]),
 	}
+
+
+static func _parse_underside(root: Dictionary, result: Dictionary) -> void:
+	var block: Variant = root.get("underside", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		result.errors.append("Car underside must be an object.")
+		return
+	var under: Dictionary = block
+	if under.is_empty():
+		return
+	for key: String in ["model", "muffler", "bearing"]:
+		if not under.has(key):
+			result.errors.append("Car underside needs its %s." % key)
+			return
+	var out := {
+		"model": str(under["model"]),
+		"muffler": _vec3(under["muffler"]),
+		"muffler_climb": float(under.get("muffler_climb", 0.0)),
+		"bearing": _vec3(under["bearing"]),
+	}
+	for key: String in ["hide", "springs", "shocks", "rear_end", "rear_cover", "driveshaft"]:
+		out[key] = _strings(under.get(key, []))
+	for key: String in ["pipes", "tailpipe", "stands"]:
+		var points: Array[Vector3] = []
+		var given: Variant = under.get(key, [])
+		if given is Array:
+			for p: Variant in given as Array:
+				points.append(_vec3(p))
+		if points.is_empty():
+			result.errors.append("Car underside needs its %s." % key)
+			return
+		out[key] = points
+	result.underside = out
+
+
+static func _strings(given: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if given is Array:
+		for name: Variant in given as Array:
+			out.append(str(name))
+	return out
 
 
 static func _parse_plates(root: Dictionary, result: Dictionary) -> void:
@@ -790,6 +840,7 @@ static func _empty_result() -> Dictionary:
 		"hardtop": {},
 		"engine_lid": {},
 		"engine_bay": {},
+		"underside": {},
 		"plates": {},
 		"turn_signals": {},
 		"air_cleaners": {},

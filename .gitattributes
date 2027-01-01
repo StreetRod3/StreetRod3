@@ -344,5 +344,7 @@ assets/cars/studebaker-starliner-1953.glb filter=lfs diff=lfs merge=lfs -text
 resources/cars/studebaker-starliner-1953.sc filter=lfs diff=lfs merge=lfs -text
 assets/cars/studebaker-starliner-1953-bay.glb filter=lfs diff=lfs merge=lfs -text
 resources/cars/studebaker-starliner-1953-bay.sc filter=lfs diff=lfs merge=lfs -text
+assets/cars/studebaker-starliner-1953-under.glb filter=lfs diff=lfs merge=lfs -text
+resources/cars/studebaker-starliner-1953-under.sc filter=lfs diff=lfs merge=lfs -text
 **/*.import -filter text
 *.npy filter=lfs diff=lfs merge=lfs -text

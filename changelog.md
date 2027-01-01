@@ -876,3 +876,5 @@ The Starliner only comes in the paint the factory had for it, thirteen single co
 A car's second paint, like a two-tone's roof or a Corvette's coves, now goes along when a rival wins it, and shows on a rival's car in the race, at the drive-in, and under the hood.
 
 The Starliner's hood screen shows the car itself. The hood is up on its hinges and prop, and the 232 sits leaning back in the car's own bay, between its firewall, fender aprons, battery, radiator, and fan shroud, with its coil on the cowl. Any engine swapped in goes in the same bay, and a rival's Starliner opens up the same way in its own paint. Parts come out forward from under the hood, which is off the car while the engine is out, and bolts that are out wait in a tray along the driver's fender.
+
+The screen under the car shows the real Starliner: its frame, floor, steering, fuel tank, and axle, up on stands with its wheels on. The springs, shocks, and rear end that come off are the car's own, and the exhaust runs through its frame from whichever engine is in it, past the starter and the steering to the back bumper.

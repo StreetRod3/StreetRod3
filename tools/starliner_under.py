@@ -13,6 +13,7 @@ The exhaust is left out, since the game sells it in pieces, and so are the engin
 
 Inches, in the car's frame: +X the driver's side, +Y up from the ground, +Z the nose.
 """
+import contextlib
 import math
 
 import numpy as np
@@ -29,6 +30,9 @@ MATERIALS = {
     'tank': ((0.33, 0.33, 0.32), 0.7, 0.48, 1.0),
 }
 AXLE, WHEEL_Y = shape.AXLE, 14.05
+## What the game can take off the car, by the piece's key and number: starliner_under_game.py and
+## starliner_bay_game.py give each a node of its own.
+PARTS = {}
 TRACK = (28.3, 27.8)            # half of it, front and rear
 
 # ------------------------------------------------------------------ the frame, along z
@@ -333,6 +337,14 @@ def drum(car, s, x_face, z, axis=None):
         car.add('running_gear:chassis', m if s > 0 else (m * [-1, 1, 1])[:, ::-1])
 
 
+@contextlib.contextmanager
+def part(car, name):
+    """Notes whatever is drawn inside as one of PARTS."""
+    before = {k: len(v) for k, v in car.parts.items()}
+    yield
+    PARTS.update({(k, i): name for k, v in car.parts.items() for i in range(before.get(k, 0), len(v))})
+
+
 def rod(a, b, r, n=14):
     return tube(np.array([a, b], float), r, n)
 
@@ -341,32 +353,35 @@ def rear_axle(car):
     add = lambda *m, key='chassis', both=False: car.add('running_gear:' + key, *m, both=both)
     c = np.array([0, WHEEL_Y, -AXLE])
     along, up = np.array([1.0, 0, 0]), np.array([0, 1.0, 0])
-    add(revolve([(0.0, -24.3), (1.5, -24.3), (1.5, -7.5), (1.75, -6.0), (2.7, -4.6), (3.2, -4.2), (3.2, 4.2), (2.7, 4.6), (1.75, 6.0), (1.5, 7.5), (1.5, 24.3), (0.0, 24.3)], (c, along, up), 32))
-    # The carrier, its bolted cover behind, and the pinion's nose.
-    fore = np.array([0, 0.0, 1.0])
-    add(revolve([(0, -4.9), (1.6, -4.85), (3.2, -4.3), (4.3, -3.2), (4.75, -2.0), (4.85, -1.75), (5.35, -1.7), (5.35, -1.1), (4.7, -1.0), (4.9, 0.5), (4.5, 2.2), (3.3, 4.0), (2.4, 5.5), (2.1, 8.0), (2.3, 8.6), (2.3, 9.3), (0, 9.3)], (c, fore, up), 40))
-    for a in np.arange(10) * math.pi / 5:
-        add(blob((0.36, 0.36, 0.25), c + [5.05 * math.sin(a), 5.05 * math.cos(a), -1.8], e=(0.6, 0.6), nu=8, nv=6))
+    with part(car, 'rear_end'):
+        add(revolve([(0.0, -24.3), (1.5, -24.3), (1.5, -7.5), (1.75, -6.0), (2.7, -4.6), (3.2, -4.2), (3.2, 4.2), (2.7, 4.6), (1.75, 6.0), (1.5, 7.5), (1.5, 24.3), (0.0, 24.3)], (c, along, up), 32))
+        # The carrier, its bolted cover behind, and the pinion's nose.
+        fore = np.array([0, 0.0, 1.0])
+        add(revolve([(0, -4.9), (1.6, -4.85), (3.2, -4.3), (4.3, -3.2), (4.75, -2.0), (4.85, -1.75), (5.35, -1.7), (5.35, -1.1), (4.7, -1.0), (4.9, 0.5), (4.5, 2.2), (3.3, 4.0), (2.4, 5.5), (2.1, 8.0), (2.3, 8.6), (2.3, 9.3), (0, 9.3)], (c, fore, up), 40))
+        for a in np.arange(10) * math.pi / 5:
+            add(blob((0.36, 0.36, 0.25), c + [5.05 * math.sin(a), 5.05 * math.cos(a), -1.8], e=(0.6, 0.6), nu=8, nv=6))
     for s in (1, -1):
         drum(car, s, TRACK[1], -AXLE)
     # The springs: long leaves under the axle, an eye in the hanger and a shackle at the back.
     front, back, mid = (-37.0, 11.7), (-84.0, 13.6), (-AXLE, 11.2)
     arc = line((front[0], front[1] + 0.3), (-44, 11.5), (mid[0], mid[1]), (-77, 12.3), (back[0], back[1] + 0.3))
     ends = [(-37.0, -84.0), (-38.5, -82.0), (-43.5, -77.0), (-48, -72.5), (-52, -68.5), (-55.5, -65.0)]
-    for i, (a, b) in enumerate(ends):
-        q = np.linspace(a, b, 30)
-        y = arc(q) - 0.28 * i
-        half = np.full(30, 1.0)
-        half[[0, -1]] = 0.7 if i else 1.0
-        add(closed([[(22.2 - h, v, z), (22.2 + h, v, z), (22.2 + h, v - 0.24, z), (22.2 - h, v - 0.24, z)] for h, v, z in zip(half, y, q)]), key='steel', both=True)
-    for z, y in (front, back):
-        add(rod((21.1, y, z), (23.3, y, z), 0.62), key='steel', both=True)
-        add(rod((20.9, y, z), (23.6, y, z), 0.3), key='steel', both=True)
+    with part(car, 'springs_rear'):
+        for i, (a, b) in enumerate(ends):
+            q = np.linspace(a, b, 30)
+            y = arc(q) - 0.28 * i
+            half = np.full(30, 1.0)
+            half[[0, -1]] = 0.7 if i else 1.0
+            add(closed([[(22.2 - h, v, z), (22.2 + h, v, z), (22.2 + h, v - 0.24, z), (22.2 - h, v - 0.24, z)] for h, v, z in zip(half, y, q)]), key='steel', both=True)
+        for z, y in (front, back):
+            add(rod((21.1, y, z), (23.3, y, z), 0.62), key='steel', both=True)
+            add(rod((20.9, y, z), (23.6, y, z), 0.3), key='steel', both=True)
     for x in (20.95, 23.25):
         add(block((x, x + 0.2), (back[1] - 0.5, 17.6), (-84.5, -83.5)), both=True)
     add(rod((20.9, 17.0, -84), (23.6, 17.0, -84), 0.35), both=True)
-    for z in (-47.5, -73.5):
-        add(block((21.1, 23.3), (float(arc(z)) - 1.0, float(arc(z)) + 0.1), (z - 0.45, z + 0.45)), both=True)
+    with part(car, 'springs_rear'):
+        for z in (-47.5, -73.5):
+            add(block((21.1, 23.3), (float(arc(z)) - 1.0, float(arc(z)) + 0.1), (z - 0.45, z + 0.45)), both=True)
     add(block((20.7, 23.7), (9.35, 9.65), (-63.4, -57.1)), block((21.2, 23.2), (11.1, 12.7), (-62.0, -58.5)), both=True)
     for x in (20.95, 23.45):
         for z in (-62.1, -58.4):
@@ -377,20 +392,23 @@ def rear_axle(car):
     low, high = np.array([19.2, 10.0, -58.2]), np.array([9.6, 25.6, -56.4])
     at = lambda t: low + (high - low) * t
     add(block((18.4, 21.0), (9.35, 9.65), (-59.2, -57.1)), both=True)
-    add(rod(at(0.06), at(0.55), 1.0, 20), rod(at(0.5), at(0.93), 1.22, 20), both=True)
-    add(rod(at(-0.02), at(1.02), 0.3, 10), rod(at(0.0) - [0, 0, 0.6], at(0.0) + [0, 0, 0.6], 0.6), rod(at(1.0) - [0, 0, 0.6], at(1.0) + [0, 0, 0.6], 0.6), key='steel', both=True)
+    with part(car, 'shocks_rear'):
+        add(rod(at(0.06), at(0.55), 1.0, 20), rod(at(0.5), at(0.93), 1.22, 20), both=True)
+        add(rod(at(-0.02), at(1.02), 0.3, 10), rod(at(0.0) - [0, 0, 0.6], at(0.0) + [0, 0, 0.6], 0.6), rod(at(1.0) - [0, 0, 0.6], at(1.0) + [0, 0, 0.6], 0.6), key='steel', both=True)
     # The propeller shaft, in two lengths with a bearing between.
     pinion, bearing, slip = np.array([0, 14.0, -50.4]), np.array([0, 12.6, -8.4]), np.array([0, 13.3, 14.0])
-    for a, b in ((pinion, bearing), (bearing, slip)):
-        d = (b - a) / np.linalg.norm(b - a)
-        add(rod(a + 2.2 * d, b - 2.4 * d, 1.45, 24))
-        for p, w in ((a, 1), (b, -1)):
-            if p is bearing and w > 0:
-                continue
-            add(rod(p + w * 1.0 * d, p + w * 2.6 * d, 1.1, 20), blob((1.25, 1.25, 1.0), p + w * 0.6 * d, e=(0.7, 0.7), nu=16, nv=10))
-            add(rod(p - [1.5, 0, 0], p + [1.5, 0, 0], 0.55), rod(p - [0, 1.5, 0], p + [0, 1.5, 0], 0.55), key='steel')
+    for name, a, b in (('driveshaft_rear', pinion, bearing), ('driveshaft_front', bearing, slip)):
+        with part(car, name):
+            d = (b - a) / np.linalg.norm(b - a)
+            add(rod(a + 2.2 * d, b - 2.4 * d, 1.45, 24))
+            for p, w in ((a, 1), (b, -1)):
+                if p is bearing and w > 0:
+                    continue
+                add(rod(p + w * 1.0 * d, p + w * 2.6 * d, 1.1, 20), blob((1.25, 1.25, 1.0), p + w * 0.6 * d, e=(0.7, 0.7), nu=16, nv=10))
+                add(rod(p - [1.5, 0, 0], p + [1.5, 0, 0], 0.55), rod(p - [0, 1.5, 0], p + [0, 1.5, 0], 0.55), key='steel')
     add(rod(bearing - [0, 0, 1.5], bearing + [0, 0, 1.5], 2.1, 28))
-    add(rod(slip, slip + [0, 0.03, 5.0], 1.05, 20), key='steel')
+    with part(car, 'driveshaft_front'):
+        add(rod(slip, slip + [0, 0.03, 5.0], 1.05, 20), key='steel')
 
 
 def front_end(car):
@@ -412,8 +430,10 @@ def front_end(car):
         add(block((8.6, 10.6), (11.4, 15.8), (z - 0.8, z + 0.8)), both=True)
     # The coil, from the arm up through the rail into the tower.
     a = np.linspace(0, 2 * math.pi * 6.5, 200)
-    add(tube(np.c_[18.0 + 2.1 * np.cos(a), np.linspace(9.7, 21.4, 200), 60.2 + 2.1 * np.sin(a)], 0.31, 8), key='steel', both=True)
-    add(rod((18.0, 8.6, 60.2), (18.0, 22.2, 60.2), 0.95, 18), both=True)
+    with part(car, 'springs_front'):
+        add(tube(np.c_[18.0 + 2.1 * np.cos(a), np.linspace(9.7, 21.4, 200), 60.2 + 2.1 * np.sin(a)], 0.31, 8), key='steel', both=True)
+    with part(car, 'shocks_front'):
+        add(rod((18.0, 8.6, 60.2), (18.0, 22.2, 60.2), 0.95, 18), both=True)
     # The upper arm, its shaft bolted down on the tower, and the kingpin post between the two.
     for z in (56.9, 63.5):
         p, d = np.array([16.9, 24.2, z]), np.array([23.0, 21.8, 60.25 + (z - 60.25) * 0.28]) - np.array([16.9, 24.2, z])
