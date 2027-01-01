@@ -77,6 +77,20 @@ The frame, floor pan, wheel housings, fuel tank, axles, springs and steering are
 - The exhaust, the engine and the transmission are left out. The game sells exhausts in pieces and puts in whichever engine the car has.
 - The bumpers' arms are part of the bumpers, so that they come off with them. The axles, springs, shaft and steering are a node of their own, `running_gear`, and the frame and tank are `chassis`.
 
+## Under the hood
+
+The engine bay is in `tools/starliner_bay.py`, and `review/engine-bay.png` has it beside the three Hyman photos it is measured from (`photos/hyman-engine-front.png`, `-left.png` and `-right.png`), with the game's 232 standing in it.
+
+- The three cameras were solved together from points they share, tied to the body by the folds along the tops of the fenders and by the engine's front mounts. The folds fit to about 2 pixels, and the shroud's outline comes out the same from all three photos to about 0.3 in.
+- The radiator end is the furthest from the points that tie the photos to the body. It came out 1.5 to 2 in too far forward and too high to fit under the closed hood, so the radiator and shroud are set about 1.3 in further back and lower than measured.
+- Everything in the bay clears the closed hood and the nose, and the 232's fan clears the shroud by 1 in.
+- The photos make the engine about 5% larger than the game's 232. The engine keeps the game's size in the review sheet, so it looks a little small there.
+- The game's 232 has the tall oil bath air cleaner of the 1951 cars, whose lid stands 1.2 in above this car's closed hood. The Hyman car has a low one.
+- Nobody photographed the underside of the hood, so it is plain. The hinge arms and springs are drawn as they stand with the hood up.
+- The pressings in the firewall and the bulges in the passenger's apron are simplified.
+- The engine, coil, hoses and battery cables are left out, because they come with whichever engine the car has, and so are the battery's brand name and the Hyman car's later alternator.
+- The radiator with its shroud and the battery are nodes of their own.
+
 ## Wheels and tires
 
 `tools/make_wheels.py starliner` and `tools/make_tires.py 7.10-15` make them, and `review/wheel.png` has them beside the photos.

@@ -3,10 +3,11 @@ steering. For tools/starliner_to_glb.py.
 
 The frame is the one on plate 15-2 of the parts catalog (reference/cars/53-Studebaker). That drawing
 is a parallel projection, so both rails were traced and solved as mirror images, with the wheelbase
-for scale (measuring/frame15.py). How high it hangs comes from photos of the Hyman car. The tank is from plate 03-2, the front end from plates 12-2 and
-12-3, the rear springs from 15-3, and the chassis in color on the brochure's last page shows how they
-go together. The pan follows the carpet and, under the
-back seat and the trunk, the top of the frame.
+for scale (measuring/frame15.py). How high it hangs comes from photos of the Hyman car. The tank is
+from plate 03-2, the front end from plates 12-2 and 12-3, the rear springs from 15-3, and the chassis
+in color on the brochure's last page shows how they go together. The pan follows the carpet and, under
+the back seat and the trunk, the top of the frame. The front wheel housings are in starliner_bay.py,
+since they have to fit under the engine bay's aprons.
 
 The exhaust is left out, since the game sells it in pieces, and so are the engine and transmission.
 
@@ -55,7 +56,7 @@ KICK = line((-28.5, PAN), (-31, 11.6), (-35, 13.9), (-39, 15.1), (-43, 17.2), (-
 CARPET_END = -29.0
 REAR_WELL = np.array([(-44.8, 11.9), (-44.7, 15.5), (-45.3, 20.5), (-47.4, 25.0), (-51.2, 28.7), (-56, 30.8), (-61, 31.2), (-67, 30.2), (-72.3, 27.2), (-76.4, 22.6), (-79.4, 17.6), (-81.6, 13.2)])
 FRONT_WELL = np.array([(40.3, 11.9), (40.4, 16.5), (41.6, 22.0), (44.8, 27.0), (49.6, 30.3), (55.5, 31.9), (62, 32.0), (68, 30.4), (73, 27.2), (76.4, 22.6), (77.8, 17.5), (78.2, 13.4)])
-REAR_IN, FRONT_IN = 22.35, 18.9
+REAR_IN = 22.35
 
 
 def rail_section(z):
@@ -204,9 +205,9 @@ def pan(car):
     car.add('undercoat', tiles([[(PAN_HALF, PAN, q), (PAN_HALF + 0.6, 11.55, q), (f, 12.05, q)] for q, f in zip(z, foot)]), both=True)
 
 
-def well(car, outline, x_in, floor, gap=None, r=3.2):
+def well(car, outline, x_in, floor, r=3.2):
     """A wheel housing: out from the body's skin over `outline` (z, y), round a corner and down an
-    inner wall to floor(z), leaving out what is in `gap` (z0, z1, top)."""
+    inner wall to floor(z)."""
     t = np.r_[0, np.cumsum(np.hypot(*np.diff(outline, axis=0).T))]
     s = np.linspace(0, t[-1], 90)
     o = np.stack([line(*zip(t, c))(s) for c in outline.T], 1)
@@ -226,11 +227,7 @@ def well(car, outline, x_in, floor, gap=None, r=3.2):
     edge, low = edge[keep], low[keep]
     k = np.linspace(0, 1, 40)[:, None]
     wall = np.stack([np.full((40, len(edge)), x_in), edge[:, 1] + (low - edge[:, 1]) * k, np.broadcast_to(edge[:, 2], (40, len(edge)))], -1)
-    tris = tiles(wall)
-    if gap:
-        c = tris.mean(1)
-        tris = tris[~((c[:, 2] > gap[0]) & (c[:, 2] < gap[1]) & (c[:, 1] < gap[2]))]
-    car.add('undercoat', tris, both=True)
+    car.add('undercoat', tiles(wall), both=True)
 
 
 # The quarter panels' lower edge behind the rear wheels, and across the tail.
@@ -438,7 +435,6 @@ def build(car):
     frame(car)
     pan(car)
     well(car, REAR_WELL, REAR_IN, lambda z: KICK(z))
-    well(car, FRONT_WELL, FRONT_IN, lambda z: np.maximum(RAIL_TOP(z), 11.9), gap=(56.0, 64.6, 25.6))
     lining(car)
     tank(car)
     rear_axle(car)

@@ -257,6 +257,21 @@ def on_wall(z, y, off=0.0):
     return np.stack([wall(y) - off, y, z], -1)
 
 
+def tuck(points, deep=0.12):
+    """Points that would come through the body's skin, drawn back inside it."""
+    p = np.array(points, float)
+    q = p.reshape(-1, 3)
+    for _ in range(6):
+        out = shape.field(np.abs(q[:, 0]), q[:, 1], q[:, 2]) + deep
+        k = np.flatnonzero(out > 0)
+        if not len(k):
+            break
+        side = np.where(q[k, 0] < 0, -1.0, 1.0)
+        way, rate = gradient(np.c_[np.maximum(np.abs(q[k, 0]), 0.06), q[k, 1:]])
+        q[k] -= way * np.c_[side, np.ones((len(k), 2))] * (out[k] / np.maximum(rate, 0.3))[:, None]
+    return q.reshape(p.shape)
+
+
 def doors(car):
     slant = 0.42
     for z0, z1, light, node in ((-21.95, 23.4, DOOR_LIGHT, 'door'), (-50.0, -22.55, QUARTER_LIGHT, 'interior')):
@@ -270,11 +285,11 @@ def doors(car):
         outline = shape_round(light, 2.2 if node == 'door' else 0.3)
         d = np.minimum(box, -inside(v[:, 2], v[:, 1], outline))
         a, b = cut(v, t, d)[0]
-        car.add(f'{node}:trim_main', a[b], both=True)
+        car.add(f'{node}:trim_main', tuck(a)[b], both=True)
         # The plain strip along the foot, with a seam over it.
         foot = [on_wall([z0, z1], q, o) for q, o in ((17.25, 0.25), (17.15, 0.55), (15, 0.6), (13.3, 0.45), (13.0, 0.0))]
         car.add(f'{node}:trim_main', tiles(foot), both=True)
-        car.add(f'{node}:trim_main', *(tiles([on_wall(q, np.minimum(y, belt(q) - 0.4), k) for k in (-2.5, 0.0, 0.4)]) for q in (z0, z1)), both=True)
+        car.add(f'{node}:trim_main', *(tiles(tuck([on_wall(q, np.minimum(y, belt(q) - 0.4), k) for k in (-2.5, 0.0, 0.4)])) for q in (z0, z1)), both=True)
         # The light panel stands a little proud, edged in chrome along the front and the foot.
         gz, gy = np.meshgrid(np.linspace(z0, 7, 60) if node == 'door' else np.linspace(z0, z1, 40), np.linspace(21, 39.6, 40))
         v, t = mesh_of(on_wall(gz, gy, 0.55))
@@ -291,7 +306,7 @@ def doors(car):
         skin = np.interp(z, [-50, -46, -32, 5, 17], [27.2, 28.2, 28.4, 29.0, 29.5])
         rows = [np.c_[wall(top) - 0.35, top - 0.55, z], np.c_[wall(top) - 0.75, top - 0.4, z], np.c_[wall(top) - 0.8, top - 0.1, z],
                 np.c_[wall(top) - 0.4, top + 0.12, z], np.c_[skin - 0.9, top + 0.35, z], np.c_[skin, top + 0.3, z]]
-        car.add(f'{node}:chrome', tiles(rows), both=True)
+        car.add(f'{node}:chrome', tiles(tuck(rows) if node == 'door' else rows), both=True)
     # Armrests: a leaf, drawn down to a point at its front, on a light welt.
     for dz, dy, node in ((0.0, 0.0, 'door'), (-37.0, -1.95, 'interior')):
         z = 3.0 - 8.6 * (1 - np.cos(np.linspace(0, math.pi, 44))) / 2
@@ -317,7 +332,7 @@ def doors(car):
         else:
             car.add(f'{node}:chrome', blob((0.16, 0.34, 0.22), c, e=(0.8, 0.8), nu=14, nv=8), both=True)
     # What shows past the door's front edge, and the welting up it.
-    car.add('interior:dash_low', tiles([[(q, FLOOR, 23.5), (q, 38.6, 23.5)] for q in (26.3, 30.0)]), both=True)
+    car.add('interior:dash_low', tiles(tuck([[(q, FLOOR, 23.5), (q, 38.6, 23.5)] for q in (26.3, 30.0)])), both=True)
     y = np.linspace(12.6, 38.6, 30)
     car.add('interior:windlace', tube(np.c_[wall(y) + 0.1, y, np.full(30, 23.75)], 0.32, 8), both=True)
 
@@ -859,7 +874,7 @@ def dash(car, glass_foot):
         rows.append(np.c_[x, last[:, 1] * (1 - k) + foot_y * k + 0.25 * math.sin(math.pi * k), last[:, 2] * (1 - k) + foot_z * k])
     car.add('interior:dash_top', tiles(rows))
     g = np.c_[x, foot_y, foot_z]
-    car.add('interior:garnish', tiles([g + [0, a, b] for a, b in ((0.05, -1.75), (0.26, -1.7), (0.36, -1.5), (0.52, -0.2), (0.85, 0.25), (0.8, 0.6))]))
+    car.add('interior:garnish', tiles(tuck([g + [0, a, b] for a, b in ((0.05, -1.75), (0.26, -1.7), (0.36, -1.5), (0.52, -0.2), (0.85, 0.25), (0.8, 0.6))])))
     for u in np.linspace(-22, 22, 9):
         q = np.array([np.interp(u, x, g[:, i]) for i in range(3)])
         car.add('interior:chrome', blob((0.15, 0.06, 0.15), q + [0, 0.46, -0.95], e=(1, 1), nu=10, nv=6))

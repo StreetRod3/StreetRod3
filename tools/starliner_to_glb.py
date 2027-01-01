@@ -29,6 +29,7 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_starliner_grille as grille  # noqa: E402
+import starliner_bay as bay  # noqa: E402
 import starliner_interior as interior  # noqa: E402
 import starliner_shape as shape  # noqa: E402
 import starliner_under as under  # noqa: E402
@@ -58,7 +59,7 @@ MATERIALS = {
     'reflector': ((0.74, 0.69, 0.59), 1.0, 0.35, 1.0),
     'white': ((0.86, 0.86, 0.83), 0.0, 0.4, 1.0),
     'red': ((0.42, 0.006, 0.010), 0.0, 0.12, 1.0),
-} | interior.MATERIALS | under.MATERIALS
+} | interior.MATERIALS | under.MATERIALS | bay.MATERIALS
 
 ## Openings, drawn in the view named; y is up in all of them.
 SCREEN = [(0, 44.1), (6, 43.95), (12, 43.5), (18, 42.95), (24, 42.15), (25.9, 41.95), (26.3, 42.6), (25.8, 46.0), (24.95, 49.8), (24.35, 51.9), (23.5, 52.75),
@@ -265,9 +266,10 @@ def split(v, t, *values):
     return cut(v, t, d)
 
 
-def panel(car, key, v, t, d_of, depth=0.7, way=None, gap=GAP):
+def panel(car, key, v, t, d_of, depth=0.7, way=None, gap=GAP, lined=True):
     """Takes a panel out of a mesh, a gap all round it, and gives both sides an edge that
-    turns in. d_of(points) is positive inside the panel. Returns what is left."""
+    turns in. d_of(points) is positive inside the panel. Returns what is left, which gets no dark
+    lining when it is not `lined`, for where something else is behind its edge."""
     d = d_of(v)
     piece, _ = cut(v, t, d - gap)
     _, rest = cut(v, t, d + gap)
@@ -275,7 +277,8 @@ def panel(car, key, v, t, d_of, depth=0.7, way=None, gap=GAP):
     for mesh, name in ((piece, key), (rest, 'paint')):
         for p, n, closed in car.openings(*mesh, lambda q: np.abs(d_of(q)) < gap * 1.6):
             car.add(name, wall(p, -depth * n, closed), both=True)
-            car.add('dark', wall(p - depth * n, -0.5 * n, closed), both=True)
+            if lined or name == key:
+                car.add('dark', wall(p - depth * n, -0.5 * n, closed), both=True)
     return rest
 
 
@@ -379,7 +382,7 @@ def shell(car):
     _, (v, t) = split(v, t, shape.LAMP_R - 0.35 - np.hypot(v[:, 0] - shape.LAMP[0], v[:, 1] - shape.LAMP[1]), v[:, 2] - 78)
     door = rounded(DOOR, 0.5)
     rest = panel(car, 'door:paint', v, t, lambda q: np.minimum(inside(q[:, 2], q[:, 1], door), q[:, 0] - 18))
-    rest = panel(car, 'hood:paint', *rest, hood, depth=0.2, gap=0.14)
+    rest = panel(car, 'hood:paint', *rest, hood, depth=0.2, gap=0.14, lined=False)
     rest = panel(car, 'trunk:paint', *rest, trunk)
     vent = rounded_rect(VENT[2], VENT[3], 1.0) + VENT[:2]
     rest = panel(car, 'paint', *rest, lambda q: np.minimum(inside(q[:, 2], q[:, 1], vent), q[:, 0] - 25))
@@ -993,6 +996,7 @@ def assemble():
     tail(car)
     cabin(car)
     under.build(car)
+    bay.build(car, HOOD_SIDE)
     return car
 
 
