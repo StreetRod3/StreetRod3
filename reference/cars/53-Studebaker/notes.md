@@ -173,6 +173,14 @@ The two-tone pairs:
 | Monterey Beige | Coral Red | 1114 | 2474 |
 | Salem White | Bombay Red | 1115 | 2501 |
 
+## The game's version
+
+`assets/cars/studebaker-starliner-1953.glb` has 135,000 triangles to the full car's 2.1 million, which is kept in `full/`. `tools/starliner_light.py` makes both, in about four minutes (`review/game-version.png`, full on the left).
+
+- Left out: the trunk's inside with the spare, and every piece no camera around, under, or in the closed car can see. The game has no open trunk, and its hood screen draws a bay of its own.
+- How far a surface may come from the full one: 0.8 mm for paint, roof, and small badges, 1.2 mm for the larger trim, 0.5 mm for the dash and steering wheel, 2.2 mm for the rest of the cabin, 5 mm underneath, and 6 mm in the engine bay.
+- The seats' 418 stitches are flat dashes.
+
 ## The SolidCraft design
 
 `resources/cars/studebaker-starliner-1953.sc` is the whole car at full detail, 114 mesh bodies named for their part and material, written from the GLB by `tools/starliner_design.py`. Exported again, it has every point of the GLB. SolidCraft leaves out the faces that two parts share inside a joint, 19 sq in of the grille's chrome. The grille, wheel, and tire have designs of their own (`resources/cars/starliner-grille.sc`, `resources/wheels/wheel-starliner-15x5.sc`, `resources/tires/tire-710-15.sc`).

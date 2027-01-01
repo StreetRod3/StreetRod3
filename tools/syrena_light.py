@@ -67,6 +67,8 @@ def shared(tris, nrm):
             # The one most of the others are like, and those.
             like = flat[group] @ flat[group].T > alike
             take = like[like.sum(1).argmax()]
+            if not take.any():          # only corners of triangles with no size, which face nowhere
+                break
             mean = flat[group[take]].sum(0)
             flat[group[take]] = mean / np.linalg.norm(mean)
             group = group[~take]
