@@ -74,3 +74,4 @@
 | `plate-12-3-steering.png` | Steering linkage, plate 12-3 | [1953 Studebaker chassis parts catalog](https://www.1953studebaker.com/); for measuring only |
 | `brochure-chassis.png` | The bare chassis in color, from the back page of the brochure | 1953 Studebaker brochure, `Studebaker_US 1953.pdf`; for measuring only |
 | `brochure-trunk.png` | An open trunk with the inside of the lid, on a sedan, from page 3 of the brochure | 1953 Studebaker brochure, `Studebaker_US 1953.pdf`; for measuring only |
+| `paint-chart-paintref.png` | Every 1953 Studebaker color, cars and trucks, with its swatch and paint numbers | [PaintRef.com](https://paintref.com/); their copyright, for the colors only |

@@ -871,6 +871,6 @@ The Starliner can be had whole at full detail, on its wheels with the 232 in it 
 
 The 1953 Studebaker Starliner is in the game. The paper asks $1,150 for one with the 232 V8 and a three-speed, and some have an automatic. One in five is a hot rod with the 289 or the R4, which costs more. It is parked at the drive-in now and then, in every town. It has its own wheels with full chrome discs and whitewalls, which are sold on their own too, and the low air cleaner of the 1953 cars.
 
-The Starliner only comes in the paint the factory had for it, thirteen single colors and eleven two-tones with the roof in its own. That goes for the paper, the rivals, and the drive-in, and the garage's paint menu has them all as presets. The upholstery, carpet, and wheel rims are the color of the body. The parking lamps and tail lamps look like lamps until they flash.
+The Starliner only comes in the paint the factory had for it, thirteen single colors and eleven two-tones with the roof in its own. That goes for the paper, the rivals, and the drive-in, and the garage's paint menu has them all as presets. The colors are read off a chart of the 1953 paints. The upholstery, carpet, and wheel rims are the color of the body. The parking lamps and tail lamps look like lamps until they flash.
 
 A car's second paint, like a two-tone's roof or a Corvette's coves, now goes along when a rival wins it, and shows on a rival's car in the race, at the drive-in, and under the hood.

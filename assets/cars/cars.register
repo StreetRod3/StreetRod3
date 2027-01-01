@@ -69,7 +69,7 @@
       "price": 1150,
       "vmax": 178.0,
       "hp": 165.0,
-      "color": [0.439, 0.714, 0.745, 1.0],
+      "color": [0.416, 0.518, 0.592, 1.0],
       "car_file": "res://assets/cars/studebaker-starliner-1953.car"
     },
     {

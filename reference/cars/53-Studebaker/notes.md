@@ -157,7 +157,24 @@ The factory colors for 1953 Commanders, from `paintcolors.pdf` ([Rock River Vall
 | Bombay Red | Cook | 8650 |
 | Salem White (two-tone cars only) | Cook | 8653 |
 
-The colors in the game (`assets/cars/studebaker-starliner-1953.car`) were picked by eye to fit the names. The photos helped with a few: `green-rear.png` for Tahoe Green under Olympic Grey, `aqua-rear.png` for Maui Blue under Nocturne Blue, and `red-side.png` for Bombay Red under Salem White. Those pairings are a guess from the looks of the cars, as no photo names its paint.
+The colors in the game (`assets/cars/studebaker-starliner-1953.car`) are the swatches of PaintRef.com's 1953 chart (`photos/paint-chart-paintref.png`), read from the flat middle of each. Velvet Black's swatch has no flat middle, so its is between the two sides of the X.
+
+| Color | Chart code | Ditzler | RGB |
+| --- | --- | --- | --- |
+| Velvet Black |  | 9000 | 22, 22, 22 |
+| Salem White | A | 80663 | 252, 231, 200 |
+| Nocturne Blue | E | 10989 | 23, 34, 50 |
+| Tahoe Green | F | 41381 | 101, 139, 133 |
+| Ivory Mist | I | 80628 | 239, 234, 196 |
+| Coral Red | J | 70431 | 142, 46, 40 |
+| Manchester Maroon | K | 50351 | 63, 9, 10 |
+| Monterey Beige | L | 20945 | 209, 197, 181 |
+| Olympic Grey | M | 31098 | 188, 194, 200 |
+| Chippewa Green | O | 41379 | 164, 193, 171 |
+| Lombard Green | P | 41380 | 15, 35, 37 |
+| Tacoma Grey | S | 31099 | 62, 72, 85 |
+| Bombay Red | X | 70476 | 144, 21, 24 |
+| Maui Blue | Z | 10988 | 106, 132, 151 |
 
 The two-tone pairs:
 
@@ -185,7 +202,7 @@ The two-tone pairs:
 - `tools/starliner_paint.py`, which it ends with, puts the plain colors in one palette picture that marks the paint, the roof, and the upholstery, and sets the four turn signal lamps apart.
 - The car file's `height` is 1.40044, not the model's 1.294 m, because the loader measures the gauge needles where their own points are. With it the car is drawn its real size; change it if the needles or the body change (`tests/factory_paint_test.gd` checks).
 - Building it again does not give the same file to the byte: what the cameras can see is sampled, so about 1,300 of the triangles behind or under other pieces (the dots of the sill plates under the doors, mostly) may stay or go.
-- `review/in-game.png` has it in the garage, at the drive-in, in a race, and under the hood.
+- `review/in-game.png` has it in the garage, at the drive-in, in a race, and under the hood. `review/paints.png` has all the two-tones.
 
 The wheel and tire have light copies too, 25,054 triangles together instead of 118,454, turned from the same outlines in fewer steps by `tools/starliner_wheel_light.py` (`review/wheel-game-version.png`, full above). The full ones are in `full/`, where `tools/make_wheels.py starliner` and `tools/make_tires.py 7.10-15` write them.
 
