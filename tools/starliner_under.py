@@ -142,7 +142,7 @@ def frame(car):
     add(bar(rounded_path(both_ways([(0, 14.0, -8.4, 7.4, 2.0), (2.0, 13.6, -8.4, 7.1, 2.0), (4.2, 11.5, -8.4, 5.2, 2.0), (7, 11.0, -8.4, 4.8, 2.0), (19.4, 10.3, -8.4, 4.5, 2.0)])), 0.45))
     # Over the axle, for the shock absorbers, and behind the tank.
     add(bar(rounded_path(both_ways([(0, 24.6, -55.5, 2.5, 2.7), (8, 24.1, -55.5, 2.7, 2.7), (10.5, 23.7, -55.5, 4.0, 2.7), (18.3, 21.8, -55.5, 4.0, 2.7)])), 0.4))
-    add(bar(rounded_path(both_ways([(0, 11.7, -96.6, 2.8, 1.9), (13.5, 11.8, -96.6, 2.8, 1.9), (17.6, 12.3, -96.6, 3.1, 1.9), (21.6, 13.6, -96.6, 3.2, 1.9)])), 0.35))
+    add(bar(rounded_path(both_ways([(0, 11.7, -96.6, 2.05, 1.9), (13.5, 11.8, -96.6, 2.05, 1.9), (17.6, 12.3, -96.6, 2.6, 1.9), (21.6, 13.6, -96.6, 3.2, 1.9)])), 0.35))
     # The hangers for the rear springs' front eyes, the arms out to the body, and its mounting pads.
     foot = float(RAIL_TOP(-37) - RAIL_DEEP(-37))
     add(block((20.9, 24.0), (foot - 0.2, foot + 0.05), (-40.5, -33.0)), block((21.0, 21.25), (foot, foot + 3.9), (-39.3, -35.0)), block((23.35, 23.6), (foot, foot + 3.9), (-39.3, -35.0)), block((20.2, 23.6), (foot + 3.9, foot + 4.1), (-39.3, -35.0)), both=True)
@@ -317,8 +317,8 @@ def tank(car):
         fade = np.r_[0, 0.8, np.ones(6), 0.8, 0]
         car.add('chassis:tank', tiles([np.c_[u[keep], up + s * 0.3 * f * rib[keep], np.full(keep.sum(), q)] for q, f in zip(v, fade)]))
     car.add('chassis:tank', slab([(x0 - 0.45, z0 + 1.6), (x0 + 1.6, z0 - 0.45), (x1 - 1.6, z0 - 0.45), (x1 + 0.45, z0 + 1.6), (x1 + 0.45, z1 - 1.6), (x1 - 1.6, z1 + 0.45), (x0 + 1.6, z1 + 0.45), (x0 - 0.45, z1 - 1.6)], 16.0, 16.15))
-    for x in (x0 + 5, x1 - 5):          # the straps
-        car.add('chassis:chassis', closed([[(x - 0.6, y, z), (x + 0.6, y, z), (x + 0.6, y + t, z), (x - 0.6, y + t, z)] for z, y, t in ((z0 - 0.9, 14.7, 0.12), (z0 - 0.3, low - 0.25, 0.12), (z0 + 2, low - 0.5, 0.12), (z1 - 2, low - 0.5, 0.12), (z1 + 0.3, low - 0.25, 0.12), (z1 + 0.9, 19.6, 0.12))]))
+    for x in (x0 + 5, x1 - 5):          # the straps, tight against it and painted with it
+        car.add('chassis:tank', closed([[(x - 0.6, y, z), (x + 0.6, y, z), (x + 0.6, y + 0.12, z), (x - 0.6, y + 0.12, z)] for z, y in ((z0 - 0.6, 15.0), (z0 - 0.3, low + 0.1), (z0 + 1.2, low - 0.28), (z0 + 2.6, low - 0.38), (z1 - 2.6, low - 0.38), (z1 - 1.2, low - 0.28), (z1 + 0.3, low + 0.1), (z1 + 0.6, 19.6))]))
     car.add('chassis:chassis', tube([(15.0, 17.4, -90.5), (17.5, 17.9, -90.2), (20.5, 20.6, -89.6), (25.0, 23.0, -89.0), (29.0, 24.8, -88.6), (float(skin_x(-88.4, 26.4, 0.5)), 26.3, -88.4)], 1.05, 16))
 
 

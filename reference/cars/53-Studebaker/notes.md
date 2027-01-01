@@ -105,6 +105,15 @@ The trunk is in `tools/starliner_trunk.py`, and `review/trunk.png` has it beside
 - The inside of the lid follows the brochure, which shows a sedan. What its hinge arms look like under the deck, and where the springs hook on, is not in any photo.
 - The mat's larger folds are there but softer than the real ones, and the sprayed deadener on the wheel housings is smoother than the real coating.
 
+## The license plates
+
+- The game draws the plates. The car has what holds them, as part of each bumper, and `PLATES` in `tools/starliner_to_glb.py` has where they go and how they face, for the car's file (`review/plates.png`, `measuring/plates/`).
+- Front: in front of the bumper, resting on its crease, its middle 16.85 in up, leaning back 13 degrees, on two black bolts. This is the Hyman car's. The catalog's bracket (0622-15, plate 18-4) would hang it under the bumper instead.
+- Rear: its middle 17.9 in up, under the guards' bar, top edge tipped out 7 degrees, on two plated bolts and two rubber buttons (0622-11).
+- Between its guards the rear bumper's rolled face steps in to a flat upright panel for the plate. Plate 18-4 draws it, and the photos from either side put the plate about an inch further in than the bumper's face. The panel's two pairs of pressed slots are left off; the plate hides them.
+- The view from behind also shows the fuel tank under the bumper. Its ends and lower edge were already within a few pixels. The member behind it came 0.75 in too low and is trimmed, and the tank's straps are silver and tight against it.
+- Not drawn: a small body-color tab under the middle of the front bumper, seen in `photos/hyman-front.png`.
+
 ## Wheels and tires
 
 `tools/make_wheels.py starliner` and `tools/make_tires.py 7.10-15` make them, and `review/wheel.png` has them beside the photos.

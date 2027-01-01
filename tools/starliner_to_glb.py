@@ -902,6 +902,8 @@ def bumpers(car):
 
     # Rear: a flat slanting face over a rolled lip, dipping under the lamps where it turns the corner.
     half = spline([(0, -101.9), (8, -101.7), (16, -101.4), (22, -101.4), (26.5, -102.0), (29.2, -102.2), (30.45, -101.2), (30.85, -99.8), (30.95, -98.3)], 70)
+    for q in (7.25, 7.75):          # a column at either edge of the step into the plate's panel
+        half[np.argmin(np.abs(half[:, 0] - q))] = (q, np.interp(q, half[:, 0], half[:, 1]))
     full = np.vstack([half[1:][::-1], half * [-1, 1]])
     x = np.abs(full[:, 0])
     k = np.clip((x - 24) / 6, 0, 1)
@@ -920,6 +922,9 @@ def bumpers(car):
     g = g * (1 - m) + plain * m
     corner = 0.7 * (1 - np.sqrt(1 - np.clip(1 - run / 0.7, 0, 1) ** 2))
     g[..., 1] = np.clip(g[..., 1], (low + corner)[:, None], (high - corner)[:, None])
+    # Between the guards the face steps in, under its top edge, to a flat upright panel for the plate.
+    way = np.clip((7.75 - np.abs(g[..., 0])) / 0.5, 0, 1) * np.clip((20.72 - g[..., 1]) / 0.12, 0, 1)
+    g[..., 2] = np.where(g[..., 2] < -101.85, g[..., 2] * (1 - way) - 101.85 * way, g[..., 2])
     car.add('bumper_rear:chrome', facing_out(grid_tris(g), np.c_[full[:, 0], np.full(len(full), 18.8), full[:, 1] + 0.6]))
     bolts(car, 'bumper_rear:chrome', g, [(0.03, 0.50), (0.97, 0.50), (0.15, 0.50), (0.85, 0.50)])
     # Its guards are the ends of one bar that runs over the plate and turns down either side of it.
@@ -931,6 +936,30 @@ def bumpers(car):
     car.add('bumper_rear:chrome', swept(path[:, :3], path[:, 3], path[:, 4]))
     # The plate's lamps, inside the guards.
     car.add('bumper_rear:chrome', revolve([(0.0, 1.5), (0.35, 1.42), (0.62, 1.15), (0.74, 0.7), (0.76, 0.0)], (np.array([7.9, 17.6, -103.85]), (-1, 0, 0), (0, 1, 0)), 20), both=True)
+
+
+# The license plates: the middle of each one's face, in inches, and the way it faces, for the car's
+# file. The game draws the plates themselves, 12 x 6 in, from there.
+PLATES = {'bumper_front': ((0, 16.85, 95.2), (0, 0.230, 0.973)), 'bumper_rear': ((0, 17.9, -102.5), (0, -0.122, -0.9925))}
+
+
+def plates(car):
+    """What holds the license plates: a steel back just behind each, and two bolts through its top holes
+    into the bumper, black at the front and plated behind, where it sits in the bumper's flat panel and
+    rests on two rubber buttons (0622-11 in the parts catalog)."""
+    for node, (at_, n) in PLATES.items():
+        n = np.array(n) / np.linalg.norm(n)
+        right = np.cross([0, 1.0, 0], n)
+        up = np.cross(n, right)
+        place = lambda x, y, out: np.array(at_) + np.multiply.outer(x, right) + np.multiply.outer(y, up) + np.multiply.outer(out, n)
+        edge = rounded([(-5.96, -2.96), (5.96, -2.96), (5.96, 2.96), (-5.96, 2.96)], 0.42)
+        car.add(node + ':silver', under.closed([place(edge[:, 0], edge[:, 1], np.full(len(edge), d)) for d in (-0.08, -0.03)]))
+        front = node == 'bumper_front'
+        for x in (-3.42, 3.42):
+            bay.bolt(car, node + (':dark' if front else ':plated'), place(x, 2.54, 0.01), n, 0.20, 0.13, 0.30)
+            car.add(node + ':dark', tube(np.array([place(x, 2.54, -0.05), place(x, 2.54, -1.1)]), 0.14, 12))
+            if not front:
+                car.add(node + ':rubber', tube(np.array([place(x, -0.9, -0.06), place(x, -0.9, -0.55)]), 0.32, 20))
 
 
 def tail(car):
@@ -996,6 +1025,7 @@ def assemble():
     side_trim(car)
     nose(car)
     bumpers(car)
+    plates(car)
     tail(car)
     cabin(car)
     under.build(car)
