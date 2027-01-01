@@ -35,8 +35,11 @@ MATERIALS = {
     'whitewall': ((0.80, 0.78, 0.72), 0.0, 0.6, 1.0),
 }
 PIVOT = np.array([0.0, 36.0, -60.6])        # what the lid turns about
-SPARE = np.array([-10.45, 24.33, -85.5])     # the middle of the spare, and which way is up through it, as it
-SPARE_UP = np.array([0.04, 1.0, -0.05])      # leans on the floor's side
+# The middle of the spare, and which way is up through it. The photo has it at (-10.45, 24.33, -85.5),
+# nearly level, where it would run into the sill, the floor's side and the wheel housing as they are drawn.
+# Here it rests up on the floor's side, clear of them all.
+SPARE = np.array([-8.45, 26.83, -83.5])
+SPARE_UP = np.array([0.18, 1.0, -0.16])
 MAT_UP = 0.2
 TIRE = Path(__file__).resolve().parents[1] / 'assets/parts/tire-710-15.glb'
 TOOTH = 0.24                                # the mat's pattern repeats
@@ -331,7 +334,7 @@ def floor(car):
     rows = [np.c_[q[:, 0] - 0.9, np.full(48, 20.42 + h), q[:, 1] - 96.6] for q, h in ((corner(2.45, 1.75, 0.35), 0.0), (corner(2.45, 1.75, 0.35), 0.28), (corner(2.3, 1.6, 0.35), 0.36), (corner(2.1, 1.4, 0.4), 0.24), (corner(0.01, 0.01, 1), 0.24))]
     car.add('gloss', tiles(rows, True))
     car.add('gloss', revolve([(1.0, 0.0), (0.97, 0.45), (0.85, 0.72), (0.6, 0.85), (0.0, 0.9)], ((-1.5, 20.6, -96.5), (0, 1, 0), (1, 0, 0)), 32))
-    car.add('gloss', tube(np.array([[3.9, 21.15, -76.8], [-6.0, 21.1, -79.0]]), 0.5, 18), blob((0.14, 0.5, 0.5), (3.9, 21.15, -76.8), nu=18, nv=10))
+    car.add('gloss', tube(np.array([[5.9, 21.15, -74.8], [-4.0, 21.1, -77.0]]), 0.5, 18), blob((0.14, 0.5, 0.5), (5.9, 21.15, -74.8), nu=18, nv=10))
 
 
 def jack(car):
@@ -395,7 +398,7 @@ def spare(car):
     car.add('spare:rubber', revolve([(0.30, 0.0), (0.31, 0.35), (0.20, 0.62), (0.17, 1.05), (0.13, 1.08), (0.0, 1.1)], frame((-6.62 * math.sin(c), 1.28, 6.62 * math.cos(c))), 18))
     # The cup and its bolt, down to the floor.
     car.add('spare:gloss', revolve([(3.02, 2.02), (3.08, 2.10), (3.02, 2.17), (2.62, 2.15), (2.45, 2.02), (1.9, 1.72), (1.0, 1.50), (0.0, 1.44)], frame((0, 0, 0)), 64))
-    car.add('spare:plated', tube(np.array([at((0, -3.6, 0)), at((0, 1.6, 0))]), 0.21, 12))
+    car.add('spare:plated', tube(np.array([at((0, -6.1, 0)), at((0, 1.6, 0))]), 0.21, 12))
     bay.bolt(car, 'spare:plated', at((0, 1.45, 0)), up, 0.40, 0.42, 0.52)
     # The tire is the car's own.
     raw = TIRE.read_bytes()

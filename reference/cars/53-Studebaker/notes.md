@@ -99,8 +99,8 @@ The trunk is in `tools/starliner_trunk.py`, and `review/trunk.png` has it beside
 - The floor is a basin: flat over the fuel tank, and climbing over the frame rails at the sides and the cross member ahead. It used to be drawn raised all the way across, so the floor pan seen from below changed with it.
 - The seal sits about 2 in above the lid's lower edge, on a riser inside the lid.
 - The spare is the plain steel wheel without its disc, with three slots, four gaps at the rim and a cup and bolt to hold it down. The jack on the passenger's side is clamped with a wing nut, as the parts catalog lists it (group 1812), with its base by the lock.
-- The closed lid clears the spare by about 0.6 in.
-- The far corner of the spare runs about 4 in into the floor where that climbs over the passenger's rail, out of sight under the tire. Leaning the spare enough to clear it no longer fits the photo and meets the lid. The likeliest cause is that the frame hangs about 2 in too high, which is also what the cabin floor says (see "Underneath").
+- The photo has the middle of the spare at 10.45 in to the passenger's side, 24.33 up and 85.5 behind, lying nearly level. There it ran half an inch into the sill, and about 3 in into the wheel housing and 4 in into the floor where that climbs over the passenger's rail. It now stands 2 in further forward and 2 in nearer the middle, leaning about 13 degrees up the floor's side, where it clears the sill by 1.5 in and the closed lid by 1.1 in and just touches the housing.
+- The likeliest cause of that clash is that the frame hangs about 2 in too high, which is also what the cabin floor says (see "Underneath").
 - The inside of the lid follows the brochure, which shows a sedan. What its hinge arms look like under the deck, and where the springs hook on, is not in any photo.
 - The mat's larger folds are there but softer than the real ones, and the sprayed deadener on the wheel housings is smoother than the real coating.
 
