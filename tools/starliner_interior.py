@@ -10,7 +10,9 @@ The seats and panels are in two materials, 'trim_main' and 'trim_light', so that
 upholstery that goes with its paint.
 """
 import io
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import shapely
@@ -33,10 +35,10 @@ MATERIALS = {
     'mat': ((0.022, 0.018, 0.016), 0.0, 0.75, 1.0),
     'dash_top': ((0.27, 0.22, 0.185), 0.0, 0.2, 1.0),
     'garnish': ((0.47, 0.42, 0.35), 0.0, 0.25, 1.0),
-    'dash_low': ((0.17, 0.13, 0.108), 0.0, 0.32, 1.0),
+    'dash_low': ((0.255, 0.205, 0.17), 0.0, 0.28, 1.0),
     'pod': ((0.125, 0.108, 0.11), 0.0, 0.25, 1.0),
-    'ribbed': ((0.55, 0.55, 0.56), 0.7, 0.35, 1.0),
-    'amber': ((0.34, 0.20, 0.012), 0.35, 0.3, 1.0),
+    'ribbed': ((0.60, 0.60, 0.57), 0.45, 0.42, 1.0),
+    'amber': ((0.36, 0.215, 0.03), 0.45, 0.33, 1.0),
     'wheel_tan': ((0.48, 0.41, 0.29), 0.0, 0.25, 1.0),
     'column': ((0.42, 0.36, 0.29), 0.0, 0.25, 1.0),
     'medallion': ((0.80, 0.40, 0.09), 0.75, 0.22, 1.0),
@@ -57,8 +59,11 @@ DIAL_Z = 19.1
 WHEEL = np.array([11.5, 37.5, 7.3])
 WHEEL_R = 8.4
 LEAN = math.radians(18.7)
-SPEEDO = (314, 110)             # the needle's sweep and the top speed on the dial
-FUEL_SWEEP = 60
+SPEEDO = (320, 110)             # the needle's sweep and the top speed on the dial
+FUEL_SWEEP = 50
+# The figures of the dials, the radio and the switches' plates, each an outline traced from the photos
+# (measuring/glyphs.py): its size and its loops, centered, in radii of the dial, or inches for the radio.
+FIGURES = json.loads((Path(__file__).parent / 'starliner_dials.json').read_text())
 AXIS = np.array([0.0, -math.sin(LEAN), math.cos(LEAN)])         # down the column
 UP = np.array([0.0, math.cos(LEAN), math.sin(LEAN)])
 RIGHT = np.array([-1.0, 0.0, 0.0])                              # the driver's right
@@ -133,6 +138,19 @@ def lettering(word, tall, width=1.0, bold=True, family='DejaVu Sans'):
     return shapely.affinity.affine_transform(made, [k * width, 0, 0, k, -(a + c) / 2 * k * width, -(b + d) / 2 * k])
 
 
+def traced(name):
+    """One traced figure, as an outline centered on 0."""
+    return shapely.unary_union([Polygon(loops[0], loops[1:]).buffer(0) for loops in FIGURES[name]['loops']])
+
+
+def figure(ch, tall, width=1.0):
+    """A letter of the dash's own wide capitals, `tall` high, where the photos have one."""
+    if 'wide ' + ch not in FIGURES:
+        return lettering(ch, tall, width)
+    k = tall / FIGURES['wide ' + ch]['size'][1]
+    return shapely.affinity.scale(traced('wide ' + ch), k * width, k, origin=(0, 0))
+
+
 def upright(at, normal=(0.0, 0.0, -1.0)):
     """A place() for flat things facing the cabin: u to the driver's right, v up, h out."""
     n = np.asarray(normal, float) / np.linalg.norm(normal)
@@ -161,9 +179,9 @@ def floor(car):
     car.add('interior:carpet', tiles(np.stack([gx, y, gz], 2)))
     # The firewall above the toe board, up under the dash.
     car.add('interior:dark', tiles([np.c_[x, np.full(93, a), np.full(93, b)] for a, b in ((21, 37.6), (33, 38.5), (38, 33))]))
-    # The driver's rubber mat, ribbed, runs up the toe board.
+    # The driver's rubber mat, ribbed.
     for s in (1,):
-        run = np.r_[np.linspace(9, 24, 160), np.linspace(24.1, 33, 90)]
+        run = np.linspace(4, 23.7, 208)
         rows = []
         for i, q in enumerate(run):
             base = np.interp(q, [-44, 24, 27, 38], [FLOOR, FLOOR, 12.6, 22.5])
@@ -178,14 +196,46 @@ def floor(car):
     # Kick panels, with their black vents, and the sills' plates.
     y = np.linspace(FLOOR, 38, 8)
     car.add('interior:dash_low', tiles([np.c_[np.full(8, 26.4), y, np.full(8, q)] for q in (23.4, 38.5)]), both=True)
-    vent = rounded_rect(5.0, 8.0, 0.6)
-    car.add('interior:black', prism(vent, -0.05, 0.3, ((26.4, 24.5, 28.5), (0, 0, 1), (0, 1, 0), (-1, 0, 0))), both=True)
-    for i in range(9):
-        car.add('interior:mat', prism(rounded_rect(4.2, 0.3, 0.1, 2), 0.3, 0.42, ((26.4, 21.5 + 0.75 * i, 28.5), (0, 0, 1), (0, 1, 0), (-1, 0, 0))), both=True)
-    ribs = np.linspace(27.6, 33.6, 60)
-    up = 12.65 + 0.05 * (np.arange(60) % 4 < 2)
-    car.add('interior:silver', tiles([np.c_[ribs, up, np.full(60, q)] for q in (-21.6, 23.6)]), both=True)
-    car.add('interior:carpet', tiles([np.c_[[27.4, 27.6], [FLOOR, 12.65], [q, q]] for q in (-21.8, 23.6)]), both=True)
+    # Each has a flap over its air vent: a plate creased from corner to corner, and the knob that opens it.
+    plate = np.array(rounded_rect(4.9, 8.8, 0.9, 8))
+    for h, grow in ((0.0, 0.1), (0.25, 0.0)):
+        ring = plate * (1 + grow / 4)
+        fold = lambda q: h + ((0.22 if h else 0.0) * np.clip(1 - np.abs(q[:, 0] * 0.87 + q[:, 1] * 0.5) / 2.6, 0, 1))
+        net = np.array([np.c_[26.4 - fold(ring * k), 24.5 + ring[:, 1] * k, 28.5 + ring[:, 0] * k] for k in np.linspace(0, 1, 12)])
+        car.add('interior:dash_low', tiles(net, True), both=True)
+        edge = net[-1]
+    car.add('interior:dash_low', tiles([edge, edge * [0, 1, 1] + [26.4, 0, 0]], True), both=True)
+    car.add('interior:black', revolve([(0.14, 0.0), (0.14, 0.45), (0.34, 0.5), (0.36, 0.85), (0.3, 0.95), (0.0, 0.97)], ((26.3, 24.0, 26.5), (-1, 0, 0), (0, 1, 0)), 20), both=True)
+    # The sill plates, punched with dots and the maker's name, which reads from outside on both sides. A
+    # raised lip along their inner edge has the screws.
+    sill = [(27.4, FLOOR), (27.5, 12.95), (27.62, 13.05), (28.55, 13.05), (28.7, 12.95), (28.75, 12.68), (28.9, 12.62), (33.4, 12.62), (33.6, 12.5), (33.6, 12.2)]
+    car.add('interior:silver', tiles([np.array([(a, b, q) for a, b in sill]) for q in (-21.6, 23.6)]), both=True)
+    around = np.linspace(0, 2 * math.pi, 10, endpoint=False)
+    spots = np.array([(33.0 - 0.33 * i, -20.9 + 0.55 * j + 0.275 * (i % 2)) for i in range(9) for j in range(80)])
+    disc = np.stack([0.14 * np.cos(around), np.zeros(10), 0.14 * np.sin(around)], 1)
+    fan = np.array([[disc[0], disc[i], disc[i + 1]] for i in range(1, 9)])
+    dots = (fan[None] + np.c_[spots[:, 0], np.full(len(spots), 12.632), spots[:, 1]][:, None, None]).reshape(-1, 3, 3)
+    car.add('interior:mat', dots, both=True)
+    for side in (1, -1):
+        for i, ch in enumerate('STUDEBAKER'):
+            at = np.array([side * 29.72, 12.625, 1.0 + side * 2.2 * (4.5 - i)])
+            place = lambda u, v, h, at=at, side=side: at + np.outer(u, [0, 0, -side]) + np.outer(v, [-side, 0, 0]) + [0, h, 0]
+            car.add('interior:mat', car.raised(figure(ch, 0.42, 1.25), 0.0, 0.01, place, step=9))
+    for q in (-20.0, -11.0, -1.0, 9.0, 21.0):
+        car.add('interior:chrome', blob((0.17, 0.07, 0.17), (28.1, 13.06, q), e=(1, 1), nu=12, nv=6), both=True)
+    # The seam between the toe board's carpet and the floor's, piped.
+    u = np.linspace(-26.2, 26.2, 120)
+    run = 24.6 + 1.9 * np.clip(1 - (u / 11) ** 2, 0, 1)
+    top, k = tunnel(u, run)
+    low = np.interp(run, [-44, 24, 27, 38], [FLOOR, FLOOR, 12.6, 22.5])
+    car.add('interior:carpet', tube(np.c_[u, low + np.maximum(top - low, 0) * k + 0.06, run], 0.15, 8))
+    # Where the steering column goes through: a ribbed plate, and a rubber boot round the column.
+    path = np.array([(33.0, 18.25), (37.3, 22.2), (37.72, 23.2), (37.8, 31.5)])
+    grid = lambda u, h: np.c_[np.full(4, u), path[:, 1] + h * 0.6, path[:, 0] - h]
+    u = np.linspace(6.6, 15.8, 130)
+    car.add('interior:mat', tiles([grid(a, 0.12 + 0.07 * (i % 4 < 2) * (8 < i < 121)) for i, a in enumerate(u)]))
+    foot = WHEEL + AXIS * 31.0
+    car.add('interior:black', revolve([(2.6, 1.2), (2.55, 0.4), (2.2, -0.1), (2.0, -0.2), (1.62, -0.9)], (foot, AXIS, (1, 0, 0)), 40))
 
 
 ## The light panel in the door, and what follows it behind the door: (z, y).
@@ -233,16 +283,19 @@ def doors(car):
         rows = [np.c_[wall(top) - 0.35, top - 0.55, z], np.c_[wall(top) - 0.75, top - 0.4, z], np.c_[wall(top) - 0.8, top - 0.1, z],
                 np.c_[wall(top) - 0.4, top + 0.12, z], np.c_[skin - 0.9, top + 0.35, z], np.c_[skin, top + 0.3, z]]
         car.add(f'{node}:chrome', tiles(rows), both=True)
-    # Armrests: a padded wedge, higher at its front.
-    for z0, y0, z1, y1, node in ((3.0, 29.6, -6.0, 28.0, 'door'), (-34.6, 27.4, -42.4, 26.3, 'interior')):
-        ax = np.array([0.0, y0 - y1, z0 - z1])
-        long = np.linalg.norm(ax)
-        ax /= long
-        rot = np.stack([[1, 0, 0], np.cross(ax, [1, 0, 0]), ax], 1)
-        mid = on_wall((z0 + z1) / 2, (y0 + y1) / 2, 1.55)
-        taper = lambda p: np.stack([p[..., 0] - 0.35 * (np.abs(p[..., 2]) / (long / 2)) ** 3 * (p[..., 0] < 0) * p[..., 0], p[..., 1] * (1 - 0.35 * (p[..., 2] / (long / 2)) ** 2), p[..., 2]], -1)
-        car.add(f'{node}:trim_main', blob((1.35, 0.72, long / 2), mid + [0, 0.35, 0], rot, e=(0.55, 0.35), nu=40, nv=16, shape=taper), both=True)
-        car.add(f'{node}:windlace', blob((1.42, 0.22, long / 2 + 0.12), mid - [0, 0.18, 0], rot, e=(0.4, 0.35), nu=40, nv=8), both=True)
+    # Armrests: a leaf, drawn down to a point at its front, on a light welt.
+    for dz, dy, node in ((0.0, 0.0, 'door'), (-37.0, -1.95, 'interior')):
+        z = 3.0 - 8.6 * (1 - np.cos(np.linspace(0, math.pi, 44))) / 2
+        top = np.interp(z, [-5.6, -5.3, -4.4, -2.0, 0.5, 1.7, 2.6, 3.0], [29.45, 29.85, 30.0, 30.0, 29.8, 29.35, 28.75, 28.3])
+        low = np.interp(z, [-5.6, -5.3, 3.0], [29.25, 28.9, 28.15])
+        top, low = top + 0.13 * (z + 1.3), low + 0.13 * (z + 1.3)        # a little higher at its front
+        reach = 2.75 * np.clip(1 - np.abs((z + 1.3) / 4.32) ** 3.2, 0, 1) ** 0.5
+        t = np.linspace(-math.pi / 2, math.pi / 2, 25)
+        bulge = lambda q, p: np.sign(q) * np.abs(q) ** p
+        for key, a, b, more in (('trim_main', top, low + 0.16, 0.0), ('windlace', low + 0.2, low, 0.07)):
+            mid, half = (a + b) / 2, np.maximum(a - b, 0.02) / 2
+            rows = [np.c_[wall(mid) - 0.4 - (reach + more) * bulge(math.cos(q), 0.55), mid + dy + half * bulge(math.sin(q), 0.75), z + dz] for q in t]
+            car.add(f'{node}:{key}', tiles(rows), both=True)
     # The window's crank, the door's handle, and the quarter window's crank.
     for z, y, dz, dy, knob, node in ((8.75, 31.5, -3.5, 0.9, True, 'door'), (16.2, 31.0, -0.5, -3.3, False, 'door'), (-30.2, 31.0, -3.6, -0.5, True, 'interior')):
         o = on_wall(z, y, 0.4)
@@ -264,6 +317,14 @@ def shape_round(outline, r):
     p = Polygon(outline).buffer(-r, 24).buffer(r, 24)
     q = p.exterior
     return np.array([q.interpolate(k).coords[0] for k in np.arange(0, q.length, 0.3)])
+
+
+def outward(outline):
+    """Which way is out, at each point of a closed outline."""
+    p = np.asarray(outline, float)
+    along = np.roll(p, -1, 0) - np.roll(p, 1, 0)
+    n = np.stack([along[:, 1], -along[:, 0]], 1) / np.maximum(np.linalg.norm(along, axis=1, keepdims=True), 1e-9)
+    return n if shapely.geometry.polygon.LinearRing(p).is_ccw else -n
 
 
 def overhead(car, screen, back, window):
@@ -325,12 +386,16 @@ def columns(x0, x1, pitch, r):
     return np.unique(np.round(np.r_[k[(k > x0 + 0.1) & (k < x1 - 0.1)], x0 + end, x1 - end], 4))
 
 
-def cushion(car, x0, x1, profile, first, last, welt, sweep=0.0, r=2.4, pad=0.40):
+def cushion(car, x0, x1, profile, first, last, welt, sweep=0.0, r=2.4, pad=0.40, corners=((4.2, 4.2), (4.2, 4.2)), tuck=0.0):
     """A seat's cushion: a closed side outline (z, y), pleated between the points nearest `first` and
     `last`. Its top rolls over to the ends. A welt runs along the front and, at the ends that show,
-    dips along `welt`, (z, y). Its front is `sweep` farther back at the car's sides."""
-    ring = Polygon(profile).buffer(-r, 24).buffer(r, 24).exterior
+    dips along `welt`, (z, y). Its front is `sweep` farther back at the car's sides. Seen from above its
+    front corners are round, as far across and as far back as `corners` has for each, and low down
+    the ends that show draw in by `tuck`."""
+    ring = Polygon(profile).buffer(-r - 1.5, 24).buffer(r + 1.5, 24).exterior         # rounder than its ends roll, or they would pinch
     ring = np.array([ring.interpolate(k, True).coords[0] for k in np.linspace(0, 1, 150)[:-1]])
+    for _ in range(14):
+        ring = (np.roll(ring, 1, 0) + 2 * ring + np.roll(ring, -1, 0)) / 4
     n = len(ring)
     side = np.roll(ring, -1, 0) - np.roll(ring, 1, 0)
     out = np.stack([side[:, 1], -side[:, 0]], 1)
@@ -343,33 +408,64 @@ def cushion(car, x0, x1, profile, first, last, welt, sweep=0.0, r=2.4, pad=0.40)
     k = (np.arange(n) - i0) % n
     fade = np.clip(np.minimum(k, (i1 - i0) % n - k) / 2.0, 0, 1)
     # The ends roll over from the top; the front's corners are tighter.
-    high = np.clip((ring[:, 1] - ring[:, 1].min() - 0.8) / 3.0, 0, 1) * np.array(out[:, 1] > -0.5) * (1 - 0.6 * np.clip(out[:, 0], 0, 1))
+    fore = np.clip(out[:, 0], 0, 1)
+    high = np.clip((ring[:, 1] - ring[:, 1].min() - 0.8) / 3.0, 0, 1) * np.array(out[:, 1] > -0.5) * (1 - 0.6 * fore * fore * (3 - 2 * fore))
     low, deep = ring[:, 0].min(), np.ptp(ring[:, 0])
-    back = lambda x, z: sweep * (np.abs(x) / 25.0) ** 3 * np.clip((z - low) / deep, 0, 1)
-    xs = columns(x0, x1, PITCH, r)
+    def back(x, z):
+        q = np.clip((z - low) / deep, 0, 1)
+        round_off = 0.0
+        for off, (across, along) in ((x - x0, corners[0]), (x1 - x, corners[1])):
+            round_off = round_off + along * (1 - math.sqrt(max(0.0, 1 - max(0.0, 1 - off / across) ** 2)))
+        return sweep * (np.abs(x) / 25.0) ** 3 * q + round_off * q * q
+    turn = 1 - np.cos(np.linspace(0, math.pi / 2, 18))
+    xs = np.unique(np.round(np.r_[columns(x0, x1, PITCH, r), x0 + corners[0][0] * turn, x1 - corners[1][0] * turn], 3))
+    drawn = lambda x, y: -np.sign(x) * tuck * np.clip((np.abs(x) - 20.0) / 5.2, 0, 1) * np.clip((18.5 - y) / 5.0, 0, 1) ** 1.4
     rows = []
     for x in xs:
         end = min(x - x0, x1 - x)
         p = ring - out * (edge_round(end, r) * high)[:, None]
-        p = p + out * (pleats(x, PITCH, pad) * fade * np.clip((end - 0.25) / 0.3, 0, 1))[:, None]
-        rows.append(np.c_[np.full(n, x), p[:, 1], p[:, 0] - back(x, p[:, 0])])
+        # The last seam is well in from the end, and the leather is plain from there on.
+        plain = (math.ceil((x0 + 1.4) / PITCH) - 0.5) * PITCH > x or x > (math.floor((x1 - 1.4) / PITCH) + 0.5) * PITCH
+        p = p + out * ((0.0 if plain else pleats(x, PITCH, pad)) * fade)[:, None]
+        rows.append(np.c_[x + drawn(x, p[:, 1]), p[:, 1], p[:, 0] - back(x, p[:, 0])])
     rows = np.array(rows)
     car.add('interior:trim_main', tiles(rows, True))
     for g, way in ((rows[0], -1), (rows[-1], 1)):
-        x = g[0, 0]
-        face = Polygon(g[:, [2, 1]]).buffer(0)
-        car.add('interior:trim_main', car.raised(face, 0.0, 0.001 * way, lambda u, v, h, x=x: np.stack([np.full(len(u), x + h), v, u], 1), step=2.0))
+        x = x0 if way < 0 else x1
+        face = Polygon(g[:, [2, 1]]).buffer(0)          # without the folds a tight corner leaves in it
+        face = max(getattr(face, 'geoms', [face]), key=lambda q: q.area)
+        edge, mid = np.array(face.exterior.coords)[:-1], np.array(face.centroid.coords[0])
+        way = np.sort(np.arctan2(*(edge - mid).T))      # its points in turn round the middle, no two on nearly the same ray
+        edge = edge[np.argsort(np.arctan2(*(edge - mid).T))][np.diff(way, append=way[0] + 2 * math.pi) > 0.004]
+        net = np.array([np.c_[np.zeros(len(edge)), (mid + (edge - mid) * k)[:, ::-1]] for k in np.linspace(1, 0, 16)])
+        net[..., 0] = x + drawn(x, net[..., 1])
+        car.add('interior:trim_main', tiles(net, True))
     # The welt, along the front and down round the ends at the doors.
     front = min((i0, i1), key=lambda i: -ring[i, 0])
     lip = rows[:, front] + [0, 0, 0.05]
+    line_z, line_y = np.array(sorted(welt)).T
+    for i, x in enumerate(xs):          # round a corner at a door it follows the same line down
+        if abs(x) < 20 or min(x - x0, x1 - x) > corners[0][0]:
+            continue
+        g = rows[i][np.arange(front - 45, front + 45) % n]
+        over = g[:, 1] - np.interp(g[:, 2], line_z, line_y)
+        cross = [q for q in range(len(g) - 1) if over[q] * over[q + 1] <= 0 and g[q, 2] > rows[i][:, 2].mean()]
+        if cross:
+            j = max(cross, key=lambda q: g[q, 2])
+            t = over[j] / (over[j] - over[j + 1])
+            lip[i] = g[j] * (1 - t) + g[j + 1] * t + [0.05 * np.sign(x), 0, 0.03]
     for x, way in ((x0, -1), (x1, 1)):
         if abs(x) < 20:
             continue
         end = lip[0 if way < 0 else -1]
-        dip = shape.dense(np.vstack([[(end[2], end[1])], welt]), 40)
+        rest = [q for q in welt if q[0] < end[2] - 0.5]
+        dip = shape.dense(np.vstack([[(end[2], end[1])], rest]), 40)
         dip = np.c_[np.full(40, x + 0.04 * way), dip[:, 1], dip[:, 0]]
-        lip = np.vstack([dip[::-1], lip]) if way < 0 else np.vstack([lip, dip])
-    car.add('interior:trim_main', tube(shape.dense(lip, 260), 0.13, 8))
+        lip = np.vstack([dip[:0:-1], lip]) if way < 0 else np.vstack([lip, dip[1:]])
+    lip = shape.dense(lip, 400)
+    for _ in range(60):
+        lip[1:-1] = (lip[:-2] + 2 * lip[1:-1] + lip[2:]) / 4
+    car.add('interior:trim_main', tube(lip, 0.13, 8))
 
 
 def swelled(x, y, x0, x1, front, side, full=2.6):
@@ -568,35 +664,73 @@ PASSENGER_WELT = line((17, 0.58), (19.7, 0.61), (23.9, 0.74), (28, 0.83), (34, 0
 
 def seats(car):
     # The front seat: one cushion, two backs that fold.
-    cushion(car, -25.2, 25.2, [(-10, 16), (0, 15.6), (9.0, 15.4), (10.4, 16.4), (11.0, 20), (11.4, 23.6), (11.0, 25.3), (9.4, 26.35), (6.5, 26.6), (2, 25.9), (-3, 24.3), (-8, 22.4), (-10, 21)],
-            (11.3, 24.2), (-9, 22), [(8.9, 22.3), (8.0, 20.7), (5.7, 19.2), (0.4, 17.9), (-6, 17.0), (-9.9, 17.2)], sweep=1.1)
+    cushion(car, -25.2, 25.2, [(-10, 13.7), (0, 13.2), (4.4, 13.1), (7.2, 14.1), (9.2, 16.2), (10.5, 18.6), (11.1, 21), (11.4, 23.6), (11.0, 25.3), (9.4, 26.35), (6.5, 26.6), (2, 25.9), (-3, 24.3), (-8, 22.4), (-10, 21)],
+            (11.3, 24.2), (-9, 22), [(11.3, 24.2), (9.6, 23.2), (8.0, 21.0), (5.7, 19.3), (0.4, 17.9), (-6.0, 17.1), (-9.9, 17.1)], sweep=0.4, tuck=0.9)
     # The driver's is pleated under an arch, with plain leather round it; the passenger's right over the top.
     arch = shape_round(ARCH, 1.0)
     for _ in range(6):
         arch = (np.roll(arch, 1, 0) + 2 * arch + np.roll(arch, -1, 0)) / 4
     backrest(car, 0.25, 24.7, 40.4, DRIVER_FRONT, BACK_SIDE, BACK_REAR, (4.5, 2.9), arch, welt=BACK_WELT, dip=2.0, roll=ROLL, inner=DRIVER_INNER, high=1.00, seams=DRIVER_SEAMS)
     backrest(car, -24.7, -0.15, 39.39, BACK_FRONT, BACK_SIDE, PASSENGER_REAR, (3.1, 2.4), plain=0.9, welt=PASSENGER_WELT, dip=0.0, roll=PASSENGER_ROLL, inner=PASSENGER_INNER, high=1.00)
-    # The frame's side, painted to match, runs along under the cushion and up behind the back.
-    flap = shape_round([(8.0, 12.6), (8.3, 20.2), (5.5, 18.8), (0.4, 17.7), (-6, 16.8), (-9.9, 17.6), (-11.5, 19.5), (-13.2, 24.7), (-14.2, 27.4), (-15.7, 28.9), (-16.1, 28.9), (-15.3, 26.6), (-14.5, 22.3), (-13.0, 13.6), (-12.5, 12.6)], 0.1)
-    slab(car, 'interior:trim_main', flap, 24.8, 25.26, both=True)
-    car.add('interior:trim_main', prism([(9.0, 17.0), (8.3, 12.6), (-12.8, 12.6), (-12.8, 17.0)], -24.85, 24.85, ((0, 0, 0), (0, 0, 1), (0, 1, 0), (1, 0, 0))))
+    # The frame stands clear of the cushion's side: a painted plate that runs under it and up behind the back,
+    # its top edge curled over, with a screw in its face and two in its rear edge.
+    plate = [(-12.0, 19.45), (-13.2, 24.7), (-14.2, 27.4), (-15.7, 28.9), (-16.4, 29.0), (-16.0, 26.4), (-15.1, 22.3), (-14.0, 18.3), (-12.5, 15.6), (-8.9, 13.2), (-4.4, 11.8), (-1.1, 12.2), (-0.3, 14.2), (-0.9, 15.6), (-4.0, 16.4), (-7.6, 17.0), (-10.8, 17.9)]
+    plate = shape_round(Polygon(plate).buffer(0.5, 24).buffer(-0.5, 24).exterior.coords, 0.5)
+    slab(car, 'interior:trim_main', plate, 25.72, 25.84, both=True)
+    curl = plate[(plate[:, 1] > np.interp(plate[:, 0], [-12, -0.9], [17.5, 15.0])) & (plate[:, 0] > -12.3)]
+    curl = curl[np.argsort(-curl[:, 0])]
+    car.add('interior:trim_main', tube(shape.dense(np.c_[np.full(len(curl), 25.68), curl[:, 1], curl[:, 0]], 60), 0.13, 8), both=True)
+    for at, way in (((25.84, 14.3, -5.1), (1, 0, 0)), ((25.78, 27.1, -16.15), (0, 0.2, -1)), ((25.78, 20.9, -14.75), (0, 0.2, -1))):
+        car.add('interior:trim_main', revolve([(0.24, 0.0), (0.22, 0.08), (0.12, 0.13), (0.0, 0.14)], (at, way, (0, 1, 0)), 16), both=True)
+    # What it stands on: two tracks, with the floor showing between.
+    for u in (21.0, 6.5):
+        car.add('interior:black', prism([(3.5, 11.3), (3.5, 12.3), (1.5, 13.4), (-13.5, 13.9), (-13.5, 11.3)], u - 0.7, u + 0.7, ((0, 0, 0), (0, 0, 1), (0, 1, 0), (1, 0, 0))), both=True)
+    car.add('interior:trim_main', prism([(-9.5, 13.6), (-13.4, 13.6), (-13.4, 18), (-9.5, 18)], -24.3, 24.3, ((0, 0, 0), (0, 0, 1), (0, 1, 0), (1, 0, 0))))
     # The back seat: two cushions, one back, and the armrest between with its ashtray.
     side = [(-43, 13), (-30, 12.6), (-25.6, 12.6), (-24.4, 13.6), (-23.8, 17), (-23.6, 20.6), (-24.0, 22.2), (-25.6, 23.2), (-28.5, 23.5), (-33, 22.9), (-38, 21.8), (-43, 20.6)]
     for a, b in ((4.0, 26.3), (-26.3, -4.0)):
-        cushion(car, a, b, side, (-23.7, 21.2), (-42, 20.8), [(-25.7, 19.6), (-26.9, 18.1), (-31, 16.8), (-38, 16.0)], sweep=0.8, r=1.7)
+        cushion(car, a, b, side, (-23.7, 21.2), (-42, 20.8), [(-23.6, 21.2), (-24.6, 20.6), (-25.7, 19.6), (-26.9, 18.5), (-31, 16.8), (-38, 16.0)], sweep=0.8, r=1.7, corners=((2.6, 2.8), (2.6, 2.8)))
     front = line((14, -40.5), (20, -40.6), (24, -41.2), (28, -42.4), (32, -44.0), (36, -46.6), (38.8, -49.6))
     rear = line((14, -46), (24, -48), (34, -52), (38.8, -53.4))
     backrest(car, -26.4, 26.4, 38.8, front, lambda y: front(y) - 0.9, rear, (3.2, 3.2), foot=16.5, r=1.4)
-    body = [(-43, 13), (-25.2, 13), (-24.6, 14), (-24.6, 18.6), (-25.4, 19.4), (-29.6, 20.0), (-31.0, 21.4), (-31.6, 24.5), (-43, 24.5)]
-    slab(car, 'interior:trim_main', shape_round(body, 0.4), -3.9, 3.9)
-    ax = np.array([0, 0.09, 1.0]) / math.hypot(0.09, 1)
-    rot = np.stack([[1, 0, 0], np.cross(ax, [1, 0, 0]), ax], 1)
-    car.add('interior:trim_main', blob((4.1, 1.25, 6.6), (0, 25.5, -37.3), rot, e=(0.35, 0.3), nu=56, nv=18))
-    tray = (0, 19.85, -27.4)
-    frame = ((1, 0, 0), (0, 0.14, 0.99), (0, 0.99, -0.14))
-    car.add('interior:chrome', prism(rounded_rect(5.0, 3.2, 0.4), -0.2, 0.22, (tray, *frame)))
-    car.add('interior:trim_main', prism(rounded_rect(4.1, 2.4, 0.3), 0.2, 0.30, (tray, *frame)))
-    car.add('interior:chrome', prism([(-0.75, 0.4), (0, -0.75), (0.75, 0.4), (0, -0.1)], 0.28, 0.42, (tray, *frame)))
+    # A pedestal rises from a step, which has the ashtray in it, in one curve to the pad on top.
+    body = [(-43, 13), (-25.0, 13), (-24.5, 14), (-24.5, 18.4), (-25.2, 19.2), (-28.6, 19.7), (-30.2, 20.3), (-31.4, 21.5), (-32.0, 23.0), (-32.2, 25.0), (-43, 25.0)]
+    body = shape_round(body, 0.5)
+    place = lambda u, v, h: np.stack([np.full(len(u), h), v, u], 1)
+    for s in (1, -1):
+        car.add('interior:trim_main', car.raised(Polygon(body).buffer(-0.35), 0.0, 3.85 * s, place, step=2.0))
+    ring = lambda inset, x: np.c_[np.full(len(body), x), (np.array(body) - inset * outward(body))[:, ::-1]]
+    car.add('interior:trim_main', tiles([ring(0.35 * (1 - math.cos(q)), side * (3.5 + 0.35 * math.sin(q))) for side, run in ((-1, np.linspace(math.pi / 2, 0, 7)), (1, np.linspace(0, math.pi / 2, 7))) for q in run], True))
+    for side in (1, -1):        # stitched down the edges of the front
+        seam = np.array([q for q in body if -33 < q[0] < -24.6 and q[1] > 14.5])
+        car.add('interior:trim_main', tube(np.c_[np.full(len(seam), 3.55 * side), seam[:, 1] + 0.01, seam[:, 0] + 0.01], 0.055, 6))
+    # The pad: flat on top, its front edge rolled under, overhanging all round.
+    pad = [(-44, 24.5), (-32.5, 24.3), (-30.6, 24.5), (-29.7, 25.3), (-29.6, 26.2), (-30.2, 27.1), (-31.4, 27.55), (-36, 27.85), (-44, 28.3)]
+    pad = shape_round(pad, 0.5)
+    ring = lambda inset, x: np.c_[np.full(len(pad), x), (np.array(pad) - inset * outward(pad))[:, ::-1]]
+    bend = np.linspace(0, math.pi / 2, 9)
+    ends = [(0.75 * (1 - math.cos(q)), 3.75 + 0.75 * math.sin(q)) for q in bend]
+    plan = lambda x, g: np.c_[g[:, 0], g[:, 1], g[:, 2] - 0.9 * np.clip((abs(x) - 2.2) / 2.3, 0, 1) ** 2 * np.clip((g[:, 2] + 34) / 4, 0, 1)]
+    stops = [(a, -x) for a, x in ends[::-1]] + [(0.0, x) for x in np.linspace(-3.4, 3.4, 12)] + ends
+    net = np.array([plan(x, ring(a, x)) for a, x in stops])
+    net[..., 1] += 0.16 * (1 - (net[..., 0] / 4.5) ** 2) * (net[..., 1] > 26)
+    car.add('interior:trim_main', tiles(net, True))
+    for g, s in ((net[0], -1), (net[-1], 1)):
+        mid = np.array([g[0, 0], 26.1, -37.0])
+        car.add('interior:trim_main', tiles([mid + (g - mid) * k for k in np.linspace(1, 0, 8)], True))
+        top = net[3 if s < 0 else -4]
+        top = top[(top[:, 1] > 26.2) & (top[:, 2] > -43)]
+        top = top[np.argsort(top[:, 2])]
+        car.add('interior:trim_main', tube(top + [0, 0.01, 0], 0.05, 6))
+    lie = np.array([0, 0.145, -0.989])          # up the step, toward the pedestal
+    tray, frame = (0, 19.47, -26.85), ((1, 0, 0), tuple(lie), (0, 0.989, 0.145))
+    car.add('interior:chrome', prism(rounded_rect(4.6, 2.9, 0.35), -0.2, 0.16, (tray, *frame)))
+    car.add('interior:groove', prism(rounded_rect(4.1, 2.4, 0.25), 0.1, 0.165, (tray, *frame)))
+    car.add('interior:chrome', prism(rounded_rect(3.8, 2.1, 0.2), 0.1, 0.22, (tray, *frame)))
+    place = lambda u, v, h: np.array(tray) + np.outer(u, [1, 0, 0]) + np.outer(v, lie) + h * np.array(frame[2])
+    vee = Polygon([(0, -0.5), (0.3, 0.0), (1.05, 0.5), (0.25, 0.22), (0, 0.0), (-0.25, 0.22), (-1.05, 0.5), (-0.3, 0.0)])
+    car.add('interior:groove', car.raised(vee.buffer(0.05), 0.22, 0.225, place, step=9))
+    car.add('interior:chrome', car.raised(vee, 0.22, 0.30, place, step=9))
 
 
 def shelf(car, sill):
@@ -639,7 +773,8 @@ def dash(car, glass_foot):
         q = np.array([np.interp(u, x, g[:, i]) for i in range(3)])
         car.add('interior:chrome', blob((0.15, 0.06, 0.15), q + [0, 0.46, -0.95], e=(1, 1), nu=10, nv=6))
     # Below the strip: the lower panel, which turns under along its foot.
-    lower = [(37.7, 20.7), (37.4, 20.72), (36.0, 20.95), (34.0, 21.25), (33.6, 21.5), (33.5, 22.0), (33.8, 24.0)]
+    slope = lambda v: 20.65 + 0.85 * (37.5 - v)         # it leans back toward the firewall
+    lower = [(37.7, 20.7), (37.5, 20.66), *((v, slope(v)) for v in (36.8, 36, 35, 34, 33.4)), (33.15, 24.45), (33.05, 24.75), (33.2, 25.2), (34.0, 26.0)]
     car.add('interior:dash_low', tiles([np.c_[x, np.full(89, a), b + off] for a, b in lower]))
     # Its ends turn forward to the pillars, and close the strip's.
     car.add('interior:dash_low', tiles([np.c_[x, np.full(89, a), 20.62 + off] for a in STRIP]))
@@ -682,9 +817,9 @@ def dash(car, glass_foot):
         gap = 0.19 if len(word) > 3 else 0.25
         for i, ch in enumerate(word):
             car.add('interior:white', car.raised(shapely.affinity.translate(lettering(ch, 0.13), 0, gap * ((len(word) - 1) / 2 - i)), 0.03, 0.045, place, step=9))
-    name = car.script('Studebaker', 0.40, 4.8, 0.055)
+    name = car.script('Studebaker', 0.40, 4.8, 0.03)
     name = shapely.affinity.scale(name, 4.8 / (name.bounds[2] - name.bounds[0]), 1.0, origin=(0, 0))
-    car.add('interior:gold', car.raised(shapely.affinity.translate(name, 0, -0.18), 0.0, 0.06, follow(11.75)))
+    car.add('interior:gold', car.raised(shapely.affinity.translate(name, 0, -0.18), 0.0, 0.02, follow(11.75)))
     for u in (14.5, 8.95):
         place = follow(u)
         car.add('interior:chrome', revolve([(0.17, 0.0), (0.16, 0.05), (0.1, 0.08), (0.0, 0.085)], (face(u, mid), out, (1, 0, 0)), 18))
@@ -697,13 +832,19 @@ def dash(car, glass_foot):
     # The radio: a black dial, its two knobs, and five buttons hung in a tongue under it.
     place = follow(-2.74)
     car.add('interior:black', car.raised(Polygon(rounded_rect(5.1, 1.12, 0.08, 3)), 0.0, 0.02, place, step=0.8))
-    for i, word in enumerate(('54', '6', '7', '8', '10', '12', '14', '16')):
-        car.add('interior:white', car.raised(shapely.affinity.translate(lettering(word, 0.42, 0.62, False), -1.35 + 0.5 * i, 0.12), 0.02, 0.03, place, step=9))
+    # Its figures, where the photo has them along the dial.
+    for word, u, v in (('5', 168, 112), ('4', 205, 137), ('6', 281, 112), ('7', 357, 110), ('8', 445, 109), ('10', 526, 109), ('12', 610, 109), ('14', 693, 110), ('16', 772, 108)):
+        k = 5.1 / 920
+        car.add('interior:white', car.raised(shapely.affinity.translate(shapely.affinity.scale(traced('radio ' + word), 182 * k, 182 * k, origin=(0, 0)), (u - 460) * k, (122 - v) * k), 0.02, 0.03, place, step=9))
+    for u, v in ((189, 189), (302, 187), (401, 185), (465, 183), (552, 181), (613, 180), (667, 179), (759, 177)):
+        car.add('interior:white', revolve([(0.03, 0.03), (0.0, 0.03)], (face(-2.74 - (u - 460) * 5.1 / 920, mid + (122 - v) * 5.1 / 920), out, (1, 0, 0)), 10))
+    for i, ch in enumerate('TUNING'):
+        car.add('interior:white', car.raised(shapely.affinity.translate(figure(ch, 0.1, 0.8), 2.08, 0.32 - 0.137 * i), 0.02, 0.03, place, step=9))
     for i, word in enumerate(('HI', 'M', 'LO')):
         car.add('interior:white', car.raised(shapely.affinity.translate(lettering(word, 0.12), -1.95, 0.32 - 0.32 * i), 0.02, 0.03, place, step=9))
-    for y in (-0.28, -0.36, -0.44):
-        car.add('interior:white', car.raised(Polygon([(-1.6, y), (2.2, y), (2.2, y + 0.025), (-1.6, y + 0.025)]), 0.02, 0.03, place, step=9))
-    car.add('interior:lit_red', car.raised(Polygon([(-0.42, -0.5), (-0.38, -0.5), (-0.38, 0.45), (-0.42, 0.45)]), 0.03, 0.045, place, step=9))
+    for y in (-0.455, -0.505, -0.55):
+        car.add('interior:white', car.raised(Polygon([(-1.62, y), (1.86, y), (1.86, y + 0.018), (-1.62, y + 0.018)]), 0.02, 0.03, place, step=9))
+    car.add('interior:lit_red', car.raised(Polygon([(-0.73, -0.36), (-0.69, -0.36), (-0.69, -0.16), (-0.73, -0.16)]).union(shapely.Point(-0.71, -0.37).buffer(0.07)), 0.03, 0.045, place, step=9))
     for u in (0.37, -5.85, -8.0):
         at = (face(u, mid), out, (1, 0, 0))
         a = np.linspace(0, 2 * math.pi, 96, endpoint=False)
@@ -724,33 +865,32 @@ def dash(car, glass_foot):
             v, d = 37.12 - 0.42 * j / 16, 0.72 - 0.05 * (j % 2)
             rows.append([(u + 0.31, v, 20.2 - d), (u - 0.31, v, 20.2 - d)])
         car.add('interior:black', tiles(rows), blob((0.31, 0.21, 0.35), (u, 36.91, 19.9), e=(0.15, 0.15), nu=16, nv=8))
-    # The speaker's grille, a leaning panel of holes in the lower dash.
-    slope = np.array([0.0, 1.0, -0.16])
-    spot = lambda u, v: np.array([u, v, 20.95 - (v - 36.0) * 0.17 + bow(u)])
-    corners = [(-0.4, 36.4), (-6.7, 36.4), (-8.4, 34.55), (-1.9, 34.55)]
-    lay = lambda q, h: np.array([spot(*c) for c in q]) - [0, 0, h]
-    q = lay(corners, 0.03)
-    car.add('interior:dash_low', np.array([[q[0], q[1], q[2]], [q[0], q[2], q[3]]]))
-    car.add('interior:dash_low', tube(np.vstack([q, q[:1]]), 0.05, 6))
-    holes = []
-    for i in range(15):
-        k = (i + 0.7) / 15.4
-        for j in range(48):
-            s = (j + 0.8 + 0.5 * (i % 2)) / 49
-            u, v = -0.4 - 1.5 * k - (6.3 + 0.2 * k) * s, 36.4 - 1.85 * k
-            c = spot(u, v) - [0, 0, 0.045]
-            holes.append([c + [0.036, 0.036, 0], c + [-0.036, 0.036, 0], c + [-0.036, -0.036, 0], c + [0.036, -0.036, 0]])
-    holes = np.array(holes)
-    car.add('interior:black', np.concatenate([holes[:, [0, 1, 2]], holes[:, [0, 2, 3]]]))
-    # The ashtray beside it, and the glove box's door with its lock.
-    c = spot(-10.9, 35.35)
-    place = upright(c, (0, 0.17, -1))
-    lid = Polygon(shape_round([(1.6, 0.75), (-1.6, 0.75), (-1.35, -0.7), (1.85, -0.7)], 0.12))
-    car.add('interior:black', car.raised(lid.buffer(0.05), 0.0, 0.03, place))
-    car.add('interior:dash_low', car.raised(lid, 0.0, 0.14, place))
-    for u in (-12.43, -24.13):
-        v = np.linspace(STRIP[0], 33.6, 8)
-        car.add('interior:black', tiles([np.array([spot(u + d, q) - [0, 0, 0.05] for q in v]) for d in (0.035, -0.035)]))
+    # The speaker's grille: fine bright beads in rows, dark between them.
+    spot = lambda u, v: np.array([u, v, slope(v) + bow(u)])
+    down = np.array([0.0, -0.85, -1.0]) / math.hypot(0.85, 1)
+    corners = [(0.85, 35.75), (-6.8, 35.75), (-6.8, 33.25), (0.85, 33.25)]
+    edge = np.array([spot(*c) for c in corners])
+    car.add('interior:black', np.array([[edge[0], edge[1], edge[2]], [edge[0], edge[2], edge[3]]]) + 0.02 * down)
+    car.add('interior:dash_low', tube(np.vstack([edge, edge[:1]]), 0.06, 6))
+    beads = []
+    for i in range(27):
+        for j in range(63):
+            c = spot(0.85 - 7.65 * (j + 0.5) / 63, 35.75 - 2.5 * (i + 0.5) / 27) + 0.02 * down
+            a = [c + 0.036 * np.array([p, 0, 0]) + 0.036 * q * np.array([0, 1, -0.85]) / 1.312 for p, q in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+            beads += [[a[k], a[(k + 1) % 4], c + 0.04 * down] for k in range(4)]
+    car.add('interior:ribbed', np.array(beads))
+    # The ashtray beside it, sunk in a rounded recess, and the glove box's door with its lock.
+    place = upright(spot(-9.68, 34.72), down)
+    well = Polygon(rounded_rect(3.5, 2.55, 0.35, 6))
+    car.add('interior:black', car.raised(well.difference(well.buffer(-0.1)), 0.0, 0.015, place))
+    car.add('interior:dash_low', car.raised(well.buffer(-0.1), 0.0, 0.03, place), car.raised(Polygon(rounded_rect(2.9, 1.75, 0.18, 5)).buffer(0), 0.0, 0.16, place))
+    car.add('interior:black', car.raised(Polygon(rounded_rect(3.0, 1.85, 0.2, 5)), 0.0, 0.04, place))
+    for u in (-12.45, -24.3):
+        v = np.linspace(STRIP[0], 33.15, 8)
+        car.add('interior:black', tiles([np.array([spot(u + d, q) + 0.03 * down for q in v]) for d in (0.035, -0.035)]))
+    # A cable's knob, on a bent rod under the dash.
+    car.add('interior:chrome', tube(shape.dense(np.array([(-8.6, 33.5, 25.6), (-9.8, 33.15, 24.9), (-10.5, 33.05, 24.6), (-10.55, 32.5, 24.5)]), 16), 0.08, 8))
+    car.add('interior:pod', revolve([(0.0, -0.1), (0.2, -0.08), (0.24, 0.1), (0.34, 0.95), (0.3, 1.15), (0.0, 1.22)], ((-10.55, 32.6, 24.5), (0, -1, 0), (1, 0, 0)), 18))
     at = (face(-17.9, mid), out, (1, 0, 0))
     car.add('interior:chrome', revolve([(0.62, 0.0), (0.60, 0.16), (0.52, 0.2), (0.46, 0.08)], at, 32), revolve([(0.27, 0.05), (0.26, 0.24), (0.0, 0.25)], at, 24))
     car.add('interior:amber', revolve([(0.47, 0.09), (0.25, 0.06)], at, 32))
@@ -762,13 +902,14 @@ def dash(car, glass_foot):
 
 
 def gauge_panel(car):
-    """The ribbed panel ahead of the driver, with its four hooded gauges."""
+    """The lined panel ahead of the driver, with its four hooded gauges."""
     x0, x1, y0, y1 = 3.35, 20.0, 33.75, 37.62
-    y = np.linspace(y0, y1, 62 * 2 + 1)
-    x = np.linspace(x0, x1, 9)
-    rib = 0.035 * (np.arange(len(y)) % 4 < 2)
-    rows = [np.c_[x, np.full(9, v), PANEL_Z - r + bow(x)] for v, r in zip(y, rib)]
-    car.add('interior:ribbed', tiles(rows))
+    x = np.linspace(x0, x1, 15)
+    car.add('interior:ribbed', tiles([np.c_[x, np.full(15, v), PANEL_Z + bow(x)] for v in (y0, y1)]))
+    # Thin black lines across it, in threes.
+    for v in np.arange(y1 - 0.14, y0 + 0.05, -0.14):
+        for q in (0.0, 0.031, 0.062):
+            car.add('interior:black', tiles([np.c_[x, np.full(15, v + q + e), np.full(15, PANEL_Z - 0.012) + bow(x)] for e in (0.0, 0.012)]))
     box = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     deep = [np.array([(a, b, q + bow(a)) for a, b in box + box[:1]]) for q in (PANEL_Z, 23.0)]
     car.add('interior:pod', tiles(deep))
@@ -776,7 +917,7 @@ def gauge_panel(car):
     for name, cx, cy in PODS:
         z0 = bow(cx)
         # The upper part is a hood that stands out over the glass; it steps down to a low rim.
-        k = np.clip((np.sin(a) + 0.42) / 0.30, 0, 1)
+        k = np.clip((np.sin(a) + 0.28) / 0.24, 0, 1)
         k = k * k * (3 - 2 * k)
         lip = 17.75 - 0.55 * k - 0.45 * np.sin(a)
         ring = lambda r, z: np.c_[cx + r * np.cos(a), cy + r * np.sin(a), z + z0]
@@ -784,13 +925,11 @@ def gauge_panel(car):
         rows = [ring(flare, np.full(96, PANEL_Z + 0.4)), ring(flare, lip + 0.35), ring(POD_R - 0.02, lip + 0.12), ring(POD_R, lip), ring(POD_R - 0.09, lip - 0.09), ring(POD_R - 0.20, lip - 0.04),
                 ring(POD_R - 0.24, lip + 0.12), ring(DIAL_R + 0.02, np.full(96, DIAL_Z - 0.05))]
         car.add('interior:pod', tiles(np.array(rows), True))
-        # Amber lining in the hood's upper corners, the side away from the wheel.
-        b = np.linspace(math.radians(-8), math.radians(82), 30)
-        if cx > WHEEL[0]:
-            b = math.pi - b
-        s = np.clip((np.sin(b) + 0.42) / 0.30, 0, 1)
-        front = 17.75 - 0.55 * s * s * (3 - 2 * s) - 0.45 * np.sin(b) + 0.25
-        rows = [np.c_[cx + r * np.cos(b), cy + r * np.sin(b), z + z0] for r, z in ((POD_R - 0.26, front), (DIAL_R - 0.02, np.full(30, DIAL_Z - 0.08)))]
+        # The hood is lined in gold from its step on one side over to the other.
+        b = np.linspace(math.radians(-1.5), math.radians(181.5), 60)
+        s = np.clip((np.sin(b) + 0.28) / 0.24, 0, 1)
+        front = 17.75 - 0.55 * s * s * (3 - 2 * s) - 0.45 * np.sin(b) + 0.16
+        rows = [np.c_[cx + r * np.cos(b), cy + r * np.sin(b), z + z0] for r, z in ((POD_R - 0.255, front), (DIAL_R - 0.01, np.full(60, DIAL_Z - 0.08)))]
         car.add('interior:amber', tiles(rows))
         car.add('interior:black', revolve([(DIAL_R + 0.03, 0.0), (0.0, 0.0)], ((cx, cy, DIAL_Z + 0.02 + z0), (0, 0, -1), (1, 0, 0)), 48))
         car.add('interior:glass', revolve([(DIAL_R + 0.02, 0.18), (0.0, 0.18)], ((cx, cy, DIAL_Z + z0), (0, 0, -1), (1, 0, 0)), 48))
@@ -823,8 +962,14 @@ def controls(car):
         car.add('interior:black', blob((1.75, 1.25, 0.3), pad, tilt.T, e=(0.3, 0.3), nu=64, nv=16, shape=ribs))
         car.add('interior:chrome', blob((1.8, 1.3, 0.12), pad + [0, -0.12, 0.25], tilt.T, e=(0.3, 0.3), nu=40, nv=8))
         car.add('interior:black', tube(shape.dense(np.array([pad + [0, -0.2, 0.4], (u, 18.0, 30.0), (u, 17.0, 34.0)]), 12), 0.33, 10))
-    turn = np.array([[1, 0, 0], [0, 0.74, 0.67], [0, -0.67, 0.74]])
-    car.add('interior:black', blob((1.0, 3.6, 0.22), (13.2 - 8.0, 17.4, 30.2), turn.T, e=(0.3, 0.3), nu=32, nv=24))
+    # The accelerator, long and ribbed along its length, hinged at the floor.
+    up, face_way = np.array([0.0, 0.72, 0.69]), np.array([0.0, 0.69, -0.72])
+    u = np.linspace(-0.85, 0.85, 43)
+    high = 0.55 + 0.07 * (np.arange(43) % 6 < 3)
+    high[[0, -1]] = 0.0
+    foot = np.array([5.4, 12.6, 25.6])
+    rows = [foot + np.outer(u * w, [1, 0, 0]) + up * k + np.outer(high * f, face_way) for k, w, f in ((0.0, 0.94, 0.0), (0.0, 0.96, 0.9), (0.15, 1.0, 1.0), (7.6, 1.0, 1.0), (7.8, 0.96, 0.9), (7.8, 0.94, 0.0))]
+    car.add('interior:mat', tiles(rows))
 
 
 def column(car):
@@ -895,7 +1040,15 @@ def wheel(car):
     ends = [[WHEEL + s * RIGHT * r + UP * h + AXIS * d for r, h, d in ((2.0, 0.42, 1.05), (4.2, 0.42, 0.65), (5.6, 0.40, 0.4))] for s in (-1, 1)]
     path = shape.dense(np.vstack([ends[0], loop[3:-3], ends[1][::-1]]), 160)
     car.add(key + 'chrome', tube(path, 0.16, 10))
-    car.add(key + 'chrome', tube([WHEEL - UP * 2.1 + AXIS * 0.75, WHEEL - UP * 6.3 + AXIS * 0.3], 0.13, 8))
+    # A bright strip lies along each spoke, from the hub out to the ring.
+    for way, side, k in ((-UP, RIGHT, 0.95), (RIGHT, UP, 0.62), (-RIGHT, UP, 0.62)):
+        rows = []
+        for t in np.linspace(0, 1, 14) * (4.35 / (WHEEL_R - 2.0)):
+            at = WHEEL + way * (1.9 + t * (WHEEL_R - 2.0)) + AXIS * (2.0 * (1 - t) ** 1.6 + 0.05 - 0.9 * (0.34 - 0.08 * t))
+            if k < 0.9:
+                at = at + UP * 0.06 * (1.9 + t * (WHEEL_R - 2.0))
+            rows.append([at + side * u - AXIS * h for u, h in ((-0.2, -0.12), (-0.17, 0.05), (0.0, 0.09), (0.17, 0.05), (0.2, -0.12))])
+        car.add(key + 'chrome', tiles(rows))
     basis = np.stack([-RIGHT, np.cross(AXIS, -RIGHT), AXIS], 1)
     car.frames['driving_wheel'] = (WHEEL, basis)
 
@@ -903,68 +1056,108 @@ def wheel(car):
 # --------------------------------------------------------------------------- the gauges
 
 def dial(kind):
-    """A dial's face: cream figures on a dark brown ground."""
+    """A dial's face: cream figures, traced from the photos, on a blue-black ground."""
     s, k = 1024, 2
-    im = Image.new('RGB', (s * k, s * k), (34, 20, 20))
+    im = Image.new('RGB', (s * k, s * k), (21, 22, 27))
     d = ImageDraw.Draw(im)
-    m, r = s * k / 2, s * k / 2
-    cream, dim = (238, 226, 186), (150, 138, 112)
-    tall = lambda size: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf', int(size * k))
-    wide = lambda size: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', int(size * k))
-    polar = lambda q, deg, c=(m, m): (c[0] + q * r * math.sin(math.radians(deg)), c[1] - q * r * math.cos(math.radians(deg)))
+    m = s * k / 2
+    cream, edge, deep = (236, 231, 208), (74, 76, 82), (11, 11, 14)
+    place = lambda p: [(m + x * m, m - y * m) for x, y in p]
+    polar = lambda q, deg: np.array([q * math.sin(math.radians(deg)), q * math.cos(math.radians(deg))])
 
-    def figure(word, deg, q, size, squeeze, turn=True):
-        font = tall(size)
-        a, b, c, e = d.textbbox((0, 0), word, font=font)
-        tile = Image.new('L', (c - a + 20, e - b + 20), 0)
-        ImageDraw.Draw(tile).text((10 - a, 10 - b), word, font=font, fill=255, stroke_width=2 * k, stroke_fill=255)
-        tile = tile.resize((int(tile.width * squeeze), tile.height), Image.LANCZOS)
-        if turn:
-            tile = tile.rotate(-(deg if abs(deg) <= 90 else deg - math.copysign(0, deg)), expand=True, resample=Image.BICUBIC)
-        x, y = polar(q, deg)
-        im.paste(cream, (int(x - tile.width / 2), int(y - tile.height / 2)), tile)
+    def draw(name, at, tall, width=1.0, deg=0.0):
+        """One figure, `tall` high, its top turned `deg` clockwise."""
+        g = FIGURES[name]
+        f = tall / g['size'][1]
+        c, e = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        mask = Image.new('L', im.size, 0)
+        pen = ImageDraw.Draw(mask)
+        for loops in g['loops']:
+            for i, q in enumerate(loops):
+                q = np.array(q) * [f * width, f]
+                pen.polygon(place(np.c_[q[:, 0] * c + q[:, 1] * e, q[:, 1] * c - q[:, 0] * e] + np.asarray(at)), fill=0 if i else 255)
+        im.paste(cream, (0, 0), mask)
+        return g['size'][0] * f * width
+
+    def word(text, y, tall, width):
+        """A word in the wide capitals, `width` from end to end."""
+        sizes = [0.055 if ch == ' ' else FIGURES['wide ' + ch]['size'][0] * tall / FIGURES['wide ' + ch]['size'][1] for ch in text]
+        gap = (width - sum(sizes)) / (len(text) - 1)
+        x = -width / 2
+        for ch, size in zip(text, sizes):
+            if ch != ' ':
+                draw('wide ' + ch, (x + size / 2, y), tall)
+            x += size + gap
+
+    def block(at, deg, wide, tall):
+        a, b = polar(1, deg), polar(1, deg + 90)
+        at = np.asarray(at)
+        d.polygon(place([at + a * p * tall / 2 + b * q * wide / 2 for p, q in ((1, 1), (1, -1), (-1, -1), (-1, 1))]), fill=cream)
+
+    def circle(r, **how):
+        d.ellipse([m - r * m, m - r * m, m + r * m, m + r * m], **how)
     if kind == 'speedo':
         sweep, top = SPEEDO
+        circle(0.60, fill=(16, 16, 20), outline=edge, width=4 * k)
         for mph in range(0, top + 1, 5):
             deg = sweep * (mph / top - 0.5)
-            if mph % 10 == 0:
-                figure(str(mph), deg, 0.79, 165, 0.62)
-                d.line([polar(0.53, deg), polar(0.60, deg)], fill=cream, width=9 * k)
-            else:
-                d.line([polar(0.56, deg), polar(0.60, deg)], fill=cream, width=7 * k)
-        w, h = 0.40 * r, 0.095 * r
-        d.rectangle([m - w, m + 0.30 * r - h, m + w, m + 0.30 * r + h], fill=(14, 10, 10), outline=(80, 66, 56), width=3 * k)
+            if mph % 10:
+                block(polar(0.565, deg), deg, 0.012, 0.062)
+                continue
+            block(polar(0.56, deg), deg, 0.05, 0.055)
+            # The number, its digits side by side, the row of them square to the ray.
+            tall, gap = 0.325, 0.018
+            sizes = [FIGURES['mph ' + ch]['size'][0] * tall / FIGURES['mph ' + ch]['size'][1] for ch in str(mph)]
+            x = -(sum(sizes) + gap * (len(sizes) - 1)) / 2
+            for ch, size in zip(str(mph), sizes):
+                flip = mph in (0, 10, 20, 90, 100, 110)     # these have their tops toward the middle
+                off = (x + size / 2) * (-1 if flip else 1)
+                draw('mph ' + ch, polar(0.785, deg) + polar(off, deg + 90), tall, deg=deg + 180 * flip)
+                x += size + gap
+        w, h, x0, y0 = 0.36, 0.07, 0.02, -0.29
+        d.rectangle([*place([(x0 - w, y0 + h)])[0], *place([(x0 + w, y0 - h)])[0]], fill=deep, outline=(52, 48, 44), width=2 * k)
+        font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 56 * k)
         for i, digit in enumerate('001290'):
-            x = m + (i - 2.5) * 2 * w / 6
+            x = x0 + (i - 2.5) * 2 * w / 6
             if i == 5:
-                d.rectangle([x - w / 6.5, m + 0.30 * r - h * 0.85, x + w / 6.5, m + 0.30 * r + h * 0.85], fill=cream)
-            d.text((x, m + 0.30 * r), digit, font=tall(74), fill=(20, 14, 12) if i == 5 else cream, anchor='mm', stroke_width=k, stroke_fill=(20, 14, 12) if i == 5 else cream)
+                d.rectangle([*place([(x - w / 6.4, y0 + h * 0.9)])[0], *place([(x + w / 6.4, y0 - h * 0.9)])[0]], fill=cream)
+            elif i:
+                d.line(place([(x - w / 6, y0 - h), (x - w / 6, y0 + h)]), fill=(52, 48, 44), width=2 * k)
+            d.text(place([(x, y0)])[0], digit, font=font, fill=deep if i == 5 else cream, anchor='mm', stroke_width=k, stroke_fill=deep if i == 5 else cream)
     elif kind == 'clock':
+        circle(0.62, outline=edge, width=3 * k)
         for h in range(12):
-            deg = 30 * h
-            a, b = polar(0.66, deg), polar(0.94, deg)
-            q = np.array([math.cos(math.radians(deg)), math.sin(math.radians(deg))])
-            d.line([tuple(np.array(a) - q * 4 * k), tuple(np.array(b) - q * 20 * k), tuple(np.array(b) + q * 20 * k), tuple(np.array(a) + q * 4 * k)], fill=cream, width=5 * k)
-            if h % 3 == 0:
-                figure(str(h or 12), deg, 0.46, 88, 0.8, False)
+            a, b = polar(1, 30 * h), polar(1, 30 * h + 90)
+            ring = place([a * 0.645 + b * 0.012, a * 0.95 + b * 0.034, a * 0.95 - b * 0.034, a * 0.645 - b * 0.012])
+            d.line([*ring, ring[0], ring[1]], fill=cream, width=6 * k, joint='curve')
+            if h % 3:
+                block(polar(0.545, 30 * h), 30 * h, 0.04, 0.04)
             else:
-                d.ellipse([polar(0.46, deg)[0] - 7 * k, polar(0.46, deg)[1] - 7 * k, polar(0.46, deg)[0] + 7 * k, polar(0.46, deg)[1] + 7 * k], fill=cream)
-        d.ellipse([m - 0.60 * r, m - 0.60 * r, m + 0.60 * r, m + 0.60 * r], outline=(70, 50, 46), width=3 * k)
+                draw(f'clock {h or 12}', polar(0.47 if h % 6 == 0 else 0.455, 30 * h), 0.185)
     else:
         words = {'ammeter': ('AMMETER', 'GASOLINE', 'D', 'C', 'E', 'F'), 'oil': ('OIL PRESSURE', 'TEMPERATURE', '0', '80', 'C', 'H')}[kind]
-        d.rectangle([0, m - 0.22 * r, 2 * m, m + 0.22 * r], fill=(28, 16, 16))
-        for y in (-0.22, 0.22):
-            d.line([(0, m + y * r), (2 * m, m + y * r)], fill=(74, 58, 52), width=3 * k)
-        for word, y in ((words[0], -0.115), (words[1], 0.115)):
-            font = wide(68 if len(word) < 9 else 56)
-            d.text((m, m + y * r), word, font=font, fill=cream, anchor='mm')
-        for word, x, y in ((words[2], -0.56, -0.44), (words[3], 0.56, -0.44), (words[4], -0.50, 0.46), (words[5], 0.50, 0.46)):
-            d.text((m + x * r, m + y * r), word, font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSerifCondensed.ttf', 190 * k), fill=cream, anchor='mm')
-        for y0, y1 in ((-0.62, -0.30), (0.28, 0.60)):
-            d.polygon([(m - 0.34 * r, m + y0 * r), (m + 0.34 * r, m + y0 * r), (m + 0.26 * r, m + y1 * r), (m - 0.26 * r, m + y1 * r)], fill=(18, 11, 11), outline=(84, 64, 58))
-            for x in (-0.24, -0.12, 0.0, 0.12, 0.24):
-                y = m + (y0 + 0.045) * r
-                d.rectangle([m + x * r - (14 if x in (-0.24, 0, 0.24) else 5) * k, y - 4 * k, m + x * r + (14 if x in (-0.24, 0, 0.24) else 5) * k, y + 4 * k], fill=cream)
+        d.rectangle([*place([(-1, 0.235)])[0], *place([(1, -0.235)])[0]], fill=(26, 27, 33))
+        for y in (-0.235, 0.235):
+            d.line(place([(-1, y), (1, y)]), fill=edge, width=3 * k)
+        # The windows widen toward the band across the middle.
+        for a, b in ((0.675, 0.36), (-0.60, -0.29)):
+            wide, narrow = (b, a) if a > 0 else (b, a)
+            pane = Polygon([(-0.39, wide), (0.39, wide), (0.32, narrow), (-0.32, narrow)]).buffer(-0.03).buffer(0.03, 8)
+            ring = place(pane.exterior.coords)
+            d.polygon(ring, fill=deep)
+            d.line(ring, fill=edge, width=3 * k)
+        for x in (-0.27, 0.0, 0.27):
+            block((x, 0.415), 0, 0.042, 0.034)
+        if kind == 'ammeter':
+            for x, wide in ((-0.2, 0.045), (-0.1, 0.012), (0.0, 0.04), (0.1, 0.012), (0.2, 0.045)):
+                block((x, -0.335), 0, wide, 0.032)
+        else:
+            for x, wide in ((-0.21, 0.045), (0.0, 0.19), (0.21, 0.045)):
+                block((x, -0.335), 0, wide, 0.032)
+        word(words[0], 0.145, 0.076, 0.96 if kind == 'ammeter' else 1.05)
+        word(words[1], -0.13, 0.076, 0.95 if kind == 'ammeter' else 1.03)
+        for ch, at in zip(words[2:], ((-0.56, 0.52), (0.58, 0.52), (-0.56, -0.48), (0.50, -0.48))):
+            draw('tall ' + ch, at, 0.285)
     out = io.BytesIO()
     im.resize((s, s), Image.LANCZOS).save(out, 'PNG', optimize=True)
     return out.getvalue()
@@ -975,19 +1168,22 @@ def gauges(car):
     [(needle, degrees at rest, length, where it starts, half width)])."""
     at = {name: np.array([x, y, DIAL_Z + bow(x)]) for name, x, y in PODS}
     r = DIAL_R
-    low, high = np.array([0, -0.72 * r, -0.03]), np.array([0, -0.12 * r, -0.03])
+    # The small needles turn about points at the dial's foot and, hanging down, at its top.
+    low, high = np.array([0, -0.95 * r, -0.03]), np.array([0, 0.97 * r, -0.03])
     car.pods = [
         (f'dash_speedo_arch_{SPEEDO[0]}_mph_{SPEEDO[1]}_pod', at['speedo'], r, dial('speedo'), [('speedo_needle', -SPEEDO[0] / 2, 0.62 * r, -0.22 * r, 0.035 * r)]),
         ('dash_clock_pod', at['clock'], r, dial('clock'), [('clock_hour', 275, 0.36 * r, -0.10 * r, 0.05 * r), ('clock_minute', 104, 0.60 * r, -0.10 * r, 0.035 * r)]),
         ('dash_ammeter_pod', at['ammeter'], r, dial('ammeter'), []),
         ('dash_oil_pod', at['oil'], r, dial('oil'), []),
-        (f'dash_fuel_arch_{FUEL_SWEEP}_pod', at['ammeter'] + low, 0, None, [('fuel_needle', FUEL_SWEEP / 2, 0.36 * r, 0.12 * r, 0.018 * r)]),
-        ('dash_amp_needle_pod', at['ammeter'] + high, 0, None, [('amp_needle', 0, 0.44 * r, 0.20 * r, 0.018 * r)]),
-        ('dash_oil_needle_pod', at['oil'] + high, 0, None, [('oil_needle', 14, 0.44 * r, 0.20 * r, 0.018 * r)]),
-        ('dash_temp_needle_pod', at['oil'] + low, 0, None, [('temp_needle', -16, 0.36 * r, 0.12 * r, 0.018 * r)]),
+        (f'dash_fuel_arch_{FUEL_SWEEP}_pod', at['ammeter'] + low, 0, None, [('fuel_needle', FUEL_SWEEP / 2, 0.655 * r, 0.385 * r, 0.014 * r)]),
+        ('dash_amp_needle_pod', at['ammeter'] + high, 0, None, [('amp_needle', 180, 0.60 * r, 0.30 * r, 0.014 * r)]),
+        ('dash_oil_needle_pod', at['oil'] + high, 0, None, [('oil_needle', 176, 0.60 * r, 0.30 * r, 0.014 * r)]),
+        ('dash_temp_needle_pod', at['oil'] + low, 0, None, [('temp_needle', -4, 0.655 * r, 0.36 * r, 0.014 * r)]),
     ]
     for name in ('speedo', 'clock'):
         car.add('interior:gold', revolve([(0.13, 0.05), (0.12, 0.13), (0.07, 0.16), (0.0, 0.165)], (at[name], (0, 0, -1), (1, 0, 0)), 20))
+    for name in ('ammeter', 'oil'):
+        car.add('interior:black', revolve([(0.13, 0.0), (0.12, 0.10), (0.08, 0.13), (0.0, 0.14)], (at[name], (0, 0, -1), (1, 0, 0)), 20))
 
 
 def build(car, screen, window, back, glass_foot, sill):

@@ -40,7 +40,7 @@ if __import__('os').environ.get('CUT'):      # the near door was open in the pho
     for o in list(s.objects):
         kind=next((k for k in ('body','door','interior') if o.type=='MESH' and o.name.startswith(k)),None)
         if not kind: continue
-        L,H={'body':(lo,hi),'door':(lo if lo>-1 else -9,.5 if hi<1 else 9),'interior':(-27.3*I if lo>-1 else -9,26.35*I if hi<1 else 9)}[kind]
+        L,H={'body':(lo,hi),'door':(lo if lo>-1 else -9,.5 if hi<1 else 9),'interior':(-float(__import__('os').environ.get('INT','27.3'))*I if lo>-1 else -9,float(__import__('os').environ.get('INT','26.35'))*I if hi<1 else 9)}[kind]
         bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[f for f in bm.faces if not all(L<(o.matrix_world@v.co).x<H for v in f.verts)],context='FACES'); bm.to_mesh(o.data); bm.free()
 if __import__('os').environ.get('CABIN'):      # inside: no glass in the way, and light through the roof as from a flash
     for m in bpy.data.materials:
@@ -66,17 +66,17 @@ V={'t1':((-1.1,4.6,.95),(-.74,2.58,.66),150),'t2':((-2.3,3.9,1.0),(-.76,2.5,.62)
 import json
 from mathutils import Matrix
 g=lambda v:tuple(q*I for q in (v[0],-v[2],v[1]))
-for k,(p_,t_,L_) in {'sf':((4,49,17),(1,30,-12),17),'sr':((14,47,-42),(3,33,-14),20),'gg':((13.2,42.0,8.0),(11.2,36.6,20),20),'gr':((2.5,42.5,6),(0.5,36.5,20.5),30),'bs':((22,46.5,-9),(-3,27,-41),24),'ds':((11.5,47.5,-9),(4,38.5,20),20),'dl':((-20,43,2),(27,29,1),24),'up':((0,38,14),(0,47,-40),18)}.items(): V[k]=(g(p_),g(t_),L_)
-PO=json.load(open('pose.json')); PO.update(json.load(open('cabcam.json'))); PO.update({} if __import__('os').environ.get('POSE') else json.load(open('frcam.json')))
+for k,(p_,t_,L_) in {'sf':((4,49,17),(1,30,-12),17),'sr':((14,47,-42),(3,33,-14),20),'gg':((13.2,42.0,8.0),(11.2,36.6,20),20),'gr':((2.5,42.5,6),(0.5,36.5,20.5),30),'bs':((22,46.5,-9),(-3,27,-41),24),'ds':((11.5,47.5,-9),(4,38.5,20),20),'dl':((-20,43,2),(27,29,1),24),'bq':((31,47,-12),(-2,23,-40),26),'s1':((46,34,1),(30,12.6,1),30),'s2':((-46,34,1),(-30,12.6,1),30),'sw':((11.5,50,-8),(11.5,37.5,7),24),'gf':((6.5,35.2,9.5),(6.5,35.3,20),30),'gl':((16.6,35.2,9.5),(16.6,35.3,20),30),'sl':((52,40,2),(27,14,1),24),'kp':((8,34,12),(-26,20,28),24),'ld':((-5,31,4),(-5,34.5,22),24),'sd':((60,27,-2),(20,24,-2),38),'up':((0,38,14),(0,47,-40),18)}.items(): V[k]=(g(p_),g(t_),L_)
+PO=json.load(open('pose.json')); PO.update(json.load(open('cabcam.json'))); PO.update({} if __import__('os').environ.get('POSE') else json.load(open('frcam.json'))); PO.update(json.load(open('blackcam.json')))
 for n in views.split(','):
     if n[0]=='p':
-        q=PO[n[1:]]; s.render.resolution_x=int(res); s.render.resolution_y=int(int(res)*1067/1600); G=lambda v:Vector((v[0],-v[2],v[1]))
+        q=PO[n[1:]]; W_,H_=q.get('wh',(1600,1067)); s.render.resolution_x=int(res); s.render.resolution_y=int(int(res)*H_/W_); G=lambda v:Vector((v[0],-v[2],v[1]))
         x,y,z=[G(r) for r in q['R']]; M=Matrix((x,-y,-z)).transposed().to_4x4(); M.translation=G(q['c'])*I; c.matrix_world=M
-        cd.type='PERSP'; cd.sensor_width=36; cd.lens=q['f']/1600*36; cd.clip_end=500; cd.clip_start=q.get('clip',.05); O_=q.get('o') or (0,0); cd.shift_x=-O_[0]/1600; cd.shift_y=O_[1]/1600; s.render.filepath=f'{out}/{n}.png'
+        cd.type='PERSP'; cd.sensor_fit='HORIZONTAL'; cd.sensor_width=36; cd.lens=q['f']/W_*36; cd.clip_end=500; cd.clip_start=q.get('clip',.05); O_=q.get('o') or (0,0); cd.shift_x=-O_[0]/1600; cd.shift_y=O_[1]/1600; s.render.filepath=f'{out}/{n}.png'
         C=__import__('os').environ.get('CROP')
         if C:
             a,b,e,g=[float(v) for v in C.split(',')]; s.render.use_border=True; s.render.use_crop_to_border=True
-            s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=a/1600,e/1600,1-g/1067,1-b/1067
+            s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=a/W_,e/W_,1-g/H_,1-b/H_
             s.render.filepath=f'{out}/{n}_{C.replace(",","_")}.png'
         bpy.ops.render.render(write_still=True); continue
     p,t,L=V[n]; c.location=p; c.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()
