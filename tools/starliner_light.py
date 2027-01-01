@@ -6,7 +6,8 @@
 starliner_to_glb.py draws the car; this leaves out what the game never shows, which is the trunk's
 inside and whatever no camera around, under or in the closed car can see, and makes the rest lighter
 with syrena_light.py. Each piece keeps within its area's allowance (ALLOWED) of the full one, and
-keeps its shading. The seats' stitches become flat dashes. FULL.glb is the car as drawn. Needs
+keeps its shading. The seats' stitches become flat dashes. starliner_paint.py then readies it for the
+game's paint. FULL.glb is the car as drawn. Needs
 Blender and takes about four minutes.
 """
 import os
@@ -151,6 +152,8 @@ def main(out, whole=None):
     for key, (tris, nrm) in zip(homes, syrena_light.lighten([j[:3] for j in jobs], 1e-3, [j[3] for j in jobs])):
         car.parts.setdefault(key, []).append((tris / INCH, nrm))
     print(out, full.write(out, car), 'triangles')
+    import starliner_paint
+    starliner_paint.main(out)
 
 
 if __name__ == '__main__':

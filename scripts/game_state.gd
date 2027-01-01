@@ -678,6 +678,8 @@ var owned_book_ids: Array[String] = []
 var car_spec: Dictionary = {}
 ## Paint for each listing during the current newspaper visit.
 var newspaper_colors: Dictionary = {}
+## The second paint of each car in the paper, by car id, for those that have rolled one.
+var newspaper_accents: Dictionary = {}
 ## The car behind each ad during the current newspaper visit, by car id, as {"record",
 ## "price", "hot_rod"}: built from the car file's `options`. `record` is the car as it goes
 ## in the garage, less its paint. The price is worked out once here, as the page is rebuilt
@@ -2130,11 +2132,14 @@ func load_game(slot: int) -> bool:
 
 func roll_newspaper_colors() -> void:
 	newspaper_colors.clear()
+	newspaper_accents.clear()
 	for car in USED_CARS:
 		var car_id := str(car.get("id", ""))
 		if car_id.is_empty():
 			continue
-		newspaper_colors[car_id] = _random_paint()
+		var scheme := random_scheme(str(car.get("car_file", "")))
+		newspaper_colors[car_id] = scheme["body"]
+		newspaper_accents[car_id] = scheme["accent"]
 
 
 ## Builds the car behind each ad, from its file's `options`.
@@ -2337,6 +2342,7 @@ func newspaper_car_record(car_id: String) -> Dictionary:
 	var build: Dictionary = newspaper_builds.get(car_id, {})
 	var rec: Dictionary = (build["record"] as Dictionary).duplicate(true) if build.has("record") else _make_car_record(car_id, _listed_color(car_id))
 	rec["color"] = newspaper_color(car_id)
+	rec["cove_color"] = newspaper_accent(car_id)
 	return rec
 
 
@@ -2504,6 +2510,38 @@ func newspaper_color(car_id: String) -> Color:
 	return car_color
 
 
+## The cove's or accent's paint on the car `car_id` in the paper, NO_COVE_PAINT if it has none of
+## its own.
+func newspaper_accent(car_id: String) -> Color:
+	var rolled: Variant = newspaper_accents.get(car_id, null)
+	return rolled if rolled is Color else NO_COVE_PAINT
+
+
+## Paint for somebody's car, its `body` and `accent`: one of its factory schemes if its file
+## lists them (`model.accent.factory`), or else any color, with the accent not painted.
+func random_scheme(car_file: String, paint: Variant = null) -> Dictionary:
+	var model: Dictionary = _CarFile.load_path(car_file).get("model", {}) if not car_file.is_empty() else {}
+	var accent: Dictionary = model.get("accent", {})
+	var schemes: Array = accent.get("presets", []) if bool(accent.get("factory", false)) else []
+	if schemes.is_empty():
+		return {"body": paint if paint is Color else _random_paint(), "accent": NO_COVE_PAINT}
+	var scheme: Dictionary = schemes.pick_random()
+	return {"body": scheme["body"], "accent": scheme["body"] if bool(scheme["accent_is_body"]) else scheme["accent"]}
+
+
+## Paints a rival's car as somebody would have it.
+func _paint_opponent(opp: Dictionary) -> void:
+	var scheme := random_scheme(str(opp.get("car_file", "")))
+	opp["color"] = scheme["body"]
+	opp["accent"] = scheme["accent"]
+
+
+## The cove's or accent's paint on a rival's car, NO_COVE_PAINT if it has none of its own.
+func opponent_accent(opp: Dictionary) -> Color:
+	var stored: Variant = opp.get("accent", null)
+	return stored if stored is Color else NO_COVE_PAINT
+
+
 func _random_paint() -> Color:
 	return Color.from_hsv(randf(), randf_range(0.55, 0.95), randf_range(0.45, 0.92))
 
@@ -2623,8 +2661,9 @@ func _index_of_opponent(opp_name: String) -> int:
 
 func _meet_opponent(opp_name: String) -> int:
 	var index := opponents.size()
-	opponents.append({"id": index, "name": opp_name, "tier": index, "beaten": false, "color": _random_paint()})
+	opponents.append({"id": index, "name": opp_name, "tier": index, "beaten": false})
 	_apply_rival_build(opponents[index], _ladder_row(index))
+	_paint_opponent(opponents[index])
 	return index
 
 
@@ -2794,12 +2833,14 @@ func _opponents_for_save() -> Array:
 		var stored: Variant = opp.get("color", null)
 		if stored is Color:
 			paint = stored
+		var accent := opponent_accent(opp)
 		rows.append({
 			"name": str(opp.get("name", "")),
 			"car_id": str(opp.get("car_id", "")),
 			"car_name": str(opp.get("car_name", "")),
 			"car_file": str(opp.get("car_file", "")),
 			"color": [paint.r, paint.g, paint.b, paint.a],
+			"accent": [accent.r, accent.g, accent.b, accent.a],
 			"accel_scale": float(opp.get("accel_scale", 0.3)),
 			"vmax_scale": float(opp.get("vmax_scale", 0.9)),
 			"shift_time": float(opp.get("shift_time", 0.35)),
@@ -2853,6 +2894,7 @@ func _load_saved_opponents(d: Dictionary) -> void:
 			"car_name": str(row.get("car_name", "Car")),
 			"car_file": str(row.get("car_file", "")),
 			"color": _color_from_save(row.get("color", null), Color(0.8, 0.1, 0.1)),
+			"accent": _color_from_save(row.get("accent", null), NO_COVE_PAINT),
 			"accel_scale": float(row.get("accel_scale", 0.3)),
 			"vmax_scale": float(row.get("vmax_scale", 0.9)),
 			"shift_time": float(row.get("shift_time", 0.35)),
@@ -4910,6 +4952,7 @@ func _opponent_car_record(opp: Dictionary) -> Dictionary:
 	var rec := _build_car_record(model_id, paint, str(opponent_tires(opp).get("id", "")), str(opp.get("engine", "")), str(opp.get("gearbox", "")), parts)
 	rec["bumpers_off"] = bumper_ends(opp.get("bumpers_off", []))
 	rec["hardtop_off"] = bool(opp.get("hardtop_off", false))
+	rec["cove_color"] = opponent_accent(opp)
 	return rec
 
 
@@ -4961,6 +5004,7 @@ func _lose_raced_car() -> void:
 	if str(taken["slot_parts"][SLOT_TIRES]) == NO_PART_ID:
 		taken["slot_parts"][SLOT_TIRES] = str(STOCK_SLOT_PARTS[SLOT_TIRES])
 	var build := {
+		"accent": car_cove_color,
 		"hp": engine_power_hp * final_drive_accel(),
 		"engine_hp": engine_power_hp,
 		"hood_parts": hood,
@@ -5072,7 +5116,7 @@ func _replace_opponent_car(index: int) -> void:
 	if opp.is_empty():
 		return
 	_apply_rival_build(opp, _ladder_row(int(opp.get("tier", index))))
-	opp["color"] = _random_paint()
+	_paint_opponent(opp)
 
 
 func consume_race_fuel(race_type: String = "") -> void:

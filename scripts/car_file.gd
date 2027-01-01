@@ -75,7 +75,12 @@ extends RefCounted
 ## An accent can list `presets`, color schemes the garage paint menu offers in one pick,
 ## like the 1950 Styleline's factory two-tones: each a `name`, the `body` color ([r, g, b];
 ## left out, the body keeps its paint) and the `accent` color ([r, g, b], or "body" for
-## the accent in the body's color, a one-color car).
+## the accent in the body's color, a one-color car). `factory` true makes them all the paint
+## the car came in: the cars in the paper, at the drive-in, and the rivals' are each in one
+## of them and not in any color at all.
+##
+## `model.upholstery` is true when the model's texture marks upholstery that came in the
+## body's color, leather and carpet, in the texels that are paint with no green.
 ##
 ## `model.roof` is for a model whose roof the garage can chop: it has nodes `roof_stock`
 ## and `roof_chopped` (the roof's glass, trim and what hangs inside from it), each with
@@ -103,7 +108,13 @@ extends RefCounted
 ## `turn_signals` places the turn signal lamps on a model that has no `indicator_*` meshes
 ## of its own: `front` and `rear`, each the `position` of the left lamp in the body's space
 ## as for a plate, and `right` the right lamp's when the model is not centered (the mirror
-## of the left across the car's middle if left out).
+## of the left across the car's middle if left out). `lit_only` true is for a model whose
+## `indicator_*` meshes are lamps it has lenses for: they look as they are in the model but
+## when they flash.
+##
+## `air_cleaners` gives the car a stock air cleaner of its own, for an engine that had another
+## in other cars: by the intake's `style` in the parts register, the `model` (nodes named
+## `air_cleaner*`, in the engine's own coordinates) and the `nut` on top, [x, y, z] in inches.
 
 const _PartsRegister := preload("res://scripts/parts_register.gd")
 ## Most points a cove outline may have (car_paint_mask.gdshader's cove_outline).
@@ -195,6 +206,7 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	_parse_engine_lid(root, result)
 	_parse_plates(root, result)
 	_parse_turn_signals(root, result)
+	_parse_air_cleaners(root, result)
 	_parse_driver(root, result)
 	_parse_cameras(root, result)
 	return result
@@ -219,6 +231,7 @@ static func _parse_model(root: Dictionary, result: Dictionary) -> void:
 		"dither_cell": float(body.get("dither_cell", 0.0)),
 		"paintable": bool(body.get("paintable", true)),
 		"paint": _paint_finish(body.get("paint", {})),
+		"upholstery": bool(body.get("upholstery", false)),
 	}
 	# A second paint zone (the Corvettes' side coves): a side-view outline of [z, y] points
 	# in meters, in the car's space, and how far out from the middle its faces lie.
@@ -256,6 +269,7 @@ static func _parse_model(root: Dictionary, result: Dictionary) -> void:
 				"color": Color(float(rgb[0]), float(rgb[1]), float(rgb[2]), 1.0),
 				"finish": _accent_finish(accent as Dictionary, result),
 				"presets": _accent_presets(accent as Dictionary, result),
+				"factory": bool((accent as Dictionary).get("factory", false)),
 			}
 
 
@@ -590,7 +604,10 @@ static func _parse_turn_signals(root: Dictionary, result: Dictionary) -> void:
 	if typeof(signals) != TYPE_DICTIONARY:
 		result.errors.append("Car turn_signals must be an object.")
 		return
+	result.turn_signals["lit_only"] = bool((signals as Dictionary).get("lit_only", false))
 	for end: String in (signals as Dictionary).keys():
+		if end == "lit_only":
+			continue
 		var item: Variant = (signals as Dictionary)[end]
 		if end not in BUMPER_ENDS:
 			result.errors.append("Car turn signal end must be front or rear, not %s." % end)
@@ -604,6 +621,19 @@ static func _parse_turn_signals(root: Dictionary, result: Dictionary) -> void:
 		if block.has("right"):
 			right = _vec3(block["right"])
 		result.turn_signals[end] = {"position": left, "right": right}
+
+
+static func _parse_air_cleaners(root: Dictionary, result: Dictionary) -> void:
+	var block: Variant = root.get("air_cleaners", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		result.errors.append("Car air_cleaners must be an object.")
+		return
+	for style: String in (block as Dictionary).keys():
+		var item: Variant = (block as Dictionary)[style]
+		if typeof(item) != TYPE_DICTIONARY or str((item as Dictionary).get("model", "")).is_empty() or not (item as Dictionary).has("nut"):
+			result.errors.append("Car air cleaner for %s needs a model and a nut." % style)
+			continue
+		result.air_cleaners[style] = {"model": str((item as Dictionary)["model"]), "nut": _vec3((item as Dictionary)["nut"])}
 
 
 static func _parse_driver(root: Dictionary, result: Dictionary) -> void:
@@ -707,6 +737,7 @@ static func _empty_result() -> Dictionary:
 		"engine_lid": {},
 		"plates": {},
 		"turn_signals": {},
+		"air_cleaners": {},
 		"driver": {},
 		"cameras": _default_cameras_copy(),
 		"errors": [],

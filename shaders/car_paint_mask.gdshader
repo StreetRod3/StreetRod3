@@ -46,6 +46,10 @@ uniform float cove_min_x = 0.0;
 // The paint's shade is then the texel's red.
 uniform float use_accent = 0.0;
 uniform vec4 accent_color : source_color = vec4(1.0);
+// Upholstery in the paint's color marked in the same way, for cars whose .car file gives
+// model.upholstery: of the paint's texels, the upholstery's have no green. It is leather and
+// carpet and not paint, so it takes the color with the texture's own shine, whatever the finish.
+uniform float use_upholstery = 0.0;
 // The body paint's finish, chosen in the garage's paint menu (CarFile.PAINT_FINISHES): 0
 // gloss (the car file's own model.paint), 1 matte, 2 primer, 3 metallic, 4 candy, 5 pearl.
 uniform int paint_finish = 0;
@@ -190,6 +194,9 @@ vec4 finish_params(int f) {
 
 void fragment() {
 	vec4 tex = texture(albedo_tex, UV);
+	float cloth = use_upholstery > 0.5 ? clamp(1.0 - tex.g / max(tex.r, 0.004), 0.0, 1.0) : 0.0;
+	// How much of this texel is paint, with paint's finish.
+	float coat = tex.a * (1.0 - cloth);
 	bool cove = in_cove();
 	// The paint's shade from the texture: its color, or its red where the texture marks
 	// an accent.
@@ -199,6 +206,9 @@ void fragment() {
 	if (use_accent > 0.5) {
 		zone = clamp(1.0 - tex.b / max(tex.r, 0.004), 0.0, 1.0);
 		shade = vec3(tex.r);
+	}
+	if (use_upholstery > 0.5) {
+		shade = mix(shade, vec3(tex.r), cloth);
 	}
 	if (dither_cell > 0.0) {
 		shade *= paint_tone();
@@ -211,18 +221,19 @@ void fragment() {
 	float flake_depth = mix(FLAKE_DEPTH[body_f], FLAKE_DEPTH[zone_f], zone);
 	float flake = 0.0;
 	vec3 flake_cell = vec3(0.0);
-	if (flake_depth > 0.0 && tex.a > 0.0) {
+	if (flake_depth > 0.0 && coat > 0.0) {
 		vec3 p = model_pos * FLAKE_SCALE;
 		flake_cell = floor(p);
 		float fade = 1.0 - smoothstep(0.5, 1.0, length(fwidth(p)));
 		// A round speck in its cell, off center by the cell's own amount.
 		vec3 off = vec3(grain_hash(flake_cell + 5.9), grain_hash(flake_cell + 9.4), grain_hash(flake_cell + 2.6)) * 0.4 - 0.2;
 		float speck = step(length(fract(p) - 0.5 - off), 0.3);
-		flake = step(1.0 - FLAKE_SHARE, grain_hash(flake_cell + 3.3)) * speck * fade * tex.a;
+		flake = step(1.0 - FLAKE_SHARE, grain_hash(flake_cell + 3.3)) * speck * fade * coat;
 	}
 	float facing = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
 	vec3 painted = mix(finish_color(body_f, paint_color.rgb * shade, facing), finish_color(zone_f, zone_paint * shade, facing), zone);
 	painted = mix(painted, min(painted * 1.6 + vec3(0.05), vec3(1.0)), flake * step(0.001, flake_depth));
+	painted = mix(painted, paint_color.rgb * shade, cloth);
 	ALBEDO = mix(tex.rgb, painted, tex.a);
 	float metal = 0.05;
 	float rough = 0.82;
@@ -233,13 +244,13 @@ void fragment() {
 		AO = orm.r;
 	}
 	vec4 finish = mix(finish_params(body_f), finish_params(zone_f), zone);
-	METALLIC = mix(metal, finish.x, tex.a);
-	ROUGHNESS = mix(rough, finish.y, tex.a);
-	CLEARCOAT = finish.z * tex.a;
+	METALLIC = mix(metal, finish.x, coat);
+	ROUGHNESS = mix(rough, finish.y, coat);
+	CLEARCOAT = finish.z * coat;
 	CLEARCOAT_ROUGHNESS = finish.w;
 	// Primer has hardly any shine at all.
 	float primer = mix(body_f == 2 ? 1.0 : 0.0, zone_f == 2 ? 1.0 : 0.0, zone);
-	SPECULAR = mix(0.5, 0.2, primer * tex.a);
+	SPECULAR = mix(0.5, 0.2, primer * coat);
 	if (use_normal > 0.5) {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
 		NORMAL_MAP_DEPTH = normal_scale;
@@ -251,7 +262,7 @@ void fragment() {
 		g -= dot(g, NORMAL) * NORMAL;
 		NORMAL = normalize(NORMAL + g * (2.0 * flake_depth * flake));
 	}
-	float vinyl = zone_f == VINYL ? zone * tex.a : 0.0;
+	float vinyl = zone_f == VINYL ? zone * coat : 0.0;
 	if (vinyl > 0.0 && use_normal < 0.5) {
 		// Vinyl's grain, fixed to the car, fading out where a cell is smaller than a pixel;
 		// a material with its own normal map (the Challenger's vinyl top) has its own grain.

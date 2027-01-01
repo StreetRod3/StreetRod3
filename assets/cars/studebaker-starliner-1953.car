@@ -1,0 +1,149 @@
+{
+  "id": "studebaker-starliner-1953",
+  "name": "Studebaker Starliner 1953",
+  "make": "Studebaker",
+  "model": {
+    "path": "res://assets/cars/studebaker-starliner-1953.glb",
+    "position": [0.0, 0.0, 0.0],
+    "height": 1.40044,
+    "ground_clearance": 0.1642,
+    "paint": {
+      "metallic": 0.1,
+      "roughness": 0.12,
+      "clearcoat": 1.0,
+      "clearcoat_roughness": 0.02
+    },
+    "upholstery": true,
+    "accent": {
+      "color": [0.91, 0.878, 0.776],
+      "factory": true,
+      "presets": [
+        {"name": "Nocturne Blue over Maui Blue", "body": [0.439, 0.714, 0.745], "accent": [0.102, 0.157, 0.259]},
+        {"name": "Ivory Mist over Maui Blue", "body": [0.439, 0.714, 0.745], "accent": [0.91, 0.878, 0.776]},
+        {"name": "Olympic Grey over Tahoe Green", "body": [0.345, 0.545, 0.486], "accent": [0.714, 0.729, 0.706]},
+        {"name": "Chippewa Green over Lombard Green", "body": [0.133, 0.259, 0.204], "accent": [0.588, 0.667, 0.502]},
+        {"name": "Lombard Green over Chippewa Green", "body": [0.588, 0.667, 0.502], "accent": [0.133, 0.259, 0.204]},
+        {"name": "Coral Red over Ivory Mist", "body": [0.91, 0.878, 0.776], "accent": [0.745, 0.243, 0.196]},
+        {"name": "Nocturne Blue over Ivory Mist", "body": [0.91, 0.878, 0.776], "accent": [0.102, 0.157, 0.259]},
+        {"name": "Maui Blue over Ivory Mist", "body": [0.91, 0.878, 0.776], "accent": [0.439, 0.714, 0.745]},
+        {"name": "Manchester Maroon over Olympic Grey", "body": [0.714, 0.729, 0.706], "accent": [0.345, 0.078, 0.118]},
+        {"name": "Monterey Beige over Coral Red", "body": [0.745, 0.243, 0.196], "accent": [0.808, 0.745, 0.62]},
+        {"name": "Salem White over Bombay Red", "body": [0.729, 0.078, 0.11], "accent": [0.941, 0.941, 0.918]},
+        {"name": "Velvet Black", "body": [0.063, 0.063, 0.071], "accent": "body"},
+        {"name": "Tahoe Green", "body": [0.345, 0.545, 0.486], "accent": "body"},
+        {"name": "Chippewa Green", "body": [0.588, 0.667, 0.502], "accent": "body"},
+        {"name": "Lombard Green", "body": [0.133, 0.259, 0.204], "accent": "body"},
+        {"name": "Tacoma Grey", "body": [0.439, 0.463, 0.478], "accent": "body"},
+        {"name": "Olympic Grey", "body": [0.714, 0.729, 0.706], "accent": "body"},
+        {"name": "Monterey Beige", "body": [0.808, 0.745, 0.62], "accent": "body"},
+        {"name": "Maui Blue", "body": [0.439, 0.714, 0.745], "accent": "body"},
+        {"name": "Nocturne Blue", "body": [0.102, 0.157, 0.259], "accent": "body"},
+        {"name": "Manchester Maroon", "body": [0.345, 0.078, 0.118], "accent": "body"},
+        {"name": "Ivory Mist", "body": [0.91, 0.878, 0.776], "accent": "body"},
+        {"name": "Coral Red", "body": [0.745, 0.243, 0.196], "accent": "body"},
+        {"name": "Bombay Red", "body": [0.729, 0.078, 0.11], "accent": "body"}
+      ]
+    }
+  },
+  "register": "res://assets/parts/parts.register",
+  "wheels": {
+    "mounts": [
+      {
+        "node": "WheelFrontLeft",
+        "position": [-0.719, 0.357, 1.53],
+        "rotation": [0, 180, 90]
+      },
+      {
+        "node": "WheelFrontRight",
+        "position": [0.719, 0.357, 1.53],
+        "rotation": [0, 180, -90]
+      },
+      {
+        "node": "WheelBackLeft",
+        "position": [-0.706, 0.357, -1.53],
+        "rotation": [0, 180, 90]
+      },
+      {
+        "node": "WheelBackRight",
+        "position": [0.706, 0.357, -1.53],
+        "rotation": [0, 180, -90]
+      }
+    ]
+  },
+  "parts": {
+    "engine": "stude-232",
+    "transmission": "gb_man3",
+    "wheels": "wheel-starliner"
+  },
+  "options": {
+    "transmissions": ["gb_man3", "gb_auto3"],
+    "hot_rod": {
+      "chance": 0.2,
+      "engines": ["stude-289", "stude-289", "stude-r4"],
+      "transmissions": ["gb_man3", "gb_man4"]
+    }
+  },
+  "air_cleaners": {
+    "stude-2bbl": {
+      "model": "res://assets/parts/air-cleaner-starliner.glb",
+      "nut": [-0.4, 0.0, 18.6]
+    }
+  },
+  "driver": {
+    "position": [0.292, 1.16, -0.32]
+  },
+  "cameras": {
+    "far": {
+      "position": [0.0, 2.6, -10.4],
+      "pitch": -14.0,
+      "fov": 68.0
+    },
+    "close": {
+      "position": [0.0, 1.9, -6.3],
+      "pitch": -10.0,
+      "fov": 70.0
+    },
+    "cockpit": {
+      "position": [0.292, 1.195, -0.32],
+      "pitch": -2.0,
+      "fov": 72.0
+    },
+    "bumper": {
+      "position": [0.0, 0.55, 2.6],
+      "pitch": -1.0,
+      "fov": 72.0
+    }
+  },
+  "bumpers": {
+    "front": {
+      "node": "bumper_front",
+      "mass": 20.0
+    },
+    "rear": {
+      "node": "bumper_rear",
+      "mass": 20.0
+    }
+  },
+  "chassis": {
+    "mass": 1415,
+    "wheelbase": 3.061,
+    "cg_height": 0.52,
+    "front_axle_fraction": 0.44,
+    "max_steer_deg": 32
+  },
+  "turn_signals": {
+    "lit_only": true
+  },
+  "plates": {
+    "front": {
+      "position": [0.0, 0.428, 2.418],
+      "normal": [0.0, 0.23, 0.973],
+      "bumper": true
+    },
+    "rear": {
+      "position": [0.0, 0.4547, -2.6035],
+      "normal": [0.0, -0.122, -0.9925],
+      "bumper": true
+    }
+  }
+}

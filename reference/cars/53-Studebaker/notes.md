@@ -157,6 +157,8 @@ The factory colors for 1953 Commanders, from `paintcolors.pdf` ([Rock River Vall
 | Bombay Red | Cook | 8650 |
 | Salem White (two-tone cars only) | Cook | 8653 |
 
+The colors in the game (`assets/cars/studebaker-starliner-1953.car`) were picked by eye to fit the names. The photos helped with a few: `green-rear.png` for Tahoe Green under Olympic Grey, `aqua-rear.png` for Maui Blue under Nocturne Blue, and `red-side.png` for Bombay Red under Salem White. Those pairings are a guess from the looks of the cars, as no photo names its paint.
+
 The two-tone pairs:
 
 | Upper | Lower | Sales no. | Production no. |
@@ -180,6 +182,10 @@ The two-tone pairs:
 - Left out: the trunk's inside with the spare, and every piece no camera around, under, or in the closed car can see. The game has no open trunk, and its hood screen draws a bay of its own.
 - How far a surface may come from the full one: 0.8 mm for paint, roof, and small badges, 1.2 mm for the larger trim, 0.5 mm for the dash and steering wheel, 2.2 mm for the rest of the cabin, 5 mm underneath, and 6 mm in the engine bay.
 - The seats' 418 stitches are flat dashes.
+- `tools/starliner_paint.py`, which it ends with, puts the plain colors in one palette picture that marks the paint, the roof, and the upholstery, and sets the four turn signal lamps apart.
+- The car file's `height` is 1.40044, not the model's 1.294 m, because the loader measures the gauge needles where their own points are. With it the car is drawn its real size; change it if the needles or the body change (`tests/factory_paint_test.gd` checks).
+- Building it again does not give the same file to the byte: what the cameras can see is sampled, so about 1,300 of the triangles behind or under other pieces (the dots of the sill plates under the doors, mostly) may stay or go.
+- `review/in-game.png` has it in the garage, at the drive-in, in a race, and under the hood.
 
 The wheel and tire have light copies too, 25,054 triangles together instead of 118,454, turned from the same outlines in fewer steps by `tools/starliner_wheel_light.py` (`review/wheel-game-version.png`, full above). The full ones are in `full/`, where `tools/make_wheels.py starliner` and `tools/make_tires.py 7.10-15` write them.
 

@@ -64,6 +64,15 @@
       "car_file": "res://assets/cars/studebaker-champion-1950.car"
     },
     {
+      "id": "studebaker-starliner-1953",
+      "name": "1953 Studebaker Starliner",
+      "price": 1150,
+      "vmax": 178.0,
+      "hp": 165.0,
+      "color": [0.439, 0.714, 0.745, 1.0],
+      "car_file": "res://assets/cars/studebaker-starliner-1953.car"
+    },
+    {
       "id": "chevy-impala-1967",
       "name": "1967 Chevy Impala",
       "price": 1100,

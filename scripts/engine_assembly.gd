@@ -2132,6 +2132,8 @@ var _mats: Dictionary = {}
 var _spec_on: bool = false
 var _spec_engine: Dictionary = {}
 var _spec_slots: Dictionary = {}
+## The rival's car's own stock air cleaners (car file `air_cleaners`).
+var _spec_cleaners: Dictionary = {}
 
 
 func _init() -> void:
@@ -2147,6 +2149,8 @@ func show_spec(engine: Dictionary, slots: Dictionary) -> void:
 	_spec_on = true
 	_spec_engine = engine
 	_spec_slots = slots
+	var path := str(GameState.hood_peek.get("car_file", ""))
+	_spec_cleaners = CarFile.load_path(path).get("air_cleaners", {}) if not path.is_empty() else {}
 
 
 ## A point of the flathead in inches as engine units.
@@ -2694,11 +2698,16 @@ func _sb_stock_cleaner() -> bool:
 
 
 ## The stock air cleaner of the intake on, on an engine whose intakes have one each
-## (`SmallBlock.cleaners`); empty with another cleaner on.
+## (`SmallBlock.cleaners`); empty with another cleaner on. A car with one of its own for that
+## intake (car file `air_cleaners`) has that, and its `model`.
 func _sb_own_cleaner() -> Dictionary:
 	if str(_view_part(GameState.SLOT_AIR_CLEANER).get("style", "stock")) != "stock":
 		return {}
-	return _sb().cleaners.get(str(_view_part(GameState.SLOT_INTAKE).get("style", _sb().stock_intake)), {})
+	var intake := str(_view_part(GameState.SLOT_INTAKE).get("style", _sb().stock_intake))
+	var of_car: Dictionary = _spec_cleaners if _spec_on else GameState.car_spec.get("air_cleaners", {})
+	if of_car.has(intake):
+		return {"nuts": [of_car[intake]["nut"]], "model": of_car[intake]["model"]}
+	return _sb().cleaners.get(intake, {})
 
 
 ## Whether the six's own cleaner is the one on: the stock cleaner on its one carburetor (on
@@ -3709,7 +3718,7 @@ func _build_sbc_cleaner(rig: Node3D, pad: Vector3) -> void:
 	if not own.is_empty():
 		# The one that goes with the intake, in its model. The hood screen draws the wing nuts.
 		var from := str(_sb().intakes.get(str(_view_part(GameState.SLOT_INTAKE).get("style", _sb().stock_intake)), _model_path()))
-		_add_model_filtered(rig, from, func(n: String) -> bool: return _begins_any(n, _SB_NODES_CLEANER) and (all_bolts or not n.begins_with("air_cleaner_wingnut")))
+		_add_model_filtered(rig, str(own.get("model", from)), func(n: String) -> bool: return _begins_any(n, _SB_NODES_CLEANER) and (all_bolts or not n.begins_with("air_cleaner_wingnut")))
 		if own.has("badge"):
 			_add_badge(rig, fh(own["badge"]))
 		return

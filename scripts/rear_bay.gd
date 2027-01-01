@@ -48,7 +48,7 @@ func build(crank_y: float, peek: Dictionary) -> void:
 		var path := str(peek.get("car_file", ""))
 		car.set(&"preview_plate", str(peek.get("plate", "")))
 		var paint: Color = peek.get("color", Color.WHITE)
-		if not bool(car.call(&"prepare_preview", path, paint, Color(0, 0, 0, 0), GameState.bumper_ends(peek.get("bumpers_off", [])), bool(peek.get("hardtop_off", false)))):
+		if not bool(car.call(&"prepare_preview", path, paint, peek.get("accent", GameState.NO_COVE_PAINT), GameState.bumper_ends(peek.get("bumpers_off", [])), bool(peek.get("hardtop_off", false)))):
 			push_warning("Rival car failed to load: %s" % path)
 			car.free()
 			car = null

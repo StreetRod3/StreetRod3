@@ -297,6 +297,7 @@ func _show_car_preview(car_id: String) -> void:
 	var car_name := str(car.get("name", "Car"))
 	var path := str(car.get("car_file", ""))
 	var paint := GameState.newspaper_color(car_id)
+	var accent := GameState.newspaper_accent(car_id)
 	_open_preview_overlay()
 	if path.is_empty() or not FileAccess.file_exists(path):
 		_preview_frame.visible = false
@@ -308,7 +309,7 @@ func _show_car_preview(car_id: String) -> void:
 			_preview_frame.visible = false
 			_preview_caption.text = "Couldn't open the photograph."
 			return
-		var prepared: Variant = pivot.call(&"prepare_preview", path, paint)
+		var prepared: Variant = pivot.call(&"prepare_preview", path, paint, accent)
 		if not bool(prepared):
 			pivot.free()
 			_preview_frame.visible = false
@@ -316,7 +317,7 @@ func _show_car_preview(car_id: String) -> void:
 			return
 		_preview_mount.add_child(pivot)
 		_preview_pivot = pivot
-	elif not bool(_preview_pivot.call(&"preview_listing", path, paint)):
+	elif not bool(_preview_pivot.call(&"preview_listing", path, paint, [] as Array[String], false, accent)):
 		_preview_frame.visible = false
 		_preview_caption.text = "%s — no photograph with this ad." % car_name
 		return
