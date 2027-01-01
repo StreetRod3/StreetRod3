@@ -91,6 +91,19 @@ The engine bay is in `tools/starliner_bay.py`, and `review/engine-bay.png` has i
 - The engine, coil, hoses and battery cables are left out, because they come with whichever engine the car has, and so are the battery's brand name and the Hyman car's later alternator.
 - The radiator with its shroud and the battery are nodes of their own.
 
+## The trunk
+
+The trunk is in `tools/starliner_trunk.py`, and `review/trunk.png` has it beside its sources: two Hyman photos taken from one spot (`photos/hyman-trunk.png`, `-spare.png`) and the brochure's open trunk (`photos/brochure-trunk.png`).
+
+- The camera was solved from the edge of the lid's opening and the two rings of the spare, whose 15 in rim gives the scale. The rings fit to about half a pixel, and the opening to about 0.2 in.
+- The floor is a basin: flat over the fuel tank, and climbing over the frame rails at the sides and the cross member ahead. It used to be drawn raised all the way across, so the floor pan seen from below changed with it.
+- The seal sits about 2 in above the lid's lower edge, on a riser inside the lid.
+- The spare is the plain steel wheel without its disc, with three slots, four gaps at the rim and a cup and bolt to hold it down. The jack on the passenger's side is clamped with a wing nut, as the parts catalog lists it (group 1812), with its base by the lock.
+- The closed lid clears the spare by about 0.6 in.
+- The far corner of the spare runs about 4 in into the floor where that climbs over the passenger's rail, out of sight under the tire. Leaning the spare enough to clear it no longer fits the photo and meets the lid. The likeliest cause is that the frame hangs about 2 in too high, which is also what the cabin floor says (see "Underneath").
+- The inside of the lid follows the brochure, which shows a sedan. What its hinge arms look like under the deck, and where the springs hook on, is not in any photo.
+- The mat's larger folds are there but softer than the real ones, and the sprayed deadener on the wheel housings is smoother than the real coating.
+
 ## Wheels and tires
 
 `tools/make_wheels.py starliner` and `tools/make_tires.py 7.10-15` make them, and `review/wheel.png` has them beside the photos.

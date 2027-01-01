@@ -32,6 +32,7 @@ import make_starliner_grille as grille  # noqa: E402
 import starliner_bay as bay  # noqa: E402
 import starliner_interior as interior  # noqa: E402
 import starliner_shape as shape  # noqa: E402
+import starliner_trunk as boot  # noqa: E402
 import starliner_under as under  # noqa: E402
 from challenger_interior import blob, grid_tris, prism, revolve, rounded_rect, tube  # noqa: E402
 from impala_dash import FACE_LIFT, NEEDLE_LIFT, face_mesh, pod_basis  # noqa: E402
@@ -59,7 +60,7 @@ MATERIALS = {
     'reflector': ((0.74, 0.69, 0.59), 1.0, 0.35, 1.0),
     'white': ((0.86, 0.86, 0.83), 0.0, 0.4, 1.0),
     'red': ((0.42, 0.006, 0.010), 0.0, 0.12, 1.0),
-} | interior.MATERIALS | under.MATERIALS | bay.MATERIALS
+} | interior.MATERIALS | under.MATERIALS | bay.MATERIALS | boot.MATERIALS
 
 ## Openings, drawn in the view named; y is up in all of them.
 SCREEN = [(0, 44.1), (6, 43.95), (12, 43.5), (18, 42.95), (24, 42.15), (25.9, 41.95), (26.3, 42.6), (25.8, 46.0), (24.95, 49.8), (24.35, 51.9), (23.5, 52.75),
@@ -215,6 +216,7 @@ class Car:
         self.parts = {}
         self.frames = {}        # a node that turns: its origin and axes
         self.pods = []
+        self.prints = []        # meshes with a picture that repeats: name, triangles, normals, uv, PNG, roughness
         self.raised, self.script = raised, script
 
     def add(self, key, *meshes, both=False):
@@ -266,10 +268,11 @@ def split(v, t, *values):
     return cut(v, t, d)
 
 
-def panel(car, key, v, t, d_of, depth=0.7, way=None, gap=GAP, lined=True):
+def panel(car, key, v, t, d_of, depth=0.7, way=None, gap=GAP, lined=True, dark=True):
     """Takes a panel out of a mesh, a gap all round it, and gives both sides an edge that
     turns in. d_of(points) is positive inside the panel. Returns what is left, which gets no dark
-    lining when it is not `lined`, for where something else is behind its edge."""
+    lining when it is not `lined`, for where something else is behind its edge. Without `dark`
+    neither side does."""
     d = d_of(v)
     piece, _ = cut(v, t, d - gap)
     _, rest = cut(v, t, d + gap)
@@ -277,7 +280,7 @@ def panel(car, key, v, t, d_of, depth=0.7, way=None, gap=GAP, lined=True):
     for mesh, name in ((piece, key), (rest, 'paint')):
         for p, n, closed in car.openings(*mesh, lambda q: np.abs(d_of(q)) < gap * 1.6):
             car.add(name, wall(p, -depth * n, closed), both=True)
-            if lined or name == key:
+            if dark and (lined or name == key):
                 car.add('dark', wall(p - depth * n, -0.5 * n, closed), both=True)
     return rest
 
@@ -383,7 +386,7 @@ def shell(car):
     door = rounded(DOOR, 0.5)
     rest = panel(car, 'door:paint', v, t, lambda q: np.minimum(inside(q[:, 2], q[:, 1], door), q[:, 0] - 18))
     rest = panel(car, 'hood:paint', *rest, hood, depth=0.2, gap=0.14, lined=False)
-    rest = panel(car, 'trunk:paint', *rest, trunk)
+    rest = panel(car, 'trunk:paint', *rest, trunk, depth=0.3, dark=False)
     vent = rounded_rect(VENT[2], VENT[3], 1.0) + VENT[:2]
     rest = panel(car, 'paint', *rest, lambda q: np.minimum(inside(q[:, 2], q[:, 1], vent), q[:, 0] - 25))
     # The fuel door is on the driver's side only.
@@ -997,6 +1000,7 @@ def assemble():
     cabin(car)
     under.build(car)
     bay.build(car, HOOD_SIDE)
+    boot.build(car, trunk, GAP)
     return car
 
 
@@ -1063,6 +1067,10 @@ def write(dst, car):
     needle = len(names)
     extra.append({'name': 'needle', 'doubleSided': True, 'emissiveFactor': [0.22, 0.17, 0.08], 'pbrMetallicRoughness': {'baseColorFactor': [0.83, 0.72, 0.42, 1.0], 'metallicFactor': 0.0, 'roughnessFactor': 0.4}})
     turned = quaternion(pod_basis(np.array([0.0, 0.0, 1.0])))
+    for name, tris, nrm, uv, picture, dull in car.prints:
+        images.append({'bufferView': raw_view(picture), 'mimeType': 'image/png', 'name': name})
+        extra.append({'name': name, 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': {'index': len(images) - 1}, 'metallicFactor': 0.0, 'roughnessFactor': dull}})
+        roots.append(flat(name, np.asarray(tris) * INCH, nrm, uv, needle + len(extra) - 1))
     for pod, center, radius, picture, hands in car.pods:
         kids = []
         if picture:

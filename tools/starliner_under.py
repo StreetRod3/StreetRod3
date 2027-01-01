@@ -54,6 +54,12 @@ PAN_HALF = 27.6
 ## Inside the back seat the pan climbs over the frame, then drops to the trunk's floor.
 KICK = line((-28.5, PAN), (-31, 11.6), (-35, 13.9), (-39, 15.1), (-43, 17.2), (-47, 19.9), (-50.5, 23.2), (-53.4, 26.6), (-55.5, 28.3), (-59, 28.9), (-63, 29.0), (-67.5, 28.3), (-72, 26.4), (-76, 24.3), (-80, 21.9), (-84, 20.8), (-88, 20.3), (-104, 20.2))
 CARPET_END = -29.0
+## The trunk's floor is a basin: flat over the tank, up over the cross member ahead of it, and up over the
+## rails to either side, where it meets the wheel housings at BASIN_X.
+BASIN_X = line((-98, 31.5), (-90, 29.0), (-86, 26.6), (-84, 24.9), (-83, 23.6), (-82, 22.3), (-80, 20.6), (-78, 19.75), (-76, 19.5), (-74, 19.3), (-72, 19.1), (-69, 18.85), (-65.5, 18.5), (-61, 18.0), (-55, 17.7))
+BASIN_Y = line((-90, 20.3), (-88, 20.35), (-86, 20.6), (-84, 21.4), (-83, 22.1), (-82, 22.9), (-80, 24.0), (-78, 25.0), (-76, 26.0), (-74, 26.8), (-72, 27.4), (-69, 28.3), (-65.5, 28.8), (-61, 29.0), (-55, 28.6))
+BASIN_FRONT = line((-98, 20.3), (-75.2, 20.3), (-73.6, 20.8), (-70, 23.9), (-67.5, 26.3), (-65.5, 27.7), (-63.5, 28.3), (-60.5, 28.5), (-55, 28.3))
+BASIN_IN = line((-98, 30), (-90, 26.0), (-87, 19.5), (-85, 17.1), (-80, 15.6), (-74, 14.2), (-70, 13.7), (-60, 13.5))      # where its sides start up
 REAR_WELL = np.array([(-44.8, 11.9), (-44.7, 15.5), (-45.3, 20.5), (-47.4, 25.0), (-51.2, 28.7), (-56, 30.8), (-61, 31.2), (-67, 30.2), (-72.3, 27.2), (-76.4, 22.6), (-79.4, 17.6), (-81.6, 13.2)])
 FRONT_WELL = np.array([(40.3, 11.9), (40.4, 16.5), (41.6, 22.0), (44.8, 27.0), (49.6, 30.3), (55.5, 31.9), (62, 32.0), (68, 30.4), (73, 27.2), (76.4, 22.6), (77.8, 17.5), (78.2, 13.4)])
 REAR_IN = 22.35
@@ -153,6 +159,16 @@ def frame(car):
     add(tube(np.c_[RAIL_IN(run) - 0.35, RAIL_TOP(run) - RAIL_DEEP(run) + 0.9, run], 0.16, 8))
 
 
+def basin(x, z):
+    """The top of the trunk's floor."""
+    x, z = np.broadcast_arrays(np.abs(np.asarray(x, float)), np.asarray(z, float))
+    k = np.clip((x - BASIN_IN(z)) / np.maximum(BASIN_X(z) - BASIN_IN(z), 0.5), 0, 1)
+    front, side = BASIN_FRONT(z), BASIN_Y(z)
+    up = 20.3 + (side - 20.3) * (k * 0.75 + 0.25 * k * k * (3 - 2 * k))
+    h = np.clip(0.5 + (up - front) / 2.4, 0, 1)          # the two slopes run together in a soft valley
+    return front * (1 - h) + up * h + 1.2 * h * (1 - h) * np.clip((np.maximum(up, front) - 20.3) / 2, 0, 1)
+
+
 def pan_y(x, z):
     """The underside of the floor: the carpet's shape half an inch down, and the kick-up."""
     low = np.interp(z, [-44, 24, 27, 38, 40.3], [PAN, PAN, PAN + 1.1, 22.0, 23.5])
@@ -160,7 +176,8 @@ def pan_y(x, z):
     y = low + np.maximum(top - 0.5 - low, 0) * k
     # Beads pressed down into it, fore and aft.
     bead = sum(np.clip(1 - ((np.abs(x) - c) / 0.9) ** 2, 0, 1) for c in (11.5, 14.6, 24.4)) * np.clip((21.5 - z) / 1.5, 0, 1) * np.clip((z + 33) / 1.5, 0, 1)
-    return np.maximum(y - 0.30 * bead, KICK(z))
+    k = np.clip((-np.asarray(z, float) - 55.5) / 2.0, 0, 1)
+    return np.maximum(y - 0.30 * bead, KICK(z) * (1 - k) + (basin(x, z) - 0.10) * k)
 
 
 def skin_x(z, y, inset=0.30):
@@ -198,7 +215,8 @@ def pan(car):
     z = np.linspace(-76.4, -84, 9)
     top = KICK(z)
     out = np.maximum(skin_x(z, top, 0.5), REAR_IN + 0.1)
-    car.add('undercoat', tiles([np.c_[np.linspace(REAR_IN, o, 12), np.full(12, y), np.full(12, q)] for q, y, o in zip(z, top, out)]), both=True)
+    first = np.maximum(pan_y(np.full(9, REAR_IN), z), top)
+    car.add('undercoat', tiles([np.c_[np.linspace(REAR_IN, o, 12), np.linspace(f, y, 12), np.full(12, q)] for q, f, y, o in zip(z, first, top, out)]), both=True)
     # The sills, closed underneath.
     z = np.linspace(40.3, -44.8, 60)
     foot = skin_x(z, 12.2, 1.1)

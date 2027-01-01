@@ -34,3 +34,6 @@ The scripts that worked out where each photo was taken from, and checked the mod
 | `bay/bayonly.py`, `bv.py`, `pairv.py` | Build the bay by itself in a few seconds and name anything that comes through the body, render a car from the photos' cameras with the game's 232 in it, and put the renders beside the photos |
 | `bay/eng.py`, `fan.py`, `tall.py` | The 232 in inches, how far it stays from the shroud, and what of it stands above the closed hood |
 | `bay/arch.py`, `poke.py` | What shows when looking up into a front wheel arch, and any cabin or door trim that comes through the body's skin |
+| `trunk/cam.py`, `rings.py`, `split.py`, `solve4.py`, `s6.py` | The camera of the two trunk photos: the lid opening's edge, the spare's rings traced, and the solves in the order they were made. `s6.py` is the last, and its third answer is `cam.json`. Run these from `trunk/` |
+| `trunk/ray.py`, `read3.py` | Points on that photo read in inches where they meet a known plane |
+| `trunk/only.py`, `tv.py`, `clash.py` | Build the trunk by itself in a few seconds, render it from the photo's camera or with the lid up, and find where the spare, frame, tank and lid meet the floor or each other |
