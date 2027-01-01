@@ -1,0 +1,6 @@
+- `plates/plate-*.png`: the 1953 Studebaker chassis parts catalog, `reference/cars/53-Studebaker/1953-studebaker-shop-manual.pdf` (1953studebaker.com)
+- `plates/automatic-1954-55-*.png`: https://studebaker-info.org/Tech/Transmission/DG/DG200/DG200x0217/dg200x0217.html
+- `plates/automatic-encyclopedia-*.jpg`: https://studebaker-info.org/Tech/Diagrams/stx.html (Automotive Encyclopedia, 1954)
+- `photos/t86*.jpg`: https://terryhowe.github.io/JeepTech/transmission/factory/t86
+- `photos/t85*.jpg`, `photos/t851a.jpg`: https://www.studebaker-info.org/Tech/Transmission/T85/t85.html
+- The gearbox on a whole engine: `../studebaker-v8/Studebaker-V8-image.jpg`, and in color `../studebaker-v8/Studebaker-1955-*.jpg`
