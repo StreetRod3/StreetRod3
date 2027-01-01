@@ -12,7 +12,7 @@ From the back page of the 1953 brochure, for the coupes:
 | Width | 71 in | 72.5 in over everything |
 | Height | 56 1/4 in loaded | 57.4 in, standing empty as in the photos |
 | Wheelbase | 120 1/2 in | 120 1/2 in |
-| Tires | 7.10 x 15 | not made yet |
+| Tires | 7.10 x 15 | 7.10 x 15, 28.2 in tall |
 
 The brochure also gives the engine 120 hp at 4,000 rpm and 7.0 to 1 compression, and rear axles of 4.09 (standard), 4.55 (overdrive), and 3.54 (Automatic Drive).
 
@@ -56,7 +56,7 @@ The interior is in `tools/starliner_interior.py`. Its measurements come from two
 - Below the bright strip the dash slopes back toward the firewall, 0.85 in for each inch down, to a foot at 33 in up. The speaker, the ashtray and the glove box's seams are plain and square on that slope.
 - The wheel is about 17 in across, leans 19 degrees, and is dished so that the hub sits an inch ahead of the rim. It has three spokes and a half horn ring. The Hyman car is an automatic; the model has the manual's lever on the same column, without the P N D L R window.
 - The seats' pleats are nearly flat, 2.05 in apart, with narrow seams. The front seat has two backs, about 6 in thick at the door with a stitched seam round the face and a dark groove behind it, where the padded front meets the shell. They are built alike, with level tops and big round shoulders, but not equally wide: about 20.5 in for the driver's and 27.4 in for the passenger's, with 1.6 in between, so the gap is 3.5 in to the driver's side of the middle. A cloth seat photographed straight on (`photos/fabric-front-seat-straight.png`) measures 44 to 56, and the Hyman photo gives the same when both backs are solved as one construction. An even split can be made to fit that photo too, but only with a driver's back that is twisted and lower at its inner end.
-- The passenger's back is pleated right over the top. The driver's has a pleated panel 11 in wide under an arch, in the middle of the back, and the panel lies nearly flat down in a hollow, one to two inches below the plain leather round it. That shows in the Hyman car, where evenly spaced seams all land on one flat surface, and plainly in `photos/black-driver-seat-back.png`. `review/front-seat.png` has the seat by itself and is newer than `review/interior.png`.
+- The passenger's back is pleated right over the top. The driver's has a pleated panel 11 in wide under an arch, in the middle of the back, and the panel lies nearly flat down in a hollow, one to two inches below the plain leather round it. That shows in the Hyman car, where evenly spaced seams all land on one flat surface, and plainly in `photos/black-driver-seat-back.png`. `review/front-seat.png` has the seat by itself.
 - The backs are plump. Face and back meet in one round over the top with no flat between, the upper corners at the doors are a round of about 3 in, and the sides puff out as far as the groove, with a plain band behind it. The faces roll into the sides with no edge; the stitching sits part way round the curve and turns back over the shoulder to the groove.
 - In the photo the passenger's back leans about an inch further back than the driver's. The model has it so.
 - The driver's pleats are 2.0 in apart, solved separately from the cushion's 2.05, and the panel and the leather round it both puff up from the seam between them. The arch sits about 2 in toward the door from the middle of the back; the black car's photos, from another side, have it in the same place. That car's driver's back is tipped further back than its passenger's, which the Hyman car's is not.
@@ -64,6 +64,16 @@ The interior is in `tools/starliner_interior.py`. Its measurements come from two
 - The sill plates are punched with staggered dots and STUDEBAKER in spaced letters, which reads from outside on both sides. Each kick panel has a creased flap with a black knob over its vent.
 - The back seat's armrest is a flat pad overhanging a curved pedestal, with a chrome ashtray in the step at its foot.
 - The door panels are pleated on a slant, with a light panel let in at the upper rear, edged in chrome.
+
+## Wheels and tires
+
+`tools/make_wheels.py starliner` and `tools/make_tires.py 7.10-15` make them, and `review/wheel.png` has them beside the photos.
+
+- The parts catalog gives the Commander a 15 x 5.00K steel wheel and the chrome disc AC-2314 (group 1409-1D). The Hyman car wears the wire covers, AC-2425, so the disc follows the square-on `photos/white-wheel.png` and the two red cars instead.
+- Measured on photos as shares of the painted rim's radius, the disc is 0.896 and its gold center 0.238; the model is 0.907 and 0.237. The whitewall's outer edge is 1.406 on the Hyman car and 1.338 on the white-wheel car; the model follows the Hyman car at 1.405.
+- The disc is a ring dished back to the foot of a tall cone, about 31 degrees, with a shallow gold dish set in its end. The reflections give the dish away: they are upside down in it. The cone's height is the least certain part. Nobody photographed it from the side up close, and two small rear quarter photos put the gold center about 2 in out past the rim. The catalog's drawing makes it nearer 3, but exaggerates.
+- The rim is body color and has its own material, `body paint`, for the game to repaint.
+- The tire is the Hyman car's Firestone: 128 gashes across the shoulder, counted from `photos/hyman-wheel.png`, a whitewall a little proud of the black, and ribs with sawtooth grooves. Firestone's lettering is left off. The tread's middle does not show in any photo, so its ribs are typical of the period and not copied.
 
 ## Decisions (2026-12-30)
 

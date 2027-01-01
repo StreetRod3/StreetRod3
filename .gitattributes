@@ -26,6 +26,10 @@ resources/tires/tire-145-93r15.sc filter=lfs diff=lfs merge=lfs -text
 assets/cars/syrena-sport-1960.glb filter=lfs diff=lfs merge=lfs -text
 assets/parts/wheel-syrena-15x4.glb filter=lfs diff=lfs merge=lfs -text
 resources/wheels/wheel-syrena-15x4.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/wheel-starliner-15x5.glb filter=lfs diff=lfs merge=lfs -text
+resources/wheels/wheel-starliner-15x5.sc filter=lfs diff=lfs merge=lfs -text
+assets/parts/tire-710-15.glb filter=lfs diff=lfs merge=lfs -text
+resources/tires/tire-710-15.sc filter=lfs diff=lfs merge=lfs -text
 assets/parts/wheel-steel-15x7.glb filter=lfs diff=lfs merge=lfs -text
 resources/wheels/wheel-c1-15x7.sc filter=lfs diff=lfs merge=lfs -text
 resources/wheels/wheel-steel-15x7.sc filter=lfs diff=lfs merge=lfs -text

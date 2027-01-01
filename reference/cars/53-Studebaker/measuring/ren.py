@@ -1,5 +1,5 @@
 import bpy,sys,math
-from mathutils import Vector
+from mathutils import Vector,Matrix
 src,out,views,res=sys.argv[sys.argv.index('--')+1:][:4]
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src)
 if not __import__('os').environ.get('PLAIN'):      # the lamp's lens as real glass, which bends what is behind it
@@ -26,11 +26,15 @@ def rev(prof,at,sgn,material,n=72):   # stand-in wheels: profile (radius, outwar
     vs=[(at[0]+sgn*h*I,at[1]+r*I*math.cos(a*2*math.pi/n),at[2]+r*I*math.sin(a*2*math.pi/n)) for r,h in prof for a in range(n)]
     fs=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(prof)-1) for i in range(n)]
     me=bpy.data.meshes.new('w'); me.from_pydata(vs,[],fs); o=bpy.data.objects.new('w',me); s.collection.objects.link(o); me.materials.append(material); me.shade_smooth()
-for x in (1,-1):
-    for z,t in ((60.25,28.3),(-60.25,27.8)):
-        at=(x*t*I,-z*I,14.1*I)
-        rev([(7.4,-3.3),(10,-3.6),(12.6,-3.4),(13.8,-2.7),(14.1,-1.5),(14.1,1.5),(13.8,2.7),(13.2,3.2)],at,x,rub); rev([(13.2,3.2),(12.4,3.5),(10.5,3.65),(8.8,3.3),(7.9,2.7)],at,x,ww); rev([(7.9,2.9),(7.6,3.0),(7.3,2.6)],at,x,ch)
-        rev([(7.5,2.5),(7.2,2.9),(6.6,2.7),(6.2,2.5),(4.0,3.3),(1.9,4.1)],at,x,ch); rev([(1.9,4.1),(1.7,4.5),(1.0,4.7),(0.01,4.75)],at,x,au); rev([(7.4,2.4),(0.01,0)],at,x,dk)
+# the real wheels and tires, outboard toward -x in their files
+for n in ('wheel-starliner-15x5','tire-710-15'):
+    old=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath='../../../../assets/parts/'+n+'.glb'); new=[o for o in bpy.data.objects if o not in old and o.type=='MESH']
+    for o in new:
+        base=o.matrix_world.copy()
+        for x in (1,-1):
+            for z,t in ((60.25,28.3),(-60.25,27.8)):
+                c=o.copy(); s.collection.objects.link(c); c.matrix_world=Matrix.Translation((x*t*I,-z*I,(14.1-.05)*I))@Matrix.Rotation(math.pi if x>0 else 0,4,'Z')@base
+        bpy.data.objects.remove(o)
 def box(loc,sz,m): bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.scale=sz; o.data.materials.append(m)
 for loc,sz,en in (((3,-5,5),3.5,330),((-5,-1,4),3.5,190),((2,6,4),3.5,260)):
     l=bpy.data.lights.new('a','AREA'); l.energy=en; l.size=sz; o=bpy.data.objects.new('a',l); s.collection.objects.link(o); o.location=loc; o.rotation_euler=(Vector((0,0,.5))-Vector(loc)).to_track_quat('-Z','Y').to_euler()
