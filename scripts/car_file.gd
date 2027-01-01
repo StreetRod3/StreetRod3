@@ -102,6 +102,10 @@ extends RefCounted
 ## `model.upholstery` is true when the model's texture marks upholstery that came in the
 ## body's color, leather and carpet, in the texels that are paint with no green.
 ##
+## `model.no_shadow` lists nodes of the model that cast no shadow, for what sits inside the
+## body's own: a shadow costs as much to draw as the part does, and more in the sun. They are
+## still drawn.
+##
 ## `model.roof` is for a model whose roof the garage can chop: it has nodes `roof_stock`
 ## and `roof_chopped` (the roof's glass, trim and what hangs inside from it), each with
 ## `<that>_vinyl` and `<that>_smooth` under it, the vinyl top and a smooth painted roof.
@@ -254,6 +258,7 @@ static func _parse_model(root: Dictionary, result: Dictionary) -> void:
 		"paintable": bool(body.get("paintable", true)),
 		"paint": _paint_finish(body.get("paint", {})),
 		"upholstery": bool(body.get("upholstery", false)),
+		"no_shadow": _strings(body.get("no_shadow", [])),
 	}
 	# A second paint zone (the Corvettes' side coves): a side-view outline of [z, y] points
 	# in meters, in the car's space, and how far out from the middle its faces lie.

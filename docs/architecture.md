@@ -204,6 +204,10 @@ An accent (`model.accent`) with `factory` true makes its `presets` the paint the
 - **Rims.** A wheel model's faces whose material is named `body paint` take the color of the car it is on.
 - The Starliner has all three. `tools/starliner_paint.py` makes its palette.
 
+### Parts without a shadow
+
+A car file's `model.no_shadow` lists nodes of its model that are drawn but cast no shadow. The sun draws everything that casts one again, up to several times over, so it is worth it for anything inside the body's own shadow. `car_vehicle_visual.gd` applies it to every car shown from its file, the rival's and traffic included. The Starliner lists its underside and engine bay: 66,000 fewer triangles a frame in a race against another one, and 50,000 in the city, out of 773,000 and 1,576,000, with no change to see. Most other cars are one mesh and need their undersides split off first. `tests/car_shadow_test.gd` checks the names.
+
 ### Hardtop
 
 A car file's `hardtop` block is for a roof that comes off: `node` is the roof in the model with all that goes with it (the Syrena's headliner, chrome, and rear window), `mass` its weight in kg, and `windows` the nodes of the door glass. The active car's is `GameState.hardtop_off`, saved per car; `toggle_hardtop()` takes it off or puts it back on for `HARDTOP_JOB_PRICE` ($15). `car_vehicle_visual.gd`'s `apply_hardtop()` hides the roof and the door glass, which is rolled down, while it is off. The garage's click box is the top of the roof while it is on, and all the room it takes up while it is off, so a click on the open cabin puts it back. The weight comes off the chassis (`hardtop_mass_delta_kg()`). A rival drives with it off one time in three (`RIVAL_HARDTOP_OFF_CHANCE`), and a car changing hands on pink slips keeps its roof as it was. The newspaper and traffic show it on. Only the Syrena has one; `tests/hardtop_test.gd` covers it.

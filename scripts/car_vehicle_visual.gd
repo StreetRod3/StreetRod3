@@ -121,6 +121,7 @@ func reload_player_car() -> void:
 		_hide_baked_wheels(loaded_body)
 	apply_bumpers()
 	apply_hardtop()
+	_apply_no_shadow()
 	set_car_body_color(_active_paint_color())
 	_setup_turn_signals()
 
@@ -235,6 +236,17 @@ func apply_hardtop() -> void:
 			node.visible = not off
 
 
+## Takes the shadows off the nodes the car file's `model.no_shadow` lists.
+func _apply_no_shadow() -> void:
+	var body := get_node_or_null("CarBody")
+	if body == null:
+		return
+	for name: String in (_active_spec().get("model", {}) as Dictionary).get("no_shadow", []):
+		var node := body.find_child(name, true, false) as GeometryInstance3D
+		if node != null:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 ## Opens the lid over a rear engine (car file `engine_lid`) and clears the model out of the
 ## engine's place, for the hood screen. False when the car has no such lid or its model is
 ## not loaded yet.
@@ -309,6 +321,7 @@ func _ready() -> void:
 			loaded_body.connect(&"stl_loaded", Callable(self, "_on_body_hide_wheels"))
 	apply_bumpers()
 	apply_hardtop()
+	_apply_no_shadow()
 	set_car_body_color(_active_paint_color())
 	_setup_turn_signals()
 	var car_body := get_node_or_null("body") as MeshInstance3D
@@ -326,6 +339,7 @@ func _on_body_hide_wheels(_mesh: Variant) -> void:
 		_hide_baked_wheels(loaded_body)
 	apply_bumpers()
 	apply_hardtop()
+	_apply_no_shadow()
 	set_car_body_color(_active_paint_color())
 	_setup_turn_signals()
 

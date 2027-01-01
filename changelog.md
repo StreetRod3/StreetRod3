@@ -878,3 +878,5 @@ A car's second paint, like a two-tone's roof or a Corvette's coves, now goes alo
 The Starliner's hood screen shows the car itself. The hood is up on its hinges and prop, and the 232 sits leaning back in the car's own bay, between its firewall, fender aprons, battery, radiator, and fan shroud, with its coil on the cowl. Any engine swapped in goes in the same bay, and a rival's Starliner opens up the same way in its own paint. Parts come out forward from under the hood, which is off the car while the engine is out, and bolts that are out wait in a tray along the driver's fender.
 
 The screen under the car shows the real Starliner: its frame, floor, steering, fuel tank, and axle, up on stands with its wheels on. The springs, shocks, and rear end that come off are the car's own, and the exhaust runs through its frame from whichever engine is in it, past the starter and the steering to the back bumper.
+
+A car file can list parts of its model that cast no shadow. The Starliner's underside and engine bay are inside the body's shadow already, and leaving theirs out takes up to a tenth off what a race has to draw.
