@@ -65,6 +65,18 @@ The interior is in `tools/starliner_interior.py`. Its measurements come from two
 - The back seat's armrest is a flat pad overhanging a curved pedestal, with a chrome ashtray in the step at its foot.
 - The door panels are pleated on a slant, with a light panel let in at the upper rear, edged in chrome.
 
+## Underneath
+
+The frame, floor pan, wheel housings, fuel tank, axles, springs and steering are in `tools/starliner_under.py`, and `review/underbody.png` has them beside the sources.
+
+- The frame is the one on plate 15-2 (`photos/plate-15-2-frame.png`). The plate is a parallel projection, so the two rails were traced and solved as mirror images, with the wheelbase between the front spring seats and the middle of the rear springs for scale. Drawn back over the plate, the model's rails lie on it nearly end to end; the front cross member and its spring towers are the loosest part. The member behind the tank is drawn about an inch above the plate's, to match the Hyman car from behind.
+- The plate says nothing about height. In the Hyman photos no rail shows below the sills from either side, which puts the rails' undersides at about 8 to 9 in, and the member behind the tank ends just below the bumper. The frame is hung to fit both.
+- At that height the tops of the rails come about 2 in above the cabin's floor as it was measured, though no photo shows a hump in the carpet. The model lets the rails into the floor pan between the toe board and the back seat, so they look shallower from below than the 4 1/2 in the plate gives them. Either the floor or the frame is an inch or so out; a photo from underneath would tell.
+- The fuel tank, its filler on the driver's side and the line along the rail are from plate 03-2, the coil springs, arms and kingpins from 12-2, the bell crank and tie rods from 12-3, the leaf springs from 15-3, and how it all goes together from the brochure's chassis (`photos/brochure-chassis.png`). Those show shapes and not sizes, so the sizes are fitted to the frame and the wheels.
+- The pan's pressed beads, the inside of the wheel housings and the rear axle's casting are not in any source, and are ordinary for the time.
+- The exhaust, the engine and the transmission are left out. The game sells exhausts in pieces and puts in whichever engine the car has.
+- The bumpers' arms are part of the bumpers, so that they come off with them. The axles, springs, shaft and steering are a node of their own, `running_gear`, and the frame and tank are `chassis`.
+
 ## Wheels and tires
 
 `tools/make_wheels.py starliner` and `tools/make_tires.py 7.10-15` make them, and `review/wheel.png` has them beside the photos.

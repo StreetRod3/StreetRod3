@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_starliner_grille as grille  # noqa: E402
 import starliner_interior as interior  # noqa: E402
 import starliner_shape as shape  # noqa: E402
+import starliner_under as under  # noqa: E402
 from challenger_interior import blob, grid_tris, prism, revolve, rounded_rect, tube  # noqa: E402
 from impala_dash import FACE_LIFT, NEEDLE_LIFT, face_mesh, pod_basis  # noqa: E402
 from starliner_shape import cut, edges, field, gradient, inside, line, smax  # noqa: E402
@@ -57,7 +58,7 @@ MATERIALS = {
     'reflector': ((0.74, 0.69, 0.59), 1.0, 0.35, 1.0),
     'white': ((0.86, 0.86, 0.83), 0.0, 0.4, 1.0),
     'red': ((0.42, 0.006, 0.010), 0.0, 0.12, 1.0),
-} | interior.MATERIALS
+} | interior.MATERIALS | under.MATERIALS
 
 ## Openings, drawn in the view named; y is up in all of them.
 SCREEN = [(0, 44.1), (6, 43.95), (12, 43.5), (18, 42.95), (24, 42.15), (25.9, 41.95), (26.3, 42.6), (25.8, 46.0), (24.95, 49.8), (24.35, 51.9), (23.5, 52.75),
@@ -991,6 +992,7 @@ def assemble():
     bumpers(car)
     tail(car)
     cabin(car)
+    under.build(car)
     return car
 
 

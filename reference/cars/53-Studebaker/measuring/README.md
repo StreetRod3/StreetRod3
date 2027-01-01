@@ -23,5 +23,9 @@ The scripts that worked out where each photo was taken from, and checked the mod
 | `dials.py`, `glyphs.py` | Straighten the gauge and radio photos and trace every figure on them into `tools/starliner_dials.json` |
 | `lowdash.py` | The slope of the lower dash and where the speaker, ashtray and glove box sit on it |
 | `cabmeas.py`, `meas.py`, `seats.py`, `who.py` | Turn pixels in those two photos into inches on the dash and seats, and name the parts of a built `car.glb` under a pixel |
+| `frame15.py`, `frame_nodes.py` | The frame, solved from both rails as traced on plate 15-2 |
+| `frameover.py` | The modeled frame's edges drawn over that plate, as `frameover.png` |
+| `underview.py` | Renders from below: `blender -b --factory-startup -P underview.py -- car.glb u below bq rear front`. `WHEELS=1` puts the wheels on, `COLOR=1` tells the parts apart, `HIDE=undercoat,bumper` leaves some out |
+| `clearance.py` | What is in the way of the tires in `car.glb`, straight, steered and 2 in up, and whether anything from below comes through the carpet |
 | `wv.py` | The wheel and tire by themselves under a plain outdoor sky, for `review/wheel.png`: `blender -b --factory-startup -P wv.py -- OUT front angle steep shoulder hub back` |
 | `ren.py`, `crop.sh`, `idr.py`, `ov.py` | Blender renders from a photo's camera (`STUDIO=1` for a white room, `CLAY=1` for plain grey leather, `POSE=1` for the whole-car cameras in 21, 22 and 34), side by sides, flat color renders to tell a reflection from paint, and outlines laid over a photo. The parking lamp's lens is drawn as real glass, `PLAIN=1` leaves it as the GLB has it. `pA` and `pB` with `CABIN=1` are the interior photos; `CUT=-99,24.6` takes the driver's door out of the way of `pB`, and `INT=40` with it keeps the sill plate |

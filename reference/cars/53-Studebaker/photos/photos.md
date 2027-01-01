@@ -67,3 +67,9 @@
 | `black-back-seat-tall.png` | Back seat and quarter panel, upright, with the driver's seat back along the left | [Bring a Trailer, 1953 Studebaker Commander #39](https://bringatrailer.com/listing/1953-studebaker-commander-39/); their copyright, for measuring only |
 | `fabric-front-seat-straight.png` | A front seat out of its car, straight on from ahead. Striped cloth instead of pleated leather, but the driver's back has the same proportions | [Facebook group post](https://www.facebook.com/groups/499190190271959/posts/1730602777130688/); copyright its author, for measuring only |
 | `fabric-front-seat-backs.png` | The same seat's two backs from above, the driver's with its arch | [Facebook group post](https://www.facebook.com/groups/499190190271959/posts/1730602777130688/); copyright its author, for measuring only |
+| `plate-15-2-frame.png` | The coupe's frame, drawn whole, plate 15-2 | [1953 Studebaker chassis parts catalog](https://www.1953studebaker.com/); for measuring only |
+| `plate-15-3-springs.png` | Front coil and rear leaf springs, plate 15-3 | [1953 Studebaker chassis parts catalog](https://www.1953studebaker.com/); for measuring only |
+| `plate-03-2-fuel.png` | Fuel tank, filler and line, plate 03-2 | [1953 Studebaker chassis parts catalog](https://www.1953studebaker.com/); for measuring only |
+| `plate-12-2-front-axle.png` | Front arms, spring and kingpin, plate 12-2 | [1953 Studebaker chassis parts catalog](https://www.1953studebaker.com/); for measuring only |
+| `plate-12-3-steering.png` | Steering linkage, plate 12-3 | [1953 Studebaker chassis parts catalog](https://www.1953studebaker.com/); for measuring only |
+| `brochure-chassis.png` | The bare chassis in color, from the back page of the brochure | 1953 Studebaker brochure, `Studebaker_US 1953.pdf`; for measuring only |
