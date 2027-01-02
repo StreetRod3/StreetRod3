@@ -98,5 +98,8 @@
   "plates": {
     "front": {"position": [0.0, 0.169, 2.053]},
     "rear": {"position": [0.0, 0.369, -2.067]}
+  },
+  "turn_signals": {
+    "lit_only": true
   }
 }
