@@ -19,8 +19,8 @@ into its design as exact meshes: its gashed shoulders are more than SolidCraft c
 Its GLB goes to reference/cars/53-Studebaker/full/; tools/starliner_wheel_light.py makes the game's.
 
 Writes resources/tires/tire-WIDTH-ASPECTrDIA.sc, the SolidCraft design (change a
-parameter and it rebuilds), and assets/parts/tire-WIDTH-ASPECTrDIA.glb, both LFS
-files. Needs SolidCraft's command line, as make_wheels.py does.
+parameter and it rebuilds), and the full mesh, reference/parts/wheels/full/tire-WIDTH-ASPECTrDIA.glb,
+both LFS files; tools/wheel_light.py makes the game's lighter one from it. Needs SolidCraft's command line, as make_wheels.py does.
 
 The GLB: one rubber mesh, real size in meters, Y up, the axle along X, the origin on
 the axle midway between the beads. A make_wheels.py wheel's GLB has its origin at the
@@ -152,7 +152,7 @@ def main():
     ap.add_argument("--set", action="append", default=[], metavar="NAME=EXPR",
                     help="any other parameter, e.g. grooves=5 or crown_drop='0.2 in'")
     ap.add_argument("--sc", help="design file (default resources/tires/tire-SIZE.sc)")
-    ap.add_argument("--glb", help="mesh (default assets/parts/tire-SIZE.glb)")
+    ap.add_argument("--glb", help="mesh (default reference/parts/wheels/full/tire-SIZE.glb)")
     ap.add_argument("--chord", type=float, metavar="MM",
                     help="coarser mesh: how far it may stand off the true surface "
                          "(default: SolidCraft's own fineness)")
@@ -180,10 +180,11 @@ def main():
         values[name] = expr
     stem = f"tire-{width}-{aspect}r{dia}"
     sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "tires", stem + ".sc"))
-    glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
+    glb = os.path.abspath(args.glb or os.path.join(ROOT, "reference", "parts", "wheels", "full", stem + ".glb"))
     tool = shutil.which(args.solidcraft) or args.solidcraft
     if not os.path.exists(tool):
         sys.exit(f"no SolidCraft command line at {args.solidcraft}")
+    os.makedirs(os.path.dirname(glb), exist_ok=True)
     scraft = SolidCraft(tool)
 
     with tempfile.TemporaryDirectory() as tmp:
