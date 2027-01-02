@@ -136,35 +136,30 @@ func _test_car_visual_3d_turn_indicators() -> void:
 	var m_rr := body.find_child("indicator_rear_right", true, false) as MeshInstance3D
 	assert(m_fl != null and m_fr != null and m_rl != null and m_rr != null, "All 4 indicator marker nodes found in CarBody")
 
-	var mat_left := m_fl.material_override as StandardMaterial3D
-	var mat_right := m_fr.material_override as StandardMaterial3D
-	assert(mat_left != null, "Left material override assigned to indicator_front_left")
-	assert(mat_right != null, "Right material override assigned to indicator_front_right")
-	assert(m_rl.material_override == mat_left, "indicator_rear_left shares Left turn material")
-	assert(m_rr.material_override == mat_right, "indicator_rear_right shares Right turn material")
-	assert(not mat_left.emission_enabled, "Initially left emission is disabled")
-	assert(not mat_right.emission_enabled, "Initially right emission is disabled")
+	# This car's signals are its own lamps, which look as the model has them until they light.
+	for lamp: MeshInstance3D in [m_fl, m_fr, m_rl, m_rr]:
+		assert(lamp.material_override == null, "%s keeps the model's look while off" % lamp.name)
 
 	# Activate left turn
 	visual.call("set_turn_indicators", true, false)
-	assert(mat_left.emission_enabled, "Left signal lights up when active")
-	assert(not mat_right.emission_enabled, "Right signal stays unlit")
+	assert(_lit(m_fl, m_rl), "Left signal lights up when active")
+	assert(not _lit(m_fr, m_rr), "Right signal stays unlit")
 
 	# Blink cycle on _process
 	visual.call("_process", 0.3) # 0.3s -> off cycle (> 0.28s)
-	assert(not mat_left.emission_enabled, "Left signal dims during off phase of blink")
+	assert(not _lit(m_fl, m_rl), "Left signal dims during off phase of blink")
 	visual.call("_process", 0.22) # total 0.52s -> wraps to on phase (< 0.28s)
-	assert(mat_left.emission_enabled, "Left signal lights up again on next blink phase")
+	assert(_lit(m_fl, m_rl), "Left signal lights up again on next blink phase")
 
 	# Activate right turn
 	visual.call("set_turn_indicators", false, true)
-	assert(not mat_left.emission_enabled, "Left signal turned off")
-	assert(mat_right.emission_enabled, "Right signal lights up")
+	assert(not _lit(m_fl, m_rl), "Left signal turned off")
+	assert(_lit(m_fr, m_rr), "Right signal lights up")
 
 	# Turn both off
 	visual.call("set_turn_indicators", false, false)
-	assert(not mat_left.emission_enabled, "Left signal off")
-	assert(not mat_right.emission_enabled, "Right signal off")
+	assert(not _lit(m_fl, m_rl), "Left signal off")
+	assert(not _lit(m_fr, m_rr), "Right signal off")
 
 	# Test player_race_car integration
 	var player_car_script: Script = load("res://scripts/player_race_car.gd")
@@ -175,8 +170,18 @@ func _test_car_visual_3d_turn_indicators() -> void:
 
 	if car.has_method("set_turn_indicators"):
 		car.call("set_turn_indicators", true, false)
-		assert(mat_left.emission_enabled, "Forwarding via player_race_car activates left indicator")
+		assert(_lit(m_fl, m_rl), "Forwarding via player_race_car activates left indicator")
 		car.call("set_turn_indicators", false, false)
-		assert(not mat_left.emission_enabled, "Forwarding via player_race_car turns off indicator")
+		assert(not _lit(m_fl, m_rl), "Forwarding via player_race_car turns off indicator")
 
 	car.free()
+
+
+## Whether a side's front and rear signals are lit; they must agree.
+func _lit(front: MeshInstance3D, rear: MeshInstance3D) -> bool:
+	var on: Array[bool] = []
+	for lamp: MeshInstance3D in [front, rear]:
+		var material := lamp.material_override as StandardMaterial3D
+		on.append(material != null and material.emission_enabled)
+	assert(on[0] == on[1], "%s and %s light together" % [front.name, rear.name])
+	return on[0]
