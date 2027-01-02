@@ -206,7 +206,7 @@ An accent (`model.accent`) with `factory` true makes its `presets` the paint the
 
 ### Parts without a shadow
 
-A car file's `model.no_shadow` lists nodes of its model that are drawn but cast no shadow. The sun draws everything that casts one again, up to several times over, so it is worth it for anything inside the body's own shadow. `car_vehicle_visual.gd` applies it to every car shown from its file, the rival's and traffic included. The Starliner lists its underside and engine bay: 66,000 fewer triangles a frame in a race against another one, and 50,000 in the city, out of 773,000 and 1,576,000, with no change to see. Most other cars are one mesh and need their undersides split off first. `tests/car_shadow_test.gd` checks the names.
+A car file's `model.no_shadow` lists nodes of its model that are drawn but cast no shadow. The sun draws everything that casts one again, up to several times over, so it is worth it for anything inside the body's own shadow. `car_vehicle_visual.gd` applies it to every car shown from its file, the rival's and traffic included. The Starliner lists its underside and engine bay: 66,000 fewer triangles a frame in a race against another one, and 50,000 in the city, out of 773,000 and 1,576,000, with no change to see. Most other cars are one mesh and need their undersides split off first. `tests/car_shadow_test.gd` checks the names. The gearbox is not in the driving car at all, only on the screens that work on it. If one is ever put in, it goes on this list.
 
 ### Hardtop
 
