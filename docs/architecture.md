@@ -17,12 +17,16 @@ flowchart TD
   select[Drive-in]
   race[Race]
 
-  menu -->|New game| garage
+  menu -->|New game| license[Driver license]
+  license -->|Continue| garage
+  license -->|Back| menu
+  license -->|Back| garage
   menu -->|Settings| settings
   settings -->|Back| menu
   menu -->|Load| garage
   menu -->|Load| select
   menu -->|Load| race
+  garage -->|Clock: New game| license
   garage -->|Clock: quit| menu
   garage -->|Newspaper| paper
   paper -->|Back| garage
@@ -56,7 +60,7 @@ flowchart TD
 | `scenes/<town>/gas_station.tscn` | `scripts/gas_station.gd` | Fill the tank |
 | `scenes/<town>/cruise.tscn` | `scripts/cruise.gd` | Short automatic drive between the garage, drive-in, and gas station: follows the route at speeds planned for its corners, riding on the car's own springs and shocks |
 | `scenes/california/royal_rods.tscn` | `scripts/royal_rods.gd` | Royal Rods. California only |
-| `scenes/st-louis/house_of_pleasure.tscn` | `scripts/house_of_pleasure.gd` | House of Pleasure restaurant. St. Louis only. Click the server, the drive-in waitress figure, to order from five plates, here or takeaway. Left and right inner walls use `wallpaper.png`. `hop-logo.png` is a carpet a little toward the camera, not tiled. Four booths on the left use `table.glb` and four on the right use `table2.glb`. The counter is one row, `counter-corner.glb`, two `counter.glb` modules, and `counter-corner.glb`, pushed back until the corners touch the back wall. The walls are 3 m high, and the counter, booths, server and signs are scaled to that room. The name and the menu have frames in the counter colors. Click the menu to bring it up close, the same way the garage map comes forward. Each plate has Eat here and Takeaway. Eat here takes the price off the bankroll, and a speech bubble about a quarter of the way across and halfway down the screen says the plate was delicious. Takeaway takes the price, the server says "Here's your" and the plate and the license name, and the plate is kept in equipment. The St. Louis garage desk has a plate next to the papers and the bottle; clicking it lists that food, and Eat now eats one entry |
+| `scenes/st-louis/house_of_pleasure.tscn` | `scripts/house_of_pleasure.gd` | House of Pleasure restaurant. St. Louis only. Click the server, the drive-in waitress figure, to order from five plates, here or takeaway. Left and right inner walls use `wallpaper.png`. `hop-logo.png` is a carpet a little toward the camera, not tiled. Four booths on the left use `table.glb` and four on the right use `table2.glb`. The counter is one row, `counter-corner.glb`, two `counter.glb` modules, and `counter-corner.glb`, pushed back until the corners touch the back wall. The walls are 3 m high, and the counter, booths, server and signs are scaled to that room. The name and the menu have frames in the counter colors. Click the menu to bring it up close, the same way the garage map comes forward. Each plate has Eat here and Takeaway. Eat here takes the price off the bankroll, and a speech bubble about a quarter of the way across and halfway down the screen says the plate was delicious. Takeaway takes the price, the server says "Here's your" and the plate in lowercase, then a comma and the license name when one is set, and the plate is kept in equipment. The St. Louis garage desk has a plate next to the papers and the bottle; clicking it lists that food, and Eat now eats one entry |
 | `scenes/race.tscn` | `scripts/race.gd` | Countdown, HUD, finish, results |
 | `scenes/car_vehicle_visual.tscn` | `scripts/car_vehicle_visual.gd` | Shared body and wheel visuals, instanced by garage and both race cars |
 

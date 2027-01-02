@@ -381,4 +381,7 @@ func _on_continue_pressed() -> void:
 
 
 func _on_back_pressed() -> void:
-	get_tree().change_scene_to_file(GameState.SCENE_MAIN_MENU)
+	var back := GameState.driver_license_back
+	if back.is_empty() or not ResourceLoader.exists(back):
+		back = GameState.SCENE_MAIN_MENU
+	get_tree().change_scene_to_file(back)

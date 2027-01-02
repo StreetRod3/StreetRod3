@@ -867,6 +867,10 @@ The Starliner's wheel and tire have lighter models for the game, 25,000 triangle
 
 The Starliner can be had whole at full detail, on its wheels with the 232 in it (`tools/starliner_complete.py`), in `reference/cars/53-Studebaker/full/` and in its SolidCraft design. The 232 has the low air cleaner of the 1953 cars for it, drawn from photos (`tools/make_starliner_cleaner.py`), since the tall one of 1951 comes through the hood.
 
+When you take a plate away from House of Pleasure, the server says the dish in lowercase, as in the middle of a sentence. If your name is on the driving license, she puts a comma after the dish before your name.
+
+New game on the garage clock now opens the Driver's Name screen, the same as New Game on the main menu, instead of starting in the garage with a blank name and the default driver. Back or Escape returns to the garage and leaves the game in progress as it was. Continue starts over with the name and traits from the license.
+
 ## 2027-01-01
 
 The 1953 Studebaker Starliner is in the game. The paper asks $1,150 for one with the 232 V8 and a three-speed, and some have an automatic. One in five is a hot rod with the 289 or the R4, which costs more. It is parked at the drive-in now and then, in every town. It has its own wheels with full chrome discs and whitewalls, which are sold on their own too, and the low air cleaner of the 1953 cars.
