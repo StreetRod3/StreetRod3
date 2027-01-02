@@ -567,7 +567,7 @@
     },
     {
       "id": "wheel-torq",
-      "name": "Five-spoke aluminum wheels",
+      "name": "Chrome five-spoke wheels",
       "price": 260,
       "path": "res://assets/parts/wheel-torq-15x7.glb",
       "scale": 1.0,

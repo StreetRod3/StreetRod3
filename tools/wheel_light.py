@@ -34,7 +34,7 @@ LOOSE = 0.030                   # where the tire or the wheel hides it
 SHADE = 5.0                     # degrees the shading may turn
 SHARP = 8.0                     # degrees between two normals that make an edge
 STEEL = 0.2                     # the steel wheels' center, its thickness
-SLICE = {"torq": 1.3, "mag": 1.3, "steel": 17.3, "c1": 17.3, "syrena": 17.3, "tire": 17.3}   # degrees, clear of every cut
+SLICE = {"mag": 1.3, "steel": 17.3, "c1": 17.3, "syrena": 17.3, "tire": 17.3}   # degrees, clear of every cut
 
 
 def steps(r, z, design, body):
@@ -42,8 +42,6 @@ def steps(r, z, design, body):
     if design == "tire":
         return 72 if abs(r - 12.505) > 0.02 else 36         # a groove's floor
     if r > 7.45 and z > 0.0 and not (body == "wheel" and z < 3.7 and design != "syrena"):
-        return 72
-    if design == "torq" and r > 6.5 and z > 3.5:            # the lip, just outside the windows
         return 72
     return 48 if r > 2.0 or (body == "cap" and r > 0.5) else 30 if r > 1.0 else 20
 
@@ -272,7 +270,7 @@ def lighter(pos, nrm, tri, design, body):
     return sl.join((np.concatenate(faces.tris), np.concatenate(faces.nrms)))
 
 
-STEMS = {"wheel-steel-15x7": "steel", "wheel-c1-15x7": "c1", "wheel-torq-15x7": "torq", "wheel-mag-15x7": "mag",
+STEMS = {"wheel-steel-15x7": "steel", "wheel-c1-15x7": "c1", "wheel-mag-15x7": "mag",
          "wheel-syrena-15x4": "syrena", "tire-225-60r15": "tire", "tire-145-93r15": "tire"}
 
 

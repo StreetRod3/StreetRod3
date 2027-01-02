@@ -6,6 +6,7 @@
 | `f2bc2dba901a043cd5db8557e5f3deccadd3d5d24c205d68b2a679348d1be5c5.png` | A modern all-chrome Torq Thrust with a bolted cap, no link given |
 | `photos/` | Shop photos of the D, sources in `photos/photos.md` |
 | `review/torq-thrust-spoke-shape.png` | The spokes in plain grey from the photo's own camera, with the measured ends as red dots |
+| `review/torq-thrust-in-game.png` | The wheel in the game on the Challenger, Cobra, Impala and 1956 Corvette |
 | `review/torq-thrust-new.png` | The new wheel beside the chrome photo and the old wheels' backs |
 
 Chosen: the 1965 shape, chrome all over, a plain round cap with no name on it, 15x7 on all four corners.

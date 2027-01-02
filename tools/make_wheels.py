@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 """Build a parametric wheel in SolidCraft and export it as a game GLB.
 
-    python3 tools/make_wheels.py torq                  # 15x7, the stock size
-    python3 tools/make_wheels.py torq --size 14x6
+    python3 tools/make_wheels.py mag                   # 15x7, the stock size
+    python3 tools/make_wheels.py mag --size 14x6
     python3 tools/make_wheels.py mag --size 15x8 --backspace 4.5 --set spokes=6 --set lugs=6
     python3 tools/make_wheels.py syrena                # 15x4, the Syrena Sport's own
     python3 tools/make_wheels.py starliner             # 15x5, the 1953 Studebaker's
 
-Six designs share one rim:
+Five designs share one rim (the Torq Thrust is drawn on its own, by tools/torq_wheel.py):
 
-  torq   five spokes, narrow at a small hub and flaring into a wide flat lip
-         (American Racing's Torq Thrust, 1965)
   mag    five windows in a dished disc round a flat hub pad (American Racing's
          magnesium drag wheel)
   steel  a stamped steel center with round vents, painted black, under a chrome
@@ -34,9 +32,6 @@ Both are LFS files (.gitattributes). Needs SolidCraft's command line: `solidcraf
 on PATH (running the SolidCraft AppImage once puts it there), or --solidcraft with the
 path to it or to the AppImage. A wheel takes a minute or two; SolidCraft's kernel is
 slow on some sizes (14x6 takes several).
-
-The torq spokes have square front edges for now. Rounding them in SolidCraft 0.30.1
-ran over half an hour and then failed on the second window (docs/todo.md).
 
 The design: the wheel axis is SolidCraft's Z, outboard toward +Z, the hub mounting face
 on Z = 0. Rim and face are one outline on the YZ plane revolved as a single body
@@ -90,24 +85,6 @@ RIM_PARAMS = [
 ]
 
 FACE_PARAMS = {
-    "torq": [
-        ("lip_w", "1.5 in", "flat outboard lip, flange tip in to its inner edge"),
-        ("lip_slope", "0.12 in", "how far the lip's inner edge sits back from the outboard edge"),
-        ("lip_round", "0.3 in", "radius rolling the lip's inner edge into the spokes"),
-        ("lip_back", "1.3 in", "outboard edge back to where the spokes' backs meet the barrel"),
-        ("spoke_bow", "0.25 in", "how far the spoke fronts bow out between hub and lip"),
-        ("hub_back_dia", "6.8 in", "diameter where the spokes' backs meet the mounting face"),
-        ("spoke_root_dia", "5.6 in", "diameter where the spokes' fronts meet the lug seats"),
-        ("cap_dia", "3.2 in", "center cap diameter"),
-        ("cap_h", "0.6 in", "center cap side height above the lug seats"),
-        ("cap_dome", "0.3 in", "center cap dome height"),
-        ("spoke_w_in", "1.2 in", "spoke width at the hub end"),
-        ("spoke_w_out", "2.2 in", "spoke width at the lip end"),
-        ("win_in", "2.95 in", "radius where the windows start"),
-        ("win_gap", "0.05 in", "windows' outer edge in from the lip's inner edge"),
-        ("win_r_in", "0.45 in", "window corner radius at the hub end"),
-        ("win_r_out", "1.0 in", "window corner radius at the lip end (the spoke flare)"),
-    ],
     "mag": [
         ("hub_dia", "6.2 in", "flat hub pad diameter"),
         ("face_lip", "0.45 in", "outboard edge back to the disc front at the barrel"),
@@ -179,9 +156,8 @@ DERIVED = [
     ("spoke_ang", "360 deg / spokes", "angle between spokes"),
 ]
 
-# The windows' outer radius, always inside the drop well (torq and mag only).
+# The windows' outer radius, always inside the drop well (mag only).
 WIN_OUT = {
-    "torq": "min(R_tip - lip_w - win_gap, R_in - well_d - 0.05 in)",
     "mag": "R_in - well_d - win_gap",
 }
 
@@ -297,41 +273,6 @@ def tire_side_and_inside(p):
     p.line(["R_in - well_d", "z_well_in"])
     p.line(["R_in - well_d", "z_well_out"])
     p.line(["R_in", "z_seat"])
-
-
-def torq_profile():
-    lip_in = "(R_tip - lip_w)"
-    lip_z = "(zo - lip_slope)"
-    back_out = "(zo - lip_back)"
-    hub_back_r = "(hub_back_dia / 2)"
-    root_r = "(spoke_root_dia / 2)"
-    cap_r = "(cap_dia / 2)"
-    cap_top = "(hub_t + cap_h)"
-    floor = "(hub_t - 0.3 in)"
-
-    p = Profile([lip_in, lip_z])
-    p.line(["R_tip", "zo"])                           # the flat lip
-    p.arc(["R_tip + flange_t * 0.45", "zo - flange_t / 2"], ["R_tip", "zo - flange_t"])
-    tire_side_and_inside(p)
-    p.line(["R_in", back_out])
-    # Spoke backs down to the mounting face.
-    p.arc([mid("R_in", hub_back_r), f"{back_out} / 2 + spoke_bow"], [hub_back_r, "0"])
-    # Mounting face, center bore recess, domed center cap, lug seats.
-    p.line(["center_bore / 2", "0"])
-    p.line(["center_bore / 2", floor])
-    p.line(["0", floor])
-    p.line(["0", f"{cap_top} + cap_dome"])
-    p.arc([f"{cap_r} * 0.6", f"{cap_top} + cap_dome * 0.64"], [cap_r, cap_top], label="cap_edge")
-    p.line([cap_r, "hub_t"], label="cap_foot")
-    p.line([root_r, "hub_t"], label="spoke_root")
-    # Spoke fronts up to the lip.
-    p.close_arc([mid(root_r, lip_in), f"(hub_t + {lip_z}) / 2 + spoke_bow"])
-    fillets = [
-        (["root_o", "root_i"], "0.15 in"),
-        (["cap_edge"], "0.15 in"),
-        (["cap_foot", "spoke_root"], "0.2 in"),
-    ]
-    return p, fillets
 
 
 def mag_profile():
@@ -468,16 +409,13 @@ def build(design, values):
         c.append(cmd("parameters.add", name=name, expression=values.get(name, expr),
                      comment=comment, **extra))
 
-    p, fillets = {"torq": torq_profile, "mag": mag_profile,
+    p, fillets = {"mag": mag_profile,
                   "steel": steel_profile, "c1": steel_profile,
                   "syrena": steel_profile, "starliner": steel_profile}[design]()
     c.append(cmd("sketch.create", plane="YZ", name="Wheel profile"))
     c += p.commands()
     for labels, radius in fillets:
         c.append(cmd("sketch.fillet", points=[p.labels[l] for l in labels], radius=radius))
-    if design == "torq":
-        # The lip's inner edge, where the closing arc meets the flat lip.
-        c.append(cmd("sketch.fillet", point="l1.start", radius="lip_round"))
     c.append(cmd("sketch.finish"))
     c.append(cmd("solid.revolve", sketch="Wheel profile", axis="y", name="Revolve",
                  body_name="Wheel"))
@@ -615,7 +553,7 @@ RUBBER = {"name": "rubber", "pbrMetallicRoughness": {
     "baseColorFactor": [0.03, 0.03, 0.03, 1], "metallicFactor": 0.0, "roughnessFactor": 0.7}}
 BODY_PAINT = {"name": "body paint", "pbrMetallicRoughness": {
     "baseColorFactor": [0.30, 0.03, 0.02, 1], "metallicFactor": 0.0, "roughnessFactor": 0.3}}
-FINISH = {"torq": ALUMINUM, "mag": ALUMINUM, "steel": BLACK_PAINT, "c1": BLACK_PAINT,
+FINISH = {"mag": ALUMINUM, "steel": BLACK_PAINT, "c1": BLACK_PAINT,
           "syrena": BLACK_PAINT, "Center": BLACK_PAINT, "Badge": SILVER_PAINT,
           "starliner": BODY_PAINT, "starliner Center": GOLD, "Valve": RUBBER}
 
