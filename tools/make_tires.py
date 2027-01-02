@@ -4,6 +4,7 @@
     python3 tools/make_tires.py                           # 225/60R15, the game's size
     python3 tools/make_tires.py 145/93R15 --rim-width 4 --chord 0.6   # the Syrena Sport's
     python3 tools/make_tires.py 205/70R14 --rim-width 6 --set grooves=5
+    python3 tools/make_tires.py 7.10-15                   # the 1953 Studebaker's whitewall
 
 The size is the P-metric one on the sidewall: section width in mm / aspect ratio
 (sidewall height as a percentage of the width) R rim diameter in inches. The tire's
@@ -12,6 +13,10 @@ make_wheels.py's J flanges (same flange_h and flange_curl), so it fits those whe
 Above the flanges the sidewall bulges out to the section width, rounds over a
 shoulder and crosses a crowned tread with circumferential grooves (a rib tread, as
 on 1960s tires).
+
+7.10-15 is a bias-ply whitewall for a 15x5 rim, drawn in Python (tools/bias_tire.py) and put
+into its design as exact meshes: its gashed shoulders are more than SolidCraft can cut.
+Its GLB goes to reference/cars/53-Studebaker/full/; tools/starliner_wheel_light.py makes the game's.
 
 Writes resources/tires/tire-WIDTH-ASPECTrDIA.sc, the SolidCraft design (change a
 parameter and it rebuilds), and assets/parts/tire-WIDTH-ASPECTrDIA.glb, both LFS
@@ -59,6 +64,8 @@ DERIVED = [
     ("W2", "rim_width / 2", "bead heel, either side of the middle"),
 ]
 
+WHITE = {"name": "whitewall", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.80, 0.78, 0.72, 1], "metallicFactor": 0.0, "roughnessFactor": 0.6}}
 RUBBER = {"name": "rubber", "pbrMetallicRoughness": {
     "baseColorFactor": [0.03, 0.03, 0.03, 1], "metallicFactor": 0.0, "roughnessFactor": 0.9}}
 
@@ -121,6 +128,21 @@ def build(values):
     return c
 
 
+def bias_tire(scraft, sc, glb):
+    import bias_tire as drawn
+    import engine_meshes
+    meshes = drawn.build()
+    with tempfile.TemporaryDirectory() as tmp:
+        script = os.path.join(tmp, "tire.json")
+        json.dump({"commands": [cmd("document.units", units="in")]}, open(script, "w"))
+        os.makedirs(os.path.dirname(sc), exist_ok=True)
+        scraft.run(script, "--save", sc)
+        engine_meshes.insert_meshes(scraft.run, sc, meshes, tmp)
+    bodies = to_game(engine_meshes.to_mm(meshes))
+    write_glb(glb, [(f"tire-710-15-{n.lower()}", *bodies[n], m) for n, m in (("Tire", RUBBER), ("Whitewall", WHITE))])
+    print(f"{os.path.relpath(sc, ROOT)}\n{os.path.relpath(glb, ROOT)}: {sum(len(b[2]) for b in bodies.values()) // 3} triangles")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("size", nargs="?", default="225/60R15",
@@ -138,6 +160,12 @@ def main():
                     help="solidcraft-cli, or the SolidCraft AppImage")
     args = ap.parse_args()
 
+    if args.size == "7.10-15":
+        tool = shutil.which(args.solidcraft) or args.solidcraft
+        if not os.path.exists(tool):
+            sys.exit(f"no SolidCraft command line at {args.solidcraft}")
+        return bias_tire(SolidCraft(tool), os.path.abspath(args.sc or os.path.join(ROOT, "resources", "tires", "tire-710-15.sc")),
+                         os.path.abspath(args.glb or os.path.join(ROOT, "reference", "cars", "53-Studebaker", "full", "tire-710-15.glb")))
     m = re.fullmatch(r"(\d+)/(\d+)R(\d+(?:\.\d+)?)", args.size.upper())
     if not m:
         sys.exit(f"{args.size}: expected a size like 235/75R15")

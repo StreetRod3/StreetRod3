@@ -1,0 +1,12 @@
+- `plates/plate-*.png`: the 1953 Studebaker chassis parts catalog, `reference/cars/53-Studebaker/1953-studebaker-shop-manual.pdf` (1953studebaker.com)
+- `plates/automatic-1954-55-*.png`: https://studebaker-info.org/Tech/Transmission/DG/DG200/DG200x0217/dg200x0217.html
+- `plates/automatic-encyclopedia-*.jpg`: https://studebaker-info.org/Tech/Diagrams/stx.html (Automotive Encyclopedia, 1954)
+- `photos/t86*.jpg`: https://terryhowe.github.io/JeepTech/transmission/factory/t86
+- `photos/t85*.jpg`, `photos/t851a.jpg`: https://www.studebaker-info.org/Tech/Transmission/T85/t85.html
+- The gearbox on a whole engine: `../studebaker-v8/Studebaker-V8-image.jpg`, and in color `../studebaker-v8/Studebaker-1955-*.jpg`
+- `photos/automatic/dg250-*` and `photos/automatic/DG250MRebuild.pdf`: a 1955 Commander's DG-250M rebuilt by Stuart Cameron, https://studebaker-info.org/Tech/Transmission/DG/DG250/DG250MRebuild.pdf. The pictures are out of the PDF
+- `photos/automatic/dg200-*.jpg`: a 1954 Hudson's DG-200, its plate and its dipstick with sizes, https://openforum.hetclub.org/discussion/comment/199550/
+- `plates/automatic-power-flow.jpg`: https://www.curbsideclassic.com/automotive-histories/automotive-history-studebakers-automatic-drive-borg-warner-dg150200250-advanced-in-some-respects-not-so-in-others
+- `photos/automatic/dg200-front-pump-repair.pdf`: a 1954 Hudson's DG-200, photographed by Maxime Palandre Bedard, https://openforum.hetclub.org/uploads/WZ2PAZAIKA7O/borg-warner-dg.pdf
+- `service-manual/`: the Automatic Drive's maintenance pages, https://studebaker-info.org/Tech/Transmission/DG/dgmanpages.html
+- `fordomatic-3-speed-compared.pdf`: Borg-Warner's later three-speed, not this one, http://studebaker-info.org/Tech/Transmission/BW3spd/BWarner3spdcompare.pdf

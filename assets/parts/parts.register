@@ -475,6 +475,28 @@
       "ratios": [2.98, 1.58, 1.0]
     },
     {
+      "id": "gb_stude3",
+      "make": "Studebaker",
+      "name": "Studebaker 3-speed",
+      "price": 400,
+      "automatic": false,
+      "shift_time": 0.21,
+      "top_speed": 0.88,
+      "ratios": [2.8, 1.69, 1.0],
+      "model": "res://assets/parts/transmission-studebaker-3speed.glb"
+    },
+    {
+      "id": "gb_stude_auto",
+      "make": "Studebaker",
+      "name": "Studebaker Automatic Drive",
+      "price": 450,
+      "automatic": true,
+      "shift_time": 0.4,
+      "top_speed": 0.84,
+      "ratios": [2.3, 1.4, 1.0],
+      "model": "res://assets/parts/transmission-studebaker-automatic.glb"
+    },
+    {
       "id": "gb_man4",
       "makes": ["GM", "Ford", "Chrysler"],
       "name": "4-speed manual",
@@ -570,6 +592,16 @@
       "scale": 1.0,
       "height": 0,
       "mass": 32
+    },
+    {
+      "id": "wheel-starliner",
+      "name": "Steel wheels with full chrome discs",
+      "price": 180,
+      "path": "res://assets/parts/wheel-starliner-15x5.glb",
+      "tire_model": "res://assets/parts/tire-710-15.glb",
+      "scale": 1.0,
+      "height": 0,
+      "mass": 42
     }
   ],
   "cylinders": [

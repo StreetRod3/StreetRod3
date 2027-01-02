@@ -38,6 +38,26 @@ extends RefCounted
 ## `tin` is the node of the tin round the engine, which comes out with it, on a model that has
 ## its own; with one, the model has its own firewall too.
 ##
+## `engine_bay` gives the hood screen the car's own engine bay, for an engine in the front.
+## `model` is the finished bay with the hood up, in the body's space, and `hide` the body's
+## nodes it takes the place of, `shut` those of them that are the closed hood. `hood` and
+## `coil` are nodes of the bay's: the open hood, and
+## the coil that is only there with an engine that has its coil on the firewall. `coil_lead`
+## is the end of that coil's tower and `coil_out` which way its lead leaves it. `engine` is
+## where the engine's middle goes and `lean` how many degrees it leans back. `hood_plane` is
+## two points, [height, z], on the line the open hood's underside follows from its back up to
+## its front.
+##
+## `underside` shows the car itself on the screen under the car, for one with its engine in
+## the front and an `engine_bay`. `model` is its underside drawn finer, in the body's space,
+## and `hide` the body's nodes it takes the place of. `springs`, `shocks`, `rear_end`,
+## `rear_cover` and `driveshaft` (its front length) list the nodes, there or in the bay's
+## model, that are changed or drawn anew. The rest is where the pieces the game draws go, as
+## [x, y, z] with x how far out on either side: `pipes` the way a pipe runs from behind the
+## engine to the muffler, `muffler` the muffler's middle and `muffler_climb` how many degrees
+## it climbs to the back, `tailpipe` the way out from there, `stands` the tops of the jack
+## stands, and `bearing` and `joint` the back and front ends of the driveshaft's front length.
+##
 ## `low_lid` is true when only the flat-cooled flat-four fits under that lid, and nothing
 ## marked `tall` in the parts register does.
 ##
@@ -75,7 +95,16 @@ extends RefCounted
 ## An accent can list `presets`, color schemes the garage paint menu offers in one pick,
 ## like the 1950 Styleline's factory two-tones: each a `name`, the `body` color ([r, g, b];
 ## left out, the body keeps its paint) and the `accent` color ([r, g, b], or "body" for
-## the accent in the body's color, a one-color car).
+## the accent in the body's color, a one-color car). `factory` true makes them all the paint
+## the car came in: the cars in the paper, at the drive-in, and the rivals' are each in one
+## of them and not in any color at all.
+##
+## `model.upholstery` is true when the model's texture marks upholstery that came in the
+## body's color, leather and carpet, in the texels that are paint with no green.
+##
+## `model.no_shadow` lists nodes of the model that cast no shadow, for what sits inside the
+## body's own: a shadow costs as much to draw as the part does, and more in the sun. They are
+## still drawn.
 ##
 ## `model.roof` is for a model whose roof the garage can chop: it has nodes `roof_stock`
 ## and `roof_chopped` (the roof's glass, trim and what hangs inside from it), each with
@@ -103,7 +132,13 @@ extends RefCounted
 ## `turn_signals` places the turn signal lamps on a model that has no `indicator_*` meshes
 ## of its own: `front` and `rear`, each the `position` of the left lamp in the body's space
 ## as for a plate, and `right` the right lamp's when the model is not centered (the mirror
-## of the left across the car's middle if left out).
+## of the left across the car's middle if left out). `lit_only` true is for a model whose
+## `indicator_*` meshes are lamps it has lenses for: they look as they are in the model but
+## when they flash.
+##
+## `air_cleaners` gives the car a stock air cleaner of its own, for an engine that had another
+## in other cars: by the intake's `style` in the parts register, the `model` (nodes named
+## `air_cleaner*`, in the engine's own coordinates) and the `nut` on top, [x, y, z] in inches.
 
 const _PartsRegister := preload("res://scripts/parts_register.gd")
 ## Most points a cove outline may have (car_paint_mask.gdshader's cove_outline).
@@ -193,8 +228,11 @@ static func parse_text(text: String, source: String = "") -> Dictionary:
 	_parse_bumpers(root, result)
 	_parse_hardtop(root, result)
 	_parse_engine_lid(root, result)
+	_parse_engine_bay(root, result)
+	_parse_underside(root, result)
 	_parse_plates(root, result)
 	_parse_turn_signals(root, result)
+	_parse_air_cleaners(root, result)
 	_parse_driver(root, result)
 	_parse_cameras(root, result)
 	return result
@@ -219,6 +257,8 @@ static func _parse_model(root: Dictionary, result: Dictionary) -> void:
 		"dither_cell": float(body.get("dither_cell", 0.0)),
 		"paintable": bool(body.get("paintable", true)),
 		"paint": _paint_finish(body.get("paint", {})),
+		"upholstery": bool(body.get("upholstery", false)),
+		"no_shadow": _strings(body.get("no_shadow", [])),
 	}
 	# A second paint zone (the Corvettes' side coves): a side-view outline of [z, y] points
 	# in meters, in the car's space, and how far out from the middle its faces lie.
@@ -256,6 +296,7 @@ static func _parse_model(root: Dictionary, result: Dictionary) -> void:
 				"color": Color(float(rgb[0]), float(rgb[1]), float(rgb[2]), 1.0),
 				"finish": _accent_finish(accent as Dictionary, result),
 				"presets": _accent_presets(accent as Dictionary, result),
+				"factory": bool((accent as Dictionary).get("factory", false)),
 			}
 
 
@@ -441,8 +482,12 @@ static func _option_part(register: Dictionary, category: String, id: String, mak
 		result.errors.append("Car option '%s' was not found in the parts register's %s." % [id, category])
 		return {}
 	var part_make := str(part.get("make", ""))
-	var wanted := make if category == _PartsRegister.ENGINES else _PartsRegister.driveline_make(register, make)
-	if not make.is_empty() and not part_make.is_empty() and part_make != wanted:
+	var wanted: Array[String] = [make]
+	if category == _PartsRegister.TRANSMISSIONS:
+		wanted = _PartsRegister.gearbox_makes(register, make)
+	elif category != _PartsRegister.ENGINES:
+		wanted = [_PartsRegister.driveline_make(register, make)]
+	if not make.is_empty() and not part_make.is_empty() and not wanted.has(part_make):
 		result.errors.append("Car option '%s' is for a %s, not a %s." % [id, part_make, make])
 		return {}
 	return part
@@ -562,6 +607,89 @@ static func _parse_engine_lid(root: Dictionary, result: Dictionary) -> void:
 	result.engine_lid = {"node": str(lid["node"]), "hinge": _vec3(lid.get("hinge", [0.0, 0.0, 0.0])), "open": float(lid.get("open", 90.0)), "hide": hide, "tin": str(lid.get("tin", ""))}
 
 
+static func _parse_engine_bay(root: Dictionary, result: Dictionary) -> void:
+	var block: Variant = root.get("engine_bay", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		result.errors.append("Car engine_bay must be an object.")
+		return
+	var bay: Dictionary = block
+	if bay.is_empty():
+		return
+	for key: String in ["model", "engine", "hood_plane"]:
+		if not bay.has(key):
+			result.errors.append("Car engine_bay needs its %s." % key)
+			return
+	var line: Variant = bay["hood_plane"]
+	if not line is Array or (line as Array).size() != 2:
+		result.errors.append("Car engine_bay hood_plane must be two points.")
+		return
+	var ends: Array[Vector3] = []
+	for point: Variant in line as Array:
+		if not point is Array or (point as Array).size() != 2:
+			result.errors.append("Car engine_bay hood_plane must be two points.")
+			return
+		ends.append(Vector3(0.0, float((point as Array)[0]), float((point as Array)[1])))
+	var hide := _strings(bay.get("hide", []))
+	# Its over side is the engine's.
+	var down := Vector3.RIGHT.cross(ends[1] - ends[0]).normalized()
+	if down.y > 0.0:
+		down = -down
+	result.engine_bay = {
+		"model": str(bay["model"]),
+		"hide": hide,
+		"hood": str(bay.get("hood", "")),
+		"shut": _strings(bay.get("shut", [])),
+		"coil": str(bay.get("coil", "")),
+		"coil_lead": _vec3(bay.get("coil_lead", [0.0, 0.0, 0.0])),
+		"coil_out": _vec3(bay.get("coil_out", [0.0, 1.0, 0.0])),
+		"engine": _vec3(bay["engine"]),
+		"lean": float(bay.get("lean", 0.0)),
+		"hood_plane": Plane(down, ends[0]),
+	}
+
+
+static func _parse_underside(root: Dictionary, result: Dictionary) -> void:
+	var block: Variant = root.get("underside", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		result.errors.append("Car underside must be an object.")
+		return
+	var under: Dictionary = block
+	if under.is_empty():
+		return
+	for key: String in ["model", "muffler", "bearing", "joint"]:
+		if not under.has(key):
+			result.errors.append("Car underside needs its %s." % key)
+			return
+	var out := {
+		"model": str(under["model"]),
+		"muffler": _vec3(under["muffler"]),
+		"muffler_climb": float(under.get("muffler_climb", 0.0)),
+		"bearing": _vec3(under["bearing"]),
+		"joint": _vec3(under["joint"]),
+	}
+	for key: String in ["hide", "springs", "shocks", "rear_end", "rear_cover", "driveshaft"]:
+		out[key] = _strings(under.get(key, []))
+	for key: String in ["pipes", "tailpipe", "stands"]:
+		var points: Array[Vector3] = []
+		var given: Variant = under.get(key, [])
+		if given is Array:
+			for p: Variant in given as Array:
+				points.append(_vec3(p))
+		if points.is_empty():
+			result.errors.append("Car underside needs its %s." % key)
+			return
+		out[key] = points
+	result.underside = out
+
+
+static func _strings(given: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if given is Array:
+		for name: Variant in given as Array:
+			out.append(str(name))
+	return out
+
+
 static func _parse_plates(root: Dictionary, result: Dictionary) -> void:
 	var plates: Variant = root.get("plates", {})
 	if typeof(plates) != TYPE_DICTIONARY:
@@ -590,7 +718,10 @@ static func _parse_turn_signals(root: Dictionary, result: Dictionary) -> void:
 	if typeof(signals) != TYPE_DICTIONARY:
 		result.errors.append("Car turn_signals must be an object.")
 		return
+	result.turn_signals["lit_only"] = bool((signals as Dictionary).get("lit_only", false))
 	for end: String in (signals as Dictionary).keys():
+		if end == "lit_only":
+			continue
 		var item: Variant = (signals as Dictionary)[end]
 		if end not in BUMPER_ENDS:
 			result.errors.append("Car turn signal end must be front or rear, not %s." % end)
@@ -604,6 +735,19 @@ static func _parse_turn_signals(root: Dictionary, result: Dictionary) -> void:
 		if block.has("right"):
 			right = _vec3(block["right"])
 		result.turn_signals[end] = {"position": left, "right": right}
+
+
+static func _parse_air_cleaners(root: Dictionary, result: Dictionary) -> void:
+	var block: Variant = root.get("air_cleaners", {})
+	if typeof(block) != TYPE_DICTIONARY:
+		result.errors.append("Car air_cleaners must be an object.")
+		return
+	for style: String in (block as Dictionary).keys():
+		var item: Variant = (block as Dictionary)[style]
+		if typeof(item) != TYPE_DICTIONARY or str((item as Dictionary).get("model", "")).is_empty() or not (item as Dictionary).has("nut"):
+			result.errors.append("Car air cleaner for %s needs a model and a nut." % style)
+			continue
+		result.air_cleaners[style] = {"model": str((item as Dictionary)["model"]), "nut": _vec3((item as Dictionary)["nut"])}
 
 
 static func _parse_driver(root: Dictionary, result: Dictionary) -> void:
@@ -705,8 +849,11 @@ static func _empty_result() -> Dictionary:
 		"bumpers": {},
 		"hardtop": {},
 		"engine_lid": {},
+		"engine_bay": {},
+		"underside": {},
 		"plates": {},
 		"turn_signals": {},
+		"air_cleaners": {},
 		"driver": {},
 		"cameras": _default_cameras_copy(),
 		"errors": [],

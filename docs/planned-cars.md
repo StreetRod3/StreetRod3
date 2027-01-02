@@ -42,6 +42,7 @@ A car in more than one game is listed once. The 1963 Corvette is SR1's car 5, Th
 - [ ] 1950 Ford Crestliner
 - [ ] 1951 Mercury Monterey
 - [ ] 1953 Buick Skylark Convertible
+- [x] 1953 Studebaker Commander Starliner
 - [ ] 1955 Chevrolet Delray
 - [ ] 1955 Chevrolet Nomad Wagon
 - [ ] 1955 Oldsmobile 98

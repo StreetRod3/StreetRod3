@@ -10,6 +10,9 @@ extends Node3D
 #@export var body_node_path: NodePath = NodePath("body")
 
 const _CarFile := preload("res://scripts/car_file.gd")
+## The material a wheel model has where it takes the car's paint, and the car's wheel nodes.
+const RIM_PAINT := "body paint"
+const WHEEL_NODES: Array[String] = ["WheelFrontLeft", "WheelFrontRight", "WheelBackLeft", "WheelBackRight"]
 const _PaintShader := preload("res://shaders/car_paint_mask.gdshader")
 const _LicensePlate := preload("res://scripts/license_plate.gd")
 ## Plain white under a solid body's dithered paint; made once.
@@ -82,8 +85,8 @@ func prepare_preview(car_file: String, paint: Color, cove := Color(0, 0, 0, 0), 
 
 
 ## Swap the preview to another catalog car after this node is already on screen.
-func preview_listing(car_file: String, paint: Color, bumpers_off: Array[String] = [], hardtop_off: bool = false) -> bool:
-	_preview_cove = Color(0, 0, 0, 0)
+func preview_listing(car_file: String, paint: Color, bumpers_off: Array[String] = [], hardtop_off: bool = false, cove := Color(0, 0, 0, 0)) -> bool:
+	_preview_cove = cove
 	_preview_hardtop_off = hardtop_off
 	_preview_bumpers_off = bumpers_off.duplicate()
 	if not _load_preview(car_file, paint):
@@ -118,6 +121,7 @@ func reload_player_car() -> void:
 		_hide_baked_wheels(loaded_body)
 	apply_bumpers()
 	apply_hardtop()
+	_apply_no_shadow()
 	set_car_body_color(_active_paint_color())
 	_setup_turn_signals()
 
@@ -232,6 +236,17 @@ func apply_hardtop() -> void:
 			node.visible = not off
 
 
+## Takes the shadows off the nodes the car file's `model.no_shadow` lists.
+func _apply_no_shadow() -> void:
+	var body := get_node_or_null("CarBody")
+	if body == null:
+		return
+	for name: String in (_active_spec().get("model", {}) as Dictionary).get("no_shadow", []):
+		var node := body.find_child(name, true, false) as GeometryInstance3D
+		if node != null:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 ## Opens the lid over a rear engine (car file `engine_lid`) and clears the model out of the
 ## engine's place, for the hood screen. False when the car has no such lid or its model is
 ## not loaded yet.
@@ -253,6 +268,44 @@ func open_engine_lid() -> bool:
 	return true
 
 
+## Puts the finished engine bay with the hood up (car file `engine_bay`) in place of the
+## closed one, for the hood screen. False when the car has none or its model is not loaded yet.
+func open_engine_bay() -> bool:
+	return _swap_in(_active_spec().get("engine_bay", {}), "EngineBay")
+
+
+## Puts the finer underside (car file `underside`) in place of the body's, for the screen
+## under the car. False when the car has none or its model is not loaded yet.
+func open_underside() -> bool:
+	return _swap_in(_active_spec().get("underside", {}), "Underside")
+
+
+## Adds the `model` of a block of the car file's beside the nodes in its `hide`, as `title`,
+## and hides those.
+func _swap_in(block: Dictionary, title: String) -> bool:
+	var body := get_node_or_null("CarBody")
+	if body == null or block.is_empty():
+		return false
+	var home: Node = null
+	for name: String in block["hide"]:
+		var shut := body.find_child(name, true, false) as Node3D
+		if shut == null:
+			return false
+		shut.visible = false
+		home = shut.get_parent()
+	if home == null:
+		return false
+	if home.get_node_or_null(title) == null:
+		var packed := load(str(block["model"])) as PackedScene
+		if packed == null:
+			return false
+		var model := packed.instantiate()
+		model.name = title
+		home.add_child(model)
+		set_car_body_color(_active_paint_color())
+	return true
+
+
 func _enter_tree() -> void:
 	_apply_car_file()
 
@@ -268,6 +321,7 @@ func _ready() -> void:
 			loaded_body.connect(&"stl_loaded", Callable(self, "_on_body_hide_wheels"))
 	apply_bumpers()
 	apply_hardtop()
+	_apply_no_shadow()
 	set_car_body_color(_active_paint_color())
 	_setup_turn_signals()
 	var car_body := get_node_or_null("body") as MeshInstance3D
@@ -285,6 +339,7 @@ func _on_body_hide_wheels(_mesh: Variant) -> void:
 		_hide_baked_wheels(loaded_body)
 	apply_bumpers()
 	apply_hardtop()
+	_apply_no_shadow()
 	set_car_body_color(_active_paint_color())
 	_setup_turn_signals()
 
@@ -522,6 +577,33 @@ func _place_tire(model: Node3D, tires: Dictionary) -> void:
 		tire.set_meta(&"model", model_path)
 		model.add_child(tire)
 	tire.visible = bool(tires["shown"])
+	_paint_rim(model)
+
+
+## Steel wheels came in the car's paint: the faces of a wheel model whose material is named
+## RIM_PAINT take it.
+func _paint_rim(model: Node3D) -> void:
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		for i in mesh_instance.mesh.get_surface_count():
+			var mat := mesh_instance.mesh.surface_get_material(i) as StandardMaterial3D
+			if mat == null or mat.resource_name != RIM_PAINT:
+				continue
+			var painted := mat.duplicate() as StandardMaterial3D
+			var color := _active_paint_color()
+			color.a = 1.0
+			painted.albedo_color = color
+			mesh_instance.set_surface_override_material(i, painted)
+
+
+func _paint_rims() -> void:
+	for wheel_name: String in WHEEL_NODES:
+		var mount := get_node_or_null(wheel_name) as Node3D
+		var model := _wheel_model(mount) if mount != null else null
+		if model != null:
+			_paint_rim(model)
 
 
 ## The car file's `wheels.size`: how much bigger than the part this car's wheels are drawn.
@@ -591,6 +673,7 @@ func _apply_body_paint(car_body: MeshInstance3D) -> void:
 func set_car_body_color(new_color: Color) -> void:
 	apply_roof()
 	apply_plates()
+	_paint_rims()
 	if not _body_paintable():
 		return
 	var color := new_color
@@ -673,6 +756,7 @@ func _set_paint_params(shader_mat: ShaderMaterial, color: Color, mesh_instance: 
 	shader_mat.set_shader_parameter("cove_count", outline.size())
 	shader_mat.set_shader_parameter("cove_outline", outline)
 	shader_mat.set_shader_parameter("cove_min_x", float(cove.get("min_x", 0.0)))
+	shader_mat.set_shader_parameter("use_upholstery", 1.0 if typeof(model) == TYPE_DICTIONARY and bool((model as Dictionary).get("upholstery", false)) else 0.0)
 	shader_mat.set_shader_parameter("use_accent", 0.0 if _accent().is_empty() else 1.0)
 	shader_mat.set_shader_parameter("accent_color", _accent_color())
 	shader_mat.set_shader_parameter("accent_finish", maxi(0, _CarFile.ACCENT_FINISHES.find(_active_accent_finish())))
@@ -872,10 +956,10 @@ func _setup_turn_signals() -> void:
 
 
 func _apply_indicator_material(node: Node, mat: StandardMaterial3D) -> void:
-	if node is MeshInstance3D:
+	if node is MeshInstance3D and (node as MeshInstance3D).material_override != mat:
 		(node as MeshInstance3D).material_override = mat
 	for child: Node in node.get_children():
-		if child is MeshInstance3D:
+		if child is MeshInstance3D and (child as MeshInstance3D).material_override != mat:
 			(child as MeshInstance3D).material_override = mat
 
 
@@ -993,6 +1077,13 @@ func _update_turn_signal_materials() -> void:
 	_turn_mat_right.albedo_color = TURN_SIGNAL_ON_COLOR if right_lit else TURN_SIGNAL_OFF_COLOR
 	_turn_mat_right.emission_enabled = right_lit
 	_turn_mat_right.emission_energy_multiplier = 3.5 if right_lit else 0.0
+	# Lamps with lenses in the model show them until they flash.
+	if bool((_active_spec().get("turn_signals", {}) as Dictionary).get("lit_only", false)):
+		for sname: String in _turn_lights:
+			var is_left := sname.ends_with("Left")
+			var lit := left_lit if is_left else right_lit
+			var mat := _turn_mat_left if is_left else _turn_mat_right
+			_apply_indicator_material(_turn_lights[sname] as Node, mat if lit else null)
 
 
 

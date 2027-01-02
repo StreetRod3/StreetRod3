@@ -5,8 +5,9 @@
     python3 tools/make_wheels.py torq --size 14x6
     python3 tools/make_wheels.py mag --size 15x8 --backspace 4.5 --set spokes=6 --set lugs=6
     python3 tools/make_wheels.py syrena                # 15x4, the Syrena Sport's own
+    python3 tools/make_wheels.py starliner             # 15x5, the 1953 Studebaker's
 
-Five designs share one rim:
+Six designs share one rim:
 
   torq   five spokes, narrow at a small hub and flaring into a wide flat lip
          (American Racing's Torq Thrust, 1965)
@@ -16,10 +17,13 @@ Five designs share one rim:
          dog-dish hubcap
   c1     the same steel wheel under a full chrome wheel cover, as on the C1 Corvette
   syrena a narrow steel wheel under the Syrena Sport's cover (tools/syrena_cover.py)
+  starliner a body-color steel wheel under the 1953 Studebaker Commander's chrome disc
+         (AC-2314 in the parts catalog): a dished ring round a tall cone with a gold
+         center
 
 The game's tire (make_tires.py) is drawn for a 7 inch rim, so the game's wheels are all
 15x7, but for the Syrena's, which has a 145 mm tire of its own (make_tires.py 145/93R15
---rim-width 4).
+--rim-width 4), and the Studebaker's, which has a whitewall (make_tires.py 7.10-15).
 
 Writes resources/wheels/wheel-DESIGN-SIZE.sc, the SolidCraft design (open it in
 SolidCraft, change a parameter and it rebuilds), and assets/parts/wheel-DESIGN-SIZE.glb.
@@ -139,10 +143,23 @@ FACE_PARAMS["c1"] = STEEL_PARAMS + [
     ("cover_dome", "0.7 in", "height of the cover's middle over its edge"),
 ]
 FACE_PARAMS["syrena"] = STEEL_PARAMS
-# A 4 inch rim's own drop well, which has less room.
-SIZES = {"syrena": "15x4"}
-DEFAULTS = {"syrena": {"well_w": "1.2 in", "seat_w": "0.8 in"}}
-CHORDS = {"syrena": 0.6}         # its cover hides nearly all of the wheel
+# Measured off square-on and angled photos, from the flanges' outboard edge, zo.
+FACE_PARAMS["starliner"] = STEEL_PARAMS + [
+    ("disc_dia", "14.76 in", "chrome disc diameter"),
+    ("disc_back", "0.08 in", "outboard edge back to the disc's rolled lip"),
+    ("foot_dia", "12.56 in", "diameter of the cone's foot, the bottom of the dished ring"),
+    ("foot_back", "0.74 in", "outboard edge back to the cone's foot"),
+    ("foot_round", "0.7 in", "radius rolling the ring into the cone"),
+    ("gold_dia", "3.8 in", "gold center diameter"),
+    ("gold_out", "1.95 in", "how far the gold center stands out past the outboard edge"),
+    ("gold_dish", "0.16 in", "how far the gold center is dished"),
+    ("valve_angle", "142 deg", "valve stem, round from the top's right"),
+]
+# Narrow rims' own drop wells, which have less room.
+SIZES = {"syrena": "15x4", "starliner": "15x5"}
+DEFAULTS = {"syrena": {"well_w": "1.2 in", "seat_w": "0.8 in"},
+            "starliner": {"well_w": "1.4 in", "seat_w": "0.9 in", "flange_h": "0.6 in"}}
+CHORDS = {"syrena": 0.6, "starliner": 0.2}       # a cover hides nearly all of the wheel
 UNITLESS = ("spokes", "lugs", "vents")
 
 # Derived values the sketches use, kept as parameters so they show in the
@@ -401,6 +418,43 @@ def wheel_cover_profile():
     return p
 
 
+def studebaker_disc_profile():
+    """The disc: a rolled lip inside the rim's flange, a ring dished back to the cone's foot, and
+    the cone out to a lip round the gold center."""
+    r, foot, gold = "(disc_dia / 2)", "(foot_dia / 2)", "(gold_dia / 2)"
+    lip, low, top = "(zo - disc_back)", "(zo - foot_back)", "(zo + gold_out)"
+    p = Profile([gold, f"{top} - 0.05 in"])
+    p.line([f"{gold} + 0.02 in", f"{top} + 0.02 in"])           # a fine lip round the gold
+    p.line([f"{gold} + 0.07 in", f"{top} - 0.01 in"])
+    p.line([foot, low], label="foot")
+    p.arc([f"{foot} + ({r} - {foot}) * 0.62", f"{low} + ({lip} - {low}) * 0.50"], [f"{r} - 0.10 in", lip])
+    p.arc([f"{r} - 0.02 in", f"{lip} - 0.04 in"], [r, f"{lip} - 0.13 in"])
+    p.line([f"{r} - 0.02 in", f"{lip} - 0.30 in"])
+    p.line([f"{r} - 0.02 in - cap_t", f"{lip} - 0.30 in"])
+    p.line([f"{r} - 0.10 in", f"{lip} - 0.20 in"])
+    p.arc([f"{foot} + ({r} - {foot}) * 0.62", f"{low} + ({lip} - {low}) * 0.50 - cap_t * 1.6"], [foot, f"{low} - cap_t"], label="foot_in")
+    p.line([gold, f"{top} - 0.05 in - cap_t"])
+    p.close_line()
+    return p
+
+
+def studebaker_extras():
+    """The gold center and the valve stem that comes out through the ring."""
+    gold, top = "(gold_dia / 2)", "(zo + gold_out)"
+    p = Profile(["0", f"{top} - gold_dish"])
+    p.arc([f"{gold} * 0.6", f"{top} - 0.02 in - gold_dish * 0.64"], [gold, f"{top} - 0.02 in"])
+    p.line([gold, f"{top} - 0.10 in"])
+    p.line(["0", f"{top} - 0.10 in - gold_dish"])
+    p.close_line()
+    c = [cmd("sketch.create", plane="YZ", name="Center profile"), *p.commands(), cmd("sketch.finish"),
+         cmd("solid.revolve", sketch="Center profile", axis="y", name="Center", body_name="Center", operation="new")]
+    at = "(foot_dia / 2 + 0.22 in)"
+    for name, size, low, high in (("Valve", "0.33 in", "zo - foot_back - 0.5 in", "zo - foot_back + 0.62 in"),):
+        c.append(cmd("solid.cylinder", base=[f"{at} * cos(valve_angle)", f"{at} * sin(valve_angle)", low],
+                     diameter=size, height=f"({high}) - ({low})", name=name, body_name=name, operation="new"))
+    return c
+
+
 def build(design, values):
     """The command script for the design; values overrides parameter expressions by name."""
     c = [cmd("document.units", units="in")]
@@ -413,7 +467,7 @@ def build(design, values):
 
     p, fillets = {"torq": torq_profile, "mag": mag_profile,
                   "steel": steel_profile, "c1": steel_profile,
-                  "syrena": steel_profile}[design]()
+                  "syrena": steel_profile, "starliner": steel_profile}[design]()
     c.append(cmd("sketch.create", plane="YZ", name="Wheel profile"))
     c += p.commands()
     for labels, radius in fillets:
@@ -476,13 +530,16 @@ def steel_extras(design):
                  operation="cut", targets=["Wheel"], name="Vent cuts"))
     if design == "syrena":
         return c
-    cap = dog_dish_profile() if design == "steel" else wheel_cover_profile()
+    cap = {"steel": dog_dish_profile, "c1": wheel_cover_profile, "starliner": studebaker_disc_profile}[design]()
     c.append(cmd("sketch.create", plane="YZ", name="Cap profile"))
     c += cap.commands()
+    if design == "starliner":
+        c.append(cmd("sketch.fillet", point=cap.labels["foot"], radius="foot_round"))
+        c.append(cmd("sketch.fillet", point=cap.labels["foot_in"], radius="foot_round + cap_t"))
     c.append(cmd("sketch.finish"))
     c.append(cmd("solid.revolve", sketch="Cap profile", axis="y", name="Cap", body_name="Cap",
                  operation="new"))
-    return c
+    return c + (studebaker_extras() if design == "starliner" else [])
 
 
 class SolidCraft:
@@ -549,8 +606,15 @@ CHROME = {"name": "chrome", "pbrMetallicRoughness": {
     "baseColorFactor": [0.9, 0.9, 0.9, 1], "metallicFactor": 1.0, "roughnessFactor": 0.08}}
 SILVER_PAINT = {"name": "silver paint", "pbrMetallicRoughness": {
     "baseColorFactor": [0.7, 0.7, 0.7, 1], "metallicFactor": 0.0, "roughnessFactor": 0.35}}
+GOLD = {"name": "gold", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.83, 0.60, 0.22, 1], "metallicFactor": 1.0, "roughnessFactor": 0.12}}
+RUBBER = {"name": "rubber", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.03, 0.03, 0.03, 1], "metallicFactor": 0.0, "roughnessFactor": 0.7}}
+BODY_PAINT = {"name": "body paint", "pbrMetallicRoughness": {
+    "baseColorFactor": [0.30, 0.03, 0.02, 1], "metallicFactor": 0.0, "roughnessFactor": 0.3}}
 FINISH = {"torq": ALUMINUM, "mag": ALUMINUM, "steel": BLACK_PAINT, "c1": BLACK_PAINT,
-          "syrena": BLACK_PAINT, "Center": BLACK_PAINT, "Badge": SILVER_PAINT}
+          "syrena": BLACK_PAINT, "Center": BLACK_PAINT, "Badge": SILVER_PAINT,
+          "starliner": BODY_PAINT, "starliner Center": GOLD, "Valve": RUBBER}
 
 
 def write_glb(path, parts):
@@ -633,7 +697,9 @@ def main():
         values[name] = expr
     stem = f"wheel-{args.design}-{args.size.lower()}"
     sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "wheels", stem + ".sc"))
-    glb = os.path.abspath(args.glb or os.path.join(ROOT, "assets", "parts", stem + ".glb"))
+    # The Starliner's goes to the reference folder: tools/starliner_wheel_light.py makes the game's.
+    place = ("reference", "cars", "53-Studebaker", "full") if args.design == "starliner" else ("assets", "parts")
+    glb = os.path.abspath(args.glb or os.path.join(ROOT, *place, stem + ".glb"))
     tool = shutil.which(args.solidcraft) or args.solidcraft
     if not os.path.exists(tool):
         sys.exit(f"no SolidCraft command line at {args.solidcraft}")
@@ -661,7 +727,7 @@ def main():
     wheel = bodies["Wheel"][0]
     shift = np.array([(wheel[:, 0].min() + wheel[:, 0].max()) / 2, 0.0, 0.0])
     parts = [(f"{stem}-{n.lower()}", p - shift, nr, i,
-              FINISH[args.design] if n == "Wheel" else FINISH.get(n, CHROME)) for n, (p, nr, i) in bodies.items()]
+              FINISH[args.design] if n == "Wheel" else FINISH.get(f"{args.design} {n}", FINISH.get(n, CHROME))) for n, (p, nr, i) in bodies.items()]
     write_glb(glb, parts)
     print(f"{os.path.relpath(sc, ROOT)}\n{os.path.relpath(glb, ROOT)}: "
           f"{sum(len(i) for *_, i, _ in parts) // 3} triangles, "

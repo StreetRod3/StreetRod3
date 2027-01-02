@@ -8,6 +8,7 @@ extends Node3D
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
 const _Transaxle := preload("res://scripts/transaxle.gd")
+const _GearboxModel := preload("res://scripts/gearbox_model.gd")
 
 ## Engine models are built about four and a half times real size.
 const ENGINE_SCALE := 0.22
@@ -34,6 +35,7 @@ const JACK_PARK := Vector3(1.6, 0.0, -0.9)
 const JACK_LOW := 0.42
 const JACK_POST_BASE := 0.1
 const CROSSMEMBER_IN := Vector3(0.82, DRIVELINE_Y - 0.1025, 0.0)
+const CROSSMEMBER_SIZE := Vector3(0.06, 0.045, 0.86)
 ## Unbolted and laid on the floor, out of the jack's way.
 const CROSSMEMBER_OUT := Vector3(0.9, 0.0225, -1.0)
 ## A transaxle hangs in a strap that comes out the same way. The frame is close ahead of
@@ -98,6 +100,8 @@ var _crossmember: Node3D
 var _bolts: Array[Node3D] = []
 var _bolt_mats: Array[StandardMaterial3D] = []
 var _holes: Array[Vector3] = []
+## Click targets on the holes.
+var _hole_spots: Array[StaticBody3D] = []
 ## Click targets on the bolts' places in the tray, there only while the bolts are.
 var _tray_spots: Array[StaticBody3D] = []
 ## A bolt that was tight comes all the way out before it can be tightened again.
@@ -162,6 +166,8 @@ func _ready() -> void:
 	_build_bolts()
 	if GameState.has_gearbox():
 		_rig = _build_gearbox(GameState.get_equipped_gearbox())
+		_make_room_for(GameState.get_equipped_gearbox())
+		_crossmember.position = _cross_in
 		add_child(_rig)
 		_rig.position = Vector3(0.0, DRIVELINE_Y, 0.0)
 	_place_bolts()
@@ -453,6 +459,7 @@ func _raise_gearbox(gearbox_id: String) -> void:
 		# The one on the jack goes up on the shelf.
 		_rig.queue_free()
 	_rig = _build_gearbox(GameState.get_equipped_gearbox())
+	_make_room_for(GameState.get_equipped_gearbox())
 	_cradle.add_child(_rig)
 	_rig.position = -_rig_seat
 	await _roll_jack(Vector3(_rig_seat.x + _slide_back, 0.0, 0.0), T_JACK_ROLL)
@@ -772,7 +779,7 @@ func _build_bay() -> void:
 		_box(self, Vector3(4.0, 0.1, 0.07), Vector3(0.1, DRIVELINE_Y + 0.17, 0.42 * side), frame)
 		_box(self, Vector3(4.2, 0.16, 0.04), Vector3(0.1, DRIVELINE_Y + 0.27, 0.8 * side), paint)
 	# Transmission crossmember under the tail housing, out while the bellhousing is empty.
-	_crossmember = _box(self, Vector3(0.06, 0.045, 0.86), CROSSMEMBER_IN, _mat(Color(0.3, 0.3, 0.31), 0.6, 0.45))
+	_crossmember = _box(self, CROSSMEMBER_SIZE, CROSSMEMBER_IN, _mat(Color(0.3, 0.3, 0.31), 0.6, 0.45))
 	if not GameState.has_gearbox():
 		_crossmember.position = CROSSMEMBER_OUT
 
@@ -969,7 +976,7 @@ func _build_bolts() -> void:
 		var bolt := Node3D.new()
 		bolt.name = "Bolt%d" % i
 		add_child(bolt)
-		_cylinder_x(bolt, 0.009, 0.009, 0.065, -0.065, head_mat)
+		_cylinder_x(bolt, 0.009, 0.009, 0.04, -0.04, head_mat)
 		_cylinder_x(bolt, 0.026, 0.026, 0.003, -0.001, head_mat, 0.0, 0.0, 20)
 		_cylinder_x(bolt, 0.021, 0.021, 0.017, 0.002, head_mat, 0.0, 0.0, 6)
 		_bolts.append(bolt)
@@ -983,6 +990,7 @@ func _build_bolts() -> void:
 		spot.add_child(shape)
 		spot.position = hole + Vector3(0.02, 0.0, 0.0)
 		add_child(spot)
+		_hole_spots.append(spot)
 		var tray_spot := StaticBody3D.new()
 		tray_spot.set_meta(&"transmission_bolt", i)
 		var lying := CollisionShape3D.new()
@@ -998,8 +1006,49 @@ func _build_bolts() -> void:
 		_tray_spots.append(tray_spot)
 
 
+## The bolt holes and the crossmember where `box` has them. A transaxle's are already there.
+func _make_room_for(box: Dictionary) -> void:
+	if _rear:
+		return
+	var own := _GearboxModel.has_model(box)
+	for i in _holes.size():
+		var angle := BOLT_ANGLES[i]
+		_holes[i] = Vector3(0.0, DRIVELINE_Y, 0.0) + (_GearboxModel.BOLTS[i] if own else Vector3(FLANGE_T, BOLT_RING_R * sin(angle), BOLT_RING_R * cos(angle)))
+		_hole_spots[i].position = _holes[i] + Vector3(0.02, 0.0, 0.0)
+	_cross_in = CROSSMEMBER_IN
+	_crossmember.scale.x = 1.0
+	var member_ends: Array[Vector2] = []
+	if own:
+		member_ends = _GearboxModel.measure_of(box).member_ends
+		# It stands on the member by its clutch housing, and the mount is wider than the member.
+		_cross_in = _GearboxModel.PAD + Vector3(0.0, DRIVELINE_Y - _GearboxModel.MOUNT_TALL - CROSSMEMBER_SIZE.y * 0.5, 0.0)
+		_crossmember.scale.x = 1.4
+	_shape_crossmember(member_ends)
+
+
+## The crossmember level all the way, or level as far as the first of `member_ends` and then up
+## along them on each side.
+func _shape_crossmember(member_ends: Array[Vector2]) -> void:
+	for piece in _crossmember.get_children():
+		_crossmember.remove_child(piece)
+		piece.queue_free()
+	var bar := _crossmember as MeshInstance3D
+	var size := CROSSMEMBER_SIZE
+	if not member_ends.is_empty():
+		size.z = member_ends[0].x * 2.0
+	(bar.mesh as BoxMesh).size = size
+	for i in range(1, member_ends.size()):
+		var step := member_ends[i] - member_ends[i - 1]
+		var middle := (member_ends[i] + member_ends[i - 1]) * 0.5
+		for side: float in [-1.0, 1.0]:
+			var piece := _box(bar, Vector3(size.x, size.y, step.length() + 0.004), Vector3(0.0, middle.y, middle.x * side), bar.material_override)
+			piece.rotation.x = -step.angle() * side
+
+
 ## The gearbox on its own, for a photograph. It is not added to this scene.
 func build_preview(box: Dictionary) -> Node3D:
+	if _GearboxModel.has_model(box):
+		return _GearboxModel.build(box)
 	return _build_gearbox(box)
 
 
@@ -1010,6 +1059,13 @@ func _build_gearbox(box: Dictionary) -> Node3D:
 		var whole := _Transaxle.build(["transaxle_", "axle_retainer"], _Transaxle.STRAP + _Transaxle.LEFT_NUTS)
 		_rig_seat = _Transaxle.JACK_SEAT
 		return whole
+	if _GearboxModel.has_model(box):
+		var drawn := _GearboxModel.build(box, _GearboxModel.TURNED_BOLTS)
+		var dark_hole := _mat(Color(0.02, 0.02, 0.02), 0.0, 1.0)
+		for at in _GearboxModel.BOLTS:
+			_cylinder_x(drawn, _GearboxModel.BOLT_HOLE_R, _GearboxModel.BOLT_HOLE_R, 0.002, at.x - 0.0015, dark_hole, at.y, at.z, 12)
+		_rig_seat = _GearboxModel.measure_of(box).jack_seat
+		return drawn
 	var rig := Node3D.new()
 	rig.name = "Gearbox"
 	var ratios: Variant = box.get("ratios", [])

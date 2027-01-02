@@ -19,6 +19,7 @@ const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
 const _Transaxle := preload("res://scripts/transaxle.gd")
 const _RearBay := preload("res://scripts/rear_bay.gd")
+const _FrontBay := preload("res://scripts/front_bay.gd")
 
 ## Crank height in meters off the shop floor.
 const CRANK_Y := 0.55
@@ -46,12 +47,20 @@ const LIFT_ENGINE := 10.0
 ## units, along the engine and up.
 const LIFT_PART_REAR := Vector3(-2.4, 0.0, 1.8)
 const DROP_ENGINE_REAR: Array[Vector3] = [Vector3(-0.35, 0.0, 0.0), Vector3(-0.35, 0.0, -1.43), Vector3(-7.0, 0.0, -1.43)]
+## On a car with its own bay parts come out forward from under the hood, which is taken off
+## for the engine. Level and upright, whatever way the engine leans.
+const LIFT_PART_FRONT := Vector3(-4.0, 0.0, 3.6)
 ## Magnetic tray on the left fender where bolts that are out wait: its middle, and rows of
 ## bolts this many long, enough for every bolt a V8 with three carburetors has.
 const TRAY := Vector3(-0.02, 0.985, 0.8)
 const TRAY_STEP := 0.062
 const TRAY_ROW := 8
 const TRAY_ROWS := 3
+## On a car with its own bay it lies along the crown of the driver's fender.
+const TRAY_FRONT := Vector3(-0.035, 1.062, 0.722)
+const TRAY_FRONT_TILT := 3.6
+const TRAY_FRONT_ROW := 12
+const TRAY_FRONT_ROWS := 2
 ## A car with its engine in the back has no flat place for it, so there the bolts go on a
 ## stand by the right rear fender: the middle of its top, and rows of bolts this many long.
 const TRAY_REAR := Vector3(-0.1, 0.62, 1.0)
@@ -137,6 +146,12 @@ var _engine: Node3D
 var _reflections: ReflectionProbe
 ## The back of the car round a rear engine.
 var _bay: _RearBay
+## The car's own engine bay in the front, when its file has one.
+var _front: _FrontBay
+var _hood_off: bool = false
+## The car's sheet metal, when it has its own bay.
+var _bay_body: StaticBody3D
+var _own_bay: Dictionary = {}
 ## Per part key: bolt nodes, their materials, where they go, and whether each is backing out.
 var _bolts: Dictionary = {}
 var _bolt_mats: Dictionary = {}
@@ -212,22 +227,34 @@ func _ready() -> void:
 			get_tree().change_scene_to_file.call_deferred(GameState.scene_garage())
 			return
 	_rear = bool(GameState.hood_peek.get("rear_engine", false)) if _peek else GameState.car_rear_engine(GameState.current_car_id)
+	if not _rear:
+		_own_bay = _FrontBay.bay_of(GameState.hood_peek)
 	GameState.update_music()
 	_build_world()
 	if _rear:
 		_yaw = -1.25
 		_pitch = -0.6
 		_build_rear_bay()
+	elif _build_front_bay():
+		# Past the hood's prop.
+		_yaw = -0.55
+		_pitch = -0.6
 	else:
 		_build_bay()
 	_build_reflections()
 	_engine = _EngineAssembly.new()
 	_engine.name = "Engine"
 	_engine.position = Vector3(0.0, CRANK_Y - _EngineAssembly.CRANK_Z * _EngineAssembly.ENGINE_SCALE, 0.0)
+	if _front != null:
+		_engine.basis = _FrontBay.engine_basis(_own_bay)
 	add_child(_engine)
 	if _peek:
 		_engine.show_spec(_peek_engine, _peek_slots)
+	if _front != null and not str(_own_bay["coil"]).is_empty():
+		var there := _engine.transform.affine_inverse() * _front.transform
+		_engine.set_wall_coil(there * (_own_bay["coil_lead"] as Vector3), there.basis * (_own_bay["coil_out"] as Vector3))
 	_engine.build()
+	_refresh_front_bay()
 	for key in TOP_DOWN:
 		_build_bolts(key)
 	_build_sounds()
@@ -349,6 +376,23 @@ func _update_camera() -> void:
 	var focus := FOCUS_REAR if _rear else FOCUS
 	_camera.global_position = focus + dir * _distance
 	_camera.look_at(focus, Vector3.UP)
+	_refresh_hood()
+
+
+## The open hood is not drawn while it is between the camera and the engine, nor with the
+## engine out.
+func _refresh_hood() -> void:
+	if _front != null:
+		_front.show_hood(not _hood_off and _front.under_hood(_camera.global_position))
+
+
+## Shows what of the car's own bay goes with the engine in it.
+func _refresh_front_bay() -> void:
+	if _front == null:
+		return
+	_hood_off = not _peek and not GameState.has_engine()
+	_front.show_coil(not _hood_off and _engine.has_wall_coil())
+	_refresh_hood()
 
 
 func _yaw_min() -> float:
@@ -541,10 +585,14 @@ func _tray_xform(key: String, index: int) -> Transform3D:
 		place += 1
 	_tray_places[place] = [key, index]
 	var basis := Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, PI * 0.5)
-	var row := TRAY_REAR_ROW if _rear else TRAY_ROW
-	var rows := TRAY_REAR_ROWS if _rear else TRAY_ROWS
+	var row := TRAY_REAR_ROW if _rear else (TRAY_FRONT_ROW if _front != null else TRAY_ROW)
+	var rows := TRAY_REAR_ROWS if _rear else (TRAY_FRONT_ROWS if _front != null else TRAY_ROWS)
 	var across := Vector3(float(place % row) - float(row - 1) * 0.5, 0.0, floorf(float(place) / row) - float(rows - 1) * 0.5)
 	var at := (TRAY_REAR if _rear else TRAY) + across * (TRAY_REAR_STEP if _rear else TRAY_STEP) + Vector3(0.0, 0.012, 0.0)
+	if _front != null:
+		var tilt := Basis(Vector3.BACK, deg_to_rad(TRAY_FRONT_TILT))
+		at = TRAY_FRONT + tilt * (across * TRAY_STEP + Vector3(0.0, 0.012, 0.0))
+		basis = tilt * basis
 	var body := _tray_bodies[key][index] as StaticBody3D
 	body.global_position = at
 	body.collision_layer = _LAYER_TRAY
@@ -804,7 +852,12 @@ func _fit(key: String, part_id: String) -> void:
 func _move_part(key: String, rig: Node3D, on: bool) -> void:
 	var engine := key == GameState.HOOD_ENGINE
 	var path: Array[Vector3] = [Vector3.ZERO]
-	if not _rear:
+	if _front != null:
+		if engine:
+			_hood_off = true
+			_refresh_hood()
+		path.append(_upright(Vector3(0.0, 0.0, LIFT_ENGINE) if engine else LIFT_PART_FRONT))
+	elif not _rear:
 		path.append(Vector3(0.0, 0.0, LIFT_ENGINE if engine else LIFT_PART))
 	elif engine:
 		path.append_array(DROP_ENGINE_REAR)
@@ -828,6 +881,13 @@ func _move_part(key: String, rig: Node3D, on: bool) -> void:
 	await tw.finished
 	if engine and not on and is_instance_valid(self) and _bay != null and _bay.tin != null:
 		_bay.tin.visible = false
+	if engine and is_instance_valid(self):
+		_refresh_front_bay()
+
+
+## An offset in engine units on a level engine, for one that leans back.
+func _upright(offset: Vector3) -> Vector3:
+	return offset.rotated(Vector3.UP, -deg_to_rad(float(_own_bay.get("lean", 0.0))))
 
 
 ## Moves an engine part's rig, in engine units, and the bay's tin with it when that comes too.
@@ -867,6 +927,9 @@ func _target_at(screen_pos: Vector2) -> Array:
 		var sight := PhysicsRayQueryParameters3D.create(from, to, _LAYER_SOLID)
 		if _heads_showing():
 			sight.exclude = _cover_bodies()
+		# A lit bolt shows through the car's sheet metal too, and is felt for behind it.
+		if _front != null and _bay_body != null:
+			sight.exclude = sight.exclude + [_bay_body.get_rid()]
 		var solid_hit := space.intersect_ray(sight)
 		if solid_hit.is_empty() or bolt_near <= from.distance_to(solid_hit["position"]) + BOLT_PICK_DEPTH:
 			var bolt := bolt_hit.get("collider") as Node
@@ -1576,7 +1639,7 @@ func _build_world() -> void:
 	add_child(world_env)
 	# Trouble light hung from the open hood, and a cool fill from the shop.
 	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(-0.5, 1.5, 0.2) if _rear else Vector3(-0.2, 1.75, 0.25)
+	lamp.position = Vector3(-0.5, 1.5, 0.2) if _rear else (Vector3(-0.1, 1.4, 0.25) if not _own_bay.is_empty() else Vector3(-0.2, 1.75, 0.25))
 	lamp.light_color = Color(1.0, 0.88, 0.7)
 	lamp.light_energy = 1.6
 	lamp.omni_range = 3.5
@@ -1717,6 +1780,32 @@ func _build_rear_bay() -> void:
 	_add_bay_solid.call_deferred()
 
 
+## The car's own engine bay, on a car whose file has one. False when there is none.
+func _build_front_bay() -> bool:
+	if _own_bay.is_empty():
+		return false
+	_front = _FrontBay.new()
+	_front.name = "FrontBay"
+	add_child(_front)
+	if not _front.build(Vector3(0.0, CRANK_Y - _EngineAssembly.CRANK_Z * _EngineAssembly.ENGINE_SCALE, 0.0), GameState.hood_peek):
+		_front.queue_free()
+		_front = null
+		_own_bay = {}
+		return false
+	var floor := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(12.0, 12.0)
+	floor.mesh = plane
+	floor.material_override = _mat(Color(0.32, 0.31, 0.3), 0.0, 0.9)
+	floor.position.y = _front.position.y
+	add_child(floor)
+	if not _peek:
+		var tray := _box(Vector3(TRAY_STEP * (TRAY_FRONT_ROW + 0.5), 0.012, TRAY_STEP * (TRAY_FRONT_ROWS + 0.4)), TRAY_FRONT, _mat(Color(0.3, 0.31, 0.33), 0.6, 0.55))
+		tray.rotation.z = deg_to_rad(TRAY_FRONT_TILT)
+	_add_bay_solid.call_deferred()
+	return true
+
+
 ## The stand the bolts wait on: a tray with a rim on a post, its foot on the floor.
 func _build_tray_stand() -> void:
 	var red := _mat(Color(0.5, 0.05, 0.04), 0.2, 0.4)
@@ -1733,7 +1822,7 @@ func _build_tray_stand() -> void:
 
 ## The car's body as a surface: it hides bolts, and stops clicks on what is behind it.
 func _add_bay_solid() -> void:
-	var faces := _bay.solid_faces()
+	var faces := _front.solid_faces(FOCUS) if _front != null else _bay.solid_faces()
 	if faces.is_empty():
 		return
 	var body := StaticBody3D.new()
@@ -1746,6 +1835,7 @@ func _add_bay_solid() -> void:
 	shape.shape = surface
 	body.add_child(shape)
 	add_child(body)
+	_bay_body = body
 
 
 func _body_color() -> Color:

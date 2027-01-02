@@ -1,0 +1,6 @@
+user2/
+out/
+*.pkl
+*.log
+*.png
+__pycache__/

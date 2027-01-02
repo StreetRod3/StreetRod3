@@ -10,6 +10,8 @@ extends Node3D
 const _MenuNav := preload("res://scripts/menu_nav.gd")
 const _EngineAssembly := preload("res://scripts/engine_assembly.gd")
 const _Transaxle := preload("res://scripts/transaxle.gd")
+const _GearboxModel := preload("res://scripts/gearbox_model.gd")
+const _OwnUnderside := preload("res://scripts/own_underside.gd")
 const _CarScene := preload("res://scenes/car_vehicle_visual.tscn")
 
 ## Engine models are built about four and a half times real size.
@@ -20,6 +22,12 @@ const ENGINE_CRANK_Y := -0.36
 ## Heights off the floor, in meters, with the car up on stands and the wheels hanging.
 const CRANK_Y := 1.01
 const AXLE_Y := 0.71
+## A car shown by its own model (`_own`) is lower under its floor, and stands this much higher.
+const OWN_LIFT := 0.24
+## How far behind the middle of the engine its block ends, with no engine in it to tell.
+const OWN_FLANGE := 0.33
+## How tall its mufflers are beside the usual ones, to go between its floor and the ground.
+const OWN_MUFFLER_TALL := 0.8
 const PIPE_Y := 0.85
 const FRAME_Y := 0.94
 const PAN_Y := 1.08
@@ -159,6 +167,8 @@ var _muffler_x := 0.5
 ## A car with its engine in the back, on a transaxle: `_engine_rear` is where they meet, the
 ## engine behind it.
 var _rear: bool = false
+## The car's own model, when its file has an `underside`.
+var _own: _OwnUnderside
 var _focus := Vector3.ZERO
 var _distance := CAM_DISTANCE
 ## Tilt across the car and along it, in radians off straight up.
@@ -692,6 +702,15 @@ func _lay_out() -> void:
 		# Between the front of the frame's tube and the tailpipes.
 		_focus = Vector3(_rear_x + 0.08, FOCUS_Y, 0.0)
 		return
+	if not (GameState.car_spec.get("underside", {}) as Dictionary).is_empty():
+		_own = _OwnUnderside.new()
+		_own.name = "OwnUnderside"
+		add_child(_own)
+		if _own.build(Vector3(_rear_x, AXLE_Y + OWN_LIFT, 0.0)):
+			_engine_rear = _own_flange().origin.x
+		else:
+			_own.queue_free()
+			_own = null
 	if _is_six():
 		_tilt_side = TILT_SIDE_SIX
 	# Halfway between the front of the manifolds and the back of the rear end cover.
@@ -721,6 +740,15 @@ func _build_world() -> void:
 		lamp.omni_range = 1.7
 		lamp.shadow_enabled = true
 		add_child(lamp)
+	if _own != null:
+		# Its frame stands well down off the floor, and shades the far side of it.
+		for spot: float in [_engine_rear - 0.1, _rear_x - 0.3]:
+			var lamp := OmniLight3D.new()
+			lamp.position = Vector3(spot, 0.15, 0.5)
+			lamp.light_color = Color(1.0, 0.9, 0.75)
+			lamp.light_energy = 0.9
+			lamp.omni_range = 2.2
+			add_child(lamp)
 	for side: float in [-1.0, 1.0]:
 		var fill := OmniLight3D.new()
 		fill.position = Vector3(0.0, 0.5, 2.4 * side)
@@ -748,6 +776,11 @@ func _build_chassis() -> void:
 	add_child(floor)
 	if _rear and bool(GameState.car_spec.get("under_body", false)):
 		_build_own_chassis(frame, stand)
+		return
+	if _own != null:
+		for side: float in [-1.0, 1.0]:
+			for top in _own.route("stands", side):
+				_jack_stand(top, stand)
 		return
 	if _rear:
 		_build_rear_chassis(under, frame, paint, chrome, rubber, rim, stand)
@@ -1078,6 +1111,17 @@ func _part_layout(part: Dictionary) -> _EngineAssembly.SmallBlock:
 ## Engine model units to this scene, as the engine is placed: stood up, its block's back
 ## face (a flathead's bell housing) at `_engine_rear`.
 func _engine_xform(flathead: bool = _is_flathead(), sb: _EngineAssembly.SmallBlock = _small_block(), six: _EngineAssembly.SixLayout = _six_layout()) -> Transform3D:
+	if _own != null:
+		return _own.engine_xform(ENGINE_SCALE)
+	var rear_x := _block_back_x(flathead, sb, six)
+	var basis := Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * ENGINE_SCALE)
+	if _rear:
+		return _transaxle_xform() * Transform3D(basis, Vector3(-rear_x * ENGINE_SCALE, -ENGINE_CRANK_Y * ENGINE_SCALE, 0.0))
+	return Transform3D(basis, Vector3(_engine_rear - rear_x * ENGINE_SCALE, CRANK_Y - ENGINE_CRANK_Y * ENGINE_SCALE, 0.0))
+
+
+## Where an engine's block ends at the back, in engine units.
+func _block_back_x(flathead: bool, sb: _EngineAssembly.SmallBlock, six: _EngineAssembly.SixLayout) -> float:
 	var rear_x := ENGINE_REAR_X
 	var flat := _EngineAssembly.flat_of(GameState.get_equipped_engine()) if _is_flat() else null
 	if flat != null:
@@ -1088,10 +1132,17 @@ func _engine_xform(flathead: bool = _is_flathead(), sb: _EngineAssembly.SmallBlo
 		rear_x = _EngineAssembly.fh(Vector3(sb.block_back, 0.0, 0.0)).x
 	elif six != null:
 		rear_x = _EngineAssembly.fh(Vector3(six.block_back, 0.0, 0.0)).x
-	var basis := Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * ENGINE_SCALE)
-	if _rear:
-		return _transaxle_xform() * Transform3D(basis, Vector3(-rear_x * ENGINE_SCALE, -ENGINE_CRANK_Y * ENGINE_SCALE, 0.0))
-	return Transform3D(basis, Vector3(_engine_rear - rear_x * ENGINE_SCALE, CRANK_Y - ENGINE_CRANK_Y * ENGINE_SCALE, 0.0))
+	return rear_x
+
+
+## The crank's middle at the back of the block in the car's own bay, +X along the crank to
+## the back.
+func _own_flange() -> Transform3D:
+	var engine := _own.engine_xform(1.0)
+	var back := OWN_FLANGE
+	if GameState.has_engine():
+		back = _block_back_x(_is_flathead(), _small_block(), _six_layout()) * ENGINE_SCALE
+	return engine * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(back, 0.0, ENGINE_CRANK_Y * ENGINE_SCALE))
 
 
 ## Where the flathead's exhaust outlet of manifold style `style` is on the scene's `side`, placed.
@@ -1149,15 +1200,27 @@ func _build_driveline() -> void:
 		return
 	var steel := _mat(_STEEL, 0.7, 0.35)
 	var iron := _mat(_IRON, 0.5, 0.6)
+	if _own != null:
+		# Its back axle and the back length of its shaft are its own, and so is the front one
+		# with its own make's gearbox or none. Another gearbox ends somewhere else.
+		if not GameState.has_gearbox():
+			_own.take(self, "driveshaft")
+			return
+		var fitted := GameState.get_equipped_gearbox()
+		if _GearboxModel.has_model(fitted):
+			var box := _GearboxModel.build(fitted, [], false)
+			add_child(box)
+			box.transform = _own_flange()
+			_own.take_driveshaft(self, box.transform * _GearboxModel.measure_of(fitted).joint)
+			return
+		var line := Node3D.new()
+		line.transform = _own_flange()
+		add_child(line)
+		_tube(self, line.transform * Vector3(_build_gearbox(line, 0.0, 0.0), 0.0, 0.0), _own.point(_own.bearing()), 0.036, _mat(Color(0.1, 0.1, 0.1), 0.3, 0.45))
+		return
 	var tail := _engine_rear + 0.2
 	if GameState.has_gearbox():
-		var box := GameState.get_equipped_gearbox()
-		var case_color := _IRON if bool(box.get("automatic", false)) else Color(0.62, 0.62, 0.6)
-		var case_mat := _mat(case_color, 0.55, 0.45)
-		_cylinder_x(self, 0.17, 0.12, 0.24, _engine_rear, case_mat, CRANK_Y, 0.0, 24)
-		_box(self, Vector3(0.36, 0.19, 0.18), Vector3(_engine_rear + 0.42, CRANK_Y - 0.01, 0.0), case_mat)
-		_cylinder_x(self, 0.07, 0.05, 0.24, _engine_rear + 0.6, case_mat, CRANK_Y, 0.0, 20)
-		tail = _engine_rear + 0.84
+		tail = _build_gearbox(self, _engine_rear, CRANK_Y)
 	var pinion := Vector3(_rear_x - 0.31, AXLE_Y + 0.02, 0.0)
 	_tube(self, Vector3(tail, CRANK_Y, 0.0), pinion, 0.038, steel)
 	# Axle tubes out to the brake drums. The center section is the rear end part.
@@ -1166,11 +1229,32 @@ func _build_driveline() -> void:
 		_cylinder_z(self, 0.15, 0.08, Vector3(_rear_x, AXLE_Y, (TRACK_HALF - 0.12) * side), iron)
 
 
+## The gearbox under `parent` behind a block that ends at `from` with its crank at `y`, and
+## where it ends.
+func _build_gearbox(parent: Node3D, from: float, y: float) -> float:
+	var box := GameState.get_equipped_gearbox()
+	if _GearboxModel.has_model(box):
+		# Its mount stands on a crossmember only its own car has.
+		var drawn := _GearboxModel.build(box, _GearboxModel.MOUNT)
+		parent.add_child(drawn)
+		drawn.position = Vector3(from, y, 0.0)
+		return from + _GearboxModel.measure_of(box).joint.x
+	var case_color := _IRON if bool(box.get("automatic", false)) else Color(0.62, 0.62, 0.6)
+	var case_mat := _mat(case_color, 0.55, 0.45)
+	_cylinder_x(parent, 0.17, 0.12, 0.24, from, case_mat, y, 0.0, 24)
+	_box(parent, Vector3(0.36, 0.19, 0.18), Vector3(from + 0.42, y - 0.01, 0.0), case_mat)
+	_cylinder_x(parent, 0.07, 0.05, 0.24, from + 0.6, case_mat, y, 0.0, 20)
+	return from + 0.84
+
+
 ## Coil springs from the frame down to the front control arms, and a leaf spring under the
 ## axle at the back. Stiffer springs have a color of their own and more leaves.
 func _build_springs(rig: Node3D, style: String) -> void:
 	if _rear:
 		_build_torsion(rig, style)
+		return
+	if _own != null:
+		_own.take(rig, "springs", null if style == "stock" else _mat(_SPRING_COLORS.get(style, _SPRING_COLORS["stock"]), 0.3, 0.45))
 		return
 	var mat := _mat(_SPRING_COLORS.get(style, _SPRING_COLORS["stock"]), 0.5, 0.45)
 	var leaves := int(_SPRING_LEAVES.get(style, 2))
@@ -1198,6 +1282,9 @@ func _build_shocks(rig: Node3D, style: String) -> void:
 		return
 	var body := _mat(_SHOCK_COLORS.get(style, _SHOCK_COLORS["stock"]), 0.4, 0.45)
 	var rod := _mat(_CHROME, 0.9, 0.2)
+	if _own != null:
+		_own.take(rig, "shocks", null if style == "stock" else body)
+		return
 	for side: float in [-1.0, 1.0]:
 		for axle_x: float in [_front_x, _rear_x]:
 			var top := Vector3(axle_x + 0.16, FRAME_Y + 0.02, _SHOCK_Z * 0.86 * side)
@@ -1254,6 +1341,9 @@ func _build_rear_engine_shocks(rig: Node3D, style: String) -> void:
 func _build_exhaust(rig: Node3D, dual: bool) -> void:
 	var pipe := _exhaust_pipe_mat()
 	var soot := _mat(_SOOT, 0.0, 1.0)
+	if _own != null:
+		_build_own_exhaust(rig, dual, pipe, soot)
+		return
 	var end_x := _muffler_x - MUFFLER_LEN * 0.5 - 0.08
 	var ends: Array[float] = [RIGHT]
 	if dual:
@@ -1267,7 +1357,11 @@ func _build_exhaust(rig: Node3D, dual: bool) -> void:
 		var end := Vector3(end_x, PIPE_Y, MUFFLER_Z * side)
 		if flathead or _is_sbc():
 			# Down from the outlet, then back beside the pan.
-			_pipe(rig, [start, Vector3(start.x + 0.08, PIPE_Y, start.z), end], 0.028, pipe)
+			var run: Array[Vector3] = [start, Vector3(start.x + 0.08, PIPE_Y, start.z), end]
+			if not flathead and _small_block().family == _EngineAssembly.STUDE_FAMILY:
+				# Out past the draft tube first.
+				run.insert(2, Vector3(start.x + 0.16, PIPE_Y, (absf(start.z) + 0.045) * side))
+			_pipe(rig, run, 0.028, pipe)
 		else:
 			_tube(rig, start, end, 0.028, pipe)
 		_cylinder_x(rig, 0.024, 0.024, 0.002, end_x, soot, PIPE_Y, MUFFLER_Z * side, 16)
@@ -1291,6 +1385,10 @@ func _build_exhaust(rig: Node3D, dual: bool) -> void:
 		# Beside the bell housing cast on the block until it is past it.
 		var past := _fh_point(Vector3(_FH_BELL_BACK + 1.5, 0.0, 0.0), RIGHT).x
 		cross = [left, Vector3(left.x + 0.05, PIPE_Y, left.z), Vector3(past, PIPE_Y, left.z), join]
+	elif GameState.has_gearbox() and _GearboxModel.has_model(GameState.get_equipped_gearbox()):
+		# Beside the gearbox too, until it is past the back of its case.
+		var case_end := _engine_rear + _GearboxModel.measure_of(GameState.get_equipped_gearbox()).joint.x - 0.1
+		cross = [left, Vector3(left.x + 0.08, PIPE_Y, left.z), Vector3(case_end, PIPE_Y, left.z), join]
 	_pipe(rig, cross, 0.026, pipe)
 
 
@@ -1328,6 +1426,77 @@ func _build_six_exhaust(rig: Node3D, dual: bool, end_x: float, pipe: Material, s
 	_cylinder_x(rig, 0.024, 0.024, 0.002, end_x, soot, PIPE_Y, MUFFLER_Z * left, 16)
 
 
+## The pipes of a car with its own underside: down from each outlet, then the way its file
+## has them run under its frame. A single exhaust's other pipe crosses under the driveshaft
+## into the one with the muffler, behind the gearbox.
+func _build_own_exhaust(rig: Node3D, dual: bool, pipe: Material, soot: Material) -> void:
+	var six := _is_six()
+	# A six's are all on its left, and so is its one muffler.
+	var main := -RIGHT if six else RIGHT
+	var starts := {}
+	if six:
+		var outlets := _six_outlets()
+		starts[main] = outlets[0]
+		if outlets.size() > 1:
+			starts[-main] = outlets[outlets.size() - 1]
+	else:
+		for side: float in [-1.0, 1.0]:
+			starts[side] = _pipe_start(side)
+	for side: float in starts:
+		var start: Vector3 = starts[side]
+		# Both of a six's start down its left.
+		var near := main if six else side
+		var run: Array[Vector3] = [start]
+		var way := _own.route("pipes", near).filter(func(p: Vector3) -> bool: return p.x > start.x + 0.06)
+		# Down and out past whatever hangs beside the engine behind the outlet, or in from one
+		# that is out there already.
+		var out := absf(way[0].z)
+		if out < absf(start.z):
+			out = (out + absf(start.z)) * 0.5
+		run.append(Vector3(minf(start.x + 0.07, way[0].x - 0.03), maxf(start.y - 0.11, minf(start.y, way[0].y)), out * near))
+		run.append_array(way)
+		if side == main or dual:
+			if near != side:
+				run.resize(run.size() - 1)
+				run.append(_own.route("pipes", side).back())
+			var hung := _own_muffler(side)
+			var end := Vector3(_muffler_x - MUFFLER_LEN * 0.5 - 0.08, PIPE_Y, MUFFLER_Z * side)
+			run.append(hung * end)
+			var cut := Node3D.new()
+			cut.transform = hung
+			rig.add_child(cut)
+			_cylinder_x(cut, 0.024, 0.024, 0.002, end.x, soot, end.y, end.z, 16)
+		else:
+			var into := _own.route("pipes", main)
+			var last := into.size() - 1
+			run.resize(run.size() - 1)
+			run.append(into[last - 1].lerp(into[last], 0.75))
+		_pipe(rig, _rounded(run), 0.027 if side == main or dual else 0.025, pipe)
+
+
+## Where the muffler on `side` hangs on a car with its own underside, from where it is drawn.
+func _own_muffler(side: float) -> Transform3D:
+	return _own.muffler_xform(Vector3(_muffler_x, PIPE_Y, MUFFLER_Z * side), side) * Transform3D(Basis().scaled(Vector3(1.0, OWN_MUFFLER_TALL, 1.0)), Vector3(0.0, PIPE_Y * (1.0 - OWN_MUFFLER_TALL), 0.0))
+
+
+## `points` with each corner rounded off, as a pipe is bent.
+func _rounded(points: Array[Vector3]) -> Array[Vector3]:
+	const REACH := 0.09
+	const STEPS := 5
+	var out: Array[Vector3] = [points[0]]
+	for i in range(1, points.size() - 1):
+		var p := points[i]
+		var back := points[i - 1] - p
+		var on := points[i + 1] - p
+		var from := p + back.normalized() * minf(REACH, back.length() * 0.45)
+		var to := p + on.normalized() * minf(REACH, on.length() * 0.45)
+		for s in STEPS + 1:
+			var t := float(s) / STEPS
+			out.append(from.lerp(p, t).lerp(p.lerp(to, t), t))
+	out.append(points[points.size() - 1])
+	return out
+
+
 func _exhaust_pipe_mat() -> StandardMaterial3D:
 	return _mat(_ALUMINIZED.darkened(0.25), 0.6, 0.55)
 
@@ -1335,6 +1504,11 @@ func _exhaust_pipe_mat() -> StandardMaterial3D:
 ## Kicks up over the axle on `side` and out the back.
 func _build_tailpipe(rig: Node3D, side: float) -> void:
 	var outlet := _muffler_x + MUFFLER_LEN * 0.5
+	if _own != null:
+		var way: Array[Vector3] = [_own_muffler(side) * Vector3(outlet + 0.08, PIPE_Y, MUFFLER_Z * side)]
+		way.append_array(_own.route("tailpipe", side))
+		_pipe(rig, _rounded(way), 0.025, _exhaust_pipe_mat())
+		return
 	var tail: Array[Vector3] = [
 		Vector3(outlet + 0.08, PIPE_Y, MUFFLER_Z * side),
 		Vector3(_rear_x - 0.2, PIPE_Y, MUFFLER_Z * side),
@@ -1373,9 +1547,14 @@ func _build_zones() -> void:
 	var pipes_from := _pipe_start(RIGHT).x
 	if not _shape_zones(GameState.SLOT_MANIFOLD, false):
 		pipes_from = maxf(pipes_from, _build_bare_manifold_zones())
-	if not _shape_zones(GameState.SLOT_EXHAUST, true):
+	if not _shape_zones(GameState.SLOT_EXHAUST, true) and _own != null:
+		_zone_shape(GameState.SLOT_EXHAUST, _hull(PackedVector3Array(_own.route("pipes", RIGHT) + _own.route("pipes", -RIGHT)), 0.05))
+	elif not _rigs.has(GameState.SLOT_EXHAUST):
 		var pipes_to := _muffler_x - MUFFLER_LEN * 0.5 - 0.08
 		_zone(GameState.SLOT_EXHAUST, Vector3(pipes_to - pipes_from, 0.14, MUFFLER_Z * 2.0 + 0.12), Vector3((pipes_from + pipes_to) * 0.5, PIPE_Y, 0.0))
+	if _own != null:
+		_build_own_zones()
+		return
 	_zone(GameState.SLOT_MUFFLER, Vector3(MUFFLER_LEN + 0.16, 0.24, 0.32), Vector3(_muffler_x, PIPE_Y, MUFFLER_Z * RIGHT))
 	_zone(GameState.SLOT_MUFFLER_LEFT, Vector3(MUFFLER_LEN + 0.16, 0.24, 0.32), Vector3(_muffler_x, PIPE_Y, -MUFFLER_Z * RIGHT))
 	_zone(GameState.SLOT_DIFFERENTIAL, Vector3(0.62, 0.34, 0.4), Vector3(_rear_x - 0.06, AXLE_Y, 0.0))
@@ -1384,6 +1563,21 @@ func _build_zones() -> void:
 		_zone(GameState.SLOT_SPRINGS, Vector3(1.24, 0.12, 0.1), Vector3(_rear_x, AXLE_Y - 0.08, FRAME_HALF * side))
 		for axle_x: float in [_front_x, _rear_x]:
 			_zone(GameState.SLOT_SHOCKS, Vector3(0.26, 0.4, 0.12), Vector3(axle_x + 0.1, (FRAME_Y + AXLE_Y) * 0.5, _SHOCK_Z * 0.95 * side))
+
+
+## The rest of the hot spots of a car with its own underside: round the pieces of its model
+## that come off, and where the mufflers hang.
+func _build_own_zones() -> void:
+	for slot: String in [GameState.SLOT_MUFFLER, GameState.SLOT_MUFFLER_LEFT]:
+		var side := _muffler_side(slot)
+		var can := AABB(Vector3(_muffler_x - MUFFLER_LEN * 0.5, PIPE_Y - 0.08, MUFFLER_Z * side - 0.13), Vector3(MUFFLER_LEN, 0.18, 0.26))
+		var corners := PackedVector3Array()
+		for i in 8:
+			corners.append(_own_muffler(side) * can.get_endpoint(i))
+		_zone_shape(slot, _hull(corners, 0.01))
+	for pair: Array in [[GameState.SLOT_DIFFERENTIAL, "rear_end"], [GameState.SLOT_DIFFERENTIAL, "rear_cover"], [GameState.SLOT_SPRINGS, "springs"], [GameState.SLOT_SHOCKS, "shocks"]]:
+		for points in _own.shapes(pair[1]):
+			_zone_shape(pair[0], _hull(points, PIPE_MARGIN))
 
 
 ## The hot spots of a car with its engine in the back: the muffler across the back, the
@@ -1584,7 +1778,12 @@ func _rebuild_rig(slot: String) -> Node3D:
 			_build_exhaust(rig, bool(part.get("dual", false)))
 		GameState.SLOT_MUFFLER, GameState.SLOT_MUFFLER_LEFT:
 			var side := _muffler_side(slot)
-			_build_muffler(rig, style, MUFFLER_Z * side)
+			var hung := rig
+			if _own != null:
+				hung = Node3D.new()
+				hung.transform = _own_muffler(side)
+				rig.add_child(hung)
+			_build_muffler(hung, style, MUFFLER_Z * side)
 			_build_tailpipe(rig, side)
 		GameState.SLOT_DIFFERENTIAL:
 			if _rear:
@@ -1820,6 +2019,21 @@ func _build_rear_end(rig: Node3D, style: String, ratio: float) -> void:
 			cover_metal = 0.4
 			cover_rough = 0.45
 	var cover := _mat(cover_color, cover_metal, cover_rough)
+	if _own != null:
+		_own.take(rig, "rear_end")
+		_own.take(rig, "rear_cover", null if style not in ["chrome", "finned", "girdle"] else cover)
+		var box := AABB(_own.shapes("rear_cover")[0][0], Vector3.ZERO)
+		for p in _own.shapes("rear_cover")[0]:
+			box = box.expand(p)
+		var back := Vector3(box.end.x, box.get_center().y, box.get_center().z)
+		if style == "finned":
+			for i in 5:
+				_box(rig, Vector3(0.05, 0.008, 0.16), back + Vector3(-0.025, -0.06 + 0.03 * i, 0.0), cover)
+		elif style == "girdle":
+			for side: float in [-1.0, 1.0]:
+				_box(rig, Vector3(0.025, 0.03, 0.2), back + Vector3(0.0, 0.035 * side, 0.0), cover)
+		_ratio_tag(rig, ratio, back + Vector3(0.03, -0.1, 0.02))
+		return
 	var center := Vector3(_rear_x, AXLE_Y, 0.0)
 	var carrier := MeshInstance3D.new()
 	var ball := SphereMesh.new()
