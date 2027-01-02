@@ -54,18 +54,18 @@ NUT_END = 0.45                          # how far in the nuts' shanks end, in th
 BORE, BOSS = 1.45, 1.68                 # center bore and the boss round it, under the cap
 NUT_ANGLE = 36.0
 
-# Along a spoke, by radius.
-BASE_W = [(1.4, 0.42), (2.2, 0.62), (3.0, 0.90), (3.5, 1.03), (4.0, 1.055), (4.5, 1.08), (5.0, 1.14), (5.5, 1.28), (6.0, 1.45), (6.4, 1.62)]
-BASE_TOP = [(1.4, 1.30), (3.0, 1.24), (4.0, 1.22), (5.0, 1.30), (6.4, 1.45)]
-BASE_BACK = [(1.4, -0.3), (3.1, -0.12), (3.45, 0.02), (3.8, 0.13), (4.6, 0.34), (6.0, 0.67), (6.4, 0.70)]
-CROWN = [(1.4, 2.16), (2.2, 2.13), (3.0, 2.10), (4.0, 2.14), (5.0, 2.30), (5.8, 2.48), (6.4, 2.58)]
-RIDGE_W = [(1.4, 0.26), (2.2, 0.38), (3.0, 0.64), (4.0, 0.94), (5.0, 1.14), (5.8, 1.28), (6.4, 1.36)]
-RIDGE_H = [(1.4, 0.40), (2.2, 0.48), (3.0, 0.68), (4.0, 0.90), (5.0, 1.06), (5.8, 1.16), (6.4, 1.20)]
+# Along a spoke, by radius. Across, it is an arch: a ridge down the middle that falls away to the sides, peaked at
+# the hub and fully round at the barrel, where its end is measured off two spokes of the angled photo.
+WIDE = [(1.4, 0.44), (2.2, 0.70), (3.0, 0.99), (3.5, 1.09), (4.0, 1.135), (4.5, 1.165), (5.0, 1.23), (5.5, 1.38), (6.0, 1.64), (6.4, 1.84)]
+CROWN = [(1.4, 2.12), (2.2, 2.10), (3.0, 2.08), (4.0, 2.08), (5.0, 2.11), (6.0, 2.18), (6.4, 2.20)]
+SPRING = [(1.4, 0.70), (3.0, 0.70), (4.0, 0.74), (5.0, 0.80), (6.4, 0.86)]       # where the sides turn in
+ARCH = [(1.4, 1.35), (2.2, 1.40), (3.0, 1.50), (4.0, 1.72), (5.0, 1.95), (6.4, 2.10)]       # 2 is an ellipse, 1 a gable
+BACK = [(1.4, -0.3), (3.1, -0.12), (3.45, 0.02), (3.8, 0.13), (4.6, 0.34), (6.0, 0.67), (6.4, 0.70)]
 BARREL = [(0.0, 6.06), (0.7, 6.06), (1.6, 6.09), (2.3, 6.14), (2.74, 6.18), (3.2, 6.23)]
 # The hollow in a spoke's back: half its width, its roof, and how far the roof comes down at the sides.
 HOLLOW_W = [(1.9, 0.27), (2.4, 0.38), (3.0, 0.58), (3.5, 0.74), (4.5, 0.84), (5.5, 1.02), (6.2, 1.20)]
-HOLLOW_TOP = [(1.9, 0.40), (2.4, 0.78), (3.0, 1.18), (4.0, 1.56), (5.0, 1.82), (6.2, 2.06)]
-HOLLOW_DROP = [(1.9, 0.10), (3.0, 0.50), (4.0, 0.66), (6.2, 0.80)]
+HOLLOW_TOP = [(1.9, 0.40), (2.4, 0.78), (3.0, 1.18), (4.0, 1.56), (5.0, 1.72), (6.2, 1.84)]
+HOLLOW_DROP = [(1.9, 0.10), (3.0, 0.55), (4.0, 0.78), (6.2, 1.00)]
 
 
 def smooth(table):
@@ -75,8 +75,7 @@ def smooth(table):
     return lambda v: f(np.clip(v, x[0], x[-1]))
 
 
-base_w, base_top, base_back = smooth(BASE_W), smooth(BASE_TOP), smooth(BASE_BACK)
-crown, ridge_w, ridge_h, barrel = smooth(CROWN), smooth(RIDGE_W), smooth(RIDGE_H), smooth(BARREL)
+wide, crown, spring, arch, back, barrel = (smooth(t) for t in (WIDE, CROWN, SPRING, ARCH, BACK, BARREL))
 hollow_w, hollow_top, hollow_drop = smooth(HOLLOW_W), smooth(HOLLOW_TOP), smooth(HOLLOW_DROP)
 
 
@@ -97,13 +96,12 @@ def box(x, y, r):
 
 
 def spoke(x, y, z):
-    w, top, back = base_w(x), base_top(x), base_back(x)
-    mid, half = (top + back) / 2, (top - back) / 2
-    base = box(np.abs(y) - w, np.abs(z - mid) - half, np.minimum(0.30, half * 0.9))
-    a, b = ridge_w(x), ridge_h(x)
-    u, v = y / a, (z - (crown(x) - b)) / b
-    k0, k1 = np.sqrt(u * u + v * v + 1e-12), np.sqrt((u / a) ** 2 + (v / b) ** 2 + 1e-12)
-    return both(base, k0 * (k0 - 1) / k1, 0.75)
+    a, b, e = wide(x), crown(x) - spring(x), arch(x)
+    u = (np.sqrt(y * y + 0.0144) - 0.12 * np.exp(-(y / 0.5) ** 2)) / a      # the ridge rounded over
+    v = np.maximum(z - spring(x), 0) / b
+    k = (u ** e + v ** e + 1e-9) ** (1 / e)
+    steep = np.hypot((u / k) ** (e - 1) / a, (v / k) ** (e - 1) / b)
+    return cut((k - 1) / np.maximum(steep, 0.3), z - back(x), 0.36)
 
 
 def hollow(x, y, z):
