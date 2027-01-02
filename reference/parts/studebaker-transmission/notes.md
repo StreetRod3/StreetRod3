@@ -32,4 +32,16 @@ The ratios in the game, 2.80 and 1.69, are those of the T-86 that Jeep used. Stu
 
 ## The Automatic Drive
 
-Borg-Warner's (Detroit Gear's) DG-200, not drawn yet. Plates 08-1 to 08-4 and the page with the converter's housings have its castings, and `plates/automatic-1954-55-sectional.png` cuts it lengthwise.
+Borg-Warner's (Detroit Gear's) DG-200, built by `python3 tools/make_stude_auto.py` with its converter housing: `transmission-studebaker-automatic`. It is in the same frame as the three-speed. The left side is set beside the shop manual's picture in `renders/automatic-vs-manual.png`, all sides are in `renders/automatic.png`, and it is on the 232 in `renders/automatic-on-the-232.png`. It is not in the game yet.
+
+| Part | Where its size is from |
+| --- | --- |
+| Lengths, heights, the converter's shape | The section (`plates/automatic-1954-55-sectional.png`, and `service-manual/dg6.jpg`), scaled by the housing's flange, which is the engine's own. The housing is 7.8 in deep, the case 9.5 in, the extension 3.9 in, and the driveshaft's joint is 23 in behind the engine, against 19 in for the three-speed |
+| Left side | The manual's picture of a DG-200 (`service-manual/dg7.jpg`): the reverse servo's cover, the filler, the maker's plate, the adjusters, the selector, the speedometer's drive |
+| Right side, back, underneath | Photos of a DG-250, the model that followed (`photos/automatic/`). Plates 08-1 to 08-4 show the same castings on the Studebaker's |
+| Converter housing and its cover | The catalog's page for it (`plates/plate-0230-converter.png`): housing 0230-1B and the 1953 V8's cover, 0230-5D. The cover has one chute; the louvers are on the earlier cars' covers |
+| Front plate, mounts | The catalog, group 0101 |
+
+Estimates: how far the covers stand out to the sides, which no source shows square on; the chute's depth; the lettering on the maker's plate, which is only bars; and the pedestals under the mounts. The catalog has two rubbers with this transmission, one each side of the housing, in place of the three-speed's one. It lists a left and a right cage for them but does not draw either, so they are plain steel hats, as tall as the room between the housing's flats and the raised ends of the frame member.
+
+In the car it clears the floor and the frame by an inch or more, and the frame member by 1.2 in. It is longer than the three-speed, so the front driveshaft has to be 3.6 in shorter with it. The case is left as iron and the housing painted with the engine, like the three-speed's; the manual's pictures are black and white, and the DG-250 was repainted.

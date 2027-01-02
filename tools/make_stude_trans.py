@@ -438,14 +438,11 @@ FINISHES = [
 ]
 
 
-def finish_for(name):
-    return next((finish for prefix, finish in FINISHES if name.startswith(prefix)), IRON)
-
-
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--sc", default=os.path.join(ROOT, "resources", "engines", STEM + ".sc"), help="design file")
-    ap.add_argument("--glb", default=os.path.join(ROOT, "assets", "parts", STEM + ".glb"), help="mesh")
+def make(doc, stem, design, meshes, reduce, finishes):
+    """Builds a gearbox's design file and its GLB. make_stude_auto.py uses it too."""
+    ap = argparse.ArgumentParser(description=doc.split("\n")[0])
+    ap.add_argument("--sc", default=os.path.join(ROOT, "resources", "engines", stem + ".sc"), help="design file")
+    ap.add_argument("--glb", default=os.path.join(ROOT, "assets", "parts", stem + ".glb"), help="mesh")
     args = ap.parse_args()
     tool, blender = (shutil.which(t) or sys.exit(f"no {t}") for t in ("solidcraft-cli", "blender"))
     d = design()
@@ -459,7 +456,7 @@ def main():
             cast = meshes()
             built.result()
         em.insert_meshes(SolidCraft(tool).run, args.sc, cast, tmp)
-        make_fe.reduce_obj(obj, thin, blender, REDUCE)
+        make_fe.reduce_obj(obj, thin, blender, reduce)
         bodies = read_tris(thin)
     made = {n.replace(" ", "_") for n in bodies}
     missing = sorted(w for w in {c["params"]["body_name"] for c in d.c if "body_name" in c.get("params", {})} if w.replace(" ", "_") not in made)
@@ -478,11 +475,11 @@ def main():
     if clash:
         sys.exit("a mesh would replace a body of the same name: " + ", ".join(clash))
     merged.update(em.to_mm(cast))
-    parts = [(name, p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36]), nr, i, finish_for(name)) for name, (p, nr, i) in merged.items()]
+    parts = [(name, p * 0.001 / 0.22 + np.array([0.0, 0.0, -0.36]), nr, i, next((finish for prefix, finish in finishes if name.startswith(prefix)), IRON)) for name, (p, nr, i) in merged.items()]
     write_glb(args.glb, parts)
     print(f"{args.sc}\n{args.glb}: {len(parts)} bodies, {sum(len(i) for *_, i, _ in parts) // 3} triangles")
     print({n: len(i) // 3 for n, (_, _, i) in merged.items()})
 
 
 if __name__ == "__main__":
-    main()
+    make(__doc__, STEM, design, meshes, REDUCE, FINISHES)
