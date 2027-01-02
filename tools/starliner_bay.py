@@ -598,20 +598,20 @@ def wiper(car):
     car.add('loom', tube(spline([(-4.4, 37.5, 39.3), (-4.9, 37.3, 40.4), (-4.2, 36.3, 41.6), (-2.2, 35.9, 42.2), (-0.6, 36.1, 42.1)], 30), 0.17, 8))
 
 
-def plate_and_pivot(car, s, y):
+def plate_and_pivot(car, s, y, node=''):
     """The hinge's plate at the cowl's end, and its bushing at the height y."""
     x = s * 23.0
     plate = [(43.3, 30.6), (45.0, 30.9), (46.3, 33.2), (46.0, 35.3), (44.6, 35.9), (43.2, 34.9)]
     if y > 36:                   # as it shows in the photos, with the links up
         plate = [(43.3, 30.6), (45.0, 30.9), (46.3, 33.2), (47.4, 35.6), (47.2, 36.5), (44.9, 37.0), (43.9, 36.4), (43.2, 34.9)]
-    car.add('gloss', closed([[(x + s * d, h, z) for z, h in plate] for d in (-0.08, 0.08)]))
+    car.add(node + 'gloss', closed([[(x + s * d, h, z) for z, h in plate] for d in (-0.08, 0.08)]))
     for z, h in ((44.1, 31.6), (44.5, 33.0)):
-        bolt(car, 'gloss', (x - s * 0.08, h, z), (-s, 0, 0), 0.24, 0.18, 0.36)
+        bolt(car, node + 'gloss', (x - s * 0.08, h, z), (-s, 0, 0), 0.24, 0.18, 0.36)
     pivot = np.array([x - s * 0.2, y, 44.9 if y < 36 else LINKS[0][0][0]])
-    car.add('plated', revolve([(0.0, -0.3), (0.34, -0.3), (0.34, 0.25), (0.0, 0.25)], (pivot, (s, 0, 0), (0, 1.0, 0)), 20))
+    car.add(node + 'plated', revolve([(0.0, -0.3), (0.34, -0.3), (0.34, 0.25), (0.0, 0.25)], (pivot, (s, 0, 0), (0, 1.0, 0)), 20))
 
 
-def spring(car, s, top, wound=None):
+def spring(car, s, top, wound=None, node=''):
     """The spring, wound, from `top` to its hook on the apron; `wound` is how long the coils are
     when a wire goes on from them."""
     a, b = np.array(top, float), np.array([s * 23.35, 34.0, 55.2])
@@ -621,8 +621,8 @@ def spring(car, s, top, wound=None):
     k = np.linspace(1.4 if wound is None else long - 1.2 - wound, long - 1.2, 191)
     ridge = 0.33 + 0.05 * np.abs(np.sin(np.arange(191) * math.pi / 5))
     prof = [(0.0, k[0])] + [(r, q) for r, q in zip(ridge, k)] + [(0.0, k[-1])]
-    car.add('loom', revolve(prof, (a, d, np.cross(d, [1.0, 0, 0])), 14))
-    car.add('plated', tube([a, a + (k[0] + 0.05) * d], 0.06, 6), tube([b - 1.25 * d, b - 0.2 * d], 0.06, 6), blob((0.1, 0.42, 0.34), b, e=(0.8, 0.8), nu=14, nv=8))
+    car.add(node + 'loom', revolve(prof, (a, d, np.cross(d, [1.0, 0, 0])), 14))
+    car.add(node + 'plated', tube([a, a + (k[0] + 0.05) * d], 0.06, 6), tube([b - 1.25 * d, b - 0.2 * d], 0.06, 6), blob((0.1, 0.42, 0.34), b, e=(0.8, 0.8), nu=14, nv=8))
 
 
 def hinges(car):
@@ -659,10 +659,11 @@ def swung(n):
 
 
 def links(car):
-    """The hinges with the hood up, their brackets on the hood, and their springs."""
+    """The hinges with the hood up, their brackets on the hood, and their springs, all in the hood's
+    node: the game takes the hood away to show the engine, and hinges alone would hold nothing."""
     for s in (1, -1):
         x = s * 23.0
-        plate_and_pivot(car, s, LINKS[0][0][1])
+        plate_and_pivot(car, s, LINKS[0][0][1], 'hood_open:')
         for (foot, _, top), side in zip(LINKS, (-0.34, 0.16)):
             d = np.array(top) - foot
             d = d / np.linalg.norm(d)
@@ -671,9 +672,9 @@ def links(car):
             # A channel: a web and two flanges, as the pressed links are.
             for lo, hi, x0, x1 in ((-0.36, 0.36, 0.0, 0.1), (-0.36, -0.27, 0.0, 0.34), (0.27, 0.36, 0.0, 0.34)):
                 ring = lambda q: [(x - s * (-side + w), (q + m * h)[1], (q + m * h)[0]) for h, w in ((lo, x0), (hi, x0), (hi, x1), (lo, x1))]
-                car.add('gloss', closed([ring(a), ring(b)]))
+                car.add('hood_open:gloss', closed([ring(a), ring(b)]))
             for end in (foot, top):
-                bolt(car, 'gloss', (x - s * (-side + 0.1), end[1], end[0]), (-s, 0, 0), 0.24, 0.3, 0.34)
+                bolt(car, 'hood_open:gloss', (x - s * (-side + 0.1), end[1], end[0]), (-s, 0, 0), 0.24, 0.3, 0.34)
         # The bracket on the hood the links' tops are on, and its bolts.
         shut = np.array([LINKS[0][1], LINKS[1][1]])
         z = np.linspace(shut[0][0] - 1.6, shut[1][0] + 1.2, 12)
@@ -688,7 +689,7 @@ def links(car):
             h = lid(np.array([22.2]), np.array([q]))[0] - 0.28
             bolt(car, 'hood_open:plated', up((s * 22.2, h, q)), swung((0, -1, 0)), 0.22, 0.2, 0.36)
         # The spring hooks on the tie rod, by a wire.
-        spring(car, s, (x + s * 0.3, LINKS[0][2][1] + 0.2, LINKS[0][2][0] - 0.2), 6.6)
+        spring(car, s, (x + s * 0.3, LINKS[0][2][1] + 0.2, LINKS[0][2][0] - 0.2), 6.6, 'hood_open:')
 
 
 def tie(car):
@@ -800,14 +801,14 @@ def past_battery(car):
 
 
 def along_apron(car):
-    """The same with no battery there: over the apron's corner and along its side, held by two clips."""
-    z = np.array([45.6, 47.6, 50.0, 52.4])
-    y = np.array([31.6, 32.3, 32.6, 32.8])
+    """The same with no battery there: around the hinge's plate and along the apron's side, held by two clips."""
+    z = np.array([48.6, 50.4, 52.4])
+    y = np.array([32.5, 32.65, 32.8])
     x = np.linspace(20, 26, 1200)
     side = [x[np.argmax(shelf(x, np.full(1200, q), 1.0) > h)] - 0.3 for q, h in zip(z, y)]
-    run = spline([(16.5, 30.6, 43.2), (18.6, 30.6, 43.5), (21.4, 31.1, 44.2), *np.c_[side, y, z], (21.6, 33.0, 57.6)], 60)
+    run = spline([(16.5, 30.6, 43.2), (18.6, 30.6, 43.5), (20.7, 31.0, 44.4), (22.0, 31.8, 46.2), *np.c_[side, y, z], (21.6, 33.0, 57.6)], 60)
     car.add('loom', tube(run, 0.24, 10))
-    for q in (48.0, 52.2):
+    for q in (49.2, 52.6):
         p = run[np.argmin(np.abs(run[:, 2] - q))]
         car.add('paint', tube([p - [0, 0, 0.35], p + [0, 0, 0.35]], 0.31, 12))
 

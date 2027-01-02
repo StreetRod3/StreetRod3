@@ -19,9 +19,9 @@ import numpy as np
 
 INCH = 0.0254
 # How far a piece may come from the full one, in meters.
-ALLOWED = {'hood': 0.5e-3, 'bay': 1e-3, 'under': 3e-3}
-# What starliner_bay.py draws that the game does without. The prop holds the hood up.
-LEFT_OUT = ('battery', 'past_battery', 'starter_switch', 'switch_wire', 'wiper', 'links', 'tie')
+ALLOWED = {'hood': 0.5e-3, 'bay': 1e-3, 'hinges': 2e-3, 'under': 3e-3}
+# What starliner_bay.py draws that the game does without.
+LEFT_OUT = ('battery', 'past_battery', 'starter_switch', 'switch_wire', 'wiper')
 NODES = ('hood_open', 'engine_bay_open', 'coil', *(f'{part}_{side}' for part in ('springs_front', 'shocks_front') for side in ('left', 'right')))
 
 
@@ -51,8 +51,9 @@ def main(out, whole=None):
     import syrena_light
     shut = bay.hinges, bay.cowl_sheet           # opened() draws these its own way
     bay.hinges = bay.cowl_sheet = lambda car: None
-    spare = set()
+    spare, hung = set(), set()
     noted(bay, LEFT_OUT, spare)
+    noted(bay, ('links', 'tie'), hung)
     full, car, who = light.drawn()
     bay.hinges, bay.cowl_sheet = shut
     pieces = []
@@ -73,7 +74,7 @@ def main(out, whole=None):
     bay.coil(car)
     for key, several in car.parts.items():
         for i, m in enumerate(several):
-            pieces.append((key if key.startswith(('coil:', 'hood_open:')) else 'engine_bay_open:' + key, 'bay', *bare(m, full), (key, i) in spare))
+            pieces.append((key if key.startswith(('coil:', 'hood_open:')) else 'engine_bay_open:' + key, 'hinges' if (key, i) in hung else 'bay', *bare(m, full), (key, i) in spare))
     if whole:
         car.parts = {}
         for key, _, tris, nrm, _ in pieces:
