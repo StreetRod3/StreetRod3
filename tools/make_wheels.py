@@ -26,7 +26,10 @@ The game's tire (make_tires.py) is drawn for a 7 inch rim, so the game's wheels 
 --rim-width 4), and the Studebaker's, which has a whitewall (make_tires.py 7.10-15).
 
 Writes resources/wheels/wheel-DESIGN-SIZE.sc, the SolidCraft design (open it in
-SolidCraft, change a parameter and it rebuilds), and assets/parts/wheel-DESIGN-SIZE.glb.
+SolidCraft, change a parameter and it rebuilds), and the full mesh, wheel-DESIGN-SIZE.glb, in
+reference/parts/wheels/full/ (the Starliner's in reference/cars/53-Studebaker/full/). The game's
+lighter ones, in assets/parts, are made from those by tools/wheel_light.py and
+tools/starliner_wheel_light.py.
 Both are LFS files (.gitattributes). Needs SolidCraft's command line: `solidcraft-cli`
 on PATH (running the SolidCraft AppImage once puts it there), or --solidcraft with the
 path to it or to the AppImage. A wheel takes a minute or two; SolidCraft's kernel is
@@ -676,7 +679,7 @@ def main():
     ap.add_argument("--set", action="append", default=[], metavar="NAME=EXPR",
                     help="any other parameter, e.g. spokes=6 or lip_w='1.2 in'")
     ap.add_argument("--sc", help="design file (default resources/wheels/wheel-DESIGN-SIZE.sc)")
-    ap.add_argument("--glb", help="mesh (default assets/parts/wheel-DESIGN-SIZE.glb)")
+    ap.add_argument("--glb", help="mesh (default reference/parts/wheels/full/wheel-DESIGN-SIZE.glb)")
     ap.add_argument("--chord", type=float, metavar="MM",
                     help="coarser mesh: how far it may stand off the true surface "
                          "(default: SolidCraft's own fineness)")
@@ -697,12 +700,13 @@ def main():
         values[name] = expr
     stem = f"wheel-{args.design}-{args.size.lower()}"
     sc = os.path.abspath(args.sc or os.path.join(ROOT, "resources", "wheels", stem + ".sc"))
-    # The Starliner's goes to the reference folder: tools/starliner_wheel_light.py makes the game's.
-    place = ("reference", "cars", "53-Studebaker", "full") if args.design == "starliner" else ("assets", "parts")
+    # The full mesh: tools/wheel_light.py and tools/starliner_wheel_light.py make the game's.
+    place = ("reference", "cars", "53-Studebaker", "full") if args.design == "starliner" else ("reference", "parts", "wheels", "full")
     glb = os.path.abspath(args.glb or os.path.join(ROOT, *place, stem + ".glb"))
     tool = shutil.which(args.solidcraft) or args.solidcraft
     if not os.path.exists(tool):
         sys.exit(f"no SolidCraft command line at {args.solidcraft}")
+    os.makedirs(os.path.dirname(glb), exist_ok=True)
     scraft = SolidCraft(tool)
 
     with tempfile.TemporaryDirectory() as tmp:

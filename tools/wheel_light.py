@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """The 15x7 wheels and the tires for the game, in few triangles:
 
-    python3 tools/wheel_light.py FULL_DIR GAME_DIR [STEM...]
+    python3 tools/wheel_light.py reference/parts/wheels/full assets/parts [STEM...]
 
-FULL_DIR has the full ones, as tools/make_wheels.py and tools/make_tires.py write them; the
-lighter ones go to GAME_DIR under the same names, with the same bodies, origins and materials.
+The first folder has the full ones, as tools/make_wheels.py and tools/make_tires.py write them;
+the lighter ones go to the second under the same names, with the same bodies, origins and materials.
 The SolidCraft designs are of the full ones.
 
 Each body's outline is measured off the full mesh and turned again in fewer steps, no more than
@@ -31,6 +31,7 @@ from c56_light import accessor, read_glb  # noqa: E402
 CLOSE = 0.010                   # inches the outline may move, and
 MIRROR = 0.003                  # on chrome, whose reflections show every bend, and
 LOOSE = 0.030                   # where the tire or the wheel hides it
+SHADE = 5.0                     # degrees the shading may turn
 SHARP = 8.0                     # degrees between two normals that make an edge
 STEEL = 0.2                     # the steel wheels' center, its thickness
 SLICE = {"torq": 1.3, "mag": 1.3, "steel": 17.3, "c1": 17.3, "syrena": 17.3, "tire": 17.3}   # degrees, clear of every cut
@@ -112,15 +113,21 @@ def under_tire(p, n):
 
 
 def thin(p, n, close):
-    """The run in as few points as stay that close."""
+    """The run in as few points as stay that close, and where it shows, shaded as it was."""
     def keep(i, j):
         if j - i < 2:
             return []
         chord = p[j] - p[i]
         d = p[i + 1:j] - p[i]
         off = np.abs(d[:, 0] * chord[1] - d[:, 1] * chord[0]) / max(np.linalg.norm(chord), 1e-9)
+        off = off / close
+        if close < LOOSE:
+            along = np.clip(d @ chord / max(chord @ chord, 1e-9), 0, 1)[:, None]
+            lean = n[i] + along * (n[j] - n[i])
+            lean /= np.linalg.norm(lean, axis=1, keepdims=True)
+            off = np.maximum(off, np.degrees(np.arccos(np.clip((lean * n[i + 1:j]).sum(1), -1, 1))) / SHADE)
         k = i + 1 + int(off.argmax())
-        return [] if off.max() < close else keep(i, k) + [k] + keep(k, j)
+        return [] if off.max() < 1 else keep(i, k) + [k] + keep(k, j)
     k = [0, *keep(0, len(p) - 1), len(p) - 1]
     return p[k], n[k]
 
