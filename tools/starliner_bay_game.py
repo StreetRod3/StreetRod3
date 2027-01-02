@@ -9,7 +9,8 @@ shows round the engine. The game puts it in the car's own model in place of the 
 `engine_bay` there. The hood, with the ironwork that comes off with it, is a node of its own, and so
 are the coil, for the engines that have none of their own, and the front springs and shock absorbers,
 which are changed on the screen under the car (starliner_under_game.py).
-FULL.glb is the same as drawn. Needs Blender and takes about a minute and a half.
+LEFT_OUT is not in it: nobody works on those on the hood screen.
+FULL.glb is the same as drawn, with them. Needs Blender and takes about a minute and a half.
 """
 import os
 import sys
@@ -18,7 +19,9 @@ import numpy as np
 
 INCH = 0.0254
 # How far a piece may come from the full one, in meters.
-ALLOWED = {'hood': 0.5e-3, 'bay': 0.5e-3, 'under': 1.5e-3}
+ALLOWED = {'hood': 0.5e-3, 'bay': 1e-3, 'under': 3e-3}
+# What starliner_bay.py draws that the game does without. The prop holds the hood up.
+LEFT_OUT = ('battery', 'past_battery', 'starter_switch', 'switch_wire', 'wiper', 'links', 'tie')
 NODES = ('hood_open', 'engine_bay_open', 'coil', *(f'{part}_{side}' for part in ('springs_front', 'shocks_front') for side in ('left', 'right')))
 
 
@@ -29,15 +32,29 @@ def bare(m, full):
     return tris, full.corner_normals(tris) if nrm is None else np.asarray(nrm, float)[area]
 
 
+def noted(module, names, where):
+    """Has the module's functions put down in `where` which pieces they draw."""
+    def noting(draw):
+        def run(car, *args, **more):
+            before = {k: len(v) for k, v in car.parts.items()}
+            draw(car, *args, **more)
+            where.update((k, i) for k, v in car.parts.items() for i in range(before.get(k, 0), len(v)))
+        return run
+    for name in names:
+        setattr(module, name, noting(getattr(module, name)))
+
+
 def main(out, whole=None):
     import starliner_bay as bay
     import starliner_light as light
     import starliner_paint
     import syrena_light
-    shut = bay.hinges
-    bay.hinges = lambda car: None
+    shut = bay.hinges, bay.cowl_sheet           # opened() draws these its own way
+    bay.hinges = bay.cowl_sheet = lambda car: None
+    spare = set()
+    noted(bay, LEFT_OUT, spare)
     full, car, who = light.drawn()
-    bay.hinges = shut
+    bay.hinges, bay.cowl_sheet = shut
     pieces = []
     for key, several in car.parts.items():
         node, _, mat = key.rpartition(':')
@@ -49,18 +66,23 @@ def main(out, whole=None):
             if kind == 'hood':
                 tris, nrm = bay.up(tris), bay.swung(nrm)
             home = 'hood_open' if kind == 'hood' else light.part_of(full, (key, i), tris) or 'engine_bay_open'
-            pieces.append((home + ':' + mat, kind, tris, nrm))
+            pieces.append((home + ':' + mat, kind, tris, nrm, (key, i) in spare))
+    spare.clear()
     car.parts, car.prints, car.pods = {}, [], []
     bay.opened(car)
     bay.coil(car)
     for key, several in car.parts.items():
-        for m in several:
-            pieces.append((key if key.startswith(('coil:', 'hood_open:')) else 'engine_bay_open:' + key, 'bay', *bare(m, full)))
+        for i, m in enumerate(several):
+            pieces.append((key if key.startswith(('coil:', 'hood_open:')) else 'engine_bay_open:' + key, 'bay', *bare(m, full), (key, i) in spare))
     if whole:
         car.parts = {}
-        for key, _, tris, nrm in pieces:
+        for key, _, tris, nrm, _ in pieces:
             car.parts.setdefault(key, []).append((tris, nrm))
         print(whole, full.write(whole, car), 'triangles')
+    pieces = [p[:4] for p in pieces if not p[4]]
+    car.parts = {}
+    bay.along_apron(car)
+    pieces += [('engine_bay_open:' + key, 'bay', *bare(m, full)) for key, several in car.parts.items() for m in several]
     done = syrena_light.lighten([(tris * INCH, nrm, ALLOWED[kind] / 1e-3) for _, kind, tris, nrm in pieces], 1e-3, [key == 'hood_open:paint' and len(tris) > 300 for key, _, tris, _ in pieces])
     car.parts = {}
     for (key, *_), (tris, nrm) in zip(pieces, done):

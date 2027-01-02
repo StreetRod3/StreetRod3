@@ -133,21 +133,85 @@ def cowl_x(z):
     return fold(np.maximum(z, 30.0))[0] - 0.45
 
 
-def cowl(car):
+def pressed(x, z, y):
+    """The cowl's height with its pressings: raised in the middle, and flatter where the wiper motor's bracket sits."""
+    return y + raised(x, z, -18.5, 18.5, 20, 40.9, 2.0, 0.42, 0.3) - raised(x, z, -5.0, 6.5, 38.2, 46, 1.2, 0.35, 0.5)
+
+
+# Its front edge, from the top around to the firewall.
+LIP = [(42.35, 35.06), (42.65, 34.98), (42.85, 34.8), (42.85, 34.55), (42.65, 34.42), (42.3, 34.4), (WALL_Z, 34.3)]
+
+
+def cowl_sheet(car):
+    """As far as the closed hood needs it. cowl_open() is the whole of it."""
     u = np.linspace(-1, 1, 121)
-    z = np.r_[np.linspace(BACK_Z, 41.2, 54), 41.6, 42.0]
     rows = []
-    for q in z:
-        x = u * cowl_x(q)
-        y = cowl_y(x, np.full(x.shape, q))
-        y = y + raised(x, np.full(x.shape, q), -18.5, 18.5, 20, 40.9, 2.0, 0.42, 0.3)
-        # Where the wiper motor's bracket sits it is pressed flatter.
-        y = y - raised(x, np.full(x.shape, q), -5.0, 6.5, 38.2, 46, 1.2, 0.35, 0.5)
-        rows.append(np.c_[x, y, np.full(x.shape, q)])
+    for q in np.r_[np.linspace(BACK_Z, 41.2, 54), 41.6, 42.0]:
+        x, z = u * cowl_x(q), np.full(121, q)
+        rows.append(np.c_[x, pressed(x, z, cowl_y(x, z)), z])
     x = u * cowl_x(42.0)
-    lip = [(42.35, 35.06), (42.65, 34.98), (42.85, 34.8), (42.85, 34.55), (42.65, 34.42), (42.3, 34.4), (WALL_Z, 34.3)]
-    rows += [np.c_[x, np.full(x.shape, y), np.full(x.shape, q)] for q, y in lip]
+    rows += [np.c_[x, np.full(x.shape, y), np.full(x.shape, q)] for q, y in LIP]
     car.add('paint', tiles(rows))
+
+
+def cowl_open(car):
+    """The cowl as the open hood shows it, in one sheet: back under the panel the wipers are on, and
+    out to the fenders, where it turns up in a flange that ends under their skin and runs into the
+    aprons at the front. It stays over the tops of the cabin's toe board and side panels."""
+    soft = lambda a, b, k: -smin(-a, -b, k)
+    ease = lambda t: t * t * (3 - 2 * t)
+    past = lambda q, a, r: 0.5 * (q - a + math.hypot(q - a, r))             # how far q is past a, begun gently
+    wide = np.linspace(-26, 26, 105)
+    back = np.polynomial.Polynomial.fit(wide, lid(np.abs(wide), np.full(105, BACK_Z)) - 0.8, 8)
+    u, k = np.linspace(-1, 1, 141), np.linspace(0, 1, 27)
+    sheet_rows, flanges = [], {1: [], -1: []}
+    for q in np.r_[np.linspace(26.4, 41.2, 75), 41.6, 42.0]:
+        side, skin = float(HOOD_SIDE(max(q, 28.0))), float(fold(max(q, BACK_Z))[1])
+        near = float(np.clip((q - 38.6) / 3.4, 0, 1))
+        def height(x):
+            z = np.full(x.shape, float(q))
+            over = 38.12 - 0.6 * np.sqrt(np.maximum(q - 33.1, 0) ** 2 + 0.16) + 0.24       # the toe board
+            slope = 35.15 + (back(x) - 35.15) * np.clip((42.0 - BACK_Z - past(q, BACK_Z, 1.5)) / (42.0 - BACK_Z), 0, 1) ** 0.85
+            return pressed(x, z, soft(slope, np.full(x.shape, over), 0.3))
+        # The flange: up from `foot` to `top`, level over the side panel, and on down under the skin.
+        top = min(26.25, side - 0.45)
+        foot = top - 1.9 + 1.87 * ease(near)
+        under_skin = skin - 0.55
+        crest = float(soft(np.array(under_skin), 38.07 - 0.9 * max(q - 38.6, 0) ** 2 / (abs(q - 38.6) + 0.6), 0.1))
+        x = u * foot
+        sheet_rows.append(np.c_[x, height(x), np.full(141, q)])
+        seam = side - 0.22              # the dark edge the hood shuts on
+        fx = np.r_[np.linspace(foot, top, 17), np.linspace(max(top + 0.02, min(26.48, seam - 0.06)), seam, 6), np.linspace(seam + 0.05, side + 0.6, 4)]
+        rise = ease(np.clip((fx - foot) / (top - foot), 0, 1))
+        fy = height(fx) * (1 - rise) + crest * rise
+        fy[17:] += (under_skin - crest) * ease(np.clip((fx[17:] - fx[17]) / (seam - fx[17]), 0, 1))
+        # At the front it is the apron's own edge.
+        ex, ey = float(fold(q)[0]), float(fold(q)[1])
+        base = float(height(np.array([foot]))[0])
+        h = base + (ey - 0.42 - base) * k
+        edge = ex - np.interp(ey - h, [0, 0.25, 1.0, 1.75, 1.95, 2.2, 3.0], [0, 0.10, 0.35, 0.50, 0.62, 0.58, 0.68])
+        m = ease(near)
+        px, py = fx * (1 - m) + edge * m, fy * (1 - m) + h * m
+        px[0], py[0] = foot, base
+        px, py = np.r_[px, side + 0.6], np.r_[py, min(py[-1], under_skin)]          # closed under the skin
+        for s in (1, -1):
+            flanges[s].append(np.c_[s * px, py, np.full(28, q)][::s])
+    for s in (1, -1):           # and goes on behind it
+        for q, out in ((42.2, 0.05), (43.0, 0.06)):
+            ex, ey = (float(w) for w in fold(q))
+            lap = flanges[s][-1].copy()
+            lap[:, 0] = s * (ex - np.interp(ey - lap[:, 1], [0, 0.25, 1.0, 1.75, 1.95, 2.2, 3.0], [0, 0.10, 0.35, 0.50, 0.62, 0.58, 0.68]) + out)
+            lap[:, 2] = q
+            lap[-1 if s > 0 else 0, 0] = s * (ex + 0.44)
+            flanges[s].append(lap)
+    reach = u * 25.95
+    front = [sheet_rows[-1]] + [np.c_[reach, np.full(141, y), np.full(141, q)] for q, y in LIP]
+    tris = [tiles(sheet_rows), tiles(front), *(tiles(f) for f in flanges.values())]
+    car.add('paint', np.concatenate(tris))
+
+
+def cowl(car):
+    cowl_sheet(car)
     # The hood's rubber, and the seam behind it.
     for q, r, key in ((37.4, 0.24, 'rubber'), (35.7, 0.13, 'plated'), (35.45, 0.12, 'rubber')):
         x = np.linspace(-21.5, 21.5, 60)
@@ -479,8 +543,8 @@ def battery(car):
         car.add(key + 'gloss', closed([[(x0 - 0.5, 27.6, z - 0.7), (x0 - 0.5, 27.6, z + 0.7), (x0 - 0.5, 26.9, z + 0.7), (x0 - 0.5, 26.9, z - 0.7)], [(SHELF_IN + 0.2, 27.0, z - 0.6), (SHELF_IN + 0.2, 27.0, z + 0.6), (SHELF_IN + 0.2, 25.0, z + 0.6), (SHELF_IN + 0.2, 25.0, z - 0.6)]]))
 
 
-def fittings(car):
-    # The starter's switch, on the driver's apron ahead of the battery.
+def starter_switch(car):
+    """The starter's switch, on the driver's apron ahead of the battery."""
     at, along = np.array([20.9, 30.2, 60.1]), np.array([0.72, 0.28, 0.63])
     along /= np.linalg.norm(along)
     up = np.cross(along, [0, 0, 1.0])
@@ -492,6 +556,10 @@ def fittings(car):
         car.add('plated', tube([p, p - 0.55 * up], 0.16, 10))
     car.add('plated', slab([(20.2, 58.9), (22.3, 60.2), (21.8, 61.9), (19.9, 60.8)], 28.75, 28.87), slab([(20.2, 58.9), (20.4, 59.0), (20.1, 60.9), (19.9, 60.8)], 27.4, 28.8), slab([(22.1, 60.1), (22.3, 60.2), (21.8, 61.9), (21.6, 61.8)], 27.4, 28.8))
     bolt(car, 'plated', (21.7, 28.87, 61.2), (-0.3, 1, 0), 0.2, 0.15, 0.3)
+
+
+def fittings(car):
+    starter_switch(car)
     # Boxes on the radiator's support: the voltage regulator and the lamps' relay.
     def box(x, y, z, w, h, d, turn, key='cast'):
         c, s = math.cos(turn), math.sin(turn)
@@ -590,9 +658,8 @@ def swung(n):
     return up(np.asarray(n, float)) - up(np.zeros(3))
 
 
-def opened(car):
-    """The hood's ironwork with it open, after parts catalog plate 16-4. What comes off with
-    the hood is in its node."""
+def links(car):
+    """The hinges with the hood up, their brackets on the hood, and their springs."""
     for s in (1, -1):
         x = s * 23.0
         plate_and_pivot(car, s, LINKS[0][0][1])
@@ -622,28 +689,10 @@ def opened(car):
             bolt(car, 'hood_open:plated', up((s * 22.2, h, q)), swung((0, -1, 0)), 0.22, 0.2, 0.36)
         # The spring hooks on the tie rod, by a wire.
         spring(car, s, (x + s * 0.3, LINKS[0][2][1] + 0.2, LINKS[0][2][0] - 0.2), 6.6)
-    # What closes the cowl to the body: back under the panel the wipers are on, and out to the fenders.
-    def height(x, q):
-        end = cowl_x(np.maximum(q, BACK_Z))
-        # Over the tops of the cabin's side panels, and under the fender's skin.
-        rise = 0.55 * np.clip(np.abs(x) - end + 1.2, 0, 2.6)
-        panel = 38.2 - 1.1 * np.maximum(25.8 - np.abs(x), 0) - 0.8 * np.maximum(np.asarray(q) - 39.0, 0)
-        flat = cowl_y(np.minimum(np.abs(x), end), np.maximum(q, BACK_Z)) - 0.04
-        return np.maximum(np.maximum(flat, panel), np.minimum(flat + rise, fold(np.maximum(q, BACK_Z))[1] - 0.1))
-    x = np.linspace(-1, 1, 61)
-    rows = []
-    for q in np.linspace(26.4, BACK_Z + 0.3, 8):
-        w = x * (float(HOOD_SIDE(max(q, 28.0))) + 1.7)
-        rows.append(np.c_[w, height(w, np.full(61, q)), np.full(61, q)])
-    car.add('paint', tiles(rows))
-    for s in (1, -1):
-        rows = []
-        for q in np.linspace(BACK_Z, 43.0, 30):
-            a, b = min(float(cowl_x(q)) - 1.2, 24.4), float(HOOD_SIDE(q)) + 1.7 * min(1, (43.0 - q) / 6)
-            w = np.linspace(a, max(b, a + 0.1), 15)
-            rows.append(np.c_[s * w, height(w, np.full(15, q)), np.full(15, q)])
-        car.add('paint', tiles(rows))
-    # The tie rod, from one hinge over to the other close under the hood, its ends bent down.
+
+
+def tie(car):
+    """The rod from one hinge over to the other, close under the hood, its ends bent down."""
     z = LINKS[0][1][0] - 1.1
     x = np.linspace(-20.5, 20.5, 42)
     rod = np.c_[x, lid(np.abs(x), np.full(42, z)) - 0.62, np.full(42, z)]
@@ -652,6 +701,20 @@ def opened(car):
     for s in (-9, 9):           # its anti-rattlers
         h = lid(np.array([9.0]), np.array([z]))[0]
         car.add('hood_open:rubber', up(tube([(s - 0.6, h - 0.62, z), (s + 0.6, h - 0.62, z)], 0.36, 12)))
+
+
+def opened(car):
+    """The hood's ironwork with it open, after parts catalog plate 16-4. What comes off with
+    the hood is in its node."""
+    links(car)
+    tie(car)
+    cowl_open(car)
+    # The firewall's corners, out to the aprons, behind the hinges.
+    x = np.linspace(23.1, float(fold(np.array([WALL_Z]))[0][0]) - 0.3, 16)
+    low = np.minimum(shelf(x, np.full(16, WALL_Z), -1.0) - 0.4, 34.3)
+    for s in (1, -1):
+        panel = np.array([np.c_[s * x, low + (34.5 - low) * k, np.full(16, WALL_Z + 0.02)] for k in np.linspace(0, 1, 8)])
+        car.add('paint', tiles(panel[:, ::s]), tiles(panel[:, ::-s] - [0, 0, 0.05]))          # SolidCraft drops faces back to back
     # The prop, from the panel behind the grille up into the hood.
     long, foot = PROP
     foot = np.array(foot)
@@ -699,6 +762,17 @@ def coil(car):
         bolt(car, 'coil:plated', foot + [0, 0.1, 0], (0, 1, 0.45), 0.2, 0.16, 0.3)
 
 
+def on_apron(car, run, r):
+    """A wire laid on the driver's apron, not through it."""
+    run[:, 1] = np.maximum(run[:, 1], shelf(np.maximum(run[:, 0], SHELF_IN), run[:, 2], 1.0) + r + 0.02)
+    car.add('loom', tube(run, r, 10))
+
+
+def switch_wire(car):
+    """Off the harness and down past the starter's switch."""
+    on_apron(car, spline([(22.2, 31.9, 60.2), (21.7, 31.0, 61.6), (20.9, 29.6, 62.9), (19.6, 28.5, 64.2), (18.3, 27.7, 65.4), (17.4, 26.9, 66.6)], 40), 0.24)
+
+
 def looms(car):
     """The harness behind the radiator, and along the driver's apron to the battery."""
     z = TANK_Z[0] - 0.45
@@ -706,12 +780,9 @@ def looms(car):
         y = 30.5 + dy
         car.add(key, tube(spline([(-20.6, 26.4 + dy, 79.6), (-18.0, 27.9 + dy, 79.0), (-14.6, 29.7 + 0.6 * dy, 78.2), (-11.6, y - 0.1, z), (-6, y, z - 0.05 + 0.2 * (dy > 0)), (0, y, z), (5.0, y, z), (8.6, y + 0.9, z - 0.35), (11.5, y - 0.3, z - 0.2), (15.0, 28.6 + dy, 78.4), (19.0, 26.6 + dy, 78.9)], 90), r, 10))
     main = spline([(21.6, 33.0, 57.6), (22.2, 31.9, 60.2), (22.3, 31.3, 62.8), (21.9, 30.6, 65.6), (21.0, 30.2, 68.6), (20.2, 29.3, 72.0), (19.3, 28.6, 75.4), (18.6, 28.5, 78.4)], 70)
-    branch = spline([(22.2, 31.9, 60.2), (21.7, 31.0, 61.6), (20.9, 29.6, 62.9), (19.6, 28.5, 64.2), (18.3, 27.7, 65.4), (17.4, 26.9, 66.6)], 40)
-    for run, r in ((main, 0.30), (branch, 0.24)):         # laid on the apron, not through it
-        run[:, 1] = np.maximum(run[:, 1], shelf(np.maximum(run[:, 0], SHELF_IN), run[:, 2], 1.0) + r + 0.02)
-        car.add('loom', tube(run, r, 10))
-    back = spline([(16.5, 30.6, 43.2), (18.5, 30.9, 44.2), (21.0, 32.2, 45.6), (23.2, 33.1, 48.5), (23.3, 33.2, 54.0), (21.6, 33.0, 57.6)], 50)
-    car.add('loom', tube(back, 0.24, 10))
+    on_apron(car, main, 0.30)
+    switch_wire(car)
+    past_battery(car)
     for k in (14, 38):
         p = main[k]
         car.add('paint', tube([p - [0, 0, 0.35], p + [0, 0, 0.35]], 0.37, 14))
@@ -720,6 +791,25 @@ def looms(car):
     car.add('loom', tube(left, 0.18, 8))
     p = left[12]
     car.add('plated', tube([p - [0, 0, 0.25], p + [0, 0, 0.25]], 0.26, 12), block((p[0] + 0.1, p[0] + 1.1), (p[1] - 0.28, p[1] - 0.2), (p[2] - 0.25, p[2] + 0.25)))
+
+
+def past_battery(car):
+    """The harness from the firewall on, over the battery's edge."""
+    back = spline([(16.5, 30.6, 43.2), (18.5, 30.9, 44.2), (21.0, 32.2, 45.6), (23.2, 33.1, 48.5), (23.3, 33.2, 54.0), (21.6, 33.0, 57.6)], 50)
+    car.add('loom', tube(back, 0.24, 10))
+
+
+def along_apron(car):
+    """The same with no battery there: over the apron's corner and along its side, held by two clips."""
+    z = np.array([45.6, 47.6, 50.0, 52.4])
+    y = np.array([31.6, 32.3, 32.6, 32.8])
+    x = np.linspace(20, 26, 1200)
+    side = [x[np.argmax(shelf(x, np.full(1200, q), 1.0) > h)] - 0.3 for q, h in zip(z, y)]
+    run = spline([(16.5, 30.6, 43.2), (18.6, 30.6, 43.5), (21.4, 31.1, 44.2), *np.c_[side, y, z], (21.6, 33.0, 57.6)], 60)
+    car.add('loom', tube(run, 0.24, 10))
+    for q in (48.0, 52.2):
+        p = run[np.argmin(np.abs(run[:, 2] - q))]
+        car.add('paint', tube([p - [0, 0, 0.35], p + [0, 0, 0.35]], 0.31, 12))
 
 
 def ahead(car):
