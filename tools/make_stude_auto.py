@@ -541,7 +541,7 @@ BOLT = mat("auto_bolts", (0.24, 0.235, 0.22), 0.8, 0.45)
 ALUMINUM = mat("auto_aluminum", (0.42, 0.42, 0.41), 0.75, 0.5)
 FINISHES = [
     ("converter_housing_bolts", STEEL), ("converter_housing_turned", STEEL), ("converter_housing", OLIVE), ("converter_cover_bolts", STEEL), ("converter_cover", BLACK),
-    ("converter", STEEL), ("front_plate_bolts", STEEL), ("front_plate", BLACK), ("air_screen", STEEL),
+    ("converter", mat("converter_steel", (0.11, 0.108, 0.1), 0.6, 0.6)), ("front_plate_bolts", STEEL), ("front_plate", BLACK), ("air_screen", STEEL),
     ("mount_rubber", RUBBER), ("mount_cage", BLACK), ("mount_bracket", BLACK), ("mount", STEEL),
     ("makers_plate_rim", mat("plate_metal", (0.6, 0.6, 0.58), 0.8, 0.35)), ("makers_plate_marks", mat("plate_metal", (0.6, 0.6, 0.58), 0.8, 0.35)), ("makers_plate", mat("plate_black", (0.012, 0.012, 0.012), 0.1, 0.4)),
     ("auto_case_bolts", BOLT), ("auto_servo_bolts", BOLT), ("auto_servo_plugs", BOLT), ("auto_adjusters", BOLT), ("auto_valve_cover", ALUMINUM),

@@ -1203,13 +1203,15 @@ func _build_driveline() -> void:
 	if _own != null:
 		# Its back axle and the back length of its shaft are its own, and so is the front one
 		# with its own make's gearbox or none. Another gearbox ends somewhere else.
-		var own_box := GameState.has_gearbox() and _GearboxModel.has_model(GameState.get_equipped_gearbox())
-		if own_box:
-			var box := _GearboxModel.build(GameState.get_equipped_gearbox(), [], false)
+		if not GameState.has_gearbox():
+			_own.take(self, "driveshaft")
+			return
+		var fitted := GameState.get_equipped_gearbox()
+		if _GearboxModel.has_model(fitted):
+			var box := _GearboxModel.build(fitted, [], false)
 			add_child(box)
 			box.transform = _own_flange()
-		if own_box or not GameState.has_gearbox():
-			_own.take(self, "driveshaft")
+			_own.take_driveshaft(self, box.transform * _GearboxModel.measure_of(fitted).joint)
 			return
 		var line := Node3D.new()
 		line.transform = _own_flange()
@@ -1236,7 +1238,7 @@ func _build_gearbox(parent: Node3D, from: float, y: float) -> float:
 		var drawn := _GearboxModel.build(box, _GearboxModel.MOUNT)
 		parent.add_child(drawn)
 		drawn.position = Vector3(from, y, 0.0)
-		return from + _GearboxModel.JOINT.x
+		return from + _GearboxModel.measure_of(box).joint.x
 	var case_color := _IRON if bool(box.get("automatic", false)) else Color(0.62, 0.62, 0.6)
 	var case_mat := _mat(case_color, 0.55, 0.45)
 	_cylinder_x(parent, 0.17, 0.12, 0.24, from, case_mat, y, 0.0, 24)
@@ -1355,7 +1357,11 @@ func _build_exhaust(rig: Node3D, dual: bool) -> void:
 		var end := Vector3(end_x, PIPE_Y, MUFFLER_Z * side)
 		if flathead or _is_sbc():
 			# Down from the outlet, then back beside the pan.
-			_pipe(rig, [start, Vector3(start.x + 0.08, PIPE_Y, start.z), end], 0.028, pipe)
+			var run: Array[Vector3] = [start, Vector3(start.x + 0.08, PIPE_Y, start.z), end]
+			if not flathead and _small_block().family == _EngineAssembly.STUDE_FAMILY:
+				# Out past the draft tube first.
+				run.insert(2, Vector3(start.x + 0.16, PIPE_Y, (absf(start.z) + 0.045) * side))
+			_pipe(rig, run, 0.028, pipe)
 		else:
 			_tube(rig, start, end, 0.028, pipe)
 		_cylinder_x(rig, 0.024, 0.024, 0.002, end_x, soot, PIPE_Y, MUFFLER_Z * side, 16)
@@ -1379,6 +1385,10 @@ func _build_exhaust(rig: Node3D, dual: bool) -> void:
 		# Beside the bell housing cast on the block until it is past it.
 		var past := _fh_point(Vector3(_FH_BELL_BACK + 1.5, 0.0, 0.0), RIGHT).x
 		cross = [left, Vector3(left.x + 0.05, PIPE_Y, left.z), Vector3(past, PIPE_Y, left.z), join]
+	elif GameState.has_gearbox() and _GearboxModel.has_model(GameState.get_equipped_gearbox()):
+		# Beside the gearbox too, until it is past the back of its case.
+		var case_end := _engine_rear + _GearboxModel.measure_of(GameState.get_equipped_gearbox()).joint.x - 0.1
+		cross = [left, Vector3(left.x + 0.08, PIPE_Y, left.z), Vector3(case_end, PIPE_Y, left.z), join]
 	_pipe(rig, cross, 0.026, pipe)
 
 

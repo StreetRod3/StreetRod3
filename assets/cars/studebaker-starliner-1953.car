@@ -67,6 +67,7 @@
     "rear_cover": ["rear_cover"],
     "driveshaft": ["driveshaft_front"],
     "bearing": [0, 0.32, -0.2134],
+    "joint": [0, 0.3244, 0.699],
     "pipes": [[0.2743, 0.4826, 1.4478], [0.2845, 0.3454, 1.1557], [0.2235, 0.3023, 0.8382], [0.2438, 0.1956, 0.3302], [0.2794, 0.1854, -0.127]],
     "muffler": [0.2794, 0.1867, -0.6223],
     "muffler_climb": 1.0,
@@ -104,7 +105,7 @@
     "wheels": "wheel-starliner"
   },
   "options": {
-    "transmissions": ["gb_stude3", "gb_auto3"],
+    "transmissions": ["gb_stude3", "gb_stude_auto"],
     "hot_rod": {
       "chance": 0.2,
       "engines": ["stude-289", "stude-289", "stude-r4"],

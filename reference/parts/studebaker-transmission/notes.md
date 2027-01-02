@@ -32,7 +32,7 @@ The ratios in the game, 2.80 and 1.69, are those of the T-86 that Jeep used. Stu
 
 ## The Automatic Drive
 
-Borg-Warner's (Detroit Gear's) DG-200, built by `python3 tools/make_stude_auto.py` with its converter housing: `transmission-studebaker-automatic`. It is in the same frame as the three-speed. The left side is set beside the shop manual's picture in `renders/automatic-vs-manual.png`, all sides are in `renders/automatic.png`, and it is on the 232 in `renders/automatic-on-the-232.png`. It is not in the game yet.
+Borg-Warner's (Detroit Gear's) DG-200, built by `python3 tools/make_stude_auto.py` with its converter housing: `transmission-studebaker-automatic`. It is in the same frame as the three-speed. The left side is set beside the shop manual's picture in `renders/automatic-vs-manual.png`, all sides are in `renders/automatic.png`, and it is on the 232 in `renders/automatic-on-the-232.png`. In the game it is `gb_stude_auto`, in `renders/automatic-in-game.png`.
 
 | Part | Where its size is from |
 | --- | --- |
@@ -44,4 +44,8 @@ Borg-Warner's (Detroit Gear's) DG-200, built by `python3 tools/make_stude_auto.p
 
 Estimates: how far the covers stand out to the sides, which no source shows square on; the chute's depth; the lettering on the maker's plate, which is only bars; and the pedestals under the mounts. The catalog has two rubbers with this transmission, one each side of the housing, in place of the three-speed's one. It lists a left and a right cage for them but does not draw either, so they are plain steel hats, as tall as the room between the housing's flats and the raised ends of the frame member.
 
-In the car it clears the floor and the frame by an inch or more, and the frame member by 1.2 in. It is longer than the three-speed, so the front driveshaft has to be 3.6 in shorter with it. The case is left as iron and the housing painted with the engine, like the three-speed's; the manual's pictures are black and white, and the DG-250 was repainted.
+In the car it clears the floor and the frame by an inch or more, and the frame member by 1.2 in. It is longer than the three-speed, so the front driveshaft is 3.6 in shorter with it: the game draws the three-speed's drawn in by that much.
+
+The ratios, 2.3 in low and 1.4 in intermediate, are the shop manual's (`service-manual/dg17.jpg` and `dg19.jpg`). The real one starts in intermediate unless low is picked by hand, and its converter adds up to about 2 to 1; the game's automatics go through all their gears and have no such gain, so it starts in low there.
+
+The case is left as iron and the housing painted with the engine, like the three-speed's; the manual's pictures are black and white, and the DG-250 was repainted.

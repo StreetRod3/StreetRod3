@@ -56,7 +56,7 @@ extends RefCounted
 ## [x, y, z] with x how far out on either side: `pipes` the way a pipe runs from behind the
 ## engine to the muffler, `muffler` the muffler's middle and `muffler_climb` how many degrees
 ## it climbs to the back, `tailpipe` the way out from there, `stands` the tops of the jack
-## stands, and `bearing` the back end of the driveshaft's front length.
+## stands, and `bearing` and `joint` the back and front ends of the driveshaft's front length.
 ##
 ## `low_lid` is true when only the flat-cooled flat-four fits under that lid, and nothing
 ## marked `tall` in the parts register does.
@@ -656,7 +656,7 @@ static func _parse_underside(root: Dictionary, result: Dictionary) -> void:
 	var under: Dictionary = block
 	if under.is_empty():
 		return
-	for key: String in ["model", "muffler", "bearing"]:
+	for key: String in ["model", "muffler", "bearing", "joint"]:
 		if not under.has(key):
 			result.errors.append("Car underside needs its %s." % key)
 			return
@@ -665,6 +665,7 @@ static func _parse_underside(root: Dictionary, result: Dictionary) -> void:
 		"muffler": _vec3(under["muffler"]),
 		"muffler_climb": float(under.get("muffler_climb", 0.0)),
 		"bearing": _vec3(under["bearing"]),
+		"joint": _vec3(under["joint"]),
 	}
 	for key: String in ["hide", "springs", "shocks", "rear_end", "rear_cover", "driveshaft"]:
 		out[key] = _strings(under.get(key, []))

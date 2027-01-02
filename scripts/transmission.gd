@@ -1017,10 +1017,32 @@ func _make_room_for(box: Dictionary) -> void:
 		_hole_spots[i].position = _holes[i] + Vector3(0.02, 0.0, 0.0)
 	_cross_in = CROSSMEMBER_IN
 	_crossmember.scale.x = 1.0
+	var member_ends: Array[Vector2] = []
 	if own:
+		member_ends = _GearboxModel.measure_of(box).member_ends
 		# It stands on the member by its clutch housing, and the mount is wider than the member.
 		_cross_in = _GearboxModel.PAD + Vector3(0.0, DRIVELINE_Y - _GearboxModel.MOUNT_TALL - CROSSMEMBER_SIZE.y * 0.5, 0.0)
 		_crossmember.scale.x = 1.4
+	_shape_crossmember(member_ends)
+
+
+## The crossmember level all the way, or level as far as the first of `member_ends` and then up
+## along them on each side.
+func _shape_crossmember(member_ends: Array[Vector2]) -> void:
+	for piece in _crossmember.get_children():
+		_crossmember.remove_child(piece)
+		piece.queue_free()
+	var bar := _crossmember as MeshInstance3D
+	var size := CROSSMEMBER_SIZE
+	if not member_ends.is_empty():
+		size.z = member_ends[0].x * 2.0
+	(bar.mesh as BoxMesh).size = size
+	for i in range(1, member_ends.size()):
+		var step := member_ends[i] - member_ends[i - 1]
+		var middle := (member_ends[i] + member_ends[i - 1]) * 0.5
+		for side: float in [-1.0, 1.0]:
+			var piece := _box(bar, Vector3(size.x, size.y, step.length() + 0.004), Vector3(0.0, middle.y, middle.x * side), bar.material_override)
+			piece.rotation.x = -step.angle() * side
 
 
 ## The gearbox on its own, for a photograph. It is not added to this scene.
@@ -1042,7 +1064,7 @@ func _build_gearbox(box: Dictionary) -> Node3D:
 		var dark_hole := _mat(Color(0.02, 0.02, 0.02), 0.0, 1.0)
 		for at in _GearboxModel.BOLTS:
 			_cylinder_x(drawn, _GearboxModel.BOLT_HOLE_R, _GearboxModel.BOLT_HOLE_R, 0.002, at.x - 0.0015, dark_hole, at.y, at.z, 12)
-		_rig_seat = _GearboxModel.JACK_SEAT
+		_rig_seat = _GearboxModel.measure_of(box).jack_seat
 		return drawn
 	var rig := Node3D.new()
 	rig.name = "Gearbox"

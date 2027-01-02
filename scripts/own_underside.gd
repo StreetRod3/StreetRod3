@@ -114,6 +114,20 @@ func take(rig: Node3D, slot: String, mat: Material = null) -> void:
 		rig.add_child(node)
 
 
+## The front length of the driveshaft, drawn from the three-speed back to its bearing, as long
+## as it is from `joint` in the scene.
+func take_driveshaft(rig: Node3D, joint: Vector3) -> void:
+	var first := rig.get_child_count()
+	take(rig, "driveshaft")
+	var drawn := (_under["joint"] as Vector3) - bearing()
+	var off := transform.affine_inverse() * joint - (_under["joint"] as Vector3)
+	# Every point goes along with the joint by as much of the way as it is up the shaft.
+	var share := drawn / drawn.length_squared()
+	var reach := Basis(Vector3.RIGHT + off * share.x, Vector3.UP + off * share.y, Vector3.BACK + off * share.z)
+	for i in range(first, rig.get_child_count()):
+		(rig.get_child(i) as Node3D).transform = transform * Transform3D(reach, -off * share.dot(bearing()))
+
+
 ## The corners of every triangle of each piece of `slot`, in the scene.
 func shapes(slot: String) -> Array[PackedVector3Array]:
 	var out: Array[PackedVector3Array] = []
