@@ -15,3 +15,7 @@ The game's model is `assets/cars/sr1-c56.glb`, converted from Street Rod 1's Cor
 - Corvette Action Center, 1956 specifications: https://corvetteactioncenter.com/specs/c1/1956/56specs.html
 - Over-Drive Magazine, 1956 Corvette fact sheet: https://over-drive-magazine.com/2022/09/02/1956-corvette-fact-sheet
 - Corvettestory, 1956 specs: https://corvettestory.com/specs/1956-Corvette-specs-options.php
+
+## Lighter version
+
+`tools/c56_light.py` makes a version for the game with 46,189 triangles in place of 1,130,810, and a 2048 texture in place of a 4096 one: 6.4 MB in place of 60 MB. The body is within 0.8 mm of the original over 99% of it. `review/game-version.png` shows the two side by side. The game still uses the full model.
