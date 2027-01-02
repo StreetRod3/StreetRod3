@@ -584,6 +584,15 @@
       "mass": 28
     },
     {
+      "id": "wheel-moon",
+      "name": "Brushed aluminum disc wheels",
+      "price": 160,
+      "path": "res://assets/parts/wheel-moon-15x7.glb",
+      "scale": 1.0,
+      "height": 0,
+      "mass": 42
+    },
+    {
       "id": "wheel-syrena",
       "name": "Narrow steel wheels with full covers",
       "price": 110,

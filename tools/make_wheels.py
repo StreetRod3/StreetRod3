@@ -6,14 +6,17 @@
     python3 tools/make_wheels.py mag --size 15x8 --backspace 4.5 --set spokes=6 --set lugs=6
     python3 tools/make_wheels.py syrena                # 15x4, the Syrena Sport's own
     python3 tools/make_wheels.py starliner             # 15x5, the 1953 Studebaker's
+    python3 tools/make_wheels.py moon                  # a smooth racing disc
 
-Five designs share one rim (the Torq Thrust is drawn on its own, by tools/torq_wheel.py):
+Six designs share one rim (the Torq Thrust is drawn on its own, by tools/torq_wheel.py):
 
   mag    five windows in a dished disc round a flat hub pad (American Racing's
          magnesium drag wheel)
   steel  a stamped steel center with round vents, painted black, under a chrome
          dog-dish hubcap
   c1     the same steel wheel under a full chrome wheel cover, as on the C1 Corvette
+  moon   the same steel wheel under a plain spun aluminum disc that snaps on: a shallow
+         dome with a rolled edge, brushed in circles (reference/parts/wheel-moon)
   syrena a narrow steel wheel under the Syrena Sport's cover (tools/syrena_cover.py)
   starliner a body-color steel wheel under the 1953 Studebaker Commander's chrome disc
          (AC-2314 in the parts catalog): a dished ring round a tall cone with a gold
@@ -41,7 +44,8 @@ the cuts never reach the barrel. Every coordinate is an expression over the desi
 parameters, all in inches.
 
 The hubcap or cover of a steel wheel is a second body, "Cap", revolved on its own; the
-cuts reach only the wheel. The Syrena's cover is drawn in Python and goes into the design
+cuts reach only the wheel. The moon disc's brushed finish is drawn here too (brush_marks()).
+The Syrena's cover is drawn in Python and goes into the design
 as exact meshes.
 
 The GLB: the rim alone (no tire), real size in meters, Y up, the axle along X with the
@@ -52,6 +56,7 @@ finish (aluminum, or black paint for steel) and a steel wheel's cap in chrome.
 """
 import argparse
 import json
+import math
 import os
 import shutil
 import struct
@@ -121,6 +126,15 @@ FACE_PARAMS["c1"] = STEEL_PARAMS + [
     ("cover_back", "0.15 in", "how far the cover's edge sits back from the flange root"),
     ("cover_ridge", "0.35 in", "height of the cover's outer ridge"),
     ("cover_dome", "0.7 in", "height of the cover's middle over its edge"),
+]
+# The dome's height and the bead's width are scaled off a photo of a 15 inch snap-on one.
+FACE_PARAMS["moon"] = STEEL_PARAMS + [
+    ("disc_dia", "15.4 in", "disc diameter, just inside the rim's lip"),
+    ("disc_back", "0.06 in", "outboard edge back to the top of the disc's rolled bead"),
+    ("dome_h", "1.1 in", "how far the disc's middle stands out past the bead"),
+    ("bead_w", "0.35 in", "width of the rolled bead round the edge"),
+    ("bead_h", "0.05 in", "how far the bead stands out from the dome's foot"),
+    ("bead_d", "0.16 in", "depth of the disc's turned-back edge"),
 ]
 FACE_PARAMS["syrena"] = STEEL_PARAMS
 # Measured off square-on and angled photos, from the flanges' outboard edge, zo.
@@ -362,6 +376,22 @@ def wheel_cover_profile():
     return p
 
 
+def moon_disc_profile():
+    """A plain disc: one shallow arc from the middle to a rolled bead at the edge."""
+    r, foot = "(disc_dia / 2)", "(disc_dia / 2 - bead_w)"
+    bead = "(zo - disc_back)"
+    low, rise = f"({bead} - bead_h)", "(dome_h + bead_h)"
+    p = Profile(["0", f"{low} + {rise}"])
+    p.arc([f"{foot} / 2", f"{low} + {rise} * 0.75"], [foot, low])
+    p.arc([f"{r} - bead_w * 0.45", bead], [r, f"{bead} - bead_w * 0.3"])
+    p.line([r, f"{bead} - bead_d"])
+    p.line([f"{r} - cap_t", f"{bead} - bead_d"])
+    p.line([foot, f"{low} - cap_t"])
+    p.arc([f"{foot} / 2", f"{low} + {rise} * 0.75 - cap_t"], ["0", f"{low} + {rise} - cap_t"])
+    p.close_line()
+    return p
+
+
 def studebaker_disc_profile():
     """The disc: a rolled lip inside the rim's flange, a ring dished back to the cone's foot, and
     the cone out to a lip round the gold center."""
@@ -410,7 +440,7 @@ def build(design, values):
                      comment=comment, **extra))
 
     p, fillets = {"mag": mag_profile,
-                  "steel": steel_profile, "c1": steel_profile,
+                  "steel": steel_profile, "c1": steel_profile, "moon": steel_profile,
                   "syrena": steel_profile, "starliner": steel_profile}[design]()
     c.append(cmd("sketch.create", plane="YZ", name="Wheel profile"))
     c += p.commands()
@@ -471,7 +501,8 @@ def steel_extras(design):
                  operation="cut", targets=["Wheel"], name="Vent cuts"))
     if design == "syrena":
         return c
-    cap = {"steel": dog_dish_profile, "c1": wheel_cover_profile, "starliner": studebaker_disc_profile}[design]()
+    cap = {"steel": dog_dish_profile, "c1": wheel_cover_profile, "moon": moon_disc_profile,
+           "starliner": studebaker_disc_profile}[design]()
     c.append(cmd("sketch.create", plane="YZ", name="Cap profile"))
     c += cap.commands()
     if design == "starliner":
@@ -553,13 +584,55 @@ RUBBER = {"name": "rubber", "pbrMetallicRoughness": {
     "baseColorFactor": [0.03, 0.03, 0.03, 1], "metallicFactor": 0.0, "roughnessFactor": 0.7}}
 BODY_PAINT = {"name": "body paint", "pbrMetallicRoughness": {
     "baseColorFactor": [0.30, 0.03, 0.02, 1], "metallicFactor": 0.0, "roughnessFactor": 0.3}}
-FINISH = {"mag": ALUMINUM, "steel": BLACK_PAINT, "c1": BLACK_PAINT,
+# Brushed in circles round the axle. brush_marks() draws the marks. The tangents from brushed() run
+# along them, for a material that stretches the shine across them; a GLB can't ask Godot for that.
+BRUSHED = {"name": "brushed aluminum", "pbrMetallicRoughness": {
+    "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 1.0, "roughnessFactor": 1.0}}
+FINISH = {"mag": ALUMINUM, "steel": BLACK_PAINT, "c1": BLACK_PAINT, "moon": BLACK_PAINT, "moon Cap": BRUSHED,
           "syrena": BLACK_PAINT, "Center": BLACK_PAINT, "Badge": SILVER_PAINT,
           "starliner": BODY_PAINT, "starliner Center": GOLD, "Valve": RUBBER}
 
 
+def brush_marks(around=128, across=1024):
+    """The brushed finish as two pictures, turns round the axle by middle to edge: the color, and
+    the roughness in green with metal in blue."""
+    rng = np.random.default_rng(15)
+    turn = np.arange(around) * 2 * math.pi / around
+    marks = np.zeros((across, around))
+    for wide, much in ((1, 0.6), (3, 0.5), (9, 0.35)):      # scratches, in rows, and how strong
+        rows = rng.normal(size=(across // wide + 1, 1))
+        fade = sum(rng.normal(size=(len(rows), 1)) * np.cos(k * turn + rng.uniform(0, 7, (len(rows), 1))) for k in (1, 2, 3, 5)) / 2
+        marks += much * np.repeat(rows * 0.6 + fade * 0.6, wide, axis=0)[:across]
+    marks = np.clip(marks / marks.std(), -2.5, 2.5)
+    level = lambda v: np.clip(np.round(v * 255), 0, 255).astype(np.uint8)
+    color = level(0.80 + 0.035 * marks)
+    rough = level(0.36 + 0.05 * marks)
+    return np.dstack([color] * 3), np.dstack([np.full_like(rough, 255), rough, np.full_like(rough, 255)])
+
+
+def brushed(pos, nrm, index):
+    """A turned body (glTF, meters, axle along x) laid out for brush_marks(): (positions, normals,
+    indices, {attribute: values}). Each corner's tangent runs round the axle."""
+    p, n = pos[index].reshape(-1, 3, 3), nrm[index].reshape(-1, 3, 3)
+    r = np.hypot(p[..., 1], p[..., 2])
+    a = np.arctan2(p[..., 2], p[..., 1])
+    first = np.take_along_axis(a, r.argmax(1)[:, None], 1)  # a corner clear of the axle
+    a = first + (a - first + math.pi) % (2 * math.pi) - math.pi     # no triangle crosses the seam
+    axle = r < 1e-6
+    off = np.where(axle, 0, a).sum(1, keepdims=True) / np.maximum((~axle).sum(1, keepdims=True), 1)
+    a = np.where(axle, off, a)
+    uv = np.dstack([a / (2 * math.pi), r / r.max()])
+    t = np.dstack([np.zeros_like(a), -np.sin(a), np.cos(a), np.ones_like(a)])
+    rows = np.concatenate([p, n, uv, t], axis=2).reshape(-1, 12)
+    _, at, back = np.unique(np.round(rows, 6), axis=0, return_index=True, return_inverse=True)
+    rows = rows[at]
+    return rows[:, :3], rows[:, 3:6], back.reshape(-1).astype(np.uint32), {"TEXCOORD_0": rows[:, 6:8], "TANGENT": rows[:, 8:]}
+
+
 def write_glb(path, parts):
     """parts: [(name, positions, normals, indices, material)], one node and mesh each."""
+    import io
+    images = []
     blobs, accessors, views, nodes, meshes, materials = [], [], [], [], [], []
     offset = 0
 
@@ -574,6 +647,9 @@ def write_glb(path, parts):
         return len(accessors) - 1
 
     for name, pos, nrm, index, material in parts:
+        more = {}
+        if material["name"] == BRUSHED["name"]:
+            pos, nrm, index, more = brushed(pos, nrm, index)
         pos = pos.astype(np.float32)
         nrm = (nrm / np.linalg.norm(nrm, axis=1, keepdims=True)).astype(np.float32)
         a_pos = add(pos, 34962, {"componentType": 5126, "count": len(pos), "type": "VEC3",
@@ -581,12 +657,29 @@ def write_glb(path, parts):
         a_nrm = add(nrm, 34962, {"componentType": 5126, "count": len(nrm), "type": "VEC3"})
         a_idx = add(index.astype(np.uint32), 34963,
                     {"componentType": 5125, "count": len(index), "type": "SCALAR"})
+        attributes = {"POSITION": a_pos, "NORMAL": a_nrm}
+        for k, v in more.items():
+            attributes[k] = add(v.astype(np.float32), 34962, {"componentType": 5126, "count": len(v), "type": f"VEC{v.shape[1]}"})
         if material not in materials:
             materials.append(material)
         meshes.append({"name": name, "primitives": [{
-            "attributes": {"POSITION": a_pos, "NORMAL": a_nrm}, "indices": a_idx,
+            "attributes": attributes, "indices": a_idx,
             "material": materials.index(material)}]})
         nodes.append({"mesh": len(meshes) - 1, "name": name})
+    for i, m in enumerate(materials):
+        if m["name"] != BRUSHED["name"]:
+            continue
+        from PIL import Image
+        for picture in brush_marks():
+            png = io.BytesIO()
+            Image.fromarray(picture).save(png, "PNG", optimize=True)
+            data = png.getvalue() + b"\0" * (-len(png.getvalue()) % 4)
+            views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(png.getvalue())})
+            blobs.append(data)
+            offset += len(data)
+            images.append({"bufferView": len(views) - 1, "mimeType": "image/png", "name": ("color", "roughness")[len(images) % 2]})
+        materials[i] = {**m, "pbrMetallicRoughness": {**m["pbrMetallicRoughness"],
+                        "baseColorTexture": {"index": len(images) - 2}, "metallicRoughnessTexture": {"index": len(images) - 1}}}
     gltf = {
         "asset": {"version": "2.0", "generator": "tools/" + os.path.basename(sys.argv[0])},
         "scene": 0,
@@ -598,6 +691,8 @@ def write_glb(path, parts):
         "bufferViews": views,
         "buffers": [{"byteLength": offset}],
     }
+    if images:
+        gltf.update(images=images, textures=[{"source": k} for k in range(len(images))])
     js = json.dumps(gltf, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)
     bin_ = b"".join(blobs)
