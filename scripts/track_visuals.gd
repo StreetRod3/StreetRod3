@@ -1,11 +1,16 @@
 extends Node3D
 
+const _GroundMaterial := preload("res://scripts/ground_material.gd")
+
 ## Matches Ground in race.tscn: BoxMesh (40, 1, 870) centered at (0, -0.5, 385).
 ## The quarter mile ends at `FINISH_Z`. The pavement keeps going so the run does not stop at the line.
 const GROUND_HALF_W := 20.0
 const GROUND_Z_MIN := -50.0
 const GROUND_Z_MAX := 820.0
 const FINISH_Z := 402.336
+## Same pad and sink as a road course's grass grid (`race_track.gd`).
+const _TERRAIN_PAD := 400.0
+const _TERRAIN_SINK := 0.08
 
 const CURB_W := 0.45
 const CURB_H := 0.16
@@ -21,8 +26,24 @@ const POST_COLOR := Color(0.12, 0.12, 0.13, 1)
 func _ready() -> void:
 	if GameState.race_on_track():
 		return
+	_build_terrain()
 	_build_curbs()
 	_build_finish_line()
+
+
+## Grass around the strip, the same material and sink as the other races' `Terrain`.
+func _build_terrain() -> void:
+	var width := GROUND_HALF_W * 2.0 + _TERRAIN_PAD * 2.0
+	var length := GROUND_Z_MAX - GROUND_Z_MIN + _TERRAIN_PAD * 2.0
+	var mid_z := (GROUND_Z_MIN + GROUND_Z_MAX) * 0.5
+	_add_box(
+		self,
+		"Terrain",
+		Vector3(width, 1.0, length),
+		_GroundMaterial.grass(),
+		Vector3(0.0, -0.5 - _TERRAIN_SINK, mid_z)
+	)
+	(get_node("Terrain") as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _make_mat(color: Color, roughness: float = 0.72) -> StandardMaterial3D:
