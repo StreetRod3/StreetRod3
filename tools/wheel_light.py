@@ -34,13 +34,15 @@ LOOSE = 0.030                   # where the tire or the wheel hides it
 SHADE = 5.0                     # degrees the shading may turn
 SHARP = 8.0                     # degrees between two normals that make an edge
 STEEL = 0.2                     # the steel wheels' center, its thickness
-SLICE = {"mag": 1.3, "steel": 17.3, "c1": 17.3, "syrena": 17.3, "tire": 17.3}   # degrees, clear of every cut
+SLICE = {"mag": 1.3, "steel": 17.3, "c1": 17.3, "moon": 17.3, "syrena": 17.3, "tire": 17.3}   # degrees, clear of every cut
 
 
 def steps(r, z, design, body):
     """How many sides a ring has: most where the eye sees its edge."""
     if design == "tire":
         return 72 if abs(r - 12.505) > 0.02 else 36         # a groove's floor
+    if (design, body) == ("moon", "cap"):                   # its brush marks follow the sides
+        return 96 if r > 2.0 else 48 if r > 0.5 else 24
     if r > 7.45 and z > 0.0 and not (body == "wheel" and z < 3.7 and design != "syrena"):
         return 72
     return 48 if r > 2.0 or (body == "cap" and r > 0.5) else 30 if r > 1.0 else 20
@@ -263,14 +265,14 @@ def lighter(pos, nrm, tri, design, body):
         for i in range(len(p) - 1):
             a, b = p[i:i + 2], n[i:i + 2]
             r, front = a[:, 0], b[:, 1].sum() > 0.2
-            if body == "wheel" and front and a[:, 1].mean() > -0.5 and r.max() < {"steel": 3.7, "c1": 7.3}.get(design, 0):
+            if body == "wheel" and front and a[:, 1].mean() > -0.5 and r.max() < {"steel": 3.7, "c1": 7.3, "moon": 7.2}.get(design, 0):
                 continue
             faces.add(a, b, [24 if back and q[0] < widest - 0.1 else steps(*q, design, body) for q in a])
     faces.walls()
     return sl.join((np.concatenate(faces.tris), np.concatenate(faces.nrms)))
 
 
-STEMS = {"wheel-steel-15x7": "steel", "wheel-c1-15x7": "c1", "wheel-mag-15x7": "mag",
+STEMS = {"wheel-steel-15x7": "steel", "wheel-c1-15x7": "c1", "wheel-mag-15x7": "mag", "wheel-moon-15x7": "moon",
          "wheel-syrena-15x4": "syrena", "tire-225-60r15": "tire", "tire-145-93r15": "tire"}
 
 
