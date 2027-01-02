@@ -26,6 +26,8 @@ Inches. Radii are from the square-on photo, scaled to a flange tip radius of 8.2
 | --- | --- | --- | --- | --- | --- | --- |
 | Half its width | 1.08 | 1.12 | 1.15 | 1.21 | 1.34 | 1.51 |
 
-The rim's outside is `tools/make_wheels.py`'s, which the 225/60R15 tire is drawn for. The backs of the spokes are a guess: no photo shows them.
+The rim's outside is `tools/make_wheels.py`'s, which the 225/60R15 tire is drawn for. The back is drawn from the photos of the old 15x8.5 wheels: hollow spokes, a flat machined hub face and a flat cast band, without the maker's lettering. The depths there are judged by eye.
+
+The full mesh and the design have the hollow spokes. The game's has flat backs, which are hardly seen and take fewer triangles.
 
 The first version (`tools/make_wheels.py torq`) was a turned disc with five windows cut through it, so its spokes were flat with square edges and its lugs were level with them.

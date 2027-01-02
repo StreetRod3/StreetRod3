@@ -5,6 +5,8 @@ swell to a half round where they run into the barrel, with the lug pads low betw
     python3 tools/torq_wheel.py                 # the full mesh, the light one and the design
     python3 tools/torq_wheel.py --light DIR     # the light one in another folder
 
+The full one has the real wheel's hollow spokes. The game's has flat backs, which are hardly seen and take fewer triangles.
+
 The spokes, hub and the barrel they meet are one smooth solid, worked out as distances to its
 parts blended into each other (spider()), then meshed in a tenth of the wheel and turned round.
 Each corner sits on the true surface and is shaded by its true slope, so chrome reflects as it
@@ -19,6 +21,7 @@ Writes resources/wheels/wheel-torq-15x7.sc and reference/parts/wheels/full/wheel
 the light one to assets/parts.
 """
 import argparse
+import functools
 import heapq
 import math
 import os
@@ -26,6 +29,7 @@ import shutil
 import sys
 
 import numpy as np
+import shapely
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -43,20 +47,25 @@ OUT, IN = 4.1, -4.0                     # the flanges' faces
 TIP, SEAT = 8.2, 7.5                    # flange tip and bead seat radius
 
 RING_R, RING_Z = 6.18, 2.74             # the machined ring's inner edge
-BACK_Z = -0.25                          # where the cast barrel ends behind the spokes
+BAND_R, BAND_Z = 6.60, 0.70             # the flat cast band behind the spokes, its outer edge
 BOLTS, HOLE = 4.75 / 2, 0.34            # bolt circle and hole radius
 PAD = 1.10                              # the lug pads' face
+NUT_END = 0.45                          # how far in the nuts' shanks end, in the holes
 BORE, BOSS = 1.45, 1.68                 # center bore and the boss round it, under the cap
 NUT_ANGLE = 36.0
 
 # Along a spoke, by radius.
 BASE_W = [(1.4, 0.42), (2.2, 0.62), (3.0, 0.90), (3.5, 1.03), (4.0, 1.055), (4.5, 1.08), (5.0, 1.14), (5.5, 1.28), (6.0, 1.45), (6.4, 1.62)]
 BASE_TOP = [(1.4, 1.30), (3.0, 1.24), (4.0, 1.22), (5.0, 1.30), (6.4, 1.45)]
-BASE_BACK = [(1.4, 0.0), (2.9, 0.04), (3.6, 0.18), (4.6, 0.42), (6.4, 0.66)]
+BASE_BACK = [(1.4, -0.3), (3.1, -0.12), (3.45, 0.02), (3.8, 0.13), (4.6, 0.34), (6.0, 0.67), (6.4, 0.70)]
 CROWN = [(1.4, 2.16), (2.2, 2.13), (3.0, 2.10), (4.0, 2.14), (5.0, 2.30), (5.8, 2.48), (6.4, 2.58)]
 RIDGE_W = [(1.4, 0.26), (2.2, 0.38), (3.0, 0.64), (4.0, 0.94), (5.0, 1.14), (5.8, 1.28), (6.4, 1.36)]
 RIDGE_H = [(1.4, 0.40), (2.2, 0.48), (3.0, 0.68), (4.0, 0.90), (5.0, 1.06), (5.8, 1.16), (6.4, 1.20)]
-BARREL = [(-0.6, 6.06), (0.7, 6.06), (1.6, 6.09), (2.3, 6.14), (2.74, 6.18), (3.2, 6.23)]
+BARREL = [(0.0, 6.06), (0.7, 6.06), (1.6, 6.09), (2.3, 6.14), (2.74, 6.18), (3.2, 6.23)]
+# The hollow in a spoke's back: half its width, its roof, and how far the roof comes down at the sides.
+HOLLOW_W = [(1.9, 0.27), (2.4, 0.38), (3.0, 0.58), (3.5, 0.74), (4.5, 0.84), (5.5, 1.02), (6.2, 1.20)]
+HOLLOW_TOP = [(1.9, 0.40), (2.4, 0.78), (3.0, 1.18), (4.0, 1.56), (5.0, 1.82), (6.2, 2.06)]
+HOLLOW_DROP = [(1.9, 0.10), (3.0, 0.50), (4.0, 0.66), (6.2, 0.80)]
 
 
 def smooth(table):
@@ -68,6 +77,7 @@ def smooth(table):
 
 base_w, base_top, base_back = smooth(BASE_W), smooth(BASE_TOP), smooth(BASE_BACK)
 crown, ridge_w, ridge_h, barrel = smooth(CROWN), smooth(RIDGE_W), smooth(RIDGE_H), smooth(BARREL)
+hollow_w, hollow_top, hollow_drop = smooth(HOLLOW_W), smooth(HOLLOW_TOP), smooth(HOLLOW_DROP)
 
 
 def both(a, b, k):
@@ -96,53 +106,61 @@ def spoke(x, y, z):
     return both(base, k0 * (k0 - 1) / k1, 0.75)
 
 
-def spider(p):
-    """Below zero inside the casting."""
+def hollow(x, y, z):
+    w = hollow_w(x)
+    roof = hollow_top(x) - hollow_drop(x) * (np.sqrt((y / w) ** 2 + 0.03) - 0.173)
+    side = box(np.abs(y) - w, 1.90 - x, 0.26)
+    return box(side, (z - roof) * 0.8, 0.14)
+
+
+def spider(p, hollowed=True):
+    """Below zero inside the casting. hollowed: with the hollows in the spokes' backs."""
     x, y, z = p[..., 0], p[..., 1], p[..., 2]
     r = np.hypot(x, y)
-    d = box(r - 3.37, np.abs(z - PAD / 2) - PAD / 2, 0.14)
-    boss = box(r - BOSS, np.abs(z - 1.05) - 1.05, 0.05)
+    d = box(r - 3.37, z - PAD, 0.14)
+    boss = box(r - BOSS, z - 2.10, 0.05)
     arms = None
     for k in (-1, 0, 1):
         c, s = math.cos(2 * WEDGE * k), math.sin(2 * WEDGE * k)
         along = x * c + y * s
-        arm = spoke(along, y * c - x * s, z) + np.maximum(1.2 - along, 0)
+        arm = spoke(along, y * c - x * s, z) + np.maximum(1.2 - along, 0) + 3 * np.maximum(along - 5.85, 0) ** 2
         arms = arm if arms is None else both(arms, arm, 0.3)
     d = both(d, arms, 0.38)
     d = both(d, boss, 0.22)
-    d = both(d, barrel(z) - r, 0.42)
-    d = cut(d, np.maximum(z, r - 3.6), 0.05)         # the mounting face is machined flat
+    d = both(d, box(barrel(z) - r, BAND_Z - z, 0.10), 0.42)
     d = cut(d, r - BORE, 0.05)
-    for k in (-1, 1):
-        a = math.radians(NUT_ANGLE) * k
-        d = cut(d, np.hypot(x - BOLTS * math.cos(a), y - BOLTS * math.sin(a)) - HOLE, 0.06)
+    if hollowed:
+        for k in (-1, 0, 1):
+            c, s = math.cos(2 * WEDGE * k), math.sin(2 * WEDGE * k)
+            d = cut(d, np.maximum(hollow(x * c + y * s, y * c - x * s, z), r - 6.02), 0.10)
+        d = cut(d, np.maximum(r - 1.60, z - 0.10), 0.03)
     return d
 
 
-def slope(p, h=1e-4):
-    g = np.stack([spider(p + e) - spider(p - e) for e in np.eye(3) * h], -1) / (2 * h)
+def slope(solid, p, h=1e-4):
+    g = np.stack([solid(p + e) - solid(p - e) for e in np.eye(3) * h], -1) / (2 * h)
     return g
 
 
-def settle(p, held):
+def settle(solid, p, held):
     """Corners moved onto the surface; held has each one's planes it may not leave, as up to two normals."""
     for _ in range(12):
-        g = slope(p)
+        g = slope(solid, p)
         for n in held:
             g = g - (g * n).sum(-1, keepdims=True) * n
-        p = p - g * (spider(p) / np.maximum((g * g).sum(-1), 1e-3))[:, None] * 0.9
+        p = p - g * (solid(p) / np.maximum((g * g).sum(-1), 1e-3))[:, None] * 0.9
     return p
 
 
-def surface(dr, da, dz):
+def surface(solid, dr, da, dz):
     """The casting's skin in half a spoke's share, by marching tetrahedra on a grid of radius, angle and height."""
-    r = np.linspace(1.40, 6.60, round(5.20 / dr) + 1)
+    r = np.linspace(1.40, BAND_R, round((BAND_R - 1.40) / dr) + 1)
     a = np.linspace(0, WEDGE, round(math.degrees(WEDGE) / da) + 1)
-    z = np.linspace(BACK_Z, RING_Z, round((RING_Z - BACK_Z) / dz) + 1)
+    z = np.linspace(0, RING_Z, round(RING_Z / dz) + 1)
     R, A, Z = np.meshgrid(r, a, z, indexing="ij")
     grid = np.stack([R, A, Z], -1).reshape(-1, 3)
     place = lambda g: sl.place(g[:, 0], g[:, 1], g[:, 2])
-    v = spider(place(grid))
+    v = solid(place(grid))
     v[v == 0] = 1e-9
     n = np.array([len(r), len(a), len(z)])
     step = np.array([n[1] * n[2], n[2], 1])
@@ -185,7 +203,9 @@ def planes(p):
     side, level = zero.copy(), zero.copy()
     side[np.abs(turn) < 1e-5] = [0, 1, 0]
     side[np.abs(turn - WEDGE) < 1e-5] = [-math.sin(WEDGE), math.cos(WEDGE), 0]
-    level[(np.abs(p[:, 2] - BACK_Z) < 1e-5) | (np.abs(p[:, 2] - RING_Z) < 1e-5)] = [0, 0, 1]
+    level[(np.abs(p[:, 2]) < 1e-5) | (np.abs(p[:, 2] - RING_Z) < 1e-5)] = [0, 0, 1]
+    out = np.abs(np.hypot(p[:, 0], p[:, 1]) - BAND_R) < 1e-5
+    level[out] = np.c_[np.cos(turn), np.sin(turn), 0 * turn][out]
     return [side, level]
 
 
@@ -195,6 +215,9 @@ LEAN = 0.16                     # inches a whole unit of shading counts for, whe
 def thinned(p, n, tri, want, longest):
     """Fewer triangles, by letting corners go where neither the surface nor its shading is missed (Garland and
     Heckbert's quadrics over place and slope together). The corners left stay where they were, on the surface."""
+    # Turned to face as they are shaded, so that one turned over shows.
+    face = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
+    tri = np.where(((face * n[tri].sum(1)).sum(1) < 0)[:, None], tri[:, ::-1], tri)
     q = np.c_[p, n * LEAN]
     a, b, c = (q[tri[:, k]] for k in range(3))
     e1 = b - a
@@ -215,6 +238,7 @@ def thinned(p, n, tri, want, longest):
     side, level = planes(p)
     marks = [(1 if s.any() else 0) | (2 if h.any() else 0) for s, h in zip(side, level)]
     turn = np.arctan2(p[:, 1], p[:, 0])
+    rim = np.hypot(p[:, 0], p[:, 1]) > 5
     near = [set() for _ in p]
     for t, x in enumerate(tri.tolist()):
         for v in x:
@@ -227,7 +251,7 @@ def thinned(p, n, tri, want, longest):
         m = marks[u]
         if m and (m == 3 or marks[v] & m != m or len(near[u] & near[v]) != 1):
             return None
-        if m == 2 and any(abs(turn[w] - turn[v]) > longest for w in around(u) if marks[w] & 2 and len(near[u] & near[w]) == 1):
+        if m == 2 and any(abs(turn[w] - turn[v]) > longest * (1 if rim[v] else 2.5) for w in around(u) if marks[w] & 2 and len(near[u] & near[w]) == 1):
             return None
         return float(q[v] @ (Q[u] + Q[v]) @ q[v])
 
@@ -241,9 +265,7 @@ def thinned(p, n, tri, want, longest):
             f = np.array([d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]])
             size = math.sqrt(f @ f)
             long = max(d @ d, e @ e, (c - b) @ (c - b))
-            if size < 0.02 * long or min(abs(f @ n[w]) for w in x) < 0.35 * size:
-                return True
-            if len({f @ n[w] > 0 for w in x}) > 1:
+            if size < 0.02 * long or min(f @ n[w] for w in x) < 0.35 * size:
                 return True
         return False
     heap, stamp = [], [0] * len(p)
@@ -284,9 +306,10 @@ def thinned(p, n, tri, want, longest):
 
 def casting(want, fine):
     """The whole casting as loose triangles and normals, and the angles of its corners round the ring and the back."""
-    p, tri = surface(*((0.05, 1.0, 0.05) if fine else (0.075, 1.5, 0.075)))
-    p = settle(p, planes(p))
-    n = slope(p)
+    solid = functools.partial(spider, hollowed=fine)
+    p, tri = surface(solid, *((0.05, 1.0, 0.05) if fine else (0.075, 1.5, 0.075)))
+    p = settle(solid, p, planes(p))
+    n = slope(solid, p)
     side, _ = planes(p)
     n -= (n * side).sum(1)[:, None] * side
     n /= np.linalg.norm(n, axis=1)[:, None]
@@ -297,19 +320,47 @@ def casting(want, fine):
     flip = np.array([1, -1, 1])
     t, q = np.concatenate([t, t * flip]), np.concatenate([q, q * flip])
     rims = {}
-    for z in (RING_Z, BACK_Z):
-        on = (np.abs(p[:, 2] - z) < 1e-5) & (np.hypot(p[:, 0], p[:, 1]) > 5)
+    r = np.hypot(p[:, 0], p[:, 1])
+    for name, on in (("ring", (np.abs(p[:, 2] - RING_Z) < 1e-5) & (r > 5)), ("band", np.abs(r - BAND_R) < 1e-5)):
         a = np.arctan2(p[on, 1], p[on, 0])
         a = np.concatenate([a, -a])
-        rims[z] = np.unique(np.round(np.concatenate([a + 2 * WEDGE * k for k in range(SPOKES)]) % (2 * math.pi), 6))
-        if rims[z][-1] > 2 * math.pi - 1e-4:
-            rims[z] = rims[z][:-1]
-    turns = []
+        rims[name] = np.unique(np.round(np.concatenate([a + 2 * WEDGE * k for k in range(SPOKES)]) % (2 * math.pi), 6))
+        if rims[name][-1] > 2 * math.pi - 1e-4:
+            rims[name] = rims[name][:-1]
+    edge = np.sort(tri[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), 1)
+    edge, count = np.unique(edge, axis=0, return_counts=True)
+    edge = edge[(count == 1) & (np.abs(p[edge, 2]) < 1e-5).all(1)]
+    turns, spun = [], []
     for k in range(SPOKES):
         c, s = math.cos(2 * WEDGE * k), math.sin(2 * WEDGE * k)
         m = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
+        spun.append(m)
         turns.append((t @ m, q @ m))
-    return (np.concatenate([x for x, _ in turns]), np.concatenate([x for _, x in turns])), rims
+    lines = np.concatenate([q @ m for m in spun for q in (p[edge], p[edge] * flip)])[:, :, :2]
+    hub, walls = face(lines, 40 if fine else 16)
+    return [(np.concatenate([x for x, _ in turns]), np.concatenate([x for _, x in turns])), hub, walls], rims
+
+
+def face(lines, sides):
+    """The hub's machined back, flat inside those edges, with the lug holes through it, and the holes' walls."""
+    loops = sorted(shapely.polygonize(shapely.linestrings(np.round(lines, 6))).geoms, key=lambda g: -shapely.hausdorff_distance(shapely.Point(0, 0), g))
+    if len(loops) != 2:
+        raise SystemExit(f"the hub's back has {len(loops)} edges, not its outline and the bore")
+    b = np.arange(sides + 1) * 2 * math.pi / sides
+    plate = shapely.Polygon(loops[0].exterior, [loops[1].exterior])
+    tris, nrms = [], []
+    for k in range(SPOKES):
+        a = math.radians(NUT_ANGLE) + 2 * WEDGE * k
+        at = np.array([BOLTS * math.cos(a), BOLTS * math.sin(a), 0])
+        ring = at + HOLE * np.c_[np.cos(b), np.sin(b), 0 * b]
+        ring[-1] = ring[0]
+        plate = plate.difference(shapely.Polygon(ring[:, :2]))
+        deep, n = ring + [0, 0, NUT_END + 0.02], -np.c_[np.cos(b), np.sin(b), 0 * b]
+        tris += [np.stack([ring[:-1], ring[1:], deep[1:]], 1), np.stack([ring[:-1], deep[1:], deep[:-1]], 1)]
+        nrms += [np.stack([n[:-1], n[1:], n[1:]], 1), np.stack([n[:-1], n[1:], n[:-1]], 1)]
+    flat = np.array([g.exterior.coords[:3] for g in shapely.constrained_delaunay_triangles(plate).geoms])[:, :, :2]
+    flat = np.dstack([flat, np.zeros(flat.shape[:2])])
+    return (flat, np.broadcast_to([0.0, 0.0, -1.0], flat.shape)), (np.concatenate(tris), np.concatenate(nrms))
 
 
 def outline(points, arc=12.0):
@@ -370,8 +421,9 @@ def turned(runs, sides, first=None, last=None):
 RIM = [(RING_R, RING_Z), (6.86, 2.88, 0.14), (7.30, 3.90, 0.12), (7.86, 3.97, 0.02), (7.91, 4.05, 0.03), (8.16, OUT, 0.06),
        (8.30, 3.99, 0.08), (TIP, 3.84, 0.05), (7.85, 3.70, 0.20), (SEAT, 3.52, 0.20), (SEAT, 2.55), (6.90, 1.95), (6.90, -0.05), (SEAT, -0.65),
        (SEAT, -3.42, 0.20), (7.85, -3.60, 0.20), (TIP, -3.74, 0.05), (8.30, -3.88, 0.08), (8.16, IN, 0.06), (7.80, -3.95, 0.15),
-       (7.28, -3.66, 0.25), (7.28, -1.00, 0.20), (6.66, -0.42, 0.15), (6.06, BACK_Z)]
-CAP = [(0.0, 3.64), (0.62, 3.64, 3.0), (1.16, 3.53, 0.18), (1.28, 2.36, 0.12), (1.74, 2.28, 0.07), (1.76, 2.04), (1.45, 2.04)]
+       (7.28, -3.66, 0.25), (7.28, -1.00, 0.20), (6.64, -0.38, 0.15), (BAND_R, BAND_Z)]
+CAP = [(0.0, 3.64), (0.62, 3.64, 3.0), (1.16, 3.53, 0.18), (1.28, 2.36, 0.12), (1.74, 2.28, 0.07), (1.76, 2.04), (1.44, 2.04)]
+CAP_INSIDE = [(1.18, 2.42), (1.07, 3.40, 0.1), (0.0, 3.50)]
 NUT = [(0.0, 1.97), (0.15, 1.97, 0.2), (0.31, 1.84, 0.10), (0.335, 1.56)]
 WASHER = [(0.335, 1.24), (0.49, 1.215, 0.03), (0.50, PAD - 0.01)]
 VALVE = [(0.0, 1.02), (0.115, 1.02, 0.03), (0.115, 0.70), (0.085, 0.70), (0.085, 0.42), (0.16, 0.42, 0.03), (0.16, 0.24), (0.24, 0.20, 0.03), (0.24, -0.04)]
@@ -393,14 +445,21 @@ def hexagon(across, z0, z1):
     return np.array(tris), np.array(nrms)
 
 
-def nuts(fine):
-    one = [turned(outline(NUT, 12 if fine else 30), 32 if fine else 12), turned(outline(WASHER, 30), 32 if fine else 16), hexagon(0.81, 1.20, 1.53)]
-    t, n = (np.concatenate(x) for x in zip(*one))
-    out = []
+def threads(fine):
+    """The dark of the nuts' own holes, seen from behind."""
+    return [(t + at, n) for at in nut_places() for t, n in [turned(outline([(0.19, NUT_END + 0.004), (0.0, NUT_END + 0.004)]), 24 if fine else 10)]]
+
+
+def nut_places():
     for k in range(SPOKES):
         a = math.radians(NUT_ANGLE) + 2 * WEDGE * k
-        out.append((t + [BOLTS * math.cos(a), BOLTS * math.sin(a), 0], n))
-    return out
+        yield np.array([BOLTS * math.cos(a), BOLTS * math.sin(a), 0])
+
+
+def nuts(fine):
+    one = [turned(outline([(HOLE + 0.004, NUT_END), (0.19, NUT_END)]), 40 if fine else 16), turned(outline(NUT, 12 if fine else 30), 32 if fine else 12), turned(outline(WASHER, 30), 32 if fine else 16), hexagon(0.81, 1.20, 1.53)]
+    t, n = (np.concatenate(x) for x in zip(*one))
+    return [(t + at, n) for at in nut_places()]
 
 
 def valve(fine):
@@ -414,21 +473,21 @@ def valve(fine):
 
 def build(fine):
     """{name: (positions, normals, indices)} in inches."""
-    body, rims = casting(6000 if fine else 800, fine)
+    body, rims = casting(6000 if fine else 680, fine)
     # The tire covers the rim's outside, so that is coarse in the light one.
     under = lambda r, z: z < 3.86 and (r > 7.4 or r > 6.85 - z)
     arc = 10 if fine else lambda r, z: 90 if under(r, z) else 40 if z < 0 else 30
     sides = 144 if fine else lambda r, z: 72 if z < -3.5 and r > 7.6 else 36 if under(r, z) else 48 if z < 0 else 72
-    rim = turned(outline(RIM, arc), sides, rims[RING_Z], rims[BACK_Z])
-    cap = turned(outline(CAP, 6 if fine else 15), 96 if fine else lambda r, z: 40 if r > 0.9 else 20)
-    return {"wheel": sl.join(body, rim), "cap": sl.join(cap), "nuts": sl.join(*nuts(fine)), "valve": sl.join(*valve(fine))}
+    rim = turned(outline(RIM, arc), sides, rims["ring"], rims["band"])
+    cap = turned(outline(CAP + (CAP_INSIDE if fine else [(0.0, 2.04)]), 6 if fine else 15), 96 if fine else lambda r, z: 40 if r > 0.9 else 20)
+    return {"wheel": sl.join(*body, rim), "cap": sl.join(cap), "nuts": sl.join(*nuts(fine)), "threads": sl.join(*threads(fine)), "valve": sl.join(*valve(fine))}
 
 
 def to_game(meshes):
     shift = np.array([-(OUT + IN) / 2, 0, 0])       # the game centers a wheel between its flanges
     parts = []
     for name, (p, n, i) in meshes.items():
-        parts.append((f"{STEM}-{name}", (p @ mw.TO_GAME - shift) * 0.0254, n @ mw.TO_GAME, i, mw.CHROME))
+        parts.append((f"{STEM}-{name}", (p @ mw.TO_GAME - shift) * 0.0254, n @ mw.TO_GAME, i, mw.BLACK_PAINT if name == "threads" else mw.CHROME))
     return parts
 
 
