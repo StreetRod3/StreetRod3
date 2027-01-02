@@ -18,4 +18,6 @@ The game's model is `assets/cars/sr1-c56.glb`, converted from Street Rod 1's Cor
 
 ## Lighter version
 
-`tools/c56_light.py` makes a version for the game with 46,189 triangles in place of 1,130,810, and a 2048 texture in place of a 4096 one: 6.4 MB in place of 60 MB. The body is within 0.8 mm of the original over 99% of it. `review/game-version.png` shows the two side by side. The game still uses the full model.
+`tools/c56_light.py` makes a version for the game with 47,137 triangles in place of 1,130,810, and 2048 textures in place of a 4096 one: 6.8 MB in place of 60 MB. `review/game-version.png` shows the two side by side. The game still uses the full model.
+
+The full model's turn signals are discs cut out of the front fenders and patches cut out of the back ones. The lighter version closes those holes and puts the signals on the lamps themselves: the orange lens under each headlamp and the red of each tail lamp. They are clear until they flash, so its car file needs `"turn_signals": {"lit_only": true}`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The game's 1956 Corvette in about a twenty-fifth of the triangles.
+"""The game's 1956 Corvette in about a twenty-fourth of the triangles.
 
     python3 tools/c56_light.py FULL.glb GAME.glb
 
@@ -7,9 +7,13 @@ FULL.glb is the car as converted from Street Rod 1's (reference/cars/corvette-19
 is one skin of a million triangles, with a texture that still has the tires cut off it long ago.
 The body is collapsed to BODY triangles and laid out afresh on a smaller texture, and the old
 texture is painted across, each texel from the nearest point of the full body that faces the same
-way. What the collapse smoothed over goes into a normal map. The cabin, glass, steering wheel and
-turn signals are collapsed by syrena_light.py, each color of the cabin on its own. The gauges, the
-node names and the materials stay as they are. Needs Blender.
+way. What the collapse smoothed over goes into a normal map. The cabin, glass and steering wheel
+are collapsed by syrena_light.py, each color of the cabin on its own. The gauges and the node names
+stay as they are. Needs Blender.
+
+The turn signals were discs cut out of the front fenders and patches out of the back ones. Those go
+back into the body, and the signals are made anew to fit the lamps the body has: the orange lens
+under each headlamp and the red of each tail lamp. They are clear until the game lights them, for a car file with turn_signals.lit_only.
 """
 import heapq
 import io
@@ -35,11 +39,19 @@ if '--' not in sys.argv:           # Blender runs this file too, and has none of
 HERE = os.path.dirname(os.path.abspath(__file__))
 BODY = 25000                    # triangles
 TEXTURE = 2048                  # texels a side
+HIDDEN = 300                    # square model units; black parts smaller than this are not plain
 SCRAP = 1 / 1500                # of the body's area; a piece of the layout smaller than this joins a neighbor
 PLAIN = 0.3                     # how big the plain black parts (underside, wheel wells) are in the layout, beside the rest
 UNIT = 1.157 / 62.49            # meters to a model unit
 # How far each of the others may come from the full one, in millimeters.
-ALLOWED = {'vette-1956-interior': 1.0, 'vette-1956-glass': 1.0, 'driving_wheel_mesh': 0.4, 'indicator': 0.3}
+ALLOWED = {'vette-1956-interior': 1.0, 'vette-1956-glass': 1.0, 'driving_wheel_mesh': 0.4}
+# The front lenses, low and high, across and up, and the back-up lamps in the red of the tail lamps:
+# the middle, and how far their black rings reach. Measured on the full body, in model units.
+LENSES = {'indicator_front_left': ((38.55, 15.15), (41.95, 18.9)), 'indicator_front_right': ((-44.7, 15.15), (-41.2, 18.9))}
+BACKUPS = {'indicator_rear_left': (37.35, 30.65), 'indicator_rear_right': (-35.0, 30.65)}
+RING = 2.35
+PROUD = 0.1                     # how far the signals stand off the body, in model units
+SIGNAL = 0.3                    # how far the signals may come from their full outlines, in millimeters
 NEAR = 12                       # of the full body's triangles tried for each texel
 SQUEEZED = 0.45                 # a triangle that comes out of the unfolding narrower than this is laid out anew
 FOLD = 6                        # texels a piece may lie over itself
@@ -73,6 +85,12 @@ def corners(gltf, blob, name):
     prim = mesh['primitives'][0]
     index = accessor(gltf, blob, prim['indices']).reshape(-1, 3)
     return [accessor(gltf, blob, prim['attributes'][k])[index].astype(float) for k in ('POSITION', 'NORMAL', 'TEXCOORD_0')]
+
+
+def whole_body(gltf, blob):
+    """The body's corners with the old turn signals, which were cut out of it, back in their holes."""
+    parts = [corners(gltf, blob, name) for name in ('vette-1956', *LENSES, *BACKUPS)]
+    return [np.concatenate(a) for a in zip(*parts)]
 
 
 def unit(v):
@@ -173,6 +191,27 @@ def texels(uv, size, scale=None):
         w = np.stack([s, t, 1 - s - t], -1)
         on = (w >= -1e-6).all(-1)
         face[y[on], x[on]], weight[y[on], x[on]] = k, w[on]
+    return face, weight
+
+
+def rims(uv, face, weight):
+    """The empty texels that touch a triangle made its own, at its nearest point. Without it a
+    triangle too small to hold a texel's middle would show its neighbors in the texture."""
+    size = len(face)
+    empty, far = face < 0, np.full(face.shape, 1.0)
+    for k, tri in enumerate(uv * size - 0.5):
+        low, high = np.maximum(np.floor(tri.min(0)).astype(int), 0), np.minimum(np.ceil(tri.max(0)).astype(int), size - 1)
+        spot = (slice(low[1], high[1] + 1), slice(low[0], high[0] + 1))
+        y, x = np.nonzero(empty[spot])
+        if not len(y):
+            continue
+        y, x = y + low[1], x + low[0]
+        p = np.stack([x, y, np.zeros(len(x))], 1).astype(float)
+        a, b, c = (np.array([*q, 0.0]) for q in tri)
+        w, off = nearest_on(p, a[None], b[None], c[None])
+        on = off < far[y, x]
+        y, x = y[on], x[on]
+        face[y, x], weight[y, x], far[y, x] = k, w[on], off[on]
     return face, weight
 
 
@@ -444,7 +483,7 @@ def layout(points, faces, normals, plain):
 
 def body(gltf, blob):
     """The light body's corners and its two textures."""
-    full = corners(gltf, blob, 'vette-1956')
+    full = whole_body(gltf, blob)
     old = np.asarray(Image.open(io.BytesIO(view(gltf, blob, gltf['images'][0]['bufferView']))).convert('RGBA')).astype(np.float32)
     look_up = seeker(full)
     light = blender('collapse', tris=full[0])
@@ -462,9 +501,15 @@ def body(gltf, blob):
         uv, _, _ = look_up((points[faces] * np.array(w)[:, None]).sum(1), unit(face))
         c = sample(old, uv)
         dark &= (c[:, :3].max(1) < 45) & (c[:, 3] < 20)
+    # Only the big ones are out of sight; a small one is a black part of the trim.
+    ends = np.concatenate([faces[dark][:, [0, 1]], faces[dark][:, [1, 2]]])
+    _, part = connected_components(coo_matrix((np.ones(len(ends)), (ends[:, 0], ends[:, 1])), (len(points),) * 2), False)
+    part = part[faces[:, 0]]
+    size = np.bincount(part, np.linalg.norm(face, axis=1) / 2 * dark)
+    dark &= size[part] > HIDDEN
     laid = layout(points, faces, n, dark)
     p, uv = points[faces].reshape(-1, 3), laid['uv']
-    which, weight = texels(uv.reshape(-1, 3, 2), TEXTURE)
+    which, weight = rims(uv.reshape(-1, 3, 2), *texels(uv.reshape(-1, 3, 2), TEXTURE))
     on = which >= 0
     w, k = weight[on][..., None], which[on]
     mix = lambda a: (w * a.reshape(len(faces), 3, -1)[k]).sum(1)
@@ -498,16 +543,73 @@ def steps(p, uv):
     return (a * e[:, 1:] - b * d[:, 1:]) / det, (b * d[:, :1] - a * e[:, :1]) / det
 
 
+def inside(tris, nrm, depth):
+    """The part of the triangles where depth, given at their corners, is over 0."""
+    out, normals = [], []
+    for p, n, d in zip(tris, nrm, depth):
+        ring = []
+        for i in range(3):
+            j = (i + 1) % 3
+            if d[i] > 0:
+                ring.append((p[i], n[i]))
+            if (d[i] > 0) != (d[j] > 0):
+                t = d[i] / (d[i] - d[j])
+                ring.append((p[i] + t * (p[j] - p[i]), n[i] + t * (n[j] - n[i])))
+        for k in range(1, len(ring) - 1):
+            out.append([ring[0][0], ring[k][0], ring[k + 1][0]])
+            normals.append([ring[0][1], ring[k][1], ring[k + 1][1]])
+    return np.array(out), unit(np.array(normals))
+
+
+def signals(gltf, blob):
+    """The turn signals, cut from the full body to the outlines of its lamps: [(node, triangles, normals)]."""
+    tris, nrm, uv = whole_body(gltf, blob)
+    old = np.asarray(Image.open(io.BytesIO(view(gltf, blob, gltf['images'][0]['bufferView']))).convert('RGBA')).astype(np.float32)
+    mid, facing = tris.mean(1), unit(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]))
+    out = []
+    for name, (low, high) in LENSES.items():
+        mine = (mid[:, 2] > 105) & (facing[:, 2] > 0.5) & (mid[:, :2] > np.array(low) - 1).all(1) & (mid[:, :2] < np.array(high) + 1).all(1)
+        p = tris[mine]
+        depth = np.minimum(p[..., :2] - low, high - p[..., :2]).min(-1)
+        out.append((name, *inside(p, nrm[mine], depth)))
+    for name, middle in BACKUPS.items():
+        mine = (mid[:, 2] < -92) & (np.abs(mid[:, 0] - middle[0]) < 6) & (mid[:, 1] > 27) & (mid[:, 1] < 37)
+        p = tris[mine]
+        spots, index = np.unique(p.reshape(-1, 3).round(4), axis=0, return_inverse=True)
+        index = index.reshape(-1, 3)
+        color = np.zeros((len(spots), 4))
+        color[index.reshape(-1)] = sample(old, uv[mine].reshape(-1, 2))
+        # Red, or the dark line drawn across the red.
+        away = np.linalg.norm(spots[:, :2] - middle, axis=1)
+        red = color[:, 0] - color[:, 1:3].max(1) > 70
+        line = (color[:, :3].max(1) < 90) & (away > RING) & (away < 4.0) & (spots[:, 1] > 32.2)
+        depth = np.where(red | line, 1.0, -1.0)
+        ends = np.concatenate([index[:, [0, 1]], index[:, [1, 2]], index[:, [2, 0]]])
+        near = coo_matrix((np.ones(len(ends) * 2), (np.r_[ends[:, 0], ends[:, 1]], np.r_[ends[:, 1], ends[:, 0]])), (len(spots),) * 2).tocsr()
+        for _ in range(6):                  # an even outline
+            depth = (depth + near @ depth / np.maximum(near @ np.ones(len(spots)), 1)) / 2
+        depth = np.minimum(depth, away - RING)
+        cut, n = inside(p, nrm[mine], depth[index])
+        # The biggest piece: not the specks.
+        _, whose = np.unique(cut.reshape(-1, 3).round(4), axis=0, return_inverse=True)
+        whose = whose.reshape(-1, 3)
+        ends = np.concatenate([whose[:, [0, 1]], whose[:, [1, 2]]])
+        _, part = connected_components(coo_matrix((np.ones(len(ends)), (ends[:, 0], ends[:, 1])), (whose.max() + 1,) * 2), False)
+        part = part[whose[:, 0]]
+        big = part == np.bincount(part, np.linalg.norm(np.cross(cut[:, 1] - cut[:, 0], cut[:, 2] - cut[:, 0]), axis=1)).argmax()
+        out.append((name, cut[big], n[big]))
+    return [(name, p + n * PROUD, n) for name, p, n in out]
+
+
 def others(gltf, blob):
     """The rest, lighter: {node: corners}."""
     import syrena_light
-    jobs, homes = [], []
+    jobs = [(p * UNIT, n, SIGNAL) for _, p, n in signals(gltf, blob)]
+    homes = [(name, np.zeros(2)) for name in (*LENSES, *BACKUPS)]
     for name in [n['name'] for n in gltf['nodes'] if n.get('name', '').startswith(tuple(ALLOWED))]:
         allowed = next(v for k, v in ALLOWED.items() if name.startswith(k))
         tris, nrm, uv = corners(gltf, blob, name)
         spots, which = np.unique(uv[:, 0].round(4), axis=0, return_inverse=True)
-        if name.startswith('indicator'):
-            spots, which = spots[:1] * 0, np.zeros(len(tris), int)     # a plain color: no place in a texture
         for i, spot in enumerate(spots):
             mine = which.reshape(-1) == i
             jobs.append((tris[mine] * UNIT, nrm[mine], allowed))
@@ -564,6 +666,11 @@ def write(path, gltf, blob, meshes, images):
     gltf['textures'][-1].pop('name', None)
     shell = gltf['meshes'][next(n['mesh'] for n in gltf['nodes'] if n.get('name') == 'vette-1956')]
     gltf['materials'][shell['primitives'][0]['material']]['normalTexture'] = {'index': len(gltf['textures']) - 1}
+    for material in gltf['materials']:
+        if material['name'].startswith('indicator'):
+            material['alphaMode'] = 'BLEND'
+            material['pbrMetallicRoughness']['baseColorFactor'][3] = 0.0
+            material.pop('emissiveFactor', None)
     while len(out) % 4:
         out.append(0)
     gltf.update(bufferViews=views, accessors=accs, buffers=[{'byteLength': len(out)}])
