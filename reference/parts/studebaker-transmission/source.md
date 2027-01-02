@@ -7,3 +7,6 @@
 - `photos/automatic/dg250-*` and `photos/automatic/DG250MRebuild.pdf`: a 1955 Commander's DG-250M rebuilt by Stuart Cameron, https://studebaker-info.org/Tech/Transmission/DG/DG250/DG250MRebuild.pdf. The pictures are out of the PDF
 - `photos/automatic/dg200-*.jpg`: a 1954 Hudson's DG-200, its plate and its dipstick with sizes, https://openforum.hetclub.org/discussion/comment/199550/
 - `plates/automatic-power-flow.jpg`: https://www.curbsideclassic.com/automotive-histories/automotive-history-studebakers-automatic-drive-borg-warner-dg150200250-advanced-in-some-respects-not-so-in-others
+- `photos/automatic/dg200-front-pump-repair.pdf`: a 1954 Hudson's DG-200, photographed by Maxime Palandre Bedard, https://openforum.hetclub.org/uploads/WZ2PAZAIKA7O/borg-warner-dg.pdf
+- `service-manual/`: the Automatic Drive's maintenance pages, https://studebaker-info.org/Tech/Transmission/DG/dgmanpages.html
+- `fordomatic-3-speed-compared.pdf`: Borg-Warner's later three-speed, not this one, http://studebaker-info.org/Tech/Transmission/BW3spd/BWarner3spdcompare.pdf
