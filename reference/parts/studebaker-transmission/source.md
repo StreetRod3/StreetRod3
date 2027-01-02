@@ -4,3 +4,6 @@
 - `photos/t86*.jpg`: https://terryhowe.github.io/JeepTech/transmission/factory/t86
 - `photos/t85*.jpg`, `photos/t851a.jpg`: https://www.studebaker-info.org/Tech/Transmission/T85/t85.html
 - The gearbox on a whole engine: `../studebaker-v8/Studebaker-V8-image.jpg`, and in color `../studebaker-v8/Studebaker-1955-*.jpg`
+- `photos/automatic/dg250-*` and `photos/automatic/DG250MRebuild.pdf`: a 1955 Commander's DG-250M rebuilt by Stuart Cameron, https://studebaker-info.org/Tech/Transmission/DG/DG250/DG250MRebuild.pdf. The pictures are out of the PDF
+- `photos/automatic/dg200-*.jpg`: a 1954 Hudson's DG-200, its plate and its dipstick with sizes, https://openforum.hetclub.org/discussion/comment/199550/
+- `plates/automatic-power-flow.jpg`: https://www.curbsideclassic.com/automotive-histories/automotive-history-studebakers-automatic-drive-borg-warner-dg150200250-advanced-in-some-respects-not-so-in-others
